@@ -89,3 +89,30 @@ export const sampleHistoryData = (timeRange: string): { transactions: OverviewDa
   transactions: overviewData(timeRange),
   endpoints: endpointNames.map((name) => ({ name, data: overviewData(timeRange) })),
 });
+
+/** Deterministic history for one endpoint: its request count, error rate and TPDEX are the only things that vary. */
+export const sampleEndpointHealth = (
+  name: string,
+  { count, errorRate, tpdex }: { count: number; errorRate: number; tpdex: number },
+): HistoryEndpoint => {
+  const errors = Math.round(count * errorRate);
+  return {
+    name,
+    data: {
+      meanDuration: count === 0 ? 0 : 250,
+      meanTpdex: tpdex,
+      timeRange: "7d",
+      count,
+      errors: { count: errors, rate: count === 0 ? 0 : errors / count },
+      transactions: [{ datetime: "2026-12-01T00:00:00.000Z", count, errors, cached: 0 }],
+    },
+  };
+};
+
+/** One endpoint per health state. The failing one fails fast, so its TPDEX is the best grade. */
+export const sampleEndpointsByHealth: HistoryEndpoint[] = [
+  sampleEndpointHealth("orders-api", { count: 1000, errorRate: 0, tpdex: 92 }),
+  sampleEndpointHealth("billing-api", { count: 1000, errorRate: 0.05, tpdex: 70 }),
+  sampleEndpointHealth("legacy-api", { count: 1000, errorRate: 1, tpdex: 100 }),
+  sampleEndpointHealth("staging-api", { count: 0, errorRate: 0, tpdex: 0 }),
+];

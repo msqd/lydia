@@ -41,7 +41,7 @@ export const HistorySection = ({ timeRange, onTimeRangeChange, transactions, end
         <TransactionsHistoryView title="Transactions" data={transactions} />
       </Card>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {endpoints.map((endpoint) => (
           <Card key={endpoint.name}>
             <TransactionsHistoryView title={endpoint.name} data={endpoint.data} />
