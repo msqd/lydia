@@ -1,5 +1,5 @@
 import { sampleTransactions } from "@msqd/lydia/Models/Transactions/transactions.samples";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsListPage } from "./TransactionsListPage";
@@ -219,7 +219,7 @@ describe("TransactionsListPage", () => {
     it("says there is no data when nothing is narrowed", () => {
       render(<TransactionsListPage {...driven} transactions={[]} />);
 
-      expect(screen.getByText("No transactions yet.")).toBeInTheDocument();
+      expect(within(screen.getByRole("grid")).getByText("No transactions yet.")).toBeInTheDocument();
     });
 
     it("offers a way out of an empty filtered view", () => {
@@ -243,7 +243,7 @@ describe("TransactionsListPage", () => {
       // consumer with no data that its filters were at fault.
       render(<TransactionsListPage {...driven} filters={{ method: [], tpdex: {} }} transactions={[]} />);
 
-      expect(screen.getByText("No transactions yet.")).toBeInTheDocument();
+      expect(within(screen.getByRole("grid")).getByText("No transactions yet.")).toBeInTheDocument();
     });
   });
 

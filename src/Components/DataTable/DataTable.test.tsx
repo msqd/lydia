@@ -594,7 +594,7 @@ describe("DataTable", () => {
     it("draws the empty state it is given instead of the default", () => {
       render(<DataTable rows={[]} types={types} columns={columns} emptyState={<p>Nothing played yet</p>} />);
 
-      expect(screen.getByText("Nothing played yet")).toBeInTheDocument();
+      expect(within(screen.getByRole("table")).getByText("Nothing played yet")).toBeInTheDocument();
       expect(screen.queryByText("No data")).not.toBeInTheDocument();
     });
 
@@ -637,6 +637,97 @@ describe("DataTable", () => {
       expect(rowHeight).not.toBeNull();
       const emptyHeight = (empty.container.querySelector("tbody td") as HTMLElement).className.match(/\bh-(\d+)\b/);
       expect(Number(emptyHeight?.[1])).toBe(placeholderRows.length * Number(rowHeight?.[1]));
+    });
+
+    it("draws at most 10 placeholders over many rows, 5 over none", () => {
+      const many = Array.from({ length: 200 }, (_, id) => ({ id, firstName: "A" }));
+      const over = render(<DataTable rows={many} types={types} columns={columns} isLoading />);
+      expect(body(over.container).querySelectorAll("tr")).toHaveLength(10);
+      over.unmount();
+
+      const some = render(<DataTable rows={rows.slice(0, 3)} types={types} columns={columns} isLoading />);
+      expect(body(some.container).querySelectorAll("tr")).toHaveLength(3);
+      some.unmount();
+
+      const none = render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+      expect(body(none.container).querySelectorAll("tr")).toHaveLength(5);
+    });
+
+    it.each([false, ""])("falls back to No data for emptyState %j", (emptyState) => {
+      render(<DataTable rows={[]} types={types} columns={columns} emptyState={emptyState} />);
+
+      expect(within(screen.getByRole("table")).getByText("No data")).toBeInTheDocument();
+    });
+
+    it("draws an emptyState of 0 rather than the default", () => {
+      render(<DataTable rows={[]} types={types} columns={columns} emptyState={0} />);
+
+      expect(screen.queryByText("No data")).not.toBeInTheDocument();
+      expect(screen.getByRole("table")).toHaveTextContent("0");
+    });
+
+    describe("status region", () => {
+      it("exists before anything happens, outside the table, empty", () => {
+        render(<DataTable rows={rows} types={types} columns={columns} />);
+
+        const status = screen.getByRole("status");
+        expect(status).toBeEmptyDOMElement();
+        expect(screen.getByRole("table")).not.toContainElement(status);
+      });
+
+      it("says Loading when loading starts, and stays out of the busy table", () => {
+        const { rerender } = render(<DataTable rows={rows} types={types} columns={columns} />);
+        const status = screen.getByRole("status");
+
+        rerender(<DataTable rows={rows} types={types} columns={columns} isLoading />);
+
+        expect(screen.getByRole("status")).toBe(status);
+        expect(status).toHaveTextContent("Loading");
+        expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+        expect(screen.getByRole("table")).not.toContainElement(status);
+      });
+
+      it("goes quiet when loading ends on rows", () => {
+        const { rerender } = render(<DataTable rows={rows} types={types} columns={columns} isLoading />);
+
+        rerender(<DataTable rows={rows} types={types} columns={columns} />);
+
+        expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      });
+
+      it("forgets the empty text once rows arrive or loading starts again", () => {
+        const { rerender } = render(<DataTable rows={[]} types={types} columns={columns} />);
+        expect(screen.getByRole("status")).toHaveTextContent("No data");
+
+        rerender(<DataTable rows={rows} types={types} columns={columns} />);
+        expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} />);
+        rerender(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+        expect(screen.getByRole("status")).toHaveTextContent(/^Loading$/);
+      });
+
+      it("announces the empty text when loading ends empty", () => {
+        const { rerender } = render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} />);
+        expect(screen.getByRole("status")).toHaveTextContent("No data");
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} emptyState={<p>Nothing played yet</p>} />);
+        expect(screen.getByRole("status")).toHaveTextContent("Nothing played yet");
+      });
+    });
+
+    it("matches the snapshot when empty", () => {
+      const { container } = render(<DataTable rows={[]} types={types} columns={columns} />);
+
+      expect(container).toMatchSnapshot();
+    });
+
+    it("matches the snapshot when loading", () => {
+      const { container } = render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+
+      expect(container).toMatchSnapshot();
     });
 
     it("traps no focus: neither state has a tab stop", () => {

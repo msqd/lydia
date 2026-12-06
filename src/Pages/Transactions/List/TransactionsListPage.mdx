@@ -106,10 +106,12 @@ filter cannot drift apart.
 
 ## Three empty states, not one
 
-An empty table is ambiguous, so the page distinguishes:
+An empty table is ambiguous, so the page distinguishes. `DataTable` draws the loading state
+(`isLoading`) and the empty one (`emptyState`); the page only chooses the empty text, and a screen
+reader hears each through the table's `role="status"` region:
 
-- **Loading**, while `isLoading` is true. The pagination frame stays in place so the layout does not
-  jump when rows arrive.
+- **Loading**, while `isLoading` is true: placeholder rows under the real header. The pagination
+  frame stays in place so the layout does not jump when rows arrive.
 - **No transactions match these filters**, when the list is empty and something is narrowing it,
   with a reset control so the user is not stuck.
 - **No transactions yet**, when nothing is narrowing it.
