@@ -188,11 +188,12 @@ try {
   for (const url of urls) assert.ok(existsSync(url.startsWith("/") ? join(app, "dist", url) : resolve(assets, url)), `url(${url}) resolves to an emitted file`);
   assert.match(css, /--color-success-50:/, "lydia's theme is applied");
   assert.match(css, /\.range-slider-input/, "lydia's component styles are included");
-  // Preflight reads `--font-sans`, so every Tailwind compile emits its theme definition once, whatever utilities it
-  // scans, and minification keeps it: two compiles in the bundle define it twice. This proves the bundled
-  // JS-imported stylesheets hold one compile, not that no duplicate arrives through a CSS `@import`. The
-  // `/*! tailwindcss */` banner is no marker: Vite 7 sets `esbuild.legalComments: "none"` by default, which its
-  // CSS minifier applies, so it drops every `/*!` comment.
+  // Each Tailwind compile that imports the default theme emits `--font-sans:` once, and the fixture's esbuild CSS
+  // minifier keeps every copy (lightningcss would collapse identical compiles). Counting it proves the one CSS asset
+  // read here holds a single such compile. A second compile that does not import the default theme (a reference theme,
+  // a `--font-*: initial` reset, a utilities-only compile) or a duplicate in another asset is not caught. The
+  // `/*! tailwindcss */` banner is no marker: Vite 7 sets `esbuild.legalComments: "none"` by default, which its CSS
+  // minifier applies, so it drops every `/*!` comment.
   assert.equal(css.match(/--font-sans:/g)?.length, 1, "one Tailwind compile in the output");
 
   const stored = readdirSync(join(app, "node_modules", ".pnpm"));
