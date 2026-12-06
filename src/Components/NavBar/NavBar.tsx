@@ -8,9 +8,11 @@ import {
   MenuItems,
 } from "@headlessui/react";
 import { Bars3Icon, Cog6ToothIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import type { ComponentProps, ComponentType } from "react";
 import { twMerge } from "tailwind-merge";
+import { DefaultLink, type LinkComponentType } from "../Navigation";
 import { DefaultAvatar } from "./Assets/defaultAvatar";
+
+export type { LinkComponentType };
 
 /**
  * Default component for the brand
@@ -28,14 +30,6 @@ export interface User {
   email: string;
   avatar?: React.ReactNode;
 }
-
-/**
- * Component rendering every link of the bar. It must spread its props (`className`, `onClick`,
- * and the attributes the menus inject) on the element it renders.
- */
-export type LinkComponentType = ComponentType<ComponentProps<"a"> & { href: string }>;
-
-const DefaultLink: LinkComponentType = (props) => <a {...props} />;
 
 export interface NavigationItem {
   name: string;
