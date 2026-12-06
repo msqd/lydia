@@ -83,6 +83,63 @@ export const UnsortedOrderPreserved: Story = {
   },
 };
 
+/** Request headers as the client sent them (baseline) against what the proxy forwarded. */
+export const Diff: Story = {
+  args: {
+    baseline: [
+      { name: "Host", value: "api.example.com" },
+      { name: "User-Agent", value: "curl/8.4.0" },
+      { name: "Accept", value: "application/json" },
+      { name: "X-Debug", value: "1" },
+    ],
+    headers: [
+      { name: "Host", value: "upstream.internal" },
+      { name: "User-Agent", value: "curl/8.4.0" },
+      { name: "Accept", value: "application/json" },
+      { name: "X-Forwarded-For", value: "203.0.113.7" },
+    ],
+  },
+};
+
+/** Two identical `accept` headers became one: exactly one is removed, the other is unchanged. */
+export const DiffRepeatedNameOneRemoved: Story = {
+  args: {
+    baseline: [
+      { name: "Accept", value: "application/json" },
+      { name: "Accept", value: "application/json" },
+      { name: "Accept", value: "text/html" },
+    ],
+    headers: [
+      { name: "Accept", value: "application/json" },
+      { name: "Accept", value: "text/html" },
+    ],
+  },
+};
+
+export const DiffNoChange: Story = {
+  args: {
+    baseline: [{ name: "Content-Type", value: "application/json" }],
+    headers: [{ name: "content-type", value: "application/json" }],
+  },
+};
+
+export const DiffLongValues: Story = {
+  args: {
+    baseline: [
+      {
+        name: "Authorization",
+        value: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.old.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+      },
+    ],
+    headers: [
+      {
+        name: "Authorization",
+        value: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.new.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+      },
+    ],
+  },
+};
+
 export const LongValues: Story = {
   args: {
     headers: [

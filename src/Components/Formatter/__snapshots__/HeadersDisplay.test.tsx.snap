@@ -81,3 +81,72 @@ exports[`HeadersDisplay > matches snapshot with repeated headers 1`] = `
   </div>
 </div>
 `;
+
+exports[`HeadersDisplay diff mode > matches snapshot in diff mode 1`] = `
+<div
+  class="font-mono text-xs"
+>
+  <div
+    class="flex"
+  >
+    <span
+      class="w-4 shrink-0 text-center"
+    />
+    <span
+      class="text-gray-600 mr-2"
+    >
+      a
+      :
+    </span>
+    <span
+      class="text-gray-900 break-all"
+    >
+      same
+    </span>
+  </div>
+  <div
+    class="flex bg-danger-50"
+  >
+    <span
+      aria-label="removed"
+      class="w-4 shrink-0 text-center"
+      role="img"
+    >
+      -
+    </span>
+    <span
+      class="text-gray-600 mr-2"
+    >
+      b
+      :
+    </span>
+    <span
+      class="text-gray-900 break-all"
+    >
+      old
+    </span>
+  </div>
+  <div
+    class="flex bg-success-50"
+  >
+    <span
+      aria-label="added"
+      class="w-4 shrink-0 text-center"
+      role="img"
+    >
+      +
+    </span>
+    <span
+      class="text-gray-600 mr-2"
+    >
+      b
+      :
+    </span>
+    <span
+      class="text-gray-900 break-all"
+    >
+      new
+    </span>
+  </div>
+</div>
+`;
