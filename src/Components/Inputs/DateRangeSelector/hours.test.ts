@@ -28,6 +28,11 @@ describe("startOfHour and nextHour", () => {
     expect(nextHour(new Date(instant)).toISOString()).toBe(next);
   });
 
+  it("answers an invalid date for an invalid date", () => {
+    expect(startOfHour(new Date(Number.NaN)).getTime()).toBeNaN();
+    expect(nextHour(new Date(Number.NaN)).getTime()).toBeNaN();
+  });
+
   it("keeps an instant that is on the hour", () => {
     process.env.TZ = "Australia/Lord_Howe";
 

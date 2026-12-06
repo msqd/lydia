@@ -63,13 +63,39 @@ const presetBounds = (key: DatePresetKey, now: Date): { from: Date; to: Date } =
 };
 
 /** The shape the component emits: an ISO 8601 date-time with an offset (`Z` or `±HH:mm`). */
-const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_WITH_OFFSET = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|([+-])(\d{2}):(\d{2}))$/;
 
-/** A stored bound as a date, if it has the emitted shape and a four-digit local year, as `formatLocalISO` writes it. */
+/**
+ * A stored bound as a date, if it has the emitted shape, its fields name that very date and time (not
+ * `2026-02-30` nor `T24:00`, which `new Date` rolls over) and its local year has four digits, as `formatLocalISO`
+ * writes it.
+ */
 const storedBound = (bound: string | undefined): Date | undefined => {
-  const date = bound !== undefined && ISO_WITH_OFFSET.test(bound) ? new Date(bound) : undefined;
+  const match = bound === undefined ? null : ISO_WITH_OFFSET.exec(bound);
+  if (bound === undefined || !match) {
+    return undefined;
+  }
 
-  return date && date.getFullYear() >= 1000 && date.getFullYear() <= 9999 ? date : undefined;
+  const [year, month, day, hours, minutes, seconds = "0", sign, offsetHours, offsetMinutes] = match.slice(1);
+  const offset = sign ? (sign === "-" ? -1 : 1) * (Number(offsetHours) * 60 + Number(offsetMinutes)) : 0;
+  const date = new Date(bound);
+  // The date as the wall clock of its own offset, read through the UTC getters.
+  const wall = new Date(date.getTime() + offset * 60_000);
+  const fields = [year, month, day, hours, minutes, seconds].map(Number);
+  const read = [
+    wall.getUTCFullYear(),
+    wall.getUTCMonth() + 1,
+    wall.getUTCDate(),
+    wall.getUTCHours(),
+    wall.getUTCMinutes(),
+    wall.getUTCSeconds(),
+  ];
+
+  return fields.every((field, index) => field === read[index]) &&
+    date.getFullYear() >= 1000 &&
+    date.getFullYear() <= 9999
+    ? date
+    : undefined;
 };
 
 /** The instant a bound denotes once written as returned: `formatLocalISO` keeps whole seconds. */

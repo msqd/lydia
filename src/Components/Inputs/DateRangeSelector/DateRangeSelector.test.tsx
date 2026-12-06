@@ -153,6 +153,20 @@ describe("DateRangeSelector", () => {
       expect(screen.getByLabelText("Start date")).toBeInTheDocument();
     });
 
+    // Where main showed an error (the start string sorts after the end), the message is main's.
+    it.each([
+      ["2026-02-30", "2026-02-01", "Start date cannot be after end date"],
+      ["2026-02-01", "2026-02-30", "Enter a valid date range"],
+      ["zzz", "2026-02-01", "Start date cannot be after end date"],
+      ["2026-02-01", "zzz", "Enter a valid date range"],
+      ["2026-02-06", "2026-02-05T10:00", "Start date cannot be after end date"],
+      ["2026-02-05T10:00", "2026-02-06", "Enter a valid date range"],
+    ])("reports a range from %s to %s that does not resolve: %s", (startDate, endDate, message) => {
+      render(<DateRangeSelector label="When" value={{ startDate, endDate }} />);
+
+      expect(screen.getByText(message)).toBeInTheDocument();
+    });
+
     it("reports nothing when only one date is set", () => {
       render(<DateRangeSelector label="When" value={{ startDate: "2026-08-20", endDate: "" }} />);
 
@@ -647,6 +661,21 @@ describe("DateRangeSelector presets and hour precision", () => {
       });
     });
 
+    it("caps the end at the next hour when no hour mark reads back as itself, under an offset with seconds", () => {
+      // Africa/Abidjan kept its local mean time, -00:16:08, until 1912: its hour marks fall at 52 seconds.
+      at("Africa/Abidjan", "1890-06-01T12:37:00Z");
+      render(
+        <DateRangeSelector
+          precision="hour"
+          disableFutureDates
+          value={{ startDate: "", endDate: "", preset: "custom" }}
+        />,
+      );
+
+      expect(screen.getByLabelText("Start date and time")).toHaveAttribute("max", "1890-06-01T12:00");
+      expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", "1890-06-01T13:00");
+    });
+
     it("floors a start typed in the Lord Howe spring gap to the last hour before it", () => {
       process.env.TZ = "Australia/Lord_Howe";
       const handleChange = vi.fn();
@@ -667,6 +696,19 @@ describe("DateRangeSelector presets and hour precision", () => {
         from: "2026-10-04T01:00:00+10:30",
         to: "2026-10-04T05:00:00+11:00",
       });
+    });
+
+    it.each([
+      ["2026-02-30T10:00", "2026-02-01T10:00", "Start date cannot be after end date"],
+      ["2026-02-01T10:00", "2026-02-30T10:00", "Enter a valid date range"],
+      ["zzz", "2026-02-01T10:00", "Start date cannot be after end date"],
+      ["2026-02-01T10:00", "zzz", "Enter a valid date range"],
+      ["2026-02-06", "2026-02-05T10:00", "Start date cannot be after end date"],
+      ["2026-02-05T10:00", "2026-02-06", "Enter a valid date range"],
+    ])("reports a range from %s to %s that does not resolve: %s", (startDate, endDate, message) => {
+      render(<DateRangeSelector precision="hour" value={{ startDate, endDate, preset: "custom" }} />);
+
+      expect(screen.getByText(message)).toBeInTheDocument();
     });
 
     it("reports a range that the Chatham spring gap empties", () => {

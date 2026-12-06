@@ -79,17 +79,19 @@ const floorToHour = (date: Date): string => formatLocalDateTime(startOfHour(date
  * The latest end of a future-disabled range: the end is exclusive, so it is the next hour, which lets the current
  * hour be picked whole. An input value names the first occurrence of a repeated DST hour, so when the next hour
  * is a second occurrence (`02:00` CET after `02:37` CEST in Europe/Paris), the cap is the next hour mark that
- * reads back as itself (`03:00` CET).
+ * reads back as itself (`03:00` CET). The search is bounded: under an offset with seconds (Africa/Abidjan in 1890),
+ * no hour mark reads back as itself, and the cap is the next hour.
  */
 const endCap = (now: Date): string => {
   let cap = nextHour(now);
-  for (;;) {
+  for (let pass = 0; pass < 24; pass++) {
     const readBack = parseLocalDateTime(formatLocalDateTime(cap));
     if (!readBack || readBack.getTime() >= cap.getTime()) {
       return formatLocalDateTime(cap);
     }
     cap = nextHour(cap);
   }
+  return formatLocalDateTime(nextHour(now));
 };
 
 /** The input values of stored `from` and `to`: floored to the hour, or the days of an inclusive range. */
@@ -148,16 +150,18 @@ export function DateRangeSelector({
 
   const hasBothDates = Boolean(shown.startDate?.trim() && shown.endDate?.trim());
   // The inputs hold local wall-clock strings, which repeat at a DST fall-back and skip at a spring change:
-  // the error follows the instants the range resolves to, not the strings.
+  // the error follows the instants the range resolves to, not the strings. A value that does not parse resolves
+  // to no bound, so it shows the error too.
   const { startDate, endDate, from, to } = shown;
+  const resolved = resolveDateRange({ startDate, endDate, from, to });
   const error =
-    !(showInputs && hasBothDates) || resolveDateRange({ startDate, endDate, from, to }).to
+    !(showInputs && hasBothDates) || (resolved.from && resolved.to)
       ? null
       : shown.startDate > shown.endDate
         ? "Start date cannot be after end date"
-        : precision === "hour"
+        : precision === "hour" && parseLocalDateTime(shown.startDate) && parseLocalDateTime(shown.endDate)
           ? "End date and time must be after the start"
-          : null;
+          : "Enter a valid date range";
 
   const emitCustom = (startDate: string, endDate: string) => {
     onChange?.({ startDate, endDate, preset: "custom", ...resolveDateRange({ startDate, endDate }) });

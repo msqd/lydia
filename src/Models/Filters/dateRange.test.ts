@@ -121,6 +121,9 @@ describe("resolveDateRange", () => {
       ["a year beyond 9999", "10000-01-01T00:00:00+00:00", "10000-01-02T00:00:00+00:00"],
       ["a local year below 1000 from a valid UTC year", "1000-01-01T00:00:00+00:00", "1000-01-02T00:00:00+00:00"],
       ["less than a second apart, so equal as returned", "2026-12-05T10:00:00Z", "2026-12-05T10:00:00.001Z"],
+      ["on a day that does not exist", "2026-02-30T10:00:00Z", "2026-03-03T10:00:00Z"],
+      ["on a day that does not exist, with an offset", "2026-02-30T10:00:00+01:00", "2026-03-03T10:00:00+01:00"],
+      ["at hour 24", "2026-02-28T10:00:00Z", "2026-02-28T24:00:00Z"],
     ])("falls back to the inputs for stored bounds that are %s", (_name, from, to) => {
       process.env.TZ = "America/New_York";
 
@@ -135,6 +138,7 @@ describe("resolveDateRange", () => {
       ["with milliseconds", "2026-12-05T10:30:00.000+01:00", "2026-12-05T11:30:00.000+01:00"],
       ["in UTC as Z", "2026-12-05T09:30:00Z", "2026-12-05T10:30:00Z"],
       ["in another zone's offset", "2026-12-05T04:30:00-05:00", "2026-12-05T05:30:00-05:00"],
+      ["in a 45-minute offset", "2026-12-05T15:15:00+05:45", "2026-12-05T16:15:00+05:45"],
     ])("reads stored bounds %s, written in the local offset", (_name, from, to) => {
       process.env.TZ = "Europe/Paris";
 
