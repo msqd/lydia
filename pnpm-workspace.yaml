@@ -19,7 +19,7 @@ overrides:
   ws@8: ">=8.21.0"
   # browserslist <=4.28.6 (via plugin-react and Storybook)
   browserslist: ">=4.28.7"
-  # @babel/core <7.29.6 (via Storybook's react-docgen)
-  "@babel/core": ">=7.29.6"
-  # glob 13.x <14.0.6 GHSA-qxr8-q827-836c (via @joshwooding/vite-plugin-react-docgen-typescript)
-  glob: ">=14.0.6"
+  # @babel/core 7.x <7.29.6 (via Storybook's react-docgen)
+  "@babel/core@7": ">=7.29.6 <8"
+  # glob 13.x <14.0.6, kept on 14.x GHSA-qxr8-q827-836c (via @joshwooding/vite-plugin-react-docgen-typescript)
+  glob@13: ">=14.0.6 <15"

@@ -188,7 +188,9 @@ try {
   for (const url of urls) assert.ok(existsSync(url.startsWith("/") ? join(app, "dist", url) : resolve(assets, url)), `url(${url}) resolves to an emitted file`);
   assert.match(css, /--color-success-50:/, "lydia's theme is applied");
   assert.match(css, /\.range-slider-input/, "lydia's component styles are included");
-  assert.equal(css.match(/tailwindcss v\d/g)?.length, 1, "one Tailwind in the output");
+  // Each Tailwind compile emits one `@layer properties`. The `/*! tailwindcss */` banner is no marker: Vite 7 sets
+  // `esbuild.legalComments: "none"` by default, which its CSS minifier applies, so it drops every `/*!` comment.
+  assert.equal(css.match(/@layer properties\b/g)?.length, 1, "one Tailwind in the output");
 
   const stored = readdirSync(join(app, "node_modules", ".pnpm"));
   for (const [name, pattern] of [["React", /^react@/], ["Headless UI", /^@headlessui\+react@/], ["ECharts", /^echarts@/]]) {
