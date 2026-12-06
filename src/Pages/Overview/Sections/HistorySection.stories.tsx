@@ -45,7 +45,9 @@ export const ALongEndpointNameOnANarrowScreen: Story = {
     transactions: sampleAggregate([longNameEndpoint]),
     endpoints: [longNameEndpoint],
   },
-  decorators: [(Story) => <div style={{ width: 390 }}>{Story()}</div>],
+  parameters: { layout: "fullscreen" },
+  // The padding the "padded" layout gives a real 390 px screen, inside the pinned width.
+  decorators: [(Story) => <div style={{ width: 390, padding: 16, boxSizing: "border-box" }}>{Story()}</div>],
   play: async ({ canvas, canvasElement }) => {
     const frame = canvasElement.getBoundingClientRect();
     const title = canvas.getByRole("heading", { name: longName });
