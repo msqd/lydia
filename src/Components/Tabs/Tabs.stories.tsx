@@ -27,12 +27,13 @@ const meta = {
     },
     onChange: {
       action: "changed",
-      description: "Function called when a tab is selected",
+      description:
+        'Called with the new index and `{ source: "tab" | "select" }`. With a `linkComponent`, route here only when `source` is `"select"`: a tab routes through its link.',
     },
     linkComponent: {
       control: false,
       description:
-        "Component rendering the tabs that have an `href`, typically a router link. It must call its `onClick` before navigating. A modified click (Ctrl, Cmd or middle button) still selects the tab in the current window. Tabs without an `href` render a button.",
+        "Component rendering the tabs that have an `href`, typically a router link. It must call its `onClick` before navigating. Arrow keys only move focus; pass `manual={false}` to let them select (calling `onChange`) without navigating. A Ctrl or Cmd click still selects the tab in the current window (a middle click does not). Enter and Space carry their modifiers into the click. Tabs without an `href` render a button.",
     },
   },
 } satisfies Meta<typeof Tabs>;
@@ -329,18 +330,28 @@ export const RoutedLinks: Story = {
 };
 
 /**
- * On a small screen the tabs become a select. Choosing an option calls `onChange(index)`, and the consumer routes
- * from there.
+ * On a small screen the tabs become a select, which has no link to follow. `onChange` says where a change comes from:
+ * the consumer routes there only when `source` is `"select"`, and the link alone routes a tab click, so nothing
+ * navigates twice.
  */
 const SelectRoutedTabs = () => {
   const { route, navigate, selectedIndex } = useRoute();
   return (
-    <div className="space-y-2">
-      <Tabs tabs={buttonTabs} selectedIndex={selectedIndex} onChange={(index) => navigate(routeTabs[index].href)}>
-        {routePanels}
-      </Tabs>
-      <RouteLabel route={route} />
-    </div>
+    <RouterContext value={navigate}>
+      <div className="space-y-2">
+        <Tabs
+          tabs={routeTabs}
+          selectedIndex={selectedIndex}
+          linkComponent={RoutedLink}
+          onChange={(index, { source }) => {
+            if (source === "select") navigate(routeTabs[index].href);
+          }}
+        >
+          {routePanels}
+        </Tabs>
+        <RouteLabel route={route} />
+      </div>
+    </RouterContext>
   );
 };
 
@@ -348,7 +359,15 @@ export const RoutedSmallScreenSelect: Story = {
   args: { tabs: routeTabs },
   render: () => <SelectRoutedTabs />,
   play: async ({ canvas, userEvent }) => {
+    onRoute.mockClear();
+
+    await userEvent.click(canvas.getByRole("tab", { name: "Network" }));
+    await expect(onRoute).toHaveBeenCalledTimes(1);
+    await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
+
     await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "2");
+    await expect(onRoute).toHaveBeenCalledTimes(2);
+    await expect(onRoute).toHaveBeenLastCalledWith("/system/storage");
     await expect(canvas.getByText("/system/storage")).toBeVisible();
     await expect(canvas.getByRole("tab", { name: "Storage" })).toHaveAttribute("aria-selected", "true");
   },

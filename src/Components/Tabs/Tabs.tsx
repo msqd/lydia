@@ -12,14 +12,26 @@ export interface TabItem {
   id: string;
 }
 
+export type TabChangeSource = "tab" | "select";
+
+export interface TabChangeDetails {
+  source: TabChangeSource;
+}
+
 // Props for the Tabs component
 export interface TabsProps
-  extends Omit<ComponentProps<typeof TabGroup>, "children" | "defaultIndex" | "selectedIndex"> {
+  extends Omit<ComponentProps<typeof TabGroup>, "children" | "defaultIndex" | "selectedIndex" | "onChange"> {
   tabs: TabItem[];
   children?: ReactNode;
   defaultIndex?: number;
   selectedIndex?: number;
-  onChange?: (index: number) => void;
+  /**
+   * Called with the new index and where the change comes from: `"tab"` for a tab (click or key), `"select"` for
+   * the small-screen `<select>`. The second argument is additive: handlers taking only the index keep working.
+   * With a `linkComponent`, a tab already routes through its link, so route in `onChange` only when `source` is
+   * `"select"`.
+   */
+  onChange?: (index: number, details: TabChangeDetails) => void;
   className?: string;
   tabListClassName?: string;
   tabClassName?: string;
@@ -27,18 +39,25 @@ export interface TabsProps
    * Component rendering the tabs that have an `href`, typically a router link. Tabs without an `href`
    * render a `<button>`. With links, arrow keys only move focus; Enter, Space or a click activates the tab.
    * The link must call its `onClick` before navigating, as router links do, so that `onChange` fires.
-   * A modified click (Ctrl, Cmd or middle button) opens the link elsewhere but still selects the tab in the
-   * current window.
+   * A Ctrl or Cmd click opens the link elsewhere but still selects the tab in the current window; a middle click
+   * fires no `click`, so it does not select. Enter and Space carry their Ctrl, Cmd, Shift and Alt modifiers into
+   * the click, and a held key activates the tab once.
+   * Passing `manual={false}` with a `linkComponent` lets the arrow keys select (calling `onChange`) without
+   * navigating; only Enter, Space or a click follows the link.
    */
   linkComponent?: LinkComponentType;
 }
 
-// Headless UI swallows Enter and Space to select the tab, so the browser never clicks the link: click it instead.
+// Headless UI swallows Enter and Space to select the tab, so the browser never clicks the link: click it instead,
+// with the key event's modifiers, as a modified click would.
 const activateLink = (event: KeyboardEvent<HTMLElement>) => {
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    event.currentTarget.click();
-  }
+  if (event.key !== "Enter" && event.key !== " ") return;
+  event.preventDefault();
+  if (event.repeat) return;
+  const { ctrlKey, metaKey, shiftKey, altKey } = event;
+  event.currentTarget.dispatchEvent(
+    new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey, altKey }),
+  );
 };
 
 // Utility functions
@@ -59,16 +78,16 @@ export const Tabs: FC<TabsProps> = ({
   const currentIndex = isControlled ? selectedIndex : internalIndex;
   const LinkComponent = linkComponent ?? DefaultLink;
 
-  const handleChange = (index: number) => {
+  const handleChange = (index: number, source: TabChangeSource) => {
     if (!isControlled) setInternalIndex(index);
-    onChange?.(index);
+    onChange?.(index, { source });
   };
 
   return (
     <div className={twMerge("w-full max-w-3xl mx-auto", className)}>
       <TabGroup
         selectedIndex={currentIndex}
-        onChange={handleChange}
+        onChange={(index) => handleChange(index, "tab")}
         manual={linkComponent !== undefined && tabs.some((tab) => tab.href)}
         {...otherProps}
       >
@@ -79,7 +98,7 @@ export const Tabs: FC<TabsProps> = ({
               aria-label="Select a tab"
               className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 focus-visible:outline-primary-600 focus:outline-none"
               value={currentIndex}
-              onChange={(e) => handleChange(Number(e.target.value))}
+              onChange={(e) => handleChange(Number(e.target.value), "select")}
             >
               {tabs.map((tab, index) => (
                 <option key={tab.id} value={index} disabled={tab.disabled}>

@@ -171,7 +171,7 @@ describe("Tabs", () => {
     const select = screen.getByLabelText("Select a tab");
     fireEvent.change(select, { target: { value: "1" } });
 
-    expect(onChangeMock).toHaveBeenCalledWith(1);
+    expect(onChangeMock).toHaveBeenCalledWith(1, { source: "select" });
   });
 });
 
@@ -183,7 +183,7 @@ describe("Tabs small-screen select", () => {
     const select = screen.getByLabelText("Select a tab");
     fireEvent.change(select, { target: { value: "2" } });
 
-    expect(onChangeMock).toHaveBeenCalledWith(2);
+    expect(onChangeMock).toHaveBeenCalledWith(2, { source: "select" });
     expect(select).toHaveValue("2");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Team Content");
     const tabs = within(screen.getByRole("tablist")).getAllByRole("tab");
@@ -259,7 +259,7 @@ describe("Tabs link component", () => {
 
     expect(window.history.length).toBe(length);
     expect(window.location.hash).toBe("");
-    expect(onChange).toHaveBeenCalledWith(2);
+    expect(onChange).toHaveBeenCalledWith(2, { source: "tab" });
     expect(tabsOf()[2]).toHaveAttribute("aria-selected", "true");
   });
 
@@ -282,7 +282,7 @@ describe("Tabs link component", () => {
     fireEvent.click(tabsOf()[1]);
 
     expect(onNavigate).toHaveBeenCalledWith("#company");
-    expect(onChange).toHaveBeenCalledWith(1);
+    expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
   });
 
   it("moves focus only with the arrow keys when tabs are links", async () => {
@@ -342,7 +342,88 @@ describe("Tabs link component", () => {
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith("#company");
       expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange).toHaveBeenCalledWith(1);
+      expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
+    });
+
+    it("carries the key modifiers into the click the link receives", async () => {
+      const user = userEvent.setup();
+      const clicks: Pick<MouseEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey">[] = [];
+      const Spy: LinkComponentType = ({ href, onClick, ...rest }) => (
+        <a
+          href={href}
+          {...rest}
+          onClick={(event) => {
+            clicks.push({
+              ctrlKey: event.ctrlKey,
+              metaKey: event.metaKey,
+              shiftKey: event.shiftKey,
+              altKey: event.altKey,
+            });
+            onClick?.(event);
+            event.preventDefault();
+          }}
+        />
+      );
+      renderTabsComponent({ linkComponent: Spy, selectedIndex: 0 });
+
+      tabsOf()[1].focus();
+      await user.keyboard("{Control>}{Enter}{/Control}");
+      await user.keyboard("{Meta>}{Enter}{/Meta}");
+      await user.keyboard("{Shift>}{Enter}{/Shift}");
+      await user.keyboard("{Alt>}{Enter}{/Alt}");
+      await user.keyboard("{Enter}");
+
+      expect(clicks).toEqual([
+        { ctrlKey: true, metaKey: false, shiftKey: false, altKey: false },
+        { ctrlKey: false, metaKey: true, shiftKey: false, altKey: false },
+        { ctrlKey: false, metaKey: false, shiftKey: true, altKey: false },
+        { ctrlKey: false, metaKey: false, shiftKey: false, altKey: true },
+        { ctrlKey: false, metaKey: false, shiftKey: false, altKey: false },
+      ]);
+    });
+
+    it.each([
+      ["Enter", "Enter"],
+      ["Space", " "],
+    ])("navigates once when %s is held down", (_name, key) => {
+      const { navigate, onChange } = setup();
+      const tab = tabsOf()[1];
+      tab.focus();
+
+      fireEvent.keyDown(tab, { key });
+      const repeats = [1, 2].map(() => fireEvent.keyDown(tab, { key, repeat: true }));
+
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(repeats).toEqual([false, false]);
+    });
+
+    it("tells onChange the change comes from a tab", async () => {
+      const { user, onChange } = setup();
+
+      await user.click(tabsOf()[1]);
+
+      expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
+    });
+
+    it("tells onChange the change comes from the select, which does not navigate", () => {
+      const { onChange, navigate } = setup();
+
+      fireEvent.change(screen.getByLabelText("Select a tab"), { target: { value: "2" } });
+
+      expect(onChange).toHaveBeenCalledWith(2, { source: "select" });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("lets arrow keys select without navigating with manual={false}", async () => {
+      const { user, navigate, onChange } = setup({ manual: false });
+
+      tabsOf()[0].focus();
+      await user.keyboard("{ArrowRight}");
+
+      expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
+      expect(tabsOf()[1]).toHaveFocus();
+      expect(navigate).not.toHaveBeenCalled();
     });
 
     it("does not navigate on Enter when the tab is disabled", async () => {
@@ -363,7 +444,7 @@ describe("Tabs link component", () => {
     tabsOf()[0].focus();
     await user.keyboard("{ArrowRight}");
 
-    expect(onChange).toHaveBeenCalledWith(1);
+    expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
     expect(tabsOf()[1]).toHaveAttribute("aria-selected", "true");
   });
 
@@ -400,7 +481,7 @@ describe("Tabs link component", () => {
     await user.keyboard("{ArrowRight}");
 
     expect(tabsOf()[1]).toHaveFocus();
-    expect(onChange).toHaveBeenCalledWith(1);
+    expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
     expect(tabsOf()[1]).toHaveAttribute("aria-selected", "true");
   });
 
@@ -412,10 +493,10 @@ describe("Tabs link component", () => {
     tabsOf()[1].focus();
     await user.keyboard("{End}");
     expect(tabsOf()[2]).toHaveFocus();
-    expect(onChange).toHaveBeenLastCalledWith(2);
+    expect(onChange).toHaveBeenLastCalledWith(2, { source: "tab" });
     await user.keyboard("{Home}");
     expect(tabsOf()[0]).toHaveFocus();
-    expect(onChange).toHaveBeenLastCalledWith(0);
+    expect(onChange).toHaveBeenLastCalledWith(0, { source: "tab" });
     expect(tabsOf()[0]).toHaveAttribute("aria-selected", "true");
   });
 
