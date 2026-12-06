@@ -69,9 +69,7 @@ exports[`DataTable > empty and loading states > matches the snapshot when empty 
   <div
     class="sr-only"
     role="status"
-  >
-    No data
-  </div>
+  />
 </div>
 `;
 
@@ -118,11 +116,6 @@ exports[`DataTable > empty and loading states > matches the snapshot when loadin
         <td
           class="px-2"
         >
-          <span
-            class="sr-only"
-          >
-            Loading
-          </span>
           <div
             aria-hidden="true"
             class="h-3 rounded bg-gray-200 motion-safe:animate-pulse"

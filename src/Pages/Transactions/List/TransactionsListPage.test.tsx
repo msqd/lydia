@@ -256,6 +256,41 @@ describe("TransactionsListPage", () => {
       expect(screen.queryByText("No transactions match these filters.")).not.toBeInTheDocument();
     });
 
+    it("announces exactly the filtered-empty sentence when a load ends empty, not the Reset button", () => {
+      const filters = { method: ["GET"] };
+      const onResetFilters = vi.fn();
+      const { rerender } = render(
+        <TransactionsListPage
+          {...driven}
+          isLoading
+          filters={filters}
+          onResetFilters={onResetFilters}
+          transactions={[]}
+        />,
+      );
+      expect(screen.getByRole("status").textContent).toBe("Loading");
+
+      rerender(
+        <TransactionsListPage {...driven} filters={filters} onResetFilters={onResetFilters} transactions={[]} />,
+      );
+
+      expect(screen.getByRole("status").textContent).toBe("No transactions match these filters.");
+    });
+
+    it("announces exactly the empty sentence when a load ends empty with no filter", () => {
+      const { rerender } = render(<TransactionsListPage {...driven} isLoading transactions={[]} />);
+
+      rerender(<TransactionsListPage {...driven} transactions={[]} />);
+
+      expect(screen.getByRole("status").textContent).toBe("No transactions yet.");
+    });
+
+    it("says nothing on mount of an empty page", () => {
+      render(<TransactionsListPage {...driven} transactions={[]} />);
+
+      expect(screen.getByRole("status").textContent).toBe("");
+    });
+
     it("says it is loading rather than showing a stale filtered-empty message", () => {
       render(<TransactionsListPage {...driven} isLoading filters={{ method: ["GET"] }} transactions={[]} />);
 

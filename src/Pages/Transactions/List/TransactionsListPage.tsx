@@ -315,6 +315,8 @@ export function TransactionsListPage({
     "No transactions yet."
   );
 
+  const emptyAnnouncement = isNarrowed ? "No transactions match these filters." : "No transactions yet.";
+
   const paginator = (where: string) => (
     <Paginator
       current={page}
@@ -414,6 +416,7 @@ export function TransactionsListPage({
                 rowKey="id"
                 isLoading={isLoading}
                 emptyState={emptyState}
+                emptyAnnouncement={emptyAnnouncement}
               />
             </div>
 

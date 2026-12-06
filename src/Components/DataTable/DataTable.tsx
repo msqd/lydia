@@ -1,5 +1,5 @@
 import { InboxIcon } from "@heroicons/react/24/outline";
-import { forwardRef, isValidElement, useEffect, useRef, useState } from "react";
+import { isValidElement, useEffect, useRef, useState } from "react";
 import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -101,10 +101,16 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
    */
   emptyState?: ReactNode;
   /**
+   * What the status region says when a load ends with no rows. Defaults to `emptyState` when that is
+   * a non-empty string, else "No data". Give it when `emptyState` is a node: its text is not read
+   * back from the DOM, which would run its parts together and read buttons as text.
+   */
+  emptyAnnouncement?: string;
+  /**
    * Replaces the rows with placeholders and marks the table busy, so an empty result is not mistaken for a slow one.
    *
-   * A visually hidden `role="status"` region next to the table announces "Loading", then the empty
-   * state's text once loaded (nothing when there are rows).
+   * A visually hidden `role="status"` region after the table says "Loading", then
+   * `emptyAnnouncement` when a load ends with no rows. It says nothing on first render or with rows.
    *
    * Height: the placeholders are as many as the rows they replace, at most `MAX_SKELETON_ROWS`,
    * or `SKELETON_ROWS` when there are none; the empty state is always as tall as `SKELETON_ROWS`
@@ -135,7 +141,6 @@ function LoadingRows({ columnCount, count }: { columnCount: number; count: numbe
     <tr key={index} className={skeletonRowClasses}>
       {Array.from({ length: columnCount }, (_, cell) => (
         <td key={cell} className="px-2">
-          {index === 0 && cell === 0 && <span className="sr-only">Loading</span>}
           <div aria-hidden="true" className="h-3 rounded bg-gray-200 motion-safe:animate-pulse" />
         </td>
       ))}
@@ -143,13 +148,10 @@ function LoadingRows({ columnCount, count }: { columnCount: number; count: numbe
   ));
 }
 
-const EmptyRow = forwardRef<HTMLTableCellElement, { columnCount: number; children: ReactNode }>(function EmptyRow(
-  { columnCount, children },
-  ref,
-) {
+function EmptyRow({ columnCount, children }: { columnCount: number; children: ReactNode }) {
   return (
     <tr>
-      <td ref={ref} colSpan={columnCount} className={emptyCellClasses}>
+      <td colSpan={columnCount} className={emptyCellClasses}>
         {children || children === 0 ? (
           children
         ) : (
@@ -161,7 +163,7 @@ const EmptyRow = forwardRef<HTMLTableCellElement, { columnCount: number; childre
       </td>
     </tr>
   );
-});
+}
 
 function formatRowValue<TRow extends object, TComputed extends object>(
   type: Column<TRow, unknown>,
@@ -209,6 +211,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   selected = undefined,
   rowKey = "id" as keyof TRow, // rows without an `id` must pass `rowKey`
   emptyState,
+  emptyAnnouncement = typeof emptyState === "string" && emptyState ? emptyState : "No data",
   isLoading = false,
   className,
   ...table
@@ -228,12 +231,16 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   const columnCount = Math.max(1, knownColumns?.length ?? 0);
 
   const isEmpty = !isLoading && rows.length === 0;
-  const emptyCell = useRef<HTMLTableCellElement>(null);
-  const [emptyText, setEmptyText] = useState("");
-  // The empty state is any node: its text is read back from what was drawn rather than rendered twice.
-  useEffect(() => {
-    setEmptyText(isEmpty ? (emptyCell.current?.textContent ?? "") : "");
-  }, [isEmpty, emptyState]);
+
+  // Derived while rendering: an announcement is a transition (a load ending), not a state of the props.
+  const [wasLoading, setWasLoading] = useState(isLoading);
+  const [loadEnded, setLoadEnded] = useState(false);
+  if (wasLoading !== isLoading) {
+    setWasLoading(isLoading);
+    setLoadEnded(wasLoading);
+  } else if (loadEnded && rows.length > 0) {
+    setLoadEnded(false);
+  }
 
   const isSelected = (row: TRow) =>
     selected !== undefined &&
@@ -335,11 +342,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
               count={rows.length > 0 ? Math.min(rows.length, MAX_SKELETON_ROWS) : SKELETON_ROWS}
             />
           )}
-          {isEmpty && (
-            <EmptyRow ref={emptyCell} columnCount={columnCount}>
-              {emptyState}
-            </EmptyRow>
-          )}
+          {isEmpty && <EmptyRow columnCount={columnCount}>{emptyState}</EmptyRow>}
           {(isLoading ? [] : rows).map((row, index) => {
             return (
               <tr
@@ -396,7 +399,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
       </table>
       {/* Outside the table, so the region persists and is not part of the `aria-busy` subtree. */}
       <div role="status" className="sr-only">
-        {isLoading ? "Loading" : emptyText}
+        {isLoading ? "Loading" : loadEnded && isEmpty ? emptyAnnouncement : ""}
       </div>
     </>
   );

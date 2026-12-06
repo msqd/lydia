@@ -667,12 +667,20 @@ describe("DataTable", () => {
     });
 
     describe("status region", () => {
+      const statusText = () => screen.getByRole("status").textContent;
+
       it("exists before anything happens, outside the table, empty", () => {
         render(<DataTable rows={rows} types={types} columns={columns} />);
 
         const status = screen.getByRole("status");
         expect(status).toBeEmptyDOMElement();
         expect(screen.getByRole("table")).not.toContainElement(status);
+      });
+
+      it("says nothing on mount of an initially empty table", () => {
+        render(<DataTable rows={[]} types={types} columns={columns} />);
+
+        expect(statusText()).toBe("");
       });
 
       it("says Loading when loading starts, and stays out of the busy table", () => {
@@ -682,9 +690,16 @@ describe("DataTable", () => {
         rerender(<DataTable rows={rows} types={types} columns={columns} isLoading />);
 
         expect(screen.getByRole("status")).toBe(status);
-        expect(status).toHaveTextContent("Loading");
+        expect(statusText()).toBe("Loading");
         expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
         expect(screen.getByRole("table")).not.toContainElement(status);
+      });
+
+      it("says Loading once, not also inside the table", () => {
+        render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+
+        expect(screen.getAllByText("Loading")).toHaveLength(1);
+        expect(screen.getByRole("table")).not.toHaveTextContent("Loading");
       });
 
       it("goes quiet when loading ends on rows", () => {
@@ -692,29 +707,79 @@ describe("DataTable", () => {
 
         rerender(<DataTable rows={rows} types={types} columns={columns} />);
 
-        expect(screen.getByRole("status")).toBeEmptyDOMElement();
+        expect(statusText()).toBe("");
       });
 
-      it("forgets the empty text once rows arrive or loading starts again", () => {
-        const { rerender } = render(<DataTable rows={[]} types={types} columns={columns} />);
-        expect(screen.getByRole("status")).toHaveTextContent("No data");
-
-        rerender(<DataTable rows={rows} types={types} columns={columns} />);
-        expect(screen.getByRole("status")).toBeEmptyDOMElement();
-
-        rerender(<DataTable rows={[]} types={types} columns={columns} />);
-        rerender(<DataTable rows={[]} types={types} columns={columns} isLoading />);
-        expect(screen.getByRole("status")).toHaveTextContent(/^Loading$/);
-      });
-
-      it("announces the empty text when loading ends empty", () => {
+      it("announces the empty announcement when loading ends empty", () => {
         const { rerender } = render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
 
         rerender(<DataTable rows={[]} types={types} columns={columns} />);
-        expect(screen.getByRole("status")).toHaveTextContent("No data");
 
-        rerender(<DataTable rows={[]} types={types} columns={columns} emptyState={<p>Nothing played yet</p>} />);
-        expect(screen.getByRole("status")).toHaveTextContent("Nothing played yet");
+        expect(statusText()).toBe("No data");
+      });
+
+      it("announces a string emptyState when no announcement is given", () => {
+        const { rerender } = render(
+          <DataTable rows={[]} types={types} columns={columns} isLoading emptyState="Nothing" />,
+        );
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} emptyState="Nothing" />);
+
+        expect(statusText()).toBe("Nothing");
+      });
+
+      it("announces emptyAnnouncement, not the text of a node emptyState", () => {
+        const emptyState = (
+          <>
+            <p>Nothing played yet</p>
+            <button type="button">Reset</button>
+          </>
+        );
+        const { rerender } = render(
+          <DataTable
+            rows={[]}
+            types={types}
+            columns={columns}
+            emptyState={emptyState}
+            emptyAnnouncement="No musician"
+            isLoading
+          />,
+        );
+
+        rerender(
+          <DataTable
+            rows={[]}
+            types={types}
+            columns={columns}
+            emptyState={emptyState}
+            emptyAnnouncement="No musician"
+          />,
+        );
+
+        expect(statusText()).toBe("No musician");
+      });
+
+      it("forgets the announcement once rows arrive or loading starts again", () => {
+        const { rerender } = render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+        rerender(<DataTable rows={[]} types={types} columns={columns} />);
+
+        rerender(<DataTable rows={rows} types={types} columns={columns} />);
+        expect(statusText()).toBe("");
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} />);
+        expect(statusText()).toBe("");
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+        expect(statusText()).toBe("Loading");
+      });
+
+      it("keeps the announcement while the table stays empty and rerenders", () => {
+        const { rerender } = render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+        rerender(<DataTable rows={[]} types={types} columns={columns} />);
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} className="x" />);
+
+        expect(statusText()).toBe("No data");
       });
     });
 
