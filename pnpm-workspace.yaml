@@ -15,8 +15,8 @@ overrides:
   rollup: ">=4.59.0"
   # picomatch 4.x <4.0.4 ReDoS (via vite, tinyglobby)
   picomatch@4: ">=4.0.4"
-  # ws 8.x <8.21.0 (via Storybook and Vitest browser mode)
-  ws@8: ">=8.21.0"
+  # ws 8.x <8.23.0 GHSA-37g9-w4hg-h9qr (via Storybook and Vitest browser mode)
+  ws@8: ">=8.23.0"
   # browserslist <=4.28.6 (via plugin-react and Storybook)
   browserslist: ">=4.28.7"
   # @babel/core 7.x <7.29.6 (via Storybook's react-docgen)
