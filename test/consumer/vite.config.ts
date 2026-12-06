@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config";
 // external and load through Node ESM, as they do in a consumer's tests and server.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Minified CSS drops the `/*! tailwindcss v4 */` banner that check.mjs counts to prove a single Tailwind.
+  build: { cssMinify: false },
   resolve: { dedupe: ["react", "react-dom"] },
   test: { environment: "jsdom", setupFiles: ["./vitest.setup.ts"] },
 });
