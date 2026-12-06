@@ -78,6 +78,13 @@ const floorToHour = (date: Date): string => {
   return formatLocalDateTime(onTheHour);
 };
 
+/** The end is exclusive, so the next hour is the latest end that still lets the current hour be picked whole. */
+const nextHour = (date: Date): string => {
+  const onTheHour = new Date(date);
+  onTheHour.setMinutes(0, 0, 0);
+  return formatLocalDateTime(new Date(onTheHour.getTime() + 3_600_000));
+};
+
 const floorInputToHour = (value: string): string => {
   const parsed = parseLocalDateTime(value);
   return parsed ? floorToHour(parsed) : "";
@@ -114,16 +121,22 @@ export function DateRangeSelector({
     day && precision === "hour" ? `${day}T${edge === "start" ? "00" : "23"}:00` : day;
   const minBound = dayBound(effectiveMinDate, "start");
   const capsAtNow = disableFutureDates && effectiveMaxDate === today;
-  const maxBound = capsAtNow && precision === "hour" ? floorToHour(now) : dayBound(effectiveMaxDate, "end");
+  const cappedAtNow = capsAtNow && precision === "hour";
+  const maxBound = cappedAtNow ? floorToHour(now) : dayBound(effectiveMaxDate, "end");
+  const endMaxBound = cappedAtNow ? nextHour(now) : maxBound;
 
   const hasBothDates = Boolean(value.startDate?.trim() && value.endDate?.trim());
-  const error = !(showInputs && hasBothDates)
-    ? null
-    : value.startDate > value.endDate
-      ? "Start date cannot be after end date"
-      : precision === "hour" && value.startDate === value.endDate
-        ? "End date and time must be after the start"
-        : null;
+  // The inputs hold local wall-clock strings, which repeat at a DST fall-back: equal strings can still
+  // be a range of real instants, so a range that resolves is never an error.
+  const { startDate, endDate, from, to } = value;
+  const error =
+    !(showInputs && hasBothDates) || resolveDateRange({ startDate, endDate, from, to }).to
+      ? null
+      : value.startDate > value.endDate
+        ? "Start date cannot be after end date"
+        : precision === "hour" && value.startDate === value.endDate
+          ? "End date and time must be after the start"
+          : null;
 
   const emitCustom = (startDate: string, endDate: string) => {
     onChange?.({ startDate, endDate, preset: "custom", ...resolveDateRange({ startDate, endDate }) });
@@ -216,7 +229,7 @@ export function DateRangeSelector({
             variant={error ? "error" : "default"}
             aria-describedby={error ? errorId : undefined}
             {...(value.startDate?.trim() ? { min: value.startDate } : minBound ? { min: minBound } : {})}
-            {...(maxBound ? { max: maxBound } : {})}
+            {...(endMaxBound ? { max: endMaxBound } : {})}
           />
         </div>
       )}

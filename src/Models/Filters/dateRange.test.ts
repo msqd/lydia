@@ -69,6 +69,71 @@ describe("resolveDateRange", () => {
     });
   });
 
+  describe("stored bounds", () => {
+    it("returns a stored from and to over the floored inputs, for a custom range", () => {
+      process.env.TZ = "Europe/Paris";
+
+      expect(
+        resolveDateRange({
+          preset: "custom",
+          startDate: "2026-12-05T00:00",
+          endDate: "2026-12-05T01:00",
+          from: "2026-12-05T00:30:00+01:00",
+          to: "2026-12-05T01:30:00+01:00",
+        }),
+      ).toStrictEqual({ from: "2026-12-05T00:30:00+01:00", to: "2026-12-05T01:30:00+01:00" });
+    });
+
+    it("keeps the stored span of a day-precision range that began as 24 h, instead of the floored days", () => {
+      process.env.TZ = "Europe/Paris";
+
+      expect(
+        resolveDateRange({
+          preset: "custom",
+          startDate: "2026-12-04",
+          endDate: "2026-12-05",
+          from: "2026-12-04T01:30:00+01:00",
+          to: "2026-12-05T01:30:00+01:00",
+        }),
+      ).toStrictEqual({ from: "2026-12-04T01:30:00+01:00", to: "2026-12-05T01:30:00+01:00" });
+    });
+
+    it("resolves the repeated hour of a DST fall-back", () => {
+      process.env.TZ = "Europe/Paris";
+
+      expect(
+        resolveDateRange({
+          preset: "custom",
+          startDate: "2026-10-25T02:00",
+          endDate: "2026-10-25T02:00",
+          from: "2026-10-25T02:37:00+02:00",
+          to: "2026-10-25T02:37:00+01:00",
+        }),
+      ).toStrictEqual({ from: "2026-10-25T02:37:00+02:00", to: "2026-10-25T02:37:00+01:00" });
+    });
+
+    it("lets a preset key win over stored bounds", () => {
+      expect(
+        resolveDateRange(
+          { preset: "1h", from: "2020-01-01T00:00:00+00:00", to: "2020-01-02T00:00:00+00:00" },
+          new Date("2026-12-05T13:00:00Z"),
+        ),
+      ).toStrictEqual({ from: "2026-12-05T12:00:00+00:00", to: "2026-12-05T13:00:00+00:00" });
+    });
+
+    it.each([
+      ["a reversed pair", "2026-12-05T11:30:00+00:00", "2026-12-05T10:30:00+00:00"],
+      ["an empty pair", "2026-12-05T10:30:00+00:00", "2026-12-05T10:30:00+00:00"],
+      ["an invalid from", "nonsense", "2026-12-05T11:30:00+00:00"],
+      ["an invalid to", "2026-12-05T10:30:00+00:00", "nonsense"],
+      ["a lone from", "2026-12-05T10:30:00+00:00", undefined],
+    ])("falls back to the inputs for %s", (_name, from, to) => {
+      expect(
+        resolveDateRange({ preset: "custom", startDate: "2026-12-05T08:00", endDate: "2026-12-05T09:00", from, to }),
+      ).toStrictEqual({ from: "2026-12-05T08:00:00+00:00", to: "2026-12-05T09:00:00+00:00" });
+    });
+  });
+
   describe("typed bounds", () => {
     it("reads hours as [from, to) with the local offset", () => {
       process.env.TZ = "Europe/Paris";

@@ -1,4 +1,4 @@
-import { type DateRange, localToday } from "@msqd/lydia/Models/Filters";
+import { type DateRange, localToday, resolveDateRange } from "@msqd/lydia/Models/Filters";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -450,6 +450,60 @@ describe("DateRangeSelector presets and hour precision", () => {
       expect(screen.getByLabelText("End date and time")).toHaveValue("2026-12-05T14:00");
     });
 
+    const Harness = ({
+      precision,
+      handleChange,
+    }: { precision: "day" | "hour"; handleChange: (r: DateRange) => void }) => {
+      const [range, setRange] = useState<DateRange>({ startDate: "", endDate: "" });
+      return (
+        <DateRangeSelector
+          precision={precision}
+          presets={["1h", "24h"]}
+          value={range}
+          onChange={(next) => {
+            handleChange(next);
+            setRange(next);
+          }}
+        />
+      );
+    };
+
+    it.each([
+      ["hour", "1 h"],
+      ["hour", "24 h"],
+      ["day", "1 h"],
+      ["day", "24 h"],
+    ] as const)(
+      "restores the range of %s precision %s then Custom exactly from its stored from and to",
+      (precision, name) => {
+        at("Europe/Paris", "2026-12-05T00:30:00Z");
+        const handleChange = vi.fn();
+        render(<Harness precision={precision} handleChange={handleChange} />);
+        fireEvent.click(screen.getByRole("button", { name }));
+        fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+
+        const { startDate, endDate, preset, from, to } = handleChange.mock.lastCall?.[0] as DateRange;
+
+        expect(resolveDateRange({ preset, from, to })).toStrictEqual({ from, to });
+        expect(resolveDateRange({ preset, startDate, endDate, from, to })).toStrictEqual({ from, to });
+        expect(to).toBe("2026-12-05T01:30:00+01:00");
+      },
+    );
+
+    it("does not show the repeated hour of a DST fall-back as an empty range", () => {
+      at("Europe/Paris", "2026-10-25T01:37:00Z");
+      const handleChange = vi.fn();
+      render(<Harness precision="hour" handleChange={handleChange} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "1 h" }));
+      fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+
+      const emitted = handleChange.mock.lastCall?.[0] as DateRange;
+      expect(emitted.startDate).toBe(emitted.endDate);
+      expect(emitted).toMatchObject({ from: "2026-10-25T02:37:00+02:00", to: "2026-10-25T02:37:00+01:00" });
+      expect(screen.queryByText("End date and time must be after the start")).not.toBeInTheDocument();
+    });
+
     it("floors a bound only when the user edits one", () => {
       process.env.TZ = "Europe/Paris";
       const handleChange = vi.fn();
@@ -604,7 +658,20 @@ describe("DateRangeSelector presets and hour precision", () => {
       );
 
       expect(screen.getByLabelText("Start date and time")).toHaveAttribute("max", "2026-12-05T14:00");
-      expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", "2026-12-05T14:00");
+      expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", "2026-12-05T15:00");
+    });
+
+    it("lets the end reach the next midnight in the last hour of the day", () => {
+      at("Europe/Paris", "2026-12-05T22:37:12Z");
+      render(
+        <DateRangeSelector
+          precision="hour"
+          disableFutureDates
+          value={{ startDate: "", endDate: "", preset: "custom" }}
+        />,
+      );
+
+      expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", "2026-12-06T00:00");
     });
 
     it("keeps an earlier maxDate to its last hour when future dates are disabled", () => {
