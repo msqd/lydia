@@ -1,6 +1,10 @@
 const SAFE_PROTOCOLS = new Set(["http:", "https:", "blob:"]);
-// What the URL parser strips around a URL: C0 controls (U+0000 to U+001F) and the space.
-const URL_PADDING = /^[\u0000-\u0020]+|[\u0000-\u0020]+$/g;
+
+// The URL parser strips C0 controls (U+0000 to U+001F) and the space around a URL; a scan keeps this linear.
+function isBlank(url: string): boolean {
+  for (let i = 0; i < url.length; i++) if (url.charCodeAt(i) > 0x20) return false;
+  return true;
+}
 
 /**
  * The URL when it is safe to use as a link or an image source, else undefined.
@@ -13,7 +17,7 @@ const URL_PADDING = /^[\u0000-\u0020]+|[\u0000-\u0020]+$/g;
  * same origin.
  */
 export function safeUrl(url: string): string | undefined {
-  if (url.replace(URL_PADDING, "") === "") return undefined;
+  if (isBlank(url)) return undefined;
   try {
     return SAFE_PROTOCOLS.has(new URL(url, "https://relative.invalid").protocol) ? url : undefined;
   } catch {

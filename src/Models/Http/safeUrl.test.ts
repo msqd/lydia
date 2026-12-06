@@ -9,6 +9,8 @@ describe("safeUrl", () => {
     ["/files/a.pdf"],
     ["a.pdf?x=1"],
     ["//cdn.example.com/a.pdf"],
+    ["!"],
+    [" ! "],
   ])("keeps %j", (url) => {
     expect(safeUrl(url)).toBe(url);
   });
