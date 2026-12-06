@@ -251,7 +251,7 @@ describe("TransactionsListPage", () => {
     it("says it is loading rather than that there is nothing", () => {
       render(<TransactionsListPage {...driven} isLoading transactions={[]} />);
 
-      expect(screen.getByRole("status")).toHaveTextContent("Loading transactions");
+      expect(screen.getByRole("grid")).toHaveAttribute("aria-busy", "true");
       expect(screen.queryByText("No transactions yet.")).not.toBeInTheDocument();
       expect(screen.queryByText("No transactions match these filters.")).not.toBeInTheDocument();
     });
@@ -259,7 +259,7 @@ describe("TransactionsListPage", () => {
     it("says it is loading rather than showing a stale filtered-empty message", () => {
       render(<TransactionsListPage {...driven} isLoading filters={{ method: ["GET"] }} transactions={[]} />);
 
-      expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(screen.getByRole("grid")).toHaveAttribute("aria-busy", "true");
       expect(screen.queryByText("No transactions match these filters.")).not.toBeInTheDocument();
     });
   });

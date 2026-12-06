@@ -1,3 +1,4 @@
+import { InboxIcon } from "@heroicons/react/24/outline";
 import { isValidElement, useEffect, useRef } from "react";
 import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
@@ -94,11 +95,52 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
   onRowClick?: (row: TRow) => unknown;
   selected?: TRow;
   rowKey?: keyof TRow;
+  /** Shown in place of the rows when there are none and the table is not loading. Defaults to "No data". */
+  emptyState?: ReactNode;
+  /** Replaces the rows with placeholders and marks the table busy, so an empty result is not mistaken for a slow one. */
+  isLoading?: boolean;
 }
 
 const tableClasses = "min-w-full divide-y divide-gray-300 text-left";
 const thClasses = "whitespace-nowrap px-2 py-3.5 text-left text-sm font-semibold text-gray-900";
 const tdClasses = "whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900";
+
+/**
+ * Placeholder rows drawn while loading with no rows to stand in for. The empty
+ * state takes the height of exactly these (`SKELETON_ROWS` rows of
+ * `h-10`, written `h-50` below), so loading then empty does not jump.
+ */
+const SKELETON_ROWS = 5;
+const skeletonRowClasses = "h-10";
+const emptyCellClasses = "h-50 px-2 text-center text-sm font-normal text-gray-500";
+
+function LoadingRows({ columnCount, count }: { columnCount: number; count: number }) {
+  return Array.from({ length: count }, (_, index) => (
+    <tr key={index} className={skeletonRowClasses}>
+      {Array.from({ length: columnCount }, (_, cell) => (
+        <td key={cell} className="px-2">
+          {index === 0 && cell === 0 && <span className="sr-only">Loading</span>}
+          <div aria-hidden="true" className="h-3 rounded bg-gray-200 motion-safe:animate-pulse" />
+        </td>
+      ))}
+    </tr>
+  ));
+}
+
+function EmptyRow({ columnCount, children }: { columnCount: number; children: ReactNode }) {
+  return (
+    <tr>
+      <td colSpan={columnCount} className={emptyCellClasses}>
+        {children ?? (
+          <div className="flex flex-col items-center gap-2">
+            <InboxIcon aria-hidden="true" className="h-8 w-8 text-gray-400" />
+            No data
+          </div>
+        )}
+      </td>
+    </tr>
+  );
+}
 
 function formatRowValue<TRow extends object, TComputed extends object>(
   type: Column<TRow, unknown>,
@@ -145,6 +187,8 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   types,
   selected = undefined,
   rowKey = "id" as keyof TRow, // rows without an `id` must pass `rowKey`
+  emptyState,
+  isLoading = false,
   className,
   ...table
 }: DataTableProps<TRow, TComputed>) {
@@ -159,6 +203,8 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
       console.error(`DataTable: column "${name}" has no entry in \`types\`, it is skipped.`);
     }
   }, [missingKey]);
+
+  const columnCount = Math.max(1, knownColumns?.length ?? 0);
 
   const isSelected = (row: TRow) =>
     selected !== undefined &&
@@ -229,7 +275,12 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
       lie this component stopped telling, and it is not worth reintroducing
       through a prop.
     */
-    <table {...table} className={twMerge(tableClasses, className)} role={onRowClick ? "grid" : undefined}>
+    <table
+      {...table}
+      className={twMerge(tableClasses, className)}
+      role={onRowClick ? "grid" : undefined}
+      aria-busy={isLoading || table["aria-busy"]}
+    >
       <thead>
         <tr>
           {knownColumns?.map((name) => {
@@ -248,7 +299,9 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
         </tr>
       </thead>
       <tbody ref={body} className="divide-y divide-gray-200 bg-white">
-        {rows.map((row, index) => {
+        {isLoading && <LoadingRows columnCount={columnCount} count={rows.length > 0 ? rows.length : SKELETON_ROWS} />}
+        {!isLoading && rows.length === 0 && <EmptyRow columnCount={columnCount}>{emptyState}</EmptyRow>}
+        {(isLoading ? [] : rows).map((row, index) => {
           return (
             <tr
               key={row[rowKey] === undefined ? index : String(row[rowKey])}

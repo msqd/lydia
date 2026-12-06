@@ -578,6 +578,78 @@ describe("DataTable", () => {
     });
   });
 
+  describe("empty and loading states", () => {
+    const body = (container: HTMLElement) => container.querySelector("tbody") as HTMLElement;
+
+    it("reads No data, in one row spanning every column, when there are no rows", () => {
+      const { container } = render(<DataTable rows={[]} types={types} columns={columns} />);
+
+      const cells = body(container).querySelectorAll("td");
+      expect(cells).toHaveLength(1);
+      expect(cells[0]).toHaveAttribute("colspan", String(columns.length));
+      expect(cells[0]).toHaveTextContent("No data");
+      expect(screen.getAllByRole("columnheader")).toHaveLength(columns.length);
+    });
+
+    it("draws the empty state it is given instead of the default", () => {
+      render(<DataTable rows={[]} types={types} columns={columns} emptyState={<p>Nothing played yet</p>} />);
+
+      expect(screen.getByText("Nothing played yet")).toBeInTheDocument();
+      expect(screen.queryByText("No data")).not.toBeInTheDocument();
+    });
+
+    it("shows no empty state when there are rows", () => {
+      render(<DataTable rows={rows} types={types} columns={columns} emptyState={<p>Nothing</p>} />);
+
+      expect(screen.queryByText("Nothing")).not.toBeInTheDocument();
+      expect(screen.queryByText("No data")).not.toBeInTheDocument();
+    });
+
+    it("marks the table busy and draws placeholders instead of the empty state while loading", () => {
+      const { container } = render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+
+      expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+      expect(screen.queryByText("No data")).not.toBeInTheDocument();
+      expect(body(container).querySelectorAll("tr").length).toBeGreaterThan(0);
+      expect(body(container).querySelectorAll("tr")[0].querySelectorAll("td")).toHaveLength(columns.length);
+    });
+
+    it("replaces the rows with as many placeholders while loading", () => {
+      const { container } = render(<DataTable rows={rows} types={types} columns={columns} isLoading />);
+
+      expect(screen.queryByText("Coltrane")).not.toBeInTheDocument();
+      expect(body(container).querySelectorAll("tr")).toHaveLength(rows.length);
+    });
+
+    it("is not busy when it is not loading", () => {
+      render(<DataTable rows={rows} types={types} columns={columns} />);
+
+      expect(screen.getByRole("table")).not.toHaveAttribute("aria-busy");
+    });
+
+    it("gives the empty body the height of the loading placeholders", () => {
+      const loading = render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
+      const placeholderRows = body(loading.container).querySelectorAll("tr");
+      const rowHeight = placeholderRows[0].className.match(/\bh-(\d+)\b/);
+      loading.unmount();
+      const empty = render(<DataTable rows={[]} types={types} columns={columns} />);
+
+      expect(rowHeight).not.toBeNull();
+      const emptyHeight = (empty.container.querySelector("tbody td") as HTMLElement).className.match(/\bh-(\d+)\b/);
+      expect(Number(emptyHeight?.[1])).toBe(placeholderRows.length * Number(rowHeight?.[1]));
+    });
+
+    it("traps no focus: neither state has a tab stop", () => {
+      const { container, rerender } = render(
+        <DataTable rows={[]} types={types} columns={columns} onRowClick={() => undefined} />,
+      );
+      expect(container.querySelectorAll("[tabindex]")).toHaveLength(0);
+
+      rerender(<DataTable rows={[]} types={types} columns={columns} onRowClick={() => undefined} isLoading />);
+      expect(container.querySelectorAll("[tabindex]")).toHaveLength(0);
+    });
+  });
+
   describe("a column missing from types", () => {
     it("is skipped with one console.error instead of throwing", () => {
       const error = vi.spyOn(console, "error").mockImplementation(() => {});

@@ -298,49 +298,22 @@ export function TransactionsListPage({
   const pages = pageCount ?? Math.max(1, Math.ceil(totalTransactions / itemsPerPage));
   const isNarrowed = hasActiveFilters(filters, search);
 
-  const tableArea = () => {
-    if (isLoading) {
-      return (
-        <p className="px-4 py-12 text-center text-sm text-gray-500" role="status">
-          Loading transactions…
-        </p>
-      );
-    }
-
-    if (transactions.length === 0) {
-      return isNarrowed ? (
-        <div className="px-4 py-12 text-center">
-          <p className="text-sm text-gray-500">No transactions match these filters.</p>
-          {onResetFilters && (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="mt-2 text-sm text-primary-600 hover:text-primary-500 cursor-pointer"
-            >
-              Reset filters
-            </button>
-          )}
-        </div>
-      ) : (
-        <p className="px-4 py-12 text-center text-sm text-gray-500">No transactions yet.</p>
-      );
-    }
-
-    return (
-      <DataTable<Transaction>
-        types={onFavoriteChange ? { flags: favoriteColumn(favorites, onFavoriteChange), ...types } : types}
-        columns={onFavoriteChange ? ["flags", ...columns] : columns}
-        rows={transactions}
-        onRowClick={(row) => {
-          setOwnSelectedId(row.id);
-          onTransactionSelect?.(row);
-          onRowClick?.(row.id);
-        }}
-        selected={selectedTransaction}
-        rowKey="id"
-      />
-    );
-  };
+  const emptyState = isNarrowed ? (
+    <>
+      <p>No transactions match these filters.</p>
+      {onResetFilters && (
+        <button
+          type="button"
+          onClick={onResetFilters}
+          className="mt-2 text-sm text-primary-600 hover:text-primary-500 cursor-pointer"
+        >
+          Reset filters
+        </button>
+      )}
+    </>
+  ) : (
+    "No transactions yet."
+  );
 
   const paginator = (where: string) => (
     <Paginator
@@ -427,7 +400,22 @@ export function TransactionsListPage({
           <div className="rounded-none border-0 overflow-hidden bg-white">
             <div className="border-b border-gray-200">{paginator("above")}</div>
 
-            <div className="overflow-x-auto">{tableArea()}</div>
+            <div className="overflow-x-auto">
+              <DataTable<Transaction>
+                types={onFavoriteChange ? { flags: favoriteColumn(favorites, onFavoriteChange), ...types } : types}
+                columns={onFavoriteChange ? ["flags", ...columns] : columns}
+                rows={transactions}
+                onRowClick={(row) => {
+                  setOwnSelectedId(row.id);
+                  onTransactionSelect?.(row);
+                  onRowClick?.(row.id);
+                }}
+                selected={selectedTransaction}
+                rowKey="id"
+                isLoading={isLoading}
+                emptyState={emptyState}
+              />
+            </div>
 
             <div className="border-t border-gray-200">{paginator("below")}</div>
           </div>

@@ -240,3 +240,45 @@ export const RowHeaders: Story = {
     await expect(look(header)).toEqual(look(cell));
   },
 };
+
+/** No rows, not loading: one row spanning every column, so the table keeps its header and its semantics. */
+export const EmptyDefault: Story = {
+  args: {
+    "aria-label": "Musicians",
+    rows: [],
+  },
+  play: async ({ canvasElement }) => {
+    const cell = canvasElement.querySelector("tbody td");
+    await expect(cell?.getAttribute("colspan")).toBe("4");
+    await expect(cell?.textContent).toContain("No data");
+  },
+};
+
+/** `emptyState` replaces the default, pictogram included. */
+export const EmptyCustom: Story = {
+  args: {
+    "aria-label": "Musicians",
+    rows: [],
+    emptyState: <p>No musician has played yet.</p>,
+  },
+};
+
+/** Pulsing placeholder rows under the real header. The table is `aria-busy`; the empty state takes the same height, so loading then empty does not jump. */
+export const Loading: Story = {
+  args: {
+    "aria-label": "Musicians",
+    rows: [],
+    isLoading: true,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("table")?.getAttribute("aria-busy")).toBe("true");
+  },
+};
+
+/** Reloading a page of rows: as many placeholders as there were rows, so the table keeps its height. */
+export const LoadingOverRows: Story = {
+  args: {
+    "aria-label": "Musicians",
+    isLoading: true,
+  },
+};
