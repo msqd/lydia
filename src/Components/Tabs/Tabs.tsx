@@ -31,7 +31,7 @@ export interface TabsProps
    * With a `linkComponent`, a tab already routes through its link, so route in `onChange` only when `source` is
    * `"select"`.
    */
-  onChange?: (index: number, details: TabChangeDetails) => void;
+  onChange?: (index: number, details?: TabChangeDetails) => void;
   className?: string;
   tabListClassName?: string;
   tabClassName?: string;
@@ -44,6 +44,8 @@ export interface TabsProps
    * the click, and a held key activates the tab once.
    * Passing `manual={false}` with a `linkComponent` lets the arrow keys select (calling `onChange`) without
    * navigating; only Enter, Space or a click follows the link.
+   * A modified Enter dispatches a modified click; whether that opens a new tab is the browser's call (Firefox may
+   * treat a dispatched click as a plain one).
    */
   linkComponent?: LinkComponentType;
 }

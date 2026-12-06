@@ -33,7 +33,7 @@ const meta = {
     linkComponent: {
       control: false,
       description:
-        "Component rendering the tabs that have an `href`, typically a router link. It must call its `onClick` before navigating. Arrow keys only move focus; pass `manual={false}` to let them select (calling `onChange`) without navigating. A Ctrl or Cmd click still selects the tab in the current window (a middle click does not). Enter and Space carry their modifiers into the click. Tabs without an `href` render a button.",
+        "Component rendering the tabs that have an `href`, typically a router link. It must call its `onClick` before navigating. Arrow keys only move focus; pass `manual={false}` to let them select (calling `onChange`) without navigating. A Ctrl or Cmd click still selects the tab in the current window (a middle click does not). Enter and Space carry their modifiers into the click; whether a modified Enter opens a new tab is the browser's call (Firefox may treat a dispatched click as a plain one). Tabs without an `href` render a button.",
     },
   },
 } satisfies Meta<typeof Tabs>;
@@ -343,8 +343,8 @@ const SelectRoutedTabs = () => {
           tabs={routeTabs}
           selectedIndex={selectedIndex}
           linkComponent={RoutedLink}
-          onChange={(index, { source }) => {
-            if (source === "select") navigate(routeTabs[index].href);
+          onChange={(index, details) => {
+            if (details?.source === "select") navigate(routeTabs[index].href);
           }}
         >
           {routePanels}
