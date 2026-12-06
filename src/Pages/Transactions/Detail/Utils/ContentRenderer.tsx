@@ -4,20 +4,40 @@ import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { type HttpBody, stringifyBody } from "@msqd/lydia/Models/Http/body";
 import { contentDispositionFilename } from "@msqd/lydia/Models/Http/contentDisposition";
 import { type HttpHeader, findHeader } from "@msqd/lydia/Models/Http/headers";
+import { mediaTypeEssence, mediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 import type { ContentType } from "@msqd/lydia/Models/Transactions/types";
 import { useMemo } from "react";
 import { DownloadButton } from "../Components/DownloadButton";
 import { BodyPreview } from "./BodyPreview";
+import { ImageFrame } from "./ImageFrame";
+import { type ContentSource, SourceContent } from "./SourceContent";
+
+export type { ContentSource } from "./SourceContent";
 
 export interface ContentRendererProps {
   /**
-   * Content to render
+   * Content to render, in memory.
+   *
+   * @deprecated Give a `mediaType` and, for a body kept elsewhere, a `source`. Kept for 0.x.
    */
-  content: HttpBody | undefined;
+  content?: HttpBody | undefined;
   /**
    * Content type
+   *
+   * @deprecated Give a `mediaType`: it decides the content type. Kept for 0.x.
    */
   contentType?: ContentType;
+  /**
+   * Media type of the body, such as `application/json; charset=utf-8`; parameters are ignored.
+   * It decides how the body is shown, ahead of `contentType` and of the `Content-Type` header.
+   */
+  mediaType?: string;
+  /**
+   * A body kept by the consumer, used when there is no `content`. An image is drawn from the URL and any
+   * other body is a file card with a download by URL. Lydia fetches nothing: the browser does, on the
+   * image or on the click.
+   */
+  source?: ContentSource;
   /**
    * Headers associated with the content, looked up by name rather than displayed.
    */
@@ -30,8 +50,8 @@ export interface ContentRendererProps {
 
 const PDF_DATA_URL = /^data:application\/pdf(;[^,]*)?,/i;
 
-const isPdfMediaType = (contentTypeHeader: string | undefined) =>
-  contentTypeHeader?.split(";")[0]?.trim().toLowerCase() === "application/pdf";
+const isPdfMediaType = (mediaType: string | undefined) =>
+  mediaType !== undefined && mediaTypeEssence(mediaType) === "application/pdf";
 
 /** Whether the body is code too large to format, which is shown as a preview. */
 export function isPreviewedBody(content: HttpBody | undefined, contentType: ContentType | undefined): boolean {
@@ -59,7 +79,14 @@ function getLanguage(type: ContentType | undefined, content: HttpBody): CodeLang
  * Utility component that renders different content types appropriately
  * Supports JSON, XML, HTML, text, images, and binary content
  */
-export function ContentRenderer({ content, contentType, headers, maxHeight = 384 }: ContentRendererProps) {
+export function ContentRenderer({
+  content,
+  contentType: legacyContentType,
+  mediaType,
+  source,
+  headers,
+  maxHeight = 384,
+}: ContentRendererProps) {
   const contentDisposition = findHeader(headers, "Content-Disposition");
   const dispositionFilename = useMemo(
     () => (contentDisposition === undefined ? undefined : contentDispositionFilename(contentDisposition)),
@@ -77,6 +104,22 @@ export function ContentRenderer({ content, contentType, headers, maxHeight = 384
     }
   }, [content]);
 
+  const contentTypeHeader = findHeader(headers, "Content-Type");
+  const contentLength = findHeader(headers, "Content-Length");
+  const effectiveMediaType = mediaType ?? contentTypeHeader;
+  const contentType: ContentType | undefined = mediaType === undefined ? legacyContentType : mediaTypeKind(mediaType);
+
+  if (source !== undefined && content === undefined) {
+    return (
+      <SourceContent
+        kind={contentType ?? (effectiveMediaType === undefined ? "binary" : mediaTypeKind(effectiveMediaType))}
+        source={source}
+        mediaType={effectiveMediaType}
+        filename={dispositionFilename}
+      />
+    );
+  }
+
   if (content === undefined || content === "") {
     return <p className="text-sm text-gray-500">Empty body</p>;
   }
@@ -89,9 +132,6 @@ export function ContentRenderer({ content, contentType, headers, maxHeight = 384
     );
   }
 
-  const contentTypeHeader = findHeader(headers, "Content-Type");
-  const contentLength = findHeader(headers, "Content-Length");
-
   switch (contentType) {
     case "image": {
       // Determine if it's a data URL or just a placeholder
@@ -100,19 +140,11 @@ export function ContentRenderer({ content, contentType, headers, maxHeight = 384
 
       if (isDataUrl) {
         return (
-          <div className="space-y-4">
-            <div className="bg-gray-50 rounded-md p-4">
-              <img
-                src={content}
-                alt="Response image"
-                className="max-w-full h-auto mx-auto"
-                style={{ maxHeight: "400px" }}
-              />
-            </div>
-            <div className="flex justify-center">
-              <DownloadButton data={content} filename="image.png" mimeType={contentTypeHeader || "image/png"} />
-            </div>
-          </div>
+          <ImageFrame
+            src={content}
+            alt="Response image"
+            action={<DownloadButton data={content} filename="image.png" mimeType={effectiveMediaType || "image/png"} />}
+          />
         );
       } else if (isPlaceholder) {
         return (
@@ -135,7 +167,7 @@ export function ContentRenderer({ content, contentType, headers, maxHeight = 384
     }
 
     case "binary": {
-      if (isPdfMediaType(contentTypeHeader) && typeof content === "string" && PDF_DATA_URL.test(content)) {
+      if (isPdfMediaType(effectiveMediaType) && typeof content === "string" && PDF_DATA_URL.test(content)) {
         return (
           <div className="space-y-4">
             <div className="bg-gray-50 rounded-md p-4">
@@ -164,7 +196,7 @@ export function ContentRenderer({ content, contentType, headers, maxHeight = 384
             <p className="text-xs text-gray-500">Filename: {filename}</p>
           </div>
           <div className="flex justify-center">
-            <DownloadButton data={content} filename={filename} mimeType={contentTypeHeader} />
+            <DownloadButton data={content} filename={filename} mimeType={effectiveMediaType} />
           </div>
         </div>
       );
@@ -176,7 +208,7 @@ export function ContentRenderer({ content, contentType, headers, maxHeight = 384
           <BodyPreview
             body={stringContent}
             filename={dispositionFilename ?? "body.txt"}
-            mimeType={contentTypeHeader}
+            mimeType={effectiveMediaType}
             maxHeight={maxHeight}
           />
         );

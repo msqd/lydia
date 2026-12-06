@@ -1,6 +1,6 @@
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentRenderer } from "./ContentRenderer";
 
 const PDF = "data:application/pdf;base64,JVBERi0=";
@@ -128,6 +128,218 @@ describe("ContentRenderer", () => {
     it("renders an array body as JSON text instead of throwing", () => {
       customRender(<ContentRenderer content={[1]} contentType="binary" />);
       expect(screen.getByText(/\[\s*1\s*\]/)).toBeInTheDocument();
+    });
+  });
+
+  describe("media type", () => {
+    it("renders JSON whatever the parameters", () => {
+      customRender(<ContentRenderer content={{ a: 1 }} mediaType="application/json; charset=utf-8" />);
+      expect(screen.getByText(/"a"/)).toBeInTheDocument();
+    });
+
+    it("renders an image data URL for an image media type with parameters", () => {
+      customRender(<ContentRenderer content="data:image/png;base64,iVBORw0KGgo=" mediaType="image/png; q=1" />);
+      expect(screen.getByRole("img", { name: "Response image" })).toBeInTheDocument();
+    });
+
+    it("decides over the deprecated content type", () => {
+      customRender(<ContentRenderer content="[Binary data]" contentType="json" mediaType="application/octet-stream" />);
+      expect(screen.getByText(/Filename:/)).toBeInTheDocument();
+    });
+
+    it("decides over the Content-Type header", () => {
+      customRender(
+        <ContentRenderer
+          content="[Binary data]"
+          mediaType="application/octet-stream"
+          headers={[header("Content-Type", "application/json")]}
+        />,
+      );
+      expect(screen.getByText(/Filename:/)).toBeInTheDocument();
+    });
+
+    it("previews a PDF from the media type alone", () => {
+      customRender(<ContentRenderer content={PDF} mediaType="application/pdf; x=1" />);
+      expect(screen.getByTitle("PDF Preview")).toBeInTheDocument();
+    });
+
+    it("shows HTML as source text, never as markup", () => {
+      const { container } = customRender(
+        <ContentRenderer
+          content={'<img src=x onerror="alert(1)"><script>alert(2)</script><b>bold</b>'}
+          mediaType="text/html; charset=utf-8"
+        />,
+      );
+      expect(screen.getByText(/alert\(2\)/)).toBeInTheDocument();
+      expect(container.querySelector("script, img, b, iframe, object, embed")).toBeNull();
+    });
+
+    it("shows JSON text that looks like markup as text", () => {
+      const { container } = customRender(
+        <ContentRenderer content={{ html: "<script>alert(1)</script>" }} mediaType="application/json" />,
+      );
+      expect(container.querySelector("script")).toBeNull();
+    });
+  });
+
+  describe("source", () => {
+    const BIN = { url: "https://files.example.com/export.bin", size: 10485760 };
+    const named = [header("Content-Disposition", 'attachment; filename="export.bin"')];
+    let fetchSpy: ReturnType<typeof vi.spyOn>;
+    let xhrOpen: ReturnType<typeof vi.spyOn>;
+    let beacon: ReturnType<typeof vi.fn>;
+    let imageSpy: ReturnType<typeof vi.fn>;
+    const originalImage = window.Image;
+
+    beforeEach(() => {
+      fetchSpy = vi.spyOn(globalThis, "fetch");
+      xhrOpen = vi.spyOn(XMLHttpRequest.prototype, "open");
+      beacon = vi.fn();
+      Object.defineProperty(navigator, "sendBeacon", { value: beacon, configurable: true });
+      imageSpy = vi.fn();
+      window.Image = imageSpy as unknown as typeof Image;
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      window.Image = originalImage;
+    });
+
+    const expectNoRequest = (container: HTMLElement) => {
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(xhrOpen).not.toHaveBeenCalled();
+      expect(beacon).not.toHaveBeenCalled();
+      expect(imageSpy).not.toHaveBeenCalled();
+      expect(container.querySelector("img, iframe, object, embed, video, audio, source, link, script")).toBeNull();
+    };
+
+    it("shows a binary body as a file card with its name, media type, size and a download", () => {
+      const { container } = customRender(
+        <ContentRenderer mediaType="application/octet-stream" source={BIN} headers={named} />,
+      );
+      expect(screen.getByText("export.bin")).toBeInTheDocument();
+      expect(screen.getByText("application/octet-stream · 10 MB")).toBeInTheDocument();
+      const link = screen.getByRole("link", { name: "Download" });
+      expect(link).toHaveAttribute("href", BIN.url);
+      expect(link).toHaveAttribute("download", "export.bin");
+      expectNoRequest(container);
+      expect(container).toMatchSnapshot();
+    });
+
+    it("titles a body without a filename after the notice", () => {
+      const { container } = customRender(<ContentRenderer mediaType="application/octet-stream; x=1" source={BIN} />);
+      expect(screen.getByText("Binary content, not shown.")).toBeInTheDocument();
+      expect(screen.getByText("application/octet-stream · 10 MB")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("download", "");
+      expect(container).toMatchSnapshot();
+    });
+
+    it.each([
+      ["absent", undefined],
+      ["negative", -1],
+      ["not a number", Number.NaN],
+      ["infinite", Number.POSITIVE_INFINITY],
+      ["fractional", 1.5],
+    ])("reads size unknown when the size is %s", (_, size) => {
+      customRender(<ContentRenderer mediaType="application/pdf" source={{ url: BIN.url, size }} />);
+      expect(screen.getByText("application/pdf · size unknown")).toBeInTheDocument();
+    });
+
+    it.each([
+      [0, "0 B"],
+      [1, "1 B"],
+      [1536, "1.5 KB"],
+      [3 * 1024 ** 3, "3 GB"],
+    ])("formats %d bytes as %s", (size, label) => {
+      customRender(<ContentRenderer mediaType="application/pdf" source={{ url: BIN.url, size }} />);
+      expect(screen.getByText(`application/pdf · ${label}`)).toBeInTheDocument();
+    });
+
+    it("never previews a PDF from a source", () => {
+      const { container } = customRender(
+        <ContentRenderer mediaType="application/pdf" source={{ url: BIN.url, size: 5 }} />,
+      );
+      expect(screen.queryByTitle("PDF Preview")).not.toBeInTheDocument();
+      expectNoRequest(container);
+    });
+
+    it("treats a source with no media type at all as binary", () => {
+      customRender(<ContentRenderer source={{ url: BIN.url }} />);
+      expect(screen.getByText("Binary content, not shown.")).toBeInTheDocument();
+      expect(screen.getByText("unknown type · size unknown")).toBeInTheDocument();
+    });
+
+    it("falls back to the Content-Type header for the media type", () => {
+      customRender(<ContentRenderer source={BIN} headers={[header("Content-Type", "application/zip; x=1")]} />);
+      expect(screen.getByText("application/zip · 10 MB")).toBeInTheDocument();
+    });
+
+    it("does not pretend a text body is binary when there is nothing to show it from", () => {
+      const { container } = customRender(<ContentRenderer mediaType="application/json" source={BIN} />);
+      expect(screen.getByText("Content not shown.")).toBeInTheDocument();
+      expect(screen.queryByText("Binary content, not shown.")).not.toBeInTheDocument();
+      expectNoRequest(container);
+    });
+
+    it("keeps the in-memory content when there is both", () => {
+      customRender(<ContentRenderer content={{ a: 1 }} mediaType="application/json" source={BIN} />);
+      expect(screen.getByText(/"a"/)).toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("draws an image from its URL without a request of its own", () => {
+      const url = "https://files.example.com/chart.png";
+      const { container } = customRender(
+        <ContentRenderer
+          mediaType="image/png"
+          source={{ url, size: 2048 }}
+          headers={[header("Content-Disposition", 'inline; filename="chart.png"')]}
+        />,
+      );
+      const image = screen.getByRole("img", { name: "chart.png" });
+      expect(image).toHaveAttribute("src", url);
+      expect(image).toHaveAttribute("referrerpolicy", "no-referrer");
+      expect(container.querySelectorAll("img")).toHaveLength(1);
+      expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("href", url);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(xhrOpen).not.toHaveBeenCalled();
+      expect(imageSpy).not.toHaveBeenCalled();
+      expect(container).toMatchSnapshot();
+    });
+
+    it("draws an SVG from its URL in an <img> only, where scripts do not run", () => {
+      const { container } = customRender(
+        <ContentRenderer mediaType="image/svg+xml" source={{ url: "https://files.example.com/a.svg" }} />,
+      );
+      expect(container.querySelectorAll("img")).toHaveLength(1);
+      expect(container.querySelector("iframe, object, embed, svg:not([aria-hidden]), script")).toBeNull();
+    });
+
+    describe("hostile URL", () => {
+      it.each([
+        ["javascript:alert(1)"],
+        ["JaVaScRiPt:alert(1)"],
+        ["java\tscript:alert(1)"],
+        [" javascript:alert(1)"],
+        ["data:text/html,<script>alert(1)</script>"],
+        ["vbscript:msgbox(1)"],
+      ])("never makes %j a link", (url) => {
+        const { container } = customRender(
+          <ContentRenderer mediaType="application/octet-stream" source={{ url, size: 1 }} />,
+        );
+        expect(container.querySelector("a")).toBeNull();
+        expect(container.innerHTML).not.toMatch(/href=/i);
+        expect(screen.getByText(/Download unavailable/)).toBeInTheDocument();
+        expectNoRequest(container);
+      });
+
+      it.each([["javascript:alert(1)"], ["data:image/svg+xml,<svg onload=alert(1)>"]])(
+        "never makes %j an image source",
+        (url) => {
+          const { container } = customRender(<ContentRenderer mediaType="image/png" source={{ url }} />);
+          expect(container.querySelector("img, a")).toBeNull();
+          expect(screen.getByText("image/png · size unknown")).toBeInTheDocument();
+        },
+      );
     });
   });
 

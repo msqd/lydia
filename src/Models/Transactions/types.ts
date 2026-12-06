@@ -1,10 +1,11 @@
 import type { HttpBody } from "@msqd/lydia/Models/Http/body";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
+import type { MediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 
 /**
  * HTTP content types for request/response bodies
  */
-export type ContentType = "json" | "xml" | "text" | "html" | "image" | "binary";
+export type ContentType = MediaTypeKind;
 
 /**
  * Base transaction model representing an HTTP API transaction
