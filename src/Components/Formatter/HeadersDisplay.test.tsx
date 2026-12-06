@@ -105,3 +105,73 @@ describe("HeadersDisplay", () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 });
+
+describe("HeadersDisplay diff mode", () => {
+  const h = (name: string, value: string) => ({ name, value });
+  const rowsOf = (container: HTMLElement) =>
+    Array.from(container.firstElementChild?.children ?? []).map((row) => row.textContent);
+
+  it("marks the four row kinds with a text marker and an accessible label", () => {
+    const { container } = render(
+      <HeadersDisplay
+        headers={[h("a", "same"), h("b", "new"), h("c", "added")]}
+        baseline={[h("a", "same"), h("b", "old"), h("d", "gone")]}
+      />,
+    );
+
+    expect(rowsOf(container)).toEqual(["a:same", "-b:old", "+b:new", "+c:added", "-d:gone"]);
+    expect(screen.getAllByRole("img", { name: "removed" })).toHaveLength(2);
+    expect(screen.getAllByRole("img", { name: "added" })).toHaveLength(2);
+    expect(screen.getAllByRole("img")).toHaveLength(4);
+  });
+
+  it("tints removed and added rows only", () => {
+    const { container } = render(
+      <HeadersDisplay headers={[h("a", "1"), h("b", "2")]} baseline={[h("a", "1"), h("c", "3")]} />,
+    );
+    const [unchanged, added, removed] = Array.from(container.firstElementChild?.children ?? []);
+    expect(unchanged).not.toHaveClass("bg-danger-50");
+    expect(unchanged).not.toHaveClass("bg-success-50");
+    expect(removed).toHaveClass("bg-danger-50");
+    expect(added).toHaveClass("bg-success-50");
+  });
+
+  it("shows exactly one removed row when one of two identical headers is dropped", () => {
+    render(<HeadersDisplay headers={[h("accept", "x")]} baseline={[h("accept", "x"), h("accept", "x")]} />);
+    expect(screen.getAllByRole("img", { name: "removed" })).toHaveLength(1);
+    expect(screen.queryByRole("img", { name: "added" })).not.toBeInTheDocument();
+  });
+
+  it("renders a hostile value as text", () => {
+    const hostile = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
+    const { container } = render(<HeadersDisplay headers={[h("x", hostile)]} baseline={[h("x", "<b>old</b>")]} />);
+    expect(screen.getByText(hostile)).toBeInTheDocument();
+    expect(screen.getByText("<b>old</b>")).toBeInTheDocument();
+    expect(container.querySelector("script, b, img[src='x']")).toBeNull();
+  });
+
+  it("shows removed rows, not the empty state, when every current header is gone", () => {
+    render(<HeadersDisplay headers={[]} baseline={[h("a", "1")]} />);
+    expect(screen.getByRole("img", { name: "removed" })).toBeInTheDocument();
+    expect(screen.queryByText("No headers")).not.toBeInTheDocument();
+  });
+
+  it("shows the empty state when both sides are empty", () => {
+    render(<HeadersDisplay headers={[]} baseline={[]} />);
+    expect(screen.getByText("No headers")).toBeInTheDocument();
+  });
+
+  it("leaves the output unchanged without a baseline", () => {
+    const { container } = render(<HeadersDisplay headers={[h("a", "1"), h("b", "2")]} />);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(container.querySelectorAll(".bg-danger-50, .bg-success-50")).toHaveLength(0);
+    expect(rowsOf(container)).toEqual(["a:1", "b:2"]);
+  });
+
+  it("matches snapshot in diff mode", () => {
+    const { container } = render(
+      <HeadersDisplay headers={[h("a", "same"), h("b", "new")]} baseline={[h("a", "same"), h("b", "old")]} />,
+    );
+    expect(container.firstChild).toMatchSnapshot();
+  });
+});
