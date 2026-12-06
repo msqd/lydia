@@ -1154,6 +1154,10 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                 </tr>
               </tbody>
             </table>
+            <div
+              class="sr-only"
+              role="status"
+            />
           </div>
           <div
             class="border-t border-gray-200"

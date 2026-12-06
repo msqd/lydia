@@ -1,4 +1,5 @@
-import { isValidElement, useEffect, useRef } from "react";
+import { InboxIcon } from "@heroicons/react/24/outline";
+import { isValidElement, useEffect, useRef, useState } from "react";
 import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -94,11 +95,79 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
   onRowClick?: (row: TRow) => unknown;
   selected?: TRow;
   rowKey?: keyof TRow;
+  /**
+   * Shown in place of the rows when there are none and the table is not loading.
+   * Any falsy value except `0` (`undefined`, `null`, `false`, `""`) falls back to "No data".
+   */
+  emptyState?: ReactNode;
+  /**
+   * What the status region says about an empty table. It is announced when a load ends empty, and
+   * again when its text changes while the table stays empty after that load; never on first render,
+   * and not when rows disappear without a load (a loaded list filtered down to nothing).
+   * Defaults to `emptyState` when that is a non-blank string, else "No data"; an empty or blank
+   * string falls back like `undefined`, so a missing translation never silences the region. Give it
+   * when `emptyState` is a node: its text is not read back from the DOM, which would run its parts
+   * together and read buttons as text.
+   */
+  emptyAnnouncement?: string;
+  /**
+   * Replaces the rows with placeholders and marks the table busy, so an empty result is not mistaken for a slow one.
+   *
+   * A visually hidden `role="status"` region after the table says "Loading", then
+   * `emptyAnnouncement` when a load ends with no rows (see there). It says nothing on first render or with rows.
+   *
+   * Height: the placeholders are as many as the rows they replace, at most `MAX_SKELETON_ROWS`,
+   * or `SKELETON_ROWS` when there are none; the empty state is always as tall as `SKELETON_ROWS`
+   * placeholders. Loading that starts from no rows and ends empty therefore never jumps, while a
+   * table of more than `SKELETON_ROWS` rows that ends empty does: the empty state keeps the
+   * `SKELETON_ROWS` height rather than the old one, a trade-off left to the maintainer's acceptance.
+   */
+  isLoading?: boolean;
 }
 
 const tableClasses = "min-w-full divide-y divide-gray-300 text-left";
 const thClasses = "whitespace-nowrap px-2 py-3.5 text-left text-sm font-semibold text-gray-900";
 const tdClasses = "whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900";
+
+/**
+ * Placeholder rows drawn while loading with no rows to stand in for. The empty
+ * state takes the height of exactly these (`SKELETON_ROWS` rows of
+ * `h-10`, written `h-50` below), so loading then empty does not jump.
+ */
+const SKELETON_ROWS = 5;
+/** A 10 000-row table switching to loading must not draw 10 000 pulsing rows. */
+const MAX_SKELETON_ROWS = 10;
+const skeletonRowClasses = "h-10";
+const emptyCellClasses = "h-50 px-2 text-center text-sm font-normal text-gray-500";
+
+function LoadingRows({ columnCount, count }: { columnCount: number; count: number }) {
+  return Array.from({ length: count }, (_, index) => (
+    <tr key={index} className={skeletonRowClasses}>
+      {Array.from({ length: columnCount }, (_, cell) => (
+        <td key={cell} className="px-2">
+          <div aria-hidden="true" className="h-3 rounded bg-gray-200 motion-safe:animate-pulse" />
+        </td>
+      ))}
+    </tr>
+  ));
+}
+
+function EmptyRow({ columnCount, children }: { columnCount: number; children: ReactNode }) {
+  return (
+    <tr>
+      <td colSpan={columnCount} className={emptyCellClasses}>
+        {children || children === 0 ? (
+          children
+        ) : (
+          <div className="flex flex-col items-center gap-2">
+            <InboxIcon aria-hidden="true" className="h-8 w-8 text-gray-400" />
+            No data
+          </div>
+        )}
+      </td>
+    </tr>
+  );
+}
 
 function formatRowValue<TRow extends object, TComputed extends object>(
   type: Column<TRow, unknown>,
@@ -145,6 +214,9 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   types,
   selected = undefined,
   rowKey = "id" as keyof TRow, // rows without an `id` must pass `rowKey`
+  emptyState,
+  emptyAnnouncement,
+  isLoading = false,
   className,
   ...table
 }: DataTableProps<TRow, TComputed>) {
@@ -159,6 +231,25 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
       console.error(`DataTable: column "${name}" has no entry in \`types\`, it is skipped.`);
     }
   }, [missingKey]);
+
+  const columnCount = Math.max(1, knownColumns?.length ?? 0);
+
+  const isEmpty = !isLoading && rows.length === 0;
+  // `||`, not a default value: an empty or blank string (a missing translation) must not silence the region.
+  // Only a string is trimmed; any other value (a JavaScript consumer's number or node) passes through untouched.
+  const customAnnouncement = typeof emptyAnnouncement === "string" ? emptyAnnouncement.trim() : emptyAnnouncement;
+  const announcement =
+    customAnnouncement || (typeof emptyState === "string" && emptyState.trim() ? emptyState : "No data");
+
+  // Derived while rendering: an announcement is a transition (a load ending), not a state of the props.
+  const [wasLoading, setWasLoading] = useState(isLoading);
+  const [loadEnded, setLoadEnded] = useState(false);
+  if (wasLoading !== isLoading) {
+    setWasLoading(isLoading);
+    setLoadEnded(wasLoading);
+  } else if (loadEnded && rows.length > 0) {
+    setLoadEnded(false);
+  }
 
   const isSelected = (row: TRow) =>
     selected !== undefined &&
@@ -214,7 +305,8 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   };
 
   return (
-    /*
+    <>
+      {/*
       The caller's attributes first, then the two this component owns.
 
       `className` is merged rather than replaced, so a caller adding a margin
@@ -228,79 +320,96 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
       would leave `aria-selected` on rows that are not in a grid. That is the
       lie this component stopped telling, and it is not worth reintroducing
       through a prop.
-    */
-    <table {...table} className={twMerge(tableClasses, className)} role={onRowClick ? "grid" : undefined}>
-      <thead>
-        <tr>
-          {knownColumns?.map((name) => {
-            const colName = String(name);
-            const colType = types[colName];
+    */}
+      <table
+        {...table}
+        className={twMerge(tableClasses, className)}
+        role={onRowClick ? "grid" : undefined}
+        aria-busy={isLoading || table["aria-busy"]}
+      >
+        <thead>
+          <tr>
+            {knownColumns?.map((name) => {
+              const colName = String(name);
+              const colType = types[colName];
+              return (
+                <th scope="col" key={colName} className={`${thClasses} ${colType.headerClassName ?? ""}`}>
+                  {colType.labelHidden ? (
+                    <span className="sr-only">{colType.label ?? name}</span>
+                  ) : (
+                    (colType.label ?? name)
+                  )}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody ref={body} className="divide-y divide-gray-200 bg-white">
+          {isLoading && (
+            <LoadingRows
+              columnCount={columnCount}
+              count={rows.length > 0 ? Math.min(rows.length, MAX_SKELETON_ROWS) : SKELETON_ROWS}
+            />
+          )}
+          {isEmpty && <EmptyRow columnCount={columnCount}>{emptyState}</EmptyRow>}
+          {(isLoading ? [] : rows).map((row, index) => {
             return (
-              <th scope="col" key={colName} className={`${thClasses} ${colType.headerClassName ?? ""}`}>
-                {colType.labelHidden ? (
-                  <span className="sr-only">{colType.label ?? name}</span>
-                ) : (
-                  (colType.label ?? name)
-                )}
-              </th>
+              <tr
+                key={row[rowKey] === undefined ? index : String(row[rowKey])}
+                onClick={
+                  onRowClick
+                    ? (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onRowClick(row);
+                      }
+                    : undefined
+                }
+                tabIndex={onRowClick ? (index === tabStop ? 0 : -1) : undefined}
+                aria-selected={onRowClick ? isSelected(row) : undefined}
+                onKeyDown={onRowClick ? (event) => onRowKeyDown(event, row, index) : undefined}
+                className={[
+                  "hover:bg-slate-50",
+                  // A pointer over a row nothing happens on was a lie the table
+                  // told before it could be operated at all. And a tab stop with
+                  // no visible focus is one nobody can follow -- WCAG 2.4.7.
+                  onRowClick
+                    ? "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
+                    : "",
+                  isSelected(row) ? "bg-slate-100" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                {knownColumns?.map((name, index) => {
+                  const colName = String(name);
+                  const colType = types[colName];
+                  const colProps: { onClick?: () => unknown } = {};
+                  if (colType.onClick !== undefined) {
+                    const onClick = colType.onClick;
+                    colProps.onClick = () => onClick(row);
+                  }
+                  const Cell = colType.rowHeader ? "th" : "td";
+                  return (
+                    <Cell
+                      key={index}
+                      scope={colType.rowHeader ? "row" : undefined}
+                      className={`${tdClasses} ${colType.className ?? ""}`}
+                      {...colProps}
+                    >
+                      {formatRowValue<TRow, TComputed>(colType, row, name)}
+                    </Cell>
+                  );
+                })}
+              </tr>
             );
           })}
-        </tr>
-      </thead>
-      <tbody ref={body} className="divide-y divide-gray-200 bg-white">
-        {rows.map((row, index) => {
-          return (
-            <tr
-              key={row[rowKey] === undefined ? index : String(row[rowKey])}
-              onClick={
-                onRowClick
-                  ? (e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      onRowClick(row);
-                    }
-                  : undefined
-              }
-              tabIndex={onRowClick ? (index === tabStop ? 0 : -1) : undefined}
-              aria-selected={onRowClick ? isSelected(row) : undefined}
-              onKeyDown={onRowClick ? (event) => onRowKeyDown(event, row, index) : undefined}
-              className={[
-                "hover:bg-slate-50",
-                // A pointer over a row nothing happens on was a lie the table
-                // told before it could be operated at all. And a tab stop with
-                // no visible focus is one nobody can follow -- WCAG 2.4.7.
-                onRowClick
-                  ? "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
-                  : "",
-                isSelected(row) ? "bg-slate-100" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              {knownColumns?.map((name, index) => {
-                const colName = String(name);
-                const colType = types[colName];
-                const colProps: { onClick?: () => unknown } = {};
-                if (colType.onClick !== undefined) {
-                  const onClick = colType.onClick;
-                  colProps.onClick = () => onClick(row);
-                }
-                const Cell = colType.rowHeader ? "th" : "td";
-                return (
-                  <Cell
-                    key={index}
-                    scope={colType.rowHeader ? "row" : undefined}
-                    className={`${tdClasses} ${colType.className ?? ""}`}
-                    {...colProps}
-                  >
-                    {formatRowValue<TRow, TComputed>(colType, row, name)}
-                  </Cell>
-                );
-              })}
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+        </tbody>
+      </table>
+      {/* Outside the table, so the region persists and is not part of the `aria-busy` subtree. */}
+      <div role="status" className="sr-only">
+        {isLoading ? "Loading" : loadEnded && isEmpty ? announcement : ""}
+      </div>
+    </>
   );
 }
