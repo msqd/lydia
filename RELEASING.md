@@ -23,7 +23,7 @@ Push only explicit refs: `git push origin <branch>` for PRs, `git push origin v<
 2. Set `version` in `package.json`. The release PR is the only change that bumps it.
 3. Run `pnpm changelog`. It reads the version from `package.json`, writes the section into `CHANGELOG.md`, appends the `[<version>]: …/releases/tag/v<version>` link reference the section heading points to, and deletes the fragments. Check the result.
 4. Commit as `chore(release): <version>` and open a PR into `main`.
-5. Once merged, tag the squash commit on `main`, not the PR's head: `git tag v<version> <squash-sha>` and `git push origin v<version>`.
+5. Once merged, tag the merge commit on `main`, not the PR's head: `git tag v<version> <merge-sha>` and `git push origin v<version>`.
 6. Publish the GitHub release for the tag, with the new `CHANGELOG.md` section as notes: `pnpm -s release-notes <version> > notes.md`, then `gh release create v<version> --verify-tag --title v<version> --notes-file notes.md`. `pnpm release-notes` prints the section of one version, whichever heading form it has (`## 0.4.0 - …` or `## [x.y.z] - …`).
 
 Storybook deploys from `main` ([`deploy-storybook.yml`](.github/workflows/deploy-storybook.yml)), not from the tag.
@@ -62,11 +62,11 @@ Create the `npm` environment before the first tag: a missing environment is crea
 npm only lets you configure a trusted publisher on a package that already exists, so 0.6.0 is published by hand. It is the tarball CI built, not a build from a checkout. 0.6.0 carries no provenance; later versions do.
 
 1. Check the list above, then merge the release PR (Steps 1 to 4).
-2. Dispatch the workflow on the merged `main`: `gh workflow run publish.yml --ref main`. Find the run: `gh run list --workflow publish.yml --limit 1 --json databaseId,headSha`. Its `headSha` is the squash commit.
+2. Dispatch the workflow on the merged `main`: `gh workflow run publish.yml --ref main`. Find the run: `gh run list --workflow publish.yml --limit 1 --json databaseId,headSha`. Its `headSha` is the merge commit.
 3. When it is green, read the sha256 the `build` job logged: `gh run view <id> --log | grep 'sha256='`.
 4. Download the tarball and compare: `gh run download <id> -n package`, then `sha256sum msqd-lydia-0.6.0.tgz`. The two hashes must be equal.
 5. Publish it, with 2FA: `npm publish ./msqd-lydia-0.6.0.tgz --access public --otp <code>`.
-6. Tag the squash commit and push only the tag (Steps, 5). Its run sees the version on npm, skips the publish and ends green. Run the registry check: `gh workflow run consumer-registry.yml -f version=0.6.0`.
+6. Tag the merge commit and push only the tag (Steps, 5). Its run sees the version on npm, skips the publish and ends green. Run the registry check: `gh workflow run consumer-registry.yml -f version=0.6.0`.
 7. Create the GitHub release (Steps, 6), appending the sha256 and the run URL to the notes.
 
 ## After the first publish
