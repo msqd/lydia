@@ -738,6 +738,26 @@ describe("DataTable", () => {
         expect(statusText()).toBe("Nothing");
       });
 
+      it("falls back to the default when emptyAnnouncement is blank", () => {
+        const { rerender } = render(
+          <DataTable rows={[]} types={types} columns={columns} isLoading emptyState="Nothing" emptyAnnouncement="  " />,
+        );
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} emptyState="Nothing" emptyAnnouncement="  " />);
+
+        expect(statusText()).toBe("Nothing");
+      });
+
+      it("announces nothing when rows disappear without a load", () => {
+        const { rerender } = render(
+          <DataTable rows={rows} types={types} columns={columns} emptyAnnouncement="None match" />,
+        );
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} emptyAnnouncement="None match" />);
+
+        expect(statusText()).toBe("");
+      });
+
       it("announces a changed emptyAnnouncement while the table stays empty", () => {
         const { rerender } = render(
           <DataTable rows={[]} types={types} columns={columns} isLoading emptyAnnouncement="None yet" />,
