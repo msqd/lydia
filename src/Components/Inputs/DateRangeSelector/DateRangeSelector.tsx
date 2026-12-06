@@ -1,12 +1,20 @@
-import { localToday } from "@msqd/lydia/Models/Filters";
+import {
+  type DatePrecision,
+  type DatePresetKey,
+  type DateRange,
+  formatLocalDateTime,
+  localToday,
+  parseLocalDateTime,
+  resolveDateRange,
+} from "@msqd/lydia/Models/Filters";
 import { type ComponentProps, useId } from "react";
 import { twMerge } from "tailwind-merge";
+import { Button } from "../../Buttons/Button";
 import { Input } from "../Input/Input";
+import { nextHour, startOfHour } from "./hours";
+import { DATE_PRESET_LABELS, DEFAULT_DATE_PRESETS } from "./presets";
 
-export interface DateRange {
-  startDate: string;
-  endDate: string;
-}
+export type { DatePrecision, DatePresetKey, DateRange } from "@msqd/lydia/Models/Filters";
 
 export interface DateRangeSelectorProps extends Omit<ComponentProps<"div">, "onChange"> {
   /**
@@ -17,6 +25,16 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"div">, "onC
    * The current date range
    */
   value?: DateRange;
+  /**
+   * `"day"` (default) picks whole days, inclusive. `"hour"` picks a date and time, rounded down to the
+   * hour, and shows presets.
+   */
+  precision?: DatePrecision;
+  /**
+   * The relative presets to offer, in order. Defaults to all of them at hour precision and to none at
+   * day precision; an empty list hides them.
+   */
+  presets?: DatePresetKey[];
   /**
    * Placeholder for the start date input
    */
@@ -51,11 +69,50 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"div">, "onC
   disableFutureDates?: boolean;
 }
 
+/** The input form of a local ISO bound: it starts with its date, or with its date and hour. */
+const toInputValue = (precision: DatePrecision, isoBound: string): string =>
+  precision === "hour" ? `${isoBound.slice(0, 13)}:00` : isoBound.slice(0, 10);
+
+const floorToHour = (date: Date): string => formatLocalDateTime(startOfHour(date));
+
+/**
+ * The latest end of a future-disabled range: the end is exclusive, so it is the next hour, which lets the current
+ * hour be picked whole. An input value names the first occurrence of a repeated DST hour, so when the next hour
+ * is a second occurrence (`02:00` CET after `02:37` CEST in Europe/Paris), the cap is the next hour mark that
+ * reads back as itself (`03:00` CET). The search is bounded: under an offset with seconds (Africa/Abidjan in 1890),
+ * no hour mark reads back as itself, and the cap is the next hour.
+ */
+const endCap = (now: Date): string => {
+  let cap = nextHour(now);
+  for (let pass = 0; pass < 24; pass++) {
+    const readBack = parseLocalDateTime(formatLocalDateTime(cap));
+    if (!readBack || readBack.getTime() >= cap.getTime()) {
+      return formatLocalDateTime(cap);
+    }
+    cap = nextHour(cap);
+  }
+  return formatLocalDateTime(nextHour(now));
+};
+
+/** The input values of stored `from` and `to`: floored to the hour, or the days of an inclusive range. */
+const restoreInputs = (precision: DatePrecision, from: string, to: string) => ({
+  startDate: toInputValue(precision, from),
+  // A day range ends where the next day starts, so its last day is the one holding the last instant.
+  endDate: precision === "hour" ? toInputValue(precision, to) : localToday(new Date(new Date(to).getTime() - 1)),
+});
+
+const floorInputToHour = (value: string): string => {
+  const parsed = parseLocalDateTime(value);
+  return parsed ? floorToHour(parsed) : "";
+};
+
 export function DateRangeSelector({
   label,
   value = { startDate: "", endDate: "" },
-  startDatePlaceholder = "Start date",
-  endDatePlaceholder = "End date",
+  precision = "day",
+  presets,
+  startDatePlaceholder = precision === "hour" ? "Start date and time" : "Start date",
+  endDatePlaceholder = precision === "hour" ? "End date and time" : "End date",
   onChange,
   className,
   minDate,
@@ -65,37 +122,74 @@ export function DateRangeSelector({
   ...props
 }: DateRangeSelectorProps) {
   const labelId = useId();
+  // A custom range stored as `from` and `to` alone comes back with its inputs filled from them.
+  const restored =
+    value.preset === "custom" && !value.startDate && !value.endDate
+      ? resolveDateRange({ from: value.from, to: value.to })
+      : {};
+  const shown =
+    restored.from && restored.to ? { ...value, ...restoreInputs(precision, restored.from, restored.to) } : value;
   const errorId = useId();
+  const presetKeys = presets ?? (precision === "hour" ? DEFAULT_DATE_PRESETS : []);
+  const hasPresets = presetKeys.length > 0;
+  const isCustom = value.preset === "custom" || (!value.preset && Boolean(value.startDate || value.endDate));
+  const showInputs = !hasPresets || isCustom;
   // Derived during render rather than mirrored into state. An effect would leave the first paint
   // showing no error and offering past dates, and would freeze "today" at the moment it last ran.
-  const today = localToday();
+  const now = new Date();
+  const today = localToday(now);
   const effectiveMinDate = disablePastDates && !(minDate && minDate > today) ? today : minDate;
   const effectiveMaxDate = disableFutureDates && !(maxDate && maxDate < today) ? today : maxDate;
+  const dayBound = (day: string | undefined, edge: "start" | "end") =>
+    day && precision === "hour" ? `${day}T${edge === "start" ? "00" : "23"}:00` : day;
+  const minBound = dayBound(effectiveMinDate, "start");
+  const capsAtNow = disableFutureDates && effectiveMaxDate === today;
+  const cappedAtNow = capsAtNow && precision === "hour";
+  const maxBound = cappedAtNow ? floorToHour(now) : dayBound(effectiveMaxDate, "end");
+  const endMaxBound = cappedAtNow ? endCap(now) : maxBound;
 
-  const hasBothDates = Boolean(value.startDate?.trim() && value.endDate?.trim());
-  const error = hasBothDates && value.startDate > value.endDate ? "Start date cannot be after end date" : null;
+  const hasBothDates = Boolean(shown.startDate?.trim() && shown.endDate?.trim());
+  // The inputs hold local wall-clock strings, which repeat at a DST fall-back and skip at a spring change:
+  // the error follows the instants the range resolves to, not the strings. A value that does not parse resolves
+  // to no bound, so it shows the error too.
+  const { startDate, endDate, from, to } = shown;
+  const resolved = resolveDateRange({ startDate, endDate, from, to });
+  const error =
+    !(showInputs && hasBothDates) || (resolved.from && resolved.to)
+      ? null
+      : shown.startDate > shown.endDate
+        ? "Start date cannot be after end date"
+        : precision === "hour" && parseLocalDateTime(shown.startDate) && parseLocalDateTime(shown.endDate)
+          ? "End date and time must be after the start"
+          : "Enter a valid date range";
 
-  const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newStartDate = e.target.value;
-
-    if (onChange) {
-      onChange({
-        ...value,
-        startDate: newStartDate,
-      });
-    }
+  const emitCustom = (startDate: string, endDate: string) => {
+    onChange?.({ startDate, endDate, preset: "custom", ...resolveDateRange({ startDate, endDate }) });
   };
 
-  const handleEndDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newEndDate = e.target.value;
-
-    if (onChange) {
-      onChange({
-        ...value,
-        endDate: newEndDate,
-      });
+  const handleBoundChange = (field: "startDate" | "endDate", typed: string) => {
+    if (precision === "day" && !hasPresets && shown === value) {
+      onChange?.({ ...value, [field]: typed });
+      return;
     }
+
+    const bound = precision === "hour" ? floorInputToHour(typed) : typed;
+    emitCustom(field === "startDate" ? bound : shown.startDate, field === "endDate" ? bound : shown.endDate);
   };
+
+  const selectPreset = (key: DatePresetKey) => {
+    const { from = "", to = "" } = resolveDateRange({ preset: key }, new Date());
+    onChange?.({
+      startDate: toInputValue(precision, from),
+      endDate: toInputValue(precision, to),
+      preset: key,
+      from,
+      to,
+    });
+  };
+
+  const inputType = precision === "hour" ? "datetime-local" : "date";
+  const inputStep = precision === "hour" ? { step: 3600 } : {};
 
   return (
     <div role="group" aria-labelledby={label ? labelId : undefined} className={twMerge("w-full", className)} {...props}>
@@ -113,38 +207,57 @@ export function DateRangeSelector({
           )}
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2">
-        <Input
-          type="date"
-          value={value.startDate}
-          onChange={handleStartDateChange}
-          placeholder={startDatePlaceholder}
-          aria-label={startDatePlaceholder}
-          variant={error ? "error" : "default"}
-          aria-describedby={error ? errorId : undefined}
-          {...(effectiveMinDate ? { min: effectiveMinDate } : {})}
-          {...(value.endDate && value.endDate.trim()
-            ? { max: value.endDate }
-            : effectiveMaxDate
-              ? { max: effectiveMaxDate }
-              : {})}
-        />
-        <Input
-          type="date"
-          value={value.endDate}
-          onChange={handleEndDateChange}
-          placeholder={endDatePlaceholder}
-          aria-label={endDatePlaceholder}
-          variant={error ? "error" : "default"}
-          aria-describedby={error ? errorId : undefined}
-          {...(value.startDate && value.startDate.trim()
-            ? { min: value.startDate }
-            : effectiveMinDate
-              ? { min: effectiveMinDate }
-              : {})}
-          {...(effectiveMaxDate ? { max: effectiveMaxDate } : {})}
-        />
-      </div>
+      {hasPresets && (
+        <div className={twMerge("flex flex-wrap gap-2", showInputs && "mb-2")}>
+          {presetKeys.map((key) => (
+            <Button
+              key={key}
+              size="sm"
+              variant={value.preset === key ? "primary" : "secondary"}
+              aria-pressed={value.preset === key}
+              onClick={() => selectPreset(key)}
+            >
+              {DATE_PRESET_LABELS[key]}
+            </Button>
+          ))}
+          <Button
+            size="sm"
+            variant={isCustom ? "primary" : "secondary"}
+            aria-pressed={isCustom}
+            onClick={() => onChange?.({ ...value, preset: "custom" })}
+          >
+            Custom
+          </Button>
+        </div>
+      )}
+      {showInputs && (
+        <div className={precision === "hour" ? "grid grid-cols-1 sm:grid-cols-2 gap-2" : "grid grid-cols-2 gap-2"}>
+          <Input
+            type={inputType}
+            {...inputStep}
+            value={shown.startDate}
+            onChange={(e) => handleBoundChange("startDate", e.target.value)}
+            placeholder={startDatePlaceholder}
+            aria-label={startDatePlaceholder}
+            variant={error ? "error" : "default"}
+            aria-describedby={error ? errorId : undefined}
+            {...(minBound ? { min: minBound } : {})}
+            {...(shown.endDate?.trim() ? { max: shown.endDate } : maxBound ? { max: maxBound } : {})}
+          />
+          <Input
+            type={inputType}
+            {...inputStep}
+            value={shown.endDate}
+            onChange={(e) => handleBoundChange("endDate", e.target.value)}
+            placeholder={endDatePlaceholder}
+            aria-label={endDatePlaceholder}
+            variant={error ? "error" : "default"}
+            aria-describedby={error ? errorId : undefined}
+            {...(shown.startDate?.trim() ? { min: shown.startDate } : minBound ? { min: minBound } : {})}
+            {...(endMaxBound ? { max: endMaxBound } : {})}
+          />
+        </div>
+      )}
     </div>
   );
 }

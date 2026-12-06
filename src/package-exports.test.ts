@@ -29,9 +29,11 @@ const NOT_SHIPPED = /\.(stories|test|bench|samples)\.tsx?$|[/\\](Testing|App|mai
 
 /**
  * Anchored to the start of a statement and stopped by the first `;`, so a multi-line import is
- * matched whole while the word `from` inside a string literal further down the file is not.
+ * matched whole while the word `from` inside a string literal further down the file is not. The
+ * `from` keyword is never preceded by a quote or a word character, which keeps a `"from"` string
+ * type member (`Pick<T, "from" | "to">`) in an exported signature from reading as an import.
  */
-const IMPORT = /^\s*(?:import|export)\b[^;]*?\bfrom\s*["']([^"']+)["']|^\s*import\s+["']([^"']+)["']/gm;
+const IMPORT = /^\s*(?:import|export)\b[^;]*?(?<![\w"'])from\s*["']([^"']+)["']|^\s*import\s+["']([^"']+)["']/gm;
 
 /**
  * Comments are stripped before scanning: prose can contain `from "something"`, and an import

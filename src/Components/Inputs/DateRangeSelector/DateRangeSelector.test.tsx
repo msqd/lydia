@@ -1,8 +1,11 @@
-import { localToday } from "@msqd/lydia/Models/Filters";
+import { type DateRange, localToday, resolveDateRange } from "@msqd/lydia/Models/Filters";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DateRangeSelector } from "./DateRangeSelector";
+import { DATE_PRESET_LABELS } from "./presets";
 
 describe("DateRangeSelector", () => {
   it("renders with default props", () => {
@@ -150,6 +153,20 @@ describe("DateRangeSelector", () => {
       expect(screen.getByLabelText("Start date")).toBeInTheDocument();
     });
 
+    // Where main showed an error (the start string sorts after the end), the message is main's.
+    it.each([
+      ["2026-02-30", "2026-02-01", "Start date cannot be after end date"],
+      ["2026-02-01", "2026-02-30", "Enter a valid date range"],
+      ["zzz", "2026-02-01", "Start date cannot be after end date"],
+      ["2026-02-01", "zzz", "Enter a valid date range"],
+      ["2026-02-06", "2026-02-05T10:00", "Start date cannot be after end date"],
+      ["2026-02-05T10:00", "2026-02-06", "Enter a valid date range"],
+    ])("reports a range from %s to %s that does not resolve: %s", (startDate, endDate, message) => {
+      render(<DateRangeSelector label="When" value={{ startDate, endDate }} />);
+
+      expect(screen.getByText(message)).toBeInTheDocument();
+    });
+
     it("reports nothing when only one date is set", () => {
       render(<DateRangeSelector label="When" value={{ startDate: "2026-08-20", endDate: "" }} />);
 
@@ -226,5 +243,703 @@ describe("DateRangeSelector error", () => {
       expect(input).not.toHaveAttribute("aria-invalid");
       expect(input).not.toHaveAttribute("aria-describedby");
     }
+  });
+});
+
+describe("DateRangeSelector presets and hour precision", () => {
+  const originalTimeZone = process.env.TZ;
+  const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+
+  afterEach(() => {
+    vi.useRealTimers();
+    process.env.TZ = originalTimeZone;
+  });
+
+  const at = (zone: string, instant: string) => {
+    process.env.TZ = zone;
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(instant));
+  };
+
+  describe("without the new props", () => {
+    it("shows neither presets nor time inputs", () => {
+      render(<DateRangeSelector />);
+
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Start date")).toHaveAttribute("type", "date");
+    });
+
+    it("emits the same shape as before, with no bounds", () => {
+      const handleChange = vi.fn();
+      render(<DateRangeSelector onChange={handleChange} />);
+
+      fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2025-05-01" } });
+
+      expect(handleChange.mock.calls[0][0]).toStrictEqual({ startDate: "2025-05-01", endDate: "" });
+    });
+  });
+
+  describe("presets", () => {
+    it("offers 1 h, 24 h, 7 d, 30 d and Custom, with datetime inputs hidden", () => {
+      render(<DateRangeSelector precision="hour" />);
+
+      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+        "1 h",
+        "24 h",
+        "7 d",
+        "30 d",
+        "Custom",
+      ]);
+      expect(screen.queryByLabelText(/date/i)).not.toBeInTheDocument();
+    });
+
+    it("offers the presets it is given, in order", () => {
+      render(<DateRangeSelector precision="hour" presets={["30d", "1h"]} />);
+
+      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["30 d", "1 h", "Custom"]);
+    });
+
+    it("offers presets at day precision when asked, and none when the list is empty", () => {
+      const { rerender } = render(<DateRangeSelector presets={["24h"]} />);
+      expect(screen.getByRole("button", { name: "24 h" })).toBeInTheDocument();
+
+      rerender(<DateRangeSelector precision="hour" presets={[]} />);
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Start date and time")).toHaveAttribute("type", "datetime-local");
+    });
+
+    it("marks the selected preset, and nothing else, as pressed", () => {
+      render(<DateRangeSelector precision="hour" value={{ startDate: "", endDate: "", preset: "7d" }} />);
+
+      expect(pressed("7 d")).toBe("true");
+      expect(pressed("1 h")).toBe("false");
+      expect(pressed("Custom")).toBe("false");
+    });
+
+    it("emits the range from now, with the local offset, and the preset", () => {
+      at("Europe/Paris", "2026-12-05T13:00:00Z");
+      const handleChange = vi.fn();
+      render(<DateRangeSelector precision="hour" onChange={handleChange} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "24 h" }));
+
+      expect(handleChange).toHaveBeenCalledWith({
+        startDate: "2026-12-04T14:00",
+        endDate: "2026-12-05T14:00",
+        preset: "24h",
+        from: "2026-12-04T14:00:00+01:00",
+        to: "2026-12-05T14:00:00+01:00",
+      });
+    });
+
+    it.each([
+      ["1h", "2026-12-05T13:00:00+01:00"],
+      ["24h", "2026-12-04T14:00:00+01:00"],
+      ["7d", "2026-11-28T14:00:00+01:00"],
+      ["30d", "2026-11-05T14:00:00+01:00"],
+    ] as const)("starts %s before now", (preset, from) => {
+      at("Europe/Paris", "2026-12-05T13:00:00Z");
+      const handleChange = vi.fn();
+      render(<DateRangeSelector precision="hour" onChange={handleChange} />);
+
+      fireEvent.click(screen.getByRole("button", { name: DATE_PRESET_LABELS[preset] }));
+
+      expect(handleChange.mock.calls[0][0]).toMatchObject({ preset, from, to: "2026-12-05T14:00:00+01:00" });
+    });
+
+    describe("across a DST change in Europe/Paris", () => {
+      it("24 h is 24 elapsed hours over the spring change, so the offset changes", () => {
+        at("Europe/Paris", "2026-03-29T10:00:00Z");
+        const handleChange = vi.fn();
+        render(<DateRangeSelector precision="hour" onChange={handleChange} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "24 h" }));
+
+        expect(handleChange.mock.calls[0][0]).toMatchObject({
+          from: "2026-03-28T11:00:00+01:00",
+          to: "2026-03-29T12:00:00+02:00",
+        });
+      });
+
+      it("1 h straddling the spring gap skips the missing hour", () => {
+        at("Europe/Paris", "2026-03-29T01:30:00Z");
+        const handleChange = vi.fn();
+        render(<DateRangeSelector precision="hour" onChange={handleChange} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "1 h" }));
+
+        expect(handleChange.mock.calls[0][0]).toMatchObject({
+          from: "2026-03-29T01:30:00+01:00",
+          to: "2026-03-29T03:30:00+02:00",
+        });
+      });
+
+      it("24 h is 24 elapsed hours over the autumn change", () => {
+        at("Europe/Paris", "2026-10-25T11:00:00Z");
+        const handleChange = vi.fn();
+        render(<DateRangeSelector precision="hour" onChange={handleChange} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "24 h" }));
+
+        expect(handleChange.mock.calls[0][0]).toMatchObject({
+          from: "2026-10-24T13:00:00+02:00",
+          to: "2026-10-25T12:00:00+01:00",
+        });
+      });
+
+      it("7 d keeps the wall-clock time over the spring change", () => {
+        at("Europe/Paris", "2026-04-02T10:00:00Z");
+        const handleChange = vi.fn();
+        render(<DateRangeSelector precision="hour" onChange={handleChange} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "7 d" }));
+
+        expect(handleChange.mock.calls[0][0]).toMatchObject({
+          from: "2026-03-26T12:00:00+01:00",
+          to: "2026-04-02T12:00:00+02:00",
+        });
+      });
+    });
+
+    it("is operable from the keyboard", async () => {
+      const user = userEvent.setup();
+      const handleChange = vi.fn();
+      render(<DateRangeSelector precision="hour" onChange={handleChange} />);
+
+      await user.tab();
+      await user.keyboard("{Tab}{Enter}");
+
+      expect(screen.getByRole("button", { name: "24 h" })).toHaveFocus();
+      expect(handleChange).toHaveBeenCalledWith(expect.objectContaining({ preset: "24h" }));
+    });
+  });
+
+  describe("custom range", () => {
+    it("reveals the datetime inputs under Custom only", () => {
+      const { rerender } = render(
+        <DateRangeSelector precision="hour" value={{ startDate: "", endDate: "", preset: "1h" }} />,
+      );
+      expect(screen.queryByLabelText("Start date and time")).not.toBeInTheDocument();
+
+      rerender(<DateRangeSelector precision="hour" value={{ startDate: "", endDate: "", preset: "custom" }} />);
+
+      expect(pressed("Custom")).toBe("true");
+      expect(screen.getByLabelText("Start date and time")).toHaveAttribute("type", "datetime-local");
+      expect(screen.getByLabelText("End date and time")).toHaveAttribute("type", "datetime-local");
+    });
+
+    it.each([
+      ["1h", "2026-12-05T13:37:12+01:00"],
+      ["24h", "2026-12-04T14:37:12+01:00"],
+      ["7d", "2026-11-28T14:37:12+01:00"],
+      ["30d", "2026-11-05T14:37:12+01:00"],
+    ] as const)("keeps the exact range of %s when Custom is selected at 14:37", (preset, from) => {
+      at("Europe/Paris", "2026-12-05T13:37:12Z");
+      const handleChange = vi.fn();
+      const Harness = () => {
+        const [range, setRange] = useState<DateRange>({ startDate: "", endDate: "" });
+        return (
+          <DateRangeSelector
+            precision="hour"
+            value={range}
+            onChange={(next) => {
+              handleChange(next);
+              setRange(next);
+            }}
+          />
+        );
+      };
+      render(<Harness />);
+      fireEvent.click(screen.getByRole("button", { name: DATE_PRESET_LABELS[preset] }));
+
+      fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+
+      expect(handleChange).toHaveBeenLastCalledWith({
+        startDate: handleChange.mock.calls[0][0].startDate,
+        endDate: "2026-12-05T14:00",
+        preset: "custom",
+        from,
+        to: "2026-12-05T14:37:12+01:00",
+      });
+      expect(screen.getByLabelText("End date and time")).toHaveValue("2026-12-05T14:00");
+    });
+
+    const Harness = ({
+      precision,
+      handleChange,
+    }: { precision: "day" | "hour"; handleChange: (r: DateRange) => void }) => {
+      const [range, setRange] = useState<DateRange>({ startDate: "", endDate: "" });
+      return (
+        <DateRangeSelector
+          precision={precision}
+          presets={["1h", "24h"]}
+          value={range}
+          onChange={(next) => {
+            handleChange(next);
+            setRange(next);
+          }}
+        />
+      );
+    };
+
+    it.each([
+      ["hour", "1 h"],
+      ["hour", "24 h"],
+      ["day", "1 h"],
+      ["day", "24 h"],
+    ] as const)(
+      "restores the range of %s precision %s then Custom exactly from its stored from and to",
+      (precision, name) => {
+        at("Europe/Paris", "2026-12-05T00:30:00Z");
+        const handleChange = vi.fn();
+        render(<Harness precision={precision} handleChange={handleChange} />);
+        fireEvent.click(screen.getByRole("button", { name }));
+        fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+
+        const { startDate, endDate, preset, from, to } = handleChange.mock.lastCall?.[0] as DateRange;
+
+        expect(resolveDateRange({ preset, from, to })).toStrictEqual({ from, to });
+        expect(resolveDateRange({ preset, startDate, endDate, from, to })).toStrictEqual({ from, to });
+        expect(to).toBe("2026-12-05T01:30:00+01:00");
+      },
+    );
+
+    it("does not show the repeated hour of a DST fall-back as an empty range", () => {
+      at("Europe/Paris", "2026-10-25T01:37:00Z");
+      const handleChange = vi.fn();
+      render(<Harness precision="hour" handleChange={handleChange} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "1 h" }));
+      fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+
+      const emitted = handleChange.mock.lastCall?.[0] as DateRange;
+      expect(emitted.startDate).toBe(emitted.endDate);
+      expect(emitted).toMatchObject({ from: "2026-10-25T02:37:00+02:00", to: "2026-10-25T02:37:00+01:00" });
+      expect(screen.queryByText("End date and time must be after the start")).not.toBeInTheDocument();
+    });
+
+    describe("a custom range stored as its from and to", () => {
+      const stored = {
+        startDate: "",
+        endDate: "",
+        preset: "custom",
+        from: "2026-12-04T14:37:12+01:00",
+        to: "2026-12-05T14:37:12+01:00",
+      } as const;
+
+      it("restores with Custom pressed and the inputs filled, floored to the hour", () => {
+        process.env.TZ = "Europe/Paris";
+        render(<DateRangeSelector precision="hour" value={stored} />);
+
+        expect(pressed("Custom")).toBe("true");
+        expect(screen.getByLabelText("Start date and time")).toHaveValue("2026-12-04T14:00");
+        expect(screen.getByLabelText("End date and time")).toHaveValue("2026-12-05T14:00");
+        expect(screen.queryByText(/must be after|cannot be after/)).not.toBeInTheDocument();
+      });
+
+      it("keeps the other bound when the start is edited", () => {
+        process.env.TZ = "Europe/Paris";
+        const handleChange = vi.fn();
+        render(<DateRangeSelector precision="hour" value={stored} onChange={handleChange} />);
+
+        fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: "2026-12-04T15:20" } });
+
+        expect(handleChange).toHaveBeenCalledWith({
+          startDate: "2026-12-04T15:00",
+          endDate: "2026-12-05T14:00",
+          preset: "custom",
+          from: "2026-12-04T15:00:00+01:00",
+          to: "2026-12-05T14:00:00+01:00",
+        });
+      });
+
+      it("keeps the other bound when the end is edited", () => {
+        process.env.TZ = "Europe/Paris";
+        const handleChange = vi.fn();
+        render(<DateRangeSelector precision="hour" value={stored} onChange={handleChange} />);
+
+        fireEvent.change(screen.getByLabelText("End date and time"), { target: { value: "2026-12-05T18:00" } });
+
+        expect(handleChange).toHaveBeenCalledWith({
+          startDate: "2026-12-04T14:00",
+          endDate: "2026-12-05T18:00",
+          preset: "custom",
+          from: "2026-12-04T14:00:00+01:00",
+          to: "2026-12-05T18:00:00+01:00",
+        });
+      });
+
+      it.each([
+        ["with presets", { presets: ["24h" as const] }],
+        ["without presets", {}],
+      ])("restores at day precision %s, the end being the day of the last instant", (_name, extra) => {
+        process.env.TZ = "Europe/Paris";
+        const handleChange = vi.fn();
+        render(
+          <DateRangeSelector
+            {...extra}
+            onChange={handleChange}
+            value={{ ...stored, from: "2026-12-04T01:30:00+01:00", to: "2026-12-05T01:30:00+01:00" }}
+          />,
+        );
+
+        expect(screen.getByLabelText("Start date")).toHaveValue("2026-12-04");
+        expect(screen.getByLabelText("End date")).toHaveValue("2026-12-05");
+        // Custom is pressed only where presets are shown.
+        if ("presets" in extra) {
+          expect(pressed("Custom")).toBe("true");
+        } else {
+          expect(screen.queryByRole("button", { name: "Custom" })).not.toBeInTheDocument();
+        }
+
+        fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-12-03" } });
+
+        expect(handleChange).toHaveBeenCalledWith({
+          startDate: "2026-12-03",
+          endDate: "2026-12-05",
+          preset: "custom",
+          from: "2026-12-03T00:00:00+01:00",
+          to: "2026-12-06T00:00:00+01:00",
+        });
+      });
+
+      it("restores a day range that ends on a day boundary with that day as its end", () => {
+        process.env.TZ = "Europe/Paris";
+        render(
+          <DateRangeSelector
+            presets={["24h"]}
+            value={{ ...stored, from: "2026-12-04T00:00:00+01:00", to: "2026-12-06T00:00:00+01:00" }}
+          />,
+        );
+
+        expect(screen.getByLabelText("Start date")).toHaveValue("2026-12-04");
+        expect(screen.getByLabelText("End date")).toHaveValue("2026-12-05");
+      });
+
+      it("leaves the inputs empty for stored bounds that are not valid", () => {
+        render(<DateRangeSelector precision="hour" value={{ ...stored, from: "1", to: "2" }} />);
+
+        expect(screen.getByLabelText("Start date and time")).toHaveValue("");
+        expect(screen.getByLabelText("End date and time")).toHaveValue("");
+      });
+
+      it("shows the typed dates, not the stored bounds, when both are given", () => {
+        render(
+          <DateRangeSelector
+            precision="hour"
+            value={{ ...stored, startDate: "2026-12-01T08:00", endDate: "2026-12-02T08:00" }}
+          />,
+        );
+
+        expect(screen.getByLabelText("Start date and time")).toHaveValue("2026-12-01T08:00");
+        expect(screen.getByLabelText("End date and time")).toHaveValue("2026-12-02T08:00");
+      });
+    });
+
+    describe("the hour caps of a future-disabled range across a DST change", () => {
+      it.each([
+        ["Europe/Paris", "2026-10-25T01:37:00Z", "2026-10-25T02:00", "2026-10-25T03:00"],
+        ["America/New_York", "2026-11-01T06:37:00Z", "2026-11-01T01:00", "2026-11-01T02:00"],
+        // The next hour, 02:00 CET, reads back as 02:00 CEST, so the end goes on to 03:00 CET.
+        ["Europe/Paris", "2026-10-25T00:37:00Z", "2026-10-25T02:00", "2026-10-25T03:00"],
+        ["Australia/Lord_Howe", "2026-04-04T15:00:10Z", "2026-04-05T01:00", "2026-04-05T02:00"],
+        ["Australia/Lord_Howe", "2026-10-03T15:36:00Z", "2026-10-04T01:00", "2026-10-04T03:00"],
+        // The next hour, the second 03:00, reads back as the first, so the end goes on to 04:00.
+        ["Pacific/Chatham", "2026-04-04T14:02:25Z", "2026-04-05T03:00", "2026-04-05T04:00"],
+      ])("in %s at %s caps the start at the hour and the end at the next one", (zone, instant, startMax, endMax) => {
+        at(zone, instant);
+        render(
+          <DateRangeSelector
+            precision="hour"
+            disableFutureDates
+            value={{ startDate: "", endDate: "", preset: "custom" }}
+          />,
+        );
+
+        expect(screen.getByLabelText("Start date and time")).toHaveAttribute("max", startMax);
+        expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", endMax);
+      });
+    });
+
+    it("caps the end at the next hour when no hour mark reads back as itself, under an offset with seconds", () => {
+      // Africa/Abidjan kept its local mean time, -00:16:08, until 1912: its hour marks fall at 52 seconds.
+      at("Africa/Abidjan", "1890-06-01T12:37:00Z");
+      render(
+        <DateRangeSelector
+          precision="hour"
+          disableFutureDates
+          value={{ startDate: "", endDate: "", preset: "custom" }}
+        />,
+      );
+
+      expect(screen.getByLabelText("Start date and time")).toHaveAttribute("max", "1890-06-01T12:00");
+      expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", "1890-06-01T13:00");
+    });
+
+    it("floors a start typed in the Lord Howe spring gap to the last hour before it", () => {
+      process.env.TZ = "Australia/Lord_Howe";
+      const handleChange = vi.fn();
+      render(
+        <DateRangeSelector
+          precision="hour"
+          value={{ startDate: "", endDate: "2026-10-04T05:00", preset: "custom" }}
+          onChange={handleChange}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: "2026-10-04T02:15" } });
+
+      expect(handleChange).toHaveBeenCalledWith({
+        startDate: "2026-10-04T01:00",
+        endDate: "2026-10-04T05:00",
+        preset: "custom",
+        from: "2026-10-04T01:00:00+10:30",
+        to: "2026-10-04T05:00:00+11:00",
+      });
+    });
+
+    it.each([
+      ["2026-02-30T10:00", "2026-02-01T10:00", "Start date cannot be after end date"],
+      ["2026-02-01T10:00", "2026-02-30T10:00", "Enter a valid date range"],
+      ["zzz", "2026-02-01T10:00", "Start date cannot be after end date"],
+      ["2026-02-01T10:00", "zzz", "Enter a valid date range"],
+      ["2026-02-06", "2026-02-05T10:00", "Start date cannot be after end date"],
+      ["2026-02-05T10:00", "2026-02-06", "Enter a valid date range"],
+    ])("reports a range from %s to %s that does not resolve: %s", (startDate, endDate, message) => {
+      render(<DateRangeSelector precision="hour" value={{ startDate, endDate, preset: "custom" }} />);
+
+      expect(screen.getByText(message)).toBeInTheDocument();
+    });
+
+    it("reports a range that the Chatham spring gap empties", () => {
+      process.env.TZ = "Pacific/Chatham";
+      const value = { startDate: "2026-09-27T03:00", endDate: "2026-09-27T04:00", preset: "custom" } as const;
+      render(<DateRangeSelector precision="hour" value={value} />);
+
+      expect(resolveDateRange(value)).toStrictEqual({});
+      expect(screen.getByText("End date and time must be after the start")).toBeInTheDocument();
+    });
+
+    it("floors a bound only when the user edits one", () => {
+      process.env.TZ = "Europe/Paris";
+      const handleChange = vi.fn();
+      render(
+        <DateRangeSelector
+          precision="hour"
+          onChange={handleChange}
+          value={{
+            startDate: "2026-12-04T14:00",
+            endDate: "2026-12-05T14:00",
+            preset: "custom",
+            from: "2026-12-04T14:37:12+01:00",
+            to: "2026-12-05T14:37:12+01:00",
+          }}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: "2026-12-04T15:20" } });
+
+      expect(handleChange).toHaveBeenCalledWith({
+        startDate: "2026-12-04T15:00",
+        endDate: "2026-12-05T14:00",
+        preset: "custom",
+        from: "2026-12-04T15:00:00+01:00",
+        to: "2026-12-05T14:00:00+01:00",
+      });
+    });
+
+    it.each([
+      ["an empty range", "2026-12-05T14:30", "2026-12-05T14:00", "End date and time must be after the start"],
+      ["a reversed range", "2026-12-05T16:00", "2026-12-05T14:00", "Start date cannot be after end date"],
+    ])("shows the error and emits no bounds for %s", (_name, startDate, endDate, message) => {
+      process.env.TZ = "Europe/Paris";
+      const handleChange = vi.fn();
+      const { rerender } = render(
+        <DateRangeSelector
+          precision="hour"
+          onChange={handleChange}
+          value={{ startDate: "", endDate, preset: "custom" }}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: startDate } });
+
+      expect(handleChange.mock.calls[0][0]).toStrictEqual({
+        startDate: startDate.slice(0, 13) + ":00",
+        endDate,
+        preset: "custom",
+      });
+
+      rerender(
+        <DateRangeSelector
+          precision="hour"
+          value={{ startDate: startDate.slice(0, 13) + ":00", endDate, preset: "custom" }}
+        />,
+      );
+      expect(screen.getByText(message)).toBeInTheDocument();
+    });
+
+    it("rounds typed minutes down to the hour and emits [from, to) with the offset", () => {
+      process.env.TZ = "Europe/Paris";
+      const handleChange = vi.fn();
+      render(
+        <DateRangeSelector
+          precision="hour"
+          onChange={handleChange}
+          value={{ startDate: "", endDate: "2026-12-05T18:00", preset: "custom" }}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: "2026-12-05T14:37" } });
+
+      expect(handleChange).toHaveBeenCalledWith({
+        startDate: "2026-12-05T14:00",
+        endDate: "2026-12-05T18:00",
+        preset: "custom",
+        from: "2026-12-05T14:00:00+01:00",
+        to: "2026-12-05T18:00:00+01:00",
+      });
+    });
+
+    it("writes the summer offset for a summer range", () => {
+      process.env.TZ = "Europe/Paris";
+      const handleChange = vi.fn();
+      render(
+        <DateRangeSelector
+          precision="hour"
+          onChange={handleChange}
+          value={{ startDate: "2026-07-05T10:00", endDate: "", preset: "custom" }}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("End date and time"), { target: { value: "2026-07-05T12:59" } });
+
+      expect(handleChange.mock.calls[0][0]).toMatchObject({
+        from: "2026-07-05T10:00:00+02:00",
+        to: "2026-07-05T12:00:00+02:00",
+      });
+    });
+
+    it("drops a bound when its input is cleared", () => {
+      const handleChange = vi.fn();
+      render(
+        <DateRangeSelector
+          precision="hour"
+          onChange={handleChange}
+          value={{
+            startDate: "2026-12-05T10:00",
+            endDate: "2026-12-05T12:00",
+            preset: "custom",
+            from: "2026-12-05T10:00:00+00:00",
+            to: "2026-12-05T12:00:00+00:00",
+          }}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("End date and time"), { target: { value: "" } });
+
+      expect(handleChange.mock.calls[0][0]).toStrictEqual({
+        startDate: "2026-12-05T10:00",
+        endDate: "",
+        preset: "custom",
+        from: "2026-12-05T10:00:00+00:00",
+      });
+    });
+
+    it("steps by the hour", () => {
+      render(<DateRangeSelector precision="hour" value={{ startDate: "", endDate: "", preset: "custom" }} />);
+
+      expect(screen.getByLabelText("Start date and time")).toHaveAttribute("step", "3600");
+    });
+
+    it("reports a start after the end", () => {
+      render(
+        <DateRangeSelector
+          precision="hour"
+          value={{ startDate: "2026-12-05T14:00", endDate: "2026-12-05T10:00", preset: "custom" }}
+        />,
+      );
+
+      expect(screen.getByText("Start date cannot be after end date")).toBeInTheDocument();
+    });
+
+    it("caps the end at the current hour when future dates are disabled", () => {
+      at("Europe/Paris", "2026-12-05T13:37:12Z");
+      render(
+        <DateRangeSelector
+          precision="hour"
+          disableFutureDates
+          value={{ startDate: "", endDate: "", preset: "custom" }}
+        />,
+      );
+
+      expect(screen.getByLabelText("Start date and time")).toHaveAttribute("max", "2026-12-05T14:00");
+      expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", "2026-12-05T15:00");
+    });
+
+    it("lets the end reach the next midnight in the last hour of the day", () => {
+      at("Europe/Paris", "2026-12-05T22:37:12Z");
+      render(
+        <DateRangeSelector
+          precision="hour"
+          disableFutureDates
+          value={{ startDate: "", endDate: "", preset: "custom" }}
+        />,
+      );
+
+      expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", "2026-12-06T00:00");
+    });
+
+    it("keeps an earlier maxDate to its last hour when future dates are disabled", () => {
+      at("Europe/Paris", "2026-12-05T13:37:12Z");
+      render(
+        <DateRangeSelector
+          precision="hour"
+          disableFutureDates
+          maxDate="2026-12-01"
+          value={{ startDate: "", endDate: "", preset: "custom" }}
+        />,
+      );
+
+      expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", "2026-12-01T23:00");
+    });
+
+    it("turns day bounds into the first and last hour of those days", () => {
+      render(
+        <DateRangeSelector
+          precision="hour"
+          minDate="2026-12-01"
+          maxDate="2026-12-31"
+          value={{ startDate: "", endDate: "", preset: "custom" }}
+        />,
+      );
+
+      expect(screen.getByLabelText("Start date and time")).toHaveAttribute("min", "2026-12-01T00:00");
+      expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", "2026-12-31T23:00");
+    });
+  });
+
+  describe("presets at day precision", () => {
+    it("emits inclusive days, with the next midnight as the exclusive end", () => {
+      process.env.TZ = "Europe/Paris";
+      const handleChange = vi.fn();
+      render(
+        <DateRangeSelector
+          presets={["24h"]}
+          onChange={handleChange}
+          value={{ startDate: "2026-03-28", endDate: "", preset: "custom" }}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2026-03-29" } });
+
+      expect(handleChange).toHaveBeenCalledWith({
+        startDate: "2026-03-28",
+        endDate: "2026-03-29",
+        preset: "custom",
+        from: "2026-03-28T00:00:00+01:00",
+        to: "2026-03-30T00:00:00+02:00",
+      });
+    });
   });
 });
