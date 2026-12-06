@@ -11,6 +11,7 @@ import {
   testDisabledState,
 } from "../Utilities/Testing";
 import { Button, type ButtonSize, type ButtonVariant } from "./Button";
+import { buttonClassName } from "./buttonClassName";
 
 describe("Button", () => {
   it("renders with default props (primary variant, md size)", () => {
@@ -154,5 +155,19 @@ describe("Button", () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       expect(onSubmit).toHaveBeenCalledOnce();
     });
+  });
+});
+
+describe("buttonClassName", () => {
+  it("is what Button renders, so that a link can look like one", () => {
+    customRender(<Button variant="secondary" size="lg" className="mt-2" />);
+
+    expect(screen.getByRole("button").className).toBe(
+      buttonClassName({ variant: "secondary", size: "lg", className: "mt-2" }),
+    );
+  });
+
+  it("defaults to a medium primary button", () => {
+    expect(buttonClassName()).toBe(buttonClassName({ variant: "primary", size: "md" }));
   });
 });
