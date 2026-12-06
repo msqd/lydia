@@ -1,3 +1,5 @@
+import { headerKey } from "./headerKey";
+
 /**
  * A single header occurrence, as it crossed the wire.
  *
@@ -17,6 +19,6 @@ export interface HttpHeader {
  * because a recording of what crossed the wire should show the spelling that was used.
  */
 export function findHeader(headers: HttpHeader[] | undefined, name: string): string | undefined {
-  const wanted = name.toLowerCase();
-  return headers?.find((header) => header.name.toLowerCase() === wanted)?.value;
+  const wanted = headerKey(name);
+  return headers?.find((header) => headerKey(header.name) === wanted)?.value;
 }
