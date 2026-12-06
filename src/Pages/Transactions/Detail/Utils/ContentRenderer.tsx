@@ -29,9 +29,10 @@ export interface ContentRendererProps {
   contentType?: ContentType;
   /**
    * Media type of the body, such as `application/json; charset=utf-8`; parameters are ignored.
-   * It decides how the body is shown, ahead of `contentType` and of the `Content-Type` header. That header
-   * only decides how a `source` body is shown, when no `mediaType` is given; for in-memory content it only
-   * tells whether a binary data URL is a PDF to preview, and gives the type of a download.
+   * It decides how the body is shown, ahead of `contentType` and of the `Content-Type` header. The header
+   * decides how a `source` body is shown only when neither `mediaType` nor `contentType` is given. The media
+   * type of the PDF check, of a download and of the card of a `source` body (printed without its parameters)
+   * is `mediaType`, else the header; for in-memory content the header decides nothing else.
    */
   mediaType?: string;
   /**

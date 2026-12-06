@@ -11,10 +11,40 @@ describe("safeUrl", () => {
     ["//cdn.example.com/a.pdf"],
     ["\\\\cdn.example.com/a.pdf"],
     ["/\\cdn.example.com/a.pdf"],
+    ["\\/cdn.example.com/a.pdf"],
+    ["/\t/cdn.example.com/a.pdf"],
     ["!"],
     [" ! "],
   ])("keeps %j", (url) => {
     expect(safeUrl(url)).toBe(url);
+  });
+
+  describe("protocol-relative rule", () => {
+    const bases = ["http://page.test/a/b", "https://page.test/a/b", "file:///home/u/a/b"];
+
+    it.each([
+      ["//h.test/p"],
+      ["\\\\h.test/p"],
+      ["/\\h.test/p"],
+      ["\\/h.test/p"],
+      ["/\t/h.test/p"],
+      ["/\n/h.test/p"],
+      ["\t/\n\\h.test/p"],
+      ["\r\\\t/h.test/p"],
+      [" //h.test/p"],
+      ["\u0001//h.test/p"],
+    ])("keeps %j, which a browser resolves to another host on every base", (url) => {
+      for (const base of bases) expect(new URL(url, base).host).toBe("h.test");
+      expect(safeUrl(url)).toBe(url);
+    });
+
+    it.each([["/ /h.test/p"], ["/x/h.test/p"], ["\\h.test/p"], ["/h.test/p"]])(
+      "keeps %j, which stays on the page's host",
+      (url) => {
+        for (const base of bases.slice(0, 2)) expect(new URL(url, base).host).toBe("page.test");
+        expect(safeUrl(url)).toBe(url);
+      },
+    );
   });
 
   it.each([
