@@ -82,7 +82,7 @@ const typedBounds = (startDate: string, endDate: string): { from?: Date; to?: Da
 export function resolveDateRange(
   range: Partial<Pick<DateRange, "preset" | "startDate" | "endDate">>,
   now: Date = new Date(),
-): Pick<DateRange, "from" | "to"> {
+): { from?: string; to?: string } {
   const { from, to } = isPresetKey(range.preset)
     ? presetBounds(range.preset, now)
     : typedBounds(range.startDate ?? "", range.endDate ?? "");
