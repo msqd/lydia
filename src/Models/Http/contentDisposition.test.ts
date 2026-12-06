@@ -52,6 +52,18 @@ describe("contentDispositionFilename", () => {
     );
   });
 
+  it.each([
+    ["an empty filename*", "UTF-8''"],
+    ["a filename* emptied by the path separator strip", "UTF-8''%2F"],
+    ["a filename* emptied by the control character strip", "UTF-8''%01%20"],
+  ])("falls back to filename for %s", (_name, extended) => {
+    expect(contentDispositionFilename(`attachment; filename*=${extended}; filename="good.txt"`)).toBe("good.txt");
+  });
+
+  it("returns no name for a filename made of bidi controls only", () => {
+    expect(contentDispositionFilename('attachment; filename="\u202E\u200F"')).toBeUndefined();
+  });
+
   it.each([[""], ["attachment"], ["inline; size=3"], ['attachment; filename=""'], ["attachment; filename=/"]])(
     "returns undefined for %j",
     (header) => {

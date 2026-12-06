@@ -321,7 +321,7 @@ The response headers of `source.url` decide whether a captured body can run in y
 - from a separate origin (a dedicated hostname), never from the origin of your application;
 - with `Content-Disposition: attachment`, or with a sandboxing `Content-Security-Policy: sandbox` header.
 
-A browser ignores the `download` attribute on a cross-origin link, so the name it saves is the `filename` of the `Content-Disposition` header your server sends for `source.url`. Lydia only protects the download name for same-origin and `blob:` sources. Set that filename yourself and sanitize it: no path separators, control characters or bidirectional controls, and an extension that matches the content. Also send `X-Content-Type-Options: nosniff`, so that the browser does not guess a type other than yours. A user can also open an image URL directly in a tab, where an SVG or an HTML body runs as a document of that origin.
+A browser ignores the `download` attribute on a cross-origin link, so the name it saves is the `filename` of the `Content-Disposition` header your server sends for `source.url`. Even same-origin, a `Content-Disposition` filename overrides the `download` name. Lydia only protects the download name for `blob:` sources and for same-origin responses that send no `Content-Disposition` filename. Set that filename yourself and sanitize it: no path separators, control characters or bidirectional controls, and an extension that matches the content. Also send `X-Content-Type-Options: nosniff`, so that the browser does not guess a type other than yours. A user can also open an image URL directly in a tab, where an SVG or an HTML body runs as a document of that origin.
 
 ### Content-Security-Policy
 
