@@ -28,7 +28,10 @@ export interface NetworkTopology {
 }
 
 export interface NetworkMapProps {
-  /** The topology to render. */
+  /**
+   * The topology to render. A new `connections` array, even with equal content, resets the local circuit breaker
+   * edits; pass a stable (memoized) array to keep them.
+   */
   topology: NetworkTopology;
   className?: string;
 }

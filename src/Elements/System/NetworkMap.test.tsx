@@ -33,4 +33,15 @@ describe("NetworkMap", () => {
 
     expect(screen.getAllByText(/○/)).toHaveLength(2);
   });
+
+  it("resets the local edits when re-rendered with a new connections array of equal content", () => {
+    const { rerender } = render(<NetworkMap topology={sampleTopology} />);
+    fireEvent.click(screen.getByText("1.2%"));
+    fireEvent.click(screen.getByText("Open"));
+    expect(screen.getAllByText(/○/)).toHaveLength(2);
+
+    rerender(<NetworkMap topology={{ ...sampleTopology, connections: [...sampleTopology.connections] }} />);
+
+    expect(screen.getAllByText(/○/)).toHaveLength(1);
+  });
 });
