@@ -1,6 +1,8 @@
 import { sampleTopology } from "@msqd/lydia/Elements/System/NetworkMap.samples";
+import { sampleDependencies, sampleSettings, sampleStorage } from "@msqd/lydia/Elements/System/System.samples";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { SystemPage } from "./SystemPage";
 
 describe("SystemPage", () => {
@@ -74,5 +76,177 @@ describe("SystemPage", () => {
 
     expect(screen.getAllByText("healthy")).toHaveLength(3);
     expect(screen.getByText("degraded")).toBeInTheDocument();
+  });
+
+  it("renders the topology page unchanged when no other view is given", () => {
+    const { container } = render(<SystemPage topology={sampleTopology} />);
+
+    expect(container).toMatchSnapshot();
+  });
+
+  describe("tabs", () => {
+    const allViews = { settings: sampleSettings, storage: sampleStorage, dependencies: sampleDependencies };
+    const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+
+    it("renders no tabs without the other views", () => {
+      render(<SystemPage topology={sampleTopology} />);
+
+      expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    });
+
+    it("renders a tab per view given, in a fixed order", () => {
+      render(<SystemPage topology={sampleTopology} {...allViews} />);
+
+      expect(tabNames()).toEqual(["Topology", "Settings", "Storage", "Dependencies"]);
+    });
+
+    it("does not render the tab of an absent view", () => {
+      render(<SystemPage topology={sampleTopology} storage={sampleStorage} />);
+
+      expect(tabNames()).toEqual(["Topology", "Storage"]);
+    });
+
+    it("renders an empty dependency list as a tab", () => {
+      render(<SystemPage topology={sampleTopology} dependencies={[]} />);
+
+      expect(tabNames()).toEqual(["Topology", "Dependencies"]);
+    });
+
+    it("shows the topology first", () => {
+      render(<SystemPage topology={sampleTopology} {...allViews} />);
+
+      expect(screen.getByRole("tabpanel", { name: "Topology" })).toHaveTextContent("Entrypoints");
+      expect(screen.queryByText("Postgres")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["settings", "Settings", "server"],
+      ["storage", "Storage", "PostgreSQL"],
+      ["dependencies", "Dependencies", "harp-proxy"],
+    ] as const)("shows the %s view when selected", (tab, name, text) => {
+      render(<SystemPage topology={sampleTopology} {...allViews} selectedTab={tab} />);
+
+      expect(screen.getByRole("tabpanel", { name })).toHaveTextContent(text);
+      expect(screen.queryByText("Entrypoints")).not.toBeInTheDocument();
+    });
+
+    it("selects by itself when uncontrolled", async () => {
+      const user = userEvent.setup();
+      render(<SystemPage topology={sampleTopology} {...allViews} />);
+
+      await user.click(screen.getByRole("tab", { name: "Dependencies" }));
+
+      expect(screen.getByRole("tabpanel", { name: "Dependencies" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Dependencies" })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("reports the selected value and stays on the given tab when controlled", async () => {
+      const user = userEvent.setup();
+      const onSelectTab = vi.fn();
+      render(<SystemPage topology={sampleTopology} {...allViews} selectedTab="settings" onSelectTab={onSelectTab} />);
+
+      await user.click(screen.getByRole("tab", { name: "Storage" }));
+
+      expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("storage");
+      expect(screen.getByRole("tabpanel", { name: "Settings" })).toBeInTheDocument();
+    });
+
+    it("reports the value chosen in the small-screen select", async () => {
+      const user = userEvent.setup();
+      const onSelectTab = vi.fn();
+      render(<SystemPage topology={sampleTopology} {...allViews} onSelectTab={onSelectTab} />);
+
+      await user.selectOptions(screen.getByRole("combobox", { name: "Select a tab" }), "Storage");
+
+      expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("storage");
+      expect(screen.getByRole("tabpanel", { name: "Storage" })).toBeInTheDocument();
+    });
+
+    it("reports the selected value when uncontrolled", async () => {
+      const user = userEvent.setup();
+      const onSelectTab = vi.fn();
+      render(<SystemPage topology={sampleTopology} {...allViews} onSelectTab={onSelectTab} />);
+
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+      expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("settings");
+    });
+
+    it("falls back to the first tab when the selected one is not rendered", () => {
+      render(<SystemPage topology={sampleTopology} selectedTab="storage" settings={sampleSettings} />);
+
+      expect(screen.getByRole("tabpanel", { name: "Topology" })).toBeInTheDocument();
+    });
+
+    describe("fallback tab", () => {
+      const renderFallback = (onSelectTab = vi.fn()) => {
+        render(
+          <SystemPage
+            topology={sampleTopology}
+            settings={sampleSettings}
+            selectedTab="storage"
+            onSelectTab={onSelectTab}
+          />,
+        );
+        return onSelectTab;
+      };
+
+      it("reports a click on the tab shown as fallback", async () => {
+        const user = userEvent.setup();
+        const onSelectTab = renderFallback();
+
+        await user.click(screen.getByRole("tab", { name: "Topology" }));
+
+        expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("topology");
+      });
+
+      it("reports the keyboard activation of the tab shown as fallback", async () => {
+        const user = userEvent.setup();
+        const onSelectTab = renderFallback();
+
+        screen.getByRole("tab", { name: "Topology" }).focus();
+        await user.keyboard("{Enter}");
+
+        expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("topology");
+      });
+
+      it("reports once a click on another tab", async () => {
+        const user = userEvent.setup();
+        const onSelectTab = renderFallback();
+
+        await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+        expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("settings");
+      });
+
+      it("does not report a click on the selected tab when it is not a fallback", async () => {
+        const user = userEvent.setup();
+        const onSelectTab = vi.fn();
+        render(<SystemPage topology={sampleTopology} {...allViews} selectedTab="settings" onSelectTab={onSelectTab} />);
+
+        await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+        expect(onSelectTab).not.toHaveBeenCalled();
+      });
+
+      it("does not return to a hidden tab once the user picked another, when uncontrolled", async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(<SystemPage topology={sampleTopology} {...allViews} />);
+        await user.click(screen.getByRole("tab", { name: "Storage" }));
+
+        rerender(<SystemPage topology={sampleTopology} settings={sampleSettings} dependencies={sampleDependencies} />);
+        expect(screen.getByRole("tabpanel", { name: "Topology" })).toBeInTheDocument();
+        await user.click(screen.getByRole("tab", { name: "Topology" }));
+        rerender(<SystemPage topology={sampleTopology} {...allViews} />);
+
+        expect(screen.getByRole("tabpanel", { name: "Topology" })).toBeInTheDocument();
+      });
+    });
+
+    it("keeps the selected tab underline on the header's bottom border", () => {
+      render(<SystemPage topology={sampleTopology} {...allViews} />);
+
+      expect(screen.getByRole("tablist")).toHaveClass("-mb-px");
+    });
   });
 });

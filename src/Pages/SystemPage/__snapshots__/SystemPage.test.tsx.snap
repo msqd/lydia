@@ -1,0 +1,621 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SystemPage > renders the topology page unchanged when no other view is given 1`] = `
+<div>
+  <div
+    class="space-y-6 "
+  >
+    <section
+      class="mb-6"
+    >
+      <h2
+        class="pb-4 text-xl font-semibold text-gray-900"
+      >
+        System Architecture
+      </h2>
+      <p
+        class="text-base text-gray-600 mb-6"
+      >
+        Network topology showing traffic flow from ingresses through proxies to endpoints.
+      </p>
+      <div
+        class="bg-white ring-1 ring-gray-200 sm:rounded-sm p-6 overflow-visible"
+      >
+        <div
+          class="px-4 py-5 sm:p-6"
+        >
+          <div
+            class="relative w-full overflow-x-auto overflow-y-visible"
+            style="min-height: 455px; padding-bottom: 120px;"
+          >
+            <div
+              class="relative"
+              style="min-width: 800px; width: 100%; min-height: 455px;"
+            >
+              <div
+                class="absolute top-2 text-sm font-semibold text-gray-700"
+                style="left: 30px;"
+              >
+                Entrypoints
+              </div>
+              <div
+                class="absolute top-2 text-sm font-semibold text-gray-700"
+                style="left: 410px;"
+              >
+                Proxies
+              </div>
+              <div
+                class="absolute top-2 text-sm font-semibold text-gray-700"
+                style="left: 790px;"
+              >
+                Endpoints
+              </div>
+              <div
+                class="absolute"
+                style="left: 30px; top: 50px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-blue-50 border-blue-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      payments
+                    </h3>
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-600/20 text-xs px-1 py-0"
+                      data-testid="badge-blue"
+                    >
+                      8080
+                    </span>
+                  </div>
+                  <div
+                    class="text-xs text-gray-600 font-mono truncate"
+                  >
+                    /api/payments
+                  </div>
+                </div>
+              </div>
+              <div
+                class="absolute"
+                style="left: 30px; top: 145px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-blue-50 border-blue-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      users
+                    </h3>
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-600/20 text-xs px-1 py-0"
+                      data-testid="badge-blue"
+                    >
+                      8080
+                    </span>
+                  </div>
+                  <div
+                    class="text-xs text-gray-600 font-mono truncate"
+                  >
+                    /api/users
+                  </div>
+                </div>
+              </div>
+              <div
+                class="absolute"
+                style="left: 30px; top: 240px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-blue-50 border-blue-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      orders
+                    </h3>
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-600/20 text-xs px-1 py-0"
+                      data-testid="badge-blue"
+                    >
+                      8080
+                    </span>
+                  </div>
+                  <div
+                    class="text-xs text-gray-600 font-mono truncate"
+                  >
+                    /api/orders
+                  </div>
+                </div>
+              </div>
+              <div
+                class="absolute"
+                style="left: 30px; top: 335px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-blue-50 border-blue-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      admin
+                    </h3>
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-600/20 text-xs px-1 py-0"
+                      data-testid="badge-blue"
+                    >
+                      9000
+                    </span>
+                  </div>
+                  <div
+                    class="text-xs text-gray-600 font-mono truncate"
+                  >
+                    /admin
+                  </div>
+                </div>
+              </div>
+              <div
+                class="absolute"
+                style="left: 410px; top: 145px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-purple-50 border-purple-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      API Gateway
+                    </h3>
+                  </div>
+                  <div
+                    class="flex justify-start"
+                  >
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-purple-50 text-purple-700 ring-purple-600/20 px-2 py-1 text-xs"
+                      data-testid="badge-purple"
+                    >
+                      HARP
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="absolute"
+                style="left: 410px; top: 335px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-purple-50 border-purple-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      Admin Proxy
+                    </h3>
+                  </div>
+                  <div
+                    class="flex justify-start"
+                  >
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-green-50 text-green-700 ring-green-600/20 px-2 py-1 text-xs"
+                      data-testid="badge-green"
+                    >
+                      ENVOY
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="absolute"
+                style="left: 790px; top: 145px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      Payment Service
+                    </h3>
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                      data-testid="badge-success"
+                    >
+                      healthy
+                    </span>
+                  </div>
+                  <div
+                    class="text-xs text-gray-600 font-mono truncate"
+                  >
+                    payments-svc:8080
+                  </div>
+                </div>
+              </div>
+              <div
+                class="absolute"
+                style="left: 790px; top: 145px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      User Service
+                    </h3>
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                      data-testid="badge-success"
+                    >
+                      healthy
+                    </span>
+                  </div>
+                  <div
+                    class="text-xs text-gray-600 font-mono truncate"
+                  >
+                    users-svc:8080
+                  </div>
+                </div>
+              </div>
+              <div
+                class="absolute"
+                style="left: 790px; top: 145px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      Order Service
+                    </h3>
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 text-xs px-1 py-0"
+                      data-testid="badge-warning"
+                    >
+                      degraded
+                    </span>
+                  </div>
+                  <div
+                    class="text-xs text-gray-600 font-mono truncate"
+                  >
+                    orders-svc:8080
+                  </div>
+                </div>
+              </div>
+              <div
+                class="absolute"
+                style="left: 790px; top: 335px; width: 220px; height: 70px;"
+              >
+                <div
+                  class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
+                >
+                  <div
+                    class="flex items-center justify-between mb-1"
+                  >
+                    <h3
+                      class="font-semibold text-gray-900 text-sm truncate"
+                    >
+                      Admin Service
+                    </h3>
+                    <span
+                      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                      data-testid="badge-success"
+                    >
+                      healthy
+                    </span>
+                  </div>
+                  <div
+                    class="text-xs text-gray-600 font-mono truncate"
+                  >
+                    admin-svc:9000
+                  </div>
+                </div>
+              </div>
+              <svg
+                class="absolute inset-0 pointer-events-none"
+                style="z-index: 1; overflow: visible;"
+              >
+                <defs>
+                  <marker
+                    id="arrowhead"
+                    markerHeight="8"
+                    markerUnits="strokeWidth"
+                    markerWidth="12"
+                    orient="auto"
+                    refX="11"
+                    refY="4"
+                  >
+                    <polygon
+                      fill="#6366f1"
+                      points="0 0, 12 4, 0 8"
+                    />
+                  </marker>
+                </defs>
+                <g>
+                  <path
+                    d="M 250 85 C 330 85, 330 180, 410 180"
+                    fill="none"
+                    marker-end="url(#arrowhead)"
+                    opacity="0.8"
+                    stroke="#6366f1"
+                    stroke-width="2"
+                  />
+                </g>
+                <g>
+                  <path
+                    d="M 250 180 C 330 180, 330 180, 410 180"
+                    fill="none"
+                    marker-end="url(#arrowhead)"
+                    opacity="0.8"
+                    stroke="#6366f1"
+                    stroke-width="2"
+                  />
+                </g>
+                <g>
+                  <path
+                    d="M 250 275 C 330 275, 330 180, 410 180"
+                    fill="none"
+                    marker-end="url(#arrowhead)"
+                    opacity="0.8"
+                    stroke="#6366f1"
+                    stroke-width="2"
+                  />
+                </g>
+                <g>
+                  <path
+                    d="M 250 370 C 330 370, 330 370, 410 370"
+                    fill="none"
+                    marker-end="url(#arrowhead)"
+                    opacity="0.8"
+                    stroke="#6366f1"
+                    stroke-width="2"
+                  />
+                </g>
+                <g>
+                  <path
+                    d="M 630 180 C 710 180, 710 180, 790 180"
+                    fill="none"
+                    marker-end="url(#arrowhead)"
+                    opacity="0.8"
+                    stroke="#6366f1"
+                    stroke-width="2"
+                  />
+                  <foreignobject
+                    class="pointer-events-auto"
+                    height="24"
+                    style="overflow: visible;"
+                    width="100"
+                    x="660"
+                    y="168"
+                  >
+                    <div
+                      class="relative"
+                    >
+                      <button
+                        class="flex items-center space-x-1 bg-white border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50 transition-colors cursor-pointer"
+                      >
+                        <span
+                          class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                          data-testid="badge-success"
+                        >
+                          ●
+                        </span>
+                        <span
+                          class="text-xs text-gray-600"
+                        >
+                          1.2
+                          %
+                        </span>
+                        <svg
+                          aria-hidden="true"
+                          class="w-3 h-3 text-gray-400"
+                          data-slot="icon"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            clip-rule="evenodd"
+                            d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
+                            fill-rule="evenodd"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </foreignobject>
+                </g>
+                <g>
+                  <path
+                    d="M 630 180 C 710 180, 710 180, 790 180"
+                    fill="none"
+                    marker-end="url(#arrowhead)"
+                    opacity="0.8"
+                    stroke="#6366f1"
+                    stroke-width="2"
+                  />
+                  <foreignobject
+                    class="pointer-events-auto"
+                    height="24"
+                    style="overflow: visible;"
+                    width="100"
+                    x="660"
+                    y="168"
+                  >
+                    <div
+                      class="relative"
+                    >
+                      <button
+                        class="flex items-center space-x-1 bg-white border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50 transition-colors cursor-pointer"
+                      >
+                        <span
+                          class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                          data-testid="badge-success"
+                        >
+                          ●
+                        </span>
+                        <span
+                          class="text-xs text-gray-600"
+                        >
+                          0.8
+                          %
+                        </span>
+                        <svg
+                          aria-hidden="true"
+                          class="w-3 h-3 text-gray-400"
+                          data-slot="icon"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            clip-rule="evenodd"
+                            d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
+                            fill-rule="evenodd"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </foreignobject>
+                </g>
+                <g>
+                  <path
+                    d="M 630 180 C 710 180, 710 180, 790 180"
+                    fill="none"
+                    marker-end="url(#arrowhead)"
+                    opacity="0.8"
+                    stroke="#6366f1"
+                    stroke-width="2"
+                  />
+                  <foreignobject
+                    class="pointer-events-auto"
+                    height="24"
+                    style="overflow: visible;"
+                    width="100"
+                    x="660"
+                    y="168"
+                  >
+                    <div
+                      class="relative"
+                    >
+                      <button
+                        class="flex items-center space-x-1 bg-white border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50 transition-colors cursor-pointer"
+                      >
+                        <span
+                          class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-danger-50 text-danger-700 ring-danger-600/20 text-xs px-1 py-0"
+                          data-testid="badge-danger"
+                        >
+                          ○
+                        </span>
+                        <span
+                          class="text-xs text-gray-600"
+                        >
+                          15.3
+                          %
+                        </span>
+                        <svg
+                          aria-hidden="true"
+                          class="w-3 h-3 text-gray-400"
+                          data-slot="icon"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            clip-rule="evenodd"
+                            d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
+                            fill-rule="evenodd"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </foreignobject>
+                </g>
+                <g>
+                  <path
+                    d="M 630 370 C 710 370, 710 370, 790 370"
+                    fill="none"
+                    marker-end="url(#arrowhead)"
+                    opacity="0.8"
+                    stroke="#6366f1"
+                    stroke-width="2"
+                  />
+                  <foreignobject
+                    class="pointer-events-auto"
+                    height="24"
+                    style="overflow: visible;"
+                    width="100"
+                    x="660"
+                    y="358"
+                  >
+                    <div
+                      class="relative"
+                    >
+                      <button
+                        class="flex items-center space-x-1 bg-white border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50 transition-colors cursor-pointer"
+                      >
+                        <span
+                          class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                          data-testid="badge-success"
+                        >
+                          ●
+                        </span>
+                        <span
+                          class="text-xs text-gray-600"
+                        >
+                          2.1
+                          %
+                        </span>
+                        <svg
+                          aria-hidden="true"
+                          class="w-3 h-3 text-gray-400"
+                          data-slot="icon"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            clip-rule="evenodd"
+                            d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
+                            fill-rule="evenodd"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </foreignobject>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+`;
