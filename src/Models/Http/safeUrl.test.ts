@@ -28,7 +28,24 @@ describe("safeUrl", () => {
     [""],
     [" "],
     ["\t\n "],
+    ["\u0000"],
+    ["\u0001 "],
+    [" \u001f"],
+    ["\u0000\u0001\u001f "],
   ])("refuses %j", (url) => {
     expect(safeUrl(url)).toBeUndefined();
+  });
+
+  it.each(Array.from({ length: 0x21 }, (_, code) => [code]))(
+    "refuses a URL made of the code point %i only (C0 controls and the space)",
+    (code) => {
+      const char = String.fromCharCode(code as number);
+      expect(safeUrl(char)).toBeUndefined();
+      expect(safeUrl(`${char}${char}`)).toBeUndefined();
+    },
+  );
+
+  it("keeps a URL that has content next to a control character", () => {
+    expect(safeUrl("\u0001a.pdf")).toBe("\u0001a.pdf");
   });
 });

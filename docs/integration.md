@@ -321,7 +321,7 @@ The response headers of `source.url` decide whether a captured body can run in y
 - from a separate origin (a dedicated hostname), never from the origin of your application;
 - with `Content-Disposition: attachment`, or with a sandboxing `Content-Security-Policy: sandbox` header.
 
-A browser ignores the `download` attribute on a cross-origin link, and a user can open an image URL directly in a tab, where an SVG or an HTML body runs as a document of that origin.
+A browser ignores the `download` attribute on a cross-origin link, so the name it saves is the `filename` of the `Content-Disposition` header your server sends for `source.url`. Lydia only protects the download name for same-origin and `blob:` sources. Set that filename yourself and sanitize it: no path separators, control characters or bidirectional controls, and an extension that matches the content. Also send `X-Content-Type-Options: nosniff`, so that the browser does not guess a type other than yours. A user can also open an image URL directly in a tab, where an SVG or an HTML body runs as a document of that origin.
 
 ### Content-Security-Policy
 
@@ -330,7 +330,7 @@ Checked in headless Chromium against a built consumer, with `securitypolicyviola
 | Directive | Value | For | Entry |
 | --- | --- | --- | --- |
 | `img-src` | `data:` | Image body preview | Both |
-| `img-src` | origin of your `source.url` | Image drawn from a `source` | Both |
+| `img-src` | origin of your `source.url`, and `blob:` when it may be a `blob:` URL | Image drawn from a `source` | Both |
 | `frame-src` | `data:` | PDF body preview | Both |
 | `font-src` | `data:` | Lato, embedded as `data:` URIs | `@msqd/lydia/styles` only |
 
@@ -340,7 +340,7 @@ With `theme.css` and `components.css`, your bundler emits the fonts as files ser
 Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-src data:
 ```
 
-Add the origin of your `source.url` images to `img-src` (`img-src 'self' data: https://files.example.com`). Add `font-src 'self' data:` to that policy if you import `@msqd/lydia/styles`. Without it the browser blocks the fonts and falls back to a system font.
+Add the origin of your `source.url` images to `img-src` (`img-src 'self' data: https://files.example.com`), and `blob:` when `source.url` may be a `blob:` URL (`img-src 'self' data: blob: https://files.example.com`). Add `font-src 'self' data:` to that policy if you import `@msqd/lydia/styles`. Without it the browser blocks the fonts and falls back to a system font.
 
 ### Redaction
 
@@ -358,7 +358,7 @@ Report a vulnerability through [SECURITY.md](../SECURITY.md).
 | Two Tailwinds in the output, resets applied twice | `@msqd/lydia/styles` imported next to your own Tailwind. | Use only one option. |
 | `@theme` rejected by the CSS build | Tailwind 3. | Upgrade to Tailwind 4, or use option B. |
 | Type or runtime break after `pnpm up` | A release with breaking changes. | Read the `### Breaking` sections of [CHANGELOG.md](../CHANGELOG.md) between your version and the new one before upgrading. |
-| Image or PDF body preview stays blank, or Lato does not load, with a CSP violation in the console | The Content-Security-Policy blocks `data:` in `img-src`, `frame-src` or (`@msqd/lydia/styles` only) `font-src`. | Add `img-src data:` (and the origin of your `source.url` images), `frame-src data:` and, for `styles`, `font-src data:`, see [Security](#security). |
+| Image or PDF body preview stays blank, or Lato does not load, with a CSP violation in the console | The Content-Security-Policy blocks `data:` in `img-src`, `frame-src` or (`@msqd/lydia/styles` only) `font-src`. | Add `img-src data:` (and the origin of your `source.url` images, and `blob:` for `blob:` URLs), `frame-src data:` and, for `styles`, `font-src data:`, see [Security](#security). |
 | A test that renders a chart passes, but vitest exits 1 with `TypeError: Cannot set properties of null (setting 'dpr')` | jsdom has no canvas: zrender paints on the next frame, after the test, on a null context. | Add the `vitest.setup.ts` of [Vitest](#vitest) to `test.setupFiles`. |
 | Server-side rendering (`renderToString`) of a page with charts: no error, but the server output carries none of the theme's colours | Charts render on the server. Theme colours are CSS variables, read from the computed style of the document, which only the browser has. | Nothing to fix: the colours resolve on the client, so the chart takes the theme's colours there. Do not rely on them in server output. |
 | Changes in the linked clone do not show | `dist` is stale. | `pnpm build` in the clone, then restart the dev server. |

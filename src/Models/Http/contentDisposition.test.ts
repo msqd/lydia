@@ -46,6 +46,12 @@ describe("contentDispositionFilename", () => {
     expect(contentDispositionFilename("attachment; filename*=UTF-8''invoice%E2%80%AEfdp.exe")).toBe("invoicefdp.exe");
   });
 
+  it("falls back to filename when the strip empties filename*", () => {
+    expect(contentDispositionFilename("attachment; filename*=UTF-8''%E2%80%AE; filename=\"good.txt\"")).toBe(
+      "good.txt",
+    );
+  });
+
   it.each([[""], ["attachment"], ["inline; size=3"], ['attachment; filename=""'], ["attachment; filename=/"]])(
     "returns undefined for %j",
     (header) => {

@@ -76,5 +76,5 @@ function sanitize(filename: string): string | undefined {
 export function contentDispositionFilename(header: string): string | undefined {
   const parameters = parseParameters(header);
   const extended = decodeExtendedValue(parameters.get("filename*") ?? "");
-  return sanitize(extended ?? parameters.get("filename") ?? "");
+  return (extended === undefined ? undefined : sanitize(extended)) ?? sanitize(parameters.get("filename") ?? "");
 }
