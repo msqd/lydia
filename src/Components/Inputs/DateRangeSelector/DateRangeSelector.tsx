@@ -1,38 +1,19 @@
 import {
+  type DatePrecision,
+  type DatePresetKey,
+  type DateRange,
   formatLocalDateTime,
-  formatLocalISO,
   localToday,
   parseLocalDateTime,
-  parseLocalDay,
+  resolveDateRange,
 } from "@msqd/lydia/Models/Filters";
 import { type ComponentProps, useId } from "react";
 import { twMerge } from "tailwind-merge";
 import { Button } from "../../Buttons/Button";
 import { Input } from "../Input/Input";
-import { DATE_PRESET_LABELS, DEFAULT_DATE_PRESETS, type DatePresetKey, presetBounds } from "./presets";
+import { DATE_PRESET_LABELS, DEFAULT_DATE_PRESETS } from "./presets";
 
-export type { DatePresetKey } from "./presets";
-
-export type DatePrecision = "day" | "hour";
-
-export interface DateRange {
-  /**
-   * The start as the input shows it: `YYYY-MM-DD` at day precision, `YYYY-MM-DDTHH:mm` (local, on the hour)
-   * at hour precision.
-   */
-  startDate: string;
-  /** The end as the input shows it, in the same form as `startDate`. */
-  endDate: string;
-  /**
-   * What the range was picked with: a preset key, or `"custom"` for typed bounds. Store it with the
-   * range to restore the selection.
-   */
-  preset?: DatePresetKey | "custom";
-  /** Start of the range, ISO 8601 with the local offset. Set when presets are shown or at hour precision. */
-  from?: string;
-  /** End of the range, exclusive: the range is `[from, to)`. Same form as `from`. */
-  to?: string;
-}
+export type { DatePrecision, DatePresetKey, DateRange } from "@msqd/lydia/Models/Filters";
 
 export interface DateRangeSelectorProps extends Omit<ComponentProps<"div">, "onChange"> {
   /**
@@ -87,34 +68,19 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"div">, "onC
   disableFutureDates?: boolean;
 }
 
-const toInputValue = (precision: DatePrecision, date: Date): string => {
-  if (precision === "day") {
-    return localToday(date);
-  }
+/** The input form of a local ISO bound: it starts with its date, or with its date and hour. */
+const toInputValue = (precision: DatePrecision, isoBound: string): string =>
+  precision === "hour" ? `${isoBound.slice(0, 13)}:00` : isoBound.slice(0, 10);
 
+const floorToHour = (date: Date): string => {
   const onTheHour = new Date(date);
   onTheHour.setMinutes(0, 0, 0);
   return formatLocalDateTime(onTheHour);
 };
 
-const floorToHour = (value: string): string => {
+const floorInputToHour = (value: string): string => {
   const parsed = parseLocalDateTime(value);
-  return parsed ? toInputValue("hour", parsed) : "";
-};
-
-/** ISO bounds of typed inputs. A day range is inclusive, so its `to` is the start of the next day. */
-const isoBounds = (precision: DatePrecision, startDate: string, endDate: string): Pick<DateRange, "from" | "to"> => {
-  const parse = precision === "hour" ? parseLocalDateTime : parseLocalDay;
-  const start = parse(startDate);
-  const end = parse(endDate);
-  if (end && precision === "day") {
-    end.setDate(end.getDate() + 1);
-  }
-
-  return {
-    ...(start ? { from: formatLocalISO(start) } : {}),
-    ...(end ? { to: formatLocalISO(end) } : {}),
-  };
+  return parsed ? floorToHour(parsed) : "";
 };
 
 export function DateRangeSelector({
@@ -140,20 +106,27 @@ export function DateRangeSelector({
   const showInputs = !hasPresets || isCustom;
   // Derived during render rather than mirrored into state. An effect would leave the first paint
   // showing no error and offering past dates, and would freeze "today" at the moment it last ran.
-  const today = localToday();
+  const now = new Date();
+  const today = localToday(now);
   const effectiveMinDate = disablePastDates && !(minDate && minDate > today) ? today : minDate;
   const effectiveMaxDate = disableFutureDates && !(maxDate && maxDate < today) ? today : maxDate;
   const dayBound = (day: string | undefined, edge: "start" | "end") =>
     day && precision === "hour" ? `${day}T${edge === "start" ? "00" : "23"}:00` : day;
   const minBound = dayBound(effectiveMinDate, "start");
-  const maxBound = dayBound(effectiveMaxDate, "end");
+  const capsAtNow = disableFutureDates && effectiveMaxDate === today;
+  const maxBound = capsAtNow && precision === "hour" ? floorToHour(now) : dayBound(effectiveMaxDate, "end");
 
   const hasBothDates = Boolean(value.startDate?.trim() && value.endDate?.trim());
-  const error =
-    showInputs && hasBothDates && value.startDate > value.endDate ? "Start date cannot be after end date" : null;
+  const error = !(showInputs && hasBothDates)
+    ? null
+    : value.startDate > value.endDate
+      ? "Start date cannot be after end date"
+      : precision === "hour" && value.startDate === value.endDate
+        ? "End date and time must be after the start"
+        : null;
 
   const emitCustom = (startDate: string, endDate: string) => {
-    onChange?.({ startDate, endDate, preset: "custom", ...isoBounds(precision, startDate, endDate) });
+    onChange?.({ startDate, endDate, preset: "custom", ...resolveDateRange({ startDate, endDate }) });
   };
 
   const handleBoundChange = (field: "startDate" | "endDate", typed: string) => {
@@ -162,18 +135,18 @@ export function DateRangeSelector({
       return;
     }
 
-    const bound = precision === "hour" ? floorToHour(typed) : typed;
+    const bound = precision === "hour" ? floorInputToHour(typed) : typed;
     emitCustom(field === "startDate" ? bound : value.startDate, field === "endDate" ? bound : value.endDate);
   };
 
   const selectPreset = (key: DatePresetKey) => {
-    const { from, to } = presetBounds(key, new Date());
+    const { from = "", to = "" } = resolveDateRange({ preset: key }, new Date());
     onChange?.({
       startDate: toInputValue(precision, from),
       endDate: toInputValue(precision, to),
       preset: key,
-      from: formatLocalISO(from),
-      to: formatLocalISO(to),
+      from,
+      to,
     });
   };
 
@@ -213,7 +186,7 @@ export function DateRangeSelector({
             size="sm"
             variant={isCustom ? "primary" : "secondary"}
             aria-pressed={isCustom}
-            onClick={() => emitCustom(value.startDate, value.endDate)}
+            onClick={() => onChange?.({ ...value, preset: "custom" })}
           >
             Custom
           </Button>

@@ -42,7 +42,11 @@ export function parseLocalDateTime(value: string): Date | undefined {
   const [year, month, date, hours, minutes] = match.slice(1).map(Number);
   const parsed = new Date(year, month - 1, date, hours, minutes);
 
-  return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === date && hours < 24
+  return parsed.getFullYear() === year &&
+    parsed.getMonth() === month - 1 &&
+    parsed.getDate() === date &&
+    hours < 24 &&
+    minutes < 60
     ? parsed
     : undefined;
 }

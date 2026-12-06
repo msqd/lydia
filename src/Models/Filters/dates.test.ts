@@ -53,12 +53,17 @@ describe("parseLocalDateTime", () => {
     expect(parseLocalDateTime("2026-12-05T14:30:15")).toEqual(parseLocalDateTime("2026-12-05T14:30"));
   });
 
-  it.each(["", "2026-12-05", "2026-12-05T14", "2026-02-30T10:00", "2026-12-05T24:00"])(
-    "answers undefined for %j",
-    (value) => {
-      expect(parseLocalDateTime(value)).toBeUndefined();
-    },
-  );
+  it.each([
+    "",
+    "2026-12-05",
+    "2026-12-05T14",
+    "2026-02-30T10:00",
+    "2026-12-05T24:00",
+    "2026-12-05T14:60",
+    "2026-12-05T14:75",
+  ])("answers undefined for %j", (value) => {
+    expect(parseLocalDateTime(value)).toBeUndefined();
+  });
 });
 
 describe("formatLocalDateTime", () => {
