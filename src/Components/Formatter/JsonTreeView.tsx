@@ -1,9 +1,11 @@
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
+import { Button } from "../Buttons";
 
 export interface JsonTreeViewProps extends Omit<ComponentProps<"div">, "onChange"> {
   /**
-   * The JSON data to display
+   * The JSON data to display. A node whose value is a new reference resets the rows shown by "Show more" to one batch:
+   * pass a stable value, or the JSON string (compared by value), to keep them across re-renders.
    */
   data: unknown;
 
@@ -31,6 +33,9 @@ export interface JsonTreeViewProps extends Omit<ComponentProps<"div">, "onChange
 // Nodes at this depth or deeper never render their children, so React's recursive commit stays bounded
 const MAX_DEPTH = 64;
 
+// Children drawn per node, then per "Show more" click, so a huge array or object never mounts all at once
+const BATCH_SIZE = 500;
+
 // Node types for rendering
 type NodeType = "object" | "array" | "string" | "number" | "boolean" | "null";
 
@@ -45,14 +50,15 @@ export function JsonTreeView({
   className,
   ...props
 }: JsonTreeViewProps) {
-  // Parse the JSON if it's a string
-  let jsonData;
-  try {
-    jsonData = typeof data === "string" ? JSON.parse(data) : data;
-  } catch (error) {
-    console.error("Failed to parse JSON string:", error);
-    jsonData = { error: "Invalid JSON data" };
-  }
+  // Parse the JSON if it's a string, once per input so a re-render keeps the same tree identity
+  const jsonData = useMemo(() => {
+    try {
+      return typeof data === "string" ? JSON.parse(data) : data;
+    } catch (error) {
+      console.error("Failed to parse JSON string:", error);
+      return { error: "Invalid JSON data" };
+    }
+  }, [data]);
 
   return (
     <div
@@ -86,17 +92,29 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
   // Determine if this node should be initially expanded based on depth
   const shouldExpand = initiallyExpanded || depth < expandedDepth;
   const [isExpanded, setIsExpanded] = useState(shouldExpand);
+  const [shown, setShown] = useState(BATCH_SIZE);
+  // Index of the first row the last "Show more" added, which takes the focus the button leaves
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const [shownFor, setShownFor] = useState(() => data);
+  const childrenRef = useRef<HTMLDivElement>(null);
+
+  // New data starts again from one batch; the value is stored through a function so a function value is not called
+  if (!Object.is(shownFor, data)) {
+    setShownFor(() => data);
+    setShown(BATCH_SIZE);
+    setFocusIndex(null);
+  }
+
+  useEffect(() => {
+    if (focusIndex !== null) (childrenRef.current?.children[focusIndex] as HTMLElement | undefined)?.focus();
+  }, [focusIndex]);
 
   // Get the type of this node
   const nodeType = getNodeType(data);
 
-  // For objects and arrays, determine the size (number of properties/elements)
-  const size =
-    nodeType === "object"
-      ? Object.keys(data as object).length
-      : nodeType === "array"
-        ? (data as unknown[]).length
-        : null;
+  // For objects and arrays, determine the size (number of properties/elements); the keys are read once
+  const keys = nodeType === "object" ? Object.keys(data as object) : null;
+  const size = keys ? keys.length : nodeType === "array" ? (data as unknown[]).length : null;
 
   // Past the depth cap, children are never rendered, however the node was opened
   const isCapped = depth >= MAX_DEPTH && !!size;
@@ -141,41 +159,41 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
     }
   };
 
-  // For objects and arrays, handle nested rendering
-  const renderChildren = () => {
-    if (nodeType === "object") {
+  // Children as [name, value, path] for the first `shown` keys or indices only, objects and arrays alike
+  const entries = (): [string, unknown, string][] => {
+    if (keys) {
       const obj = data as Record<string, unknown>;
-      return Object.keys(obj).map((key) => (
-        <div key={key} className="ml-4 my-1">
-          <JsonNode
-            data={obj[key]}
-            name={key}
-            path={`${path}.${key}`}
-            initiallyExpanded={initiallyExpanded}
-            expandedDepth={expandedDepth}
-            depth={depth + 1}
-            onValueClick={onValueClick}
-          />
-        </div>
-      ));
-    } else if (nodeType === "array") {
-      const arr = data as unknown[];
-      return arr.map((item, index) => (
-        <div key={index} className="ml-4 my-1">
-          <JsonNode
-            data={item}
-            name={`${index}`}
-            path={`${path}[${index}]`}
-            initiallyExpanded={initiallyExpanded}
-            expandedDepth={expandedDepth}
-            depth={depth + 1}
-            onValueClick={onValueClick}
-          />
-        </div>
-      ));
+      return keys.slice(0, shown).map((key) => [key, obj[key], `${path}.${key}`]);
     }
-    return null;
+    if (nodeType === "array") {
+      const items = data as unknown[];
+      return Array.from({ length: Math.min(shown, items.length) }, (_, index) => [
+        `${index}`,
+        items[index],
+        `${path}[${index}]`,
+      ]);
+    }
+    return [];
   };
+
+  const renderChildren = () =>
+    entries().map(([childName, value, childPath], index) => (
+      <div key={childName} className="ml-4 my-1" tabIndex={index === focusIndex ? -1 : undefined}>
+        <JsonNode
+          data={value}
+          name={childName}
+          path={childPath}
+          initiallyExpanded={initiallyExpanded}
+          expandedDepth={expandedDepth}
+          depth={depth + 1}
+          onValueClick={onValueClick}
+        />
+      </div>
+    ));
+
+  const isBatched = size !== null && size > BATCH_SIZE;
+  const remaining = (size ?? 0) - shown;
+  const nextBatch = formatCount(Math.min(BATCH_SIZE, remaining));
 
   // Don't show root node name
   const displayName = path === "$" ? "" : name;
@@ -232,13 +250,35 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
 
       {isExpanded && !isCapped && (nodeType === "object" || nodeType === "array") && (
         <>
-          <div>{renderChildren()}</div>
+          <div ref={childrenRef}>{renderChildren()}</div>
+          {isBatched && (
+            <div className="ml-4 my-1 flex items-center gap-2 font-sans">
+              {remaining > 0 && (
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  aria-label={`Show ${nextBatch} more (${formatCount(remaining)} remaining)`}
+                  onClick={() => {
+                    setFocusIndex(shown);
+                    setShown(shown + BATCH_SIZE);
+                  }}
+                >
+                  Show {nextBatch} more
+                </Button>
+              )}
+              <span className="text-xs text-gray-500" aria-live="polite">
+                {formatCount(Math.min(shown, size))} of {formatCount(size)} shown
+              </span>
+            </div>
+          )}
           <div className="ml-4">{nodeType === "object" ? "}" : "]"}</div>
         </>
       )}
     </div>
   );
 }
+
+const formatCount = (count: number) => count.toLocaleString("en-US");
 
 // Helper function to determine the type of a JSON value
 function getNodeType(value: unknown): NodeType {
