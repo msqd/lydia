@@ -8,6 +8,7 @@
     "Components/Colors",
     "Components/DataTable",
     "Components/Dialog",
+    "Components/ErrorFallback",
     "Components/Facets",
     "Components/Facets/Variants",
     "Components/Formatter",
