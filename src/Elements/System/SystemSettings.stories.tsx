@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expectNoSidewaysScroll, narrowFrameWidth, sampleSettings } from "./System.samples";
+import { expectNoSidewaysScroll } from "./System.play.samples";
+import { narrowFrameWidth, sampleSettings } from "./System.samples";
 import { SystemSettings } from "./SystemSettings";
 
 const meta: Meta<typeof SystemSettings> = {

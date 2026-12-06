@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expectNoSidewaysScroll, narrowFrameWidth, sampleStorage } from "./System.samples";
+import { expectNoSidewaysScroll } from "./System.play.samples";
+import { longBackend, narrowFrameWidth, sampleStorage } from "./System.samples";
 import { SystemStorage } from "./SystemStorage";
 
 const meta: Meta<typeof SystemStorage> = {
@@ -20,6 +21,7 @@ export const NoCounts: Story = {
 };
 
 export const Narrow: Story = {
+  args: { backend: longBackend },
   decorators: [(Story) => <div style={{ width: narrowFrameWidth }}>{Story()}</div>],
   play: ({ canvasElement }) => expectNoSidewaysScroll(canvasElement),
 };

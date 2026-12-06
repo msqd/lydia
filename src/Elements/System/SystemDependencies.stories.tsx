@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expectNoSidewaysScroll, narrowFrameWidth, sampleDependencies } from "./System.samples";
+import { expectNoSidewaysScroll } from "./System.play.samples";
+import { longVersion, narrowFrameWidth, sampleDependencies } from "./System.samples";
 import { SystemDependencies } from "./SystemDependencies";
 
 const meta: Meta<typeof SystemDependencies> = {
@@ -20,6 +21,7 @@ export const Empty: Story = {
 };
 
 export const Narrow: Story = {
+  args: { dependencies: [...sampleDependencies, { name: "harp-proxy-dev", version: longVersion }] },
   decorators: [(Story) => <div style={{ width: narrowFrameWidth }}>{Story()}</div>],
   play: ({ canvasElement }) => expectNoSidewaysScroll(canvasElement),
 };

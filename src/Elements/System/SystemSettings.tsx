@@ -6,7 +6,7 @@ export interface SystemSettingsProps extends Omit<JsonTreeViewProps, "data"> {
   data: Record<string, unknown>;
 }
 
-/** The settings tree scrolls sideways inside its box, so a long value never widens the page. */
+/** The settings tree scrolls sideways inside its box, so a long value never widens the page. Whitespace in values is kept. */
 export function SystemSettings({ data, className, ...props }: SystemSettingsProps) {
-  return <JsonTreeView data={data} className={twMerge("overflow-x-auto whitespace-nowrap", className)} {...props} />;
+  return <JsonTreeView data={data} className={twMerge("overflow-x-auto whitespace-pre", className)} {...props} />;
 }

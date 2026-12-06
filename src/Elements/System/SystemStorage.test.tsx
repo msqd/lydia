@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { sampleStorage } from "./System.samples";
+import { longBackend, sampleStorage } from "./System.samples";
 import { SystemStorage } from "./SystemStorage";
 
 describe("SystemStorage", () => {
@@ -15,6 +15,18 @@ describe("SystemStorage", () => {
     render(<SystemStorage {...sampleStorage} />);
 
     expect(screen.getByText(sampleStorage.url)).toHaveClass("break-all");
+  });
+
+  it("lets a long backend name break inside its row", () => {
+    render(<SystemStorage {...sampleStorage} backend={longBackend} />);
+
+    expect(screen.getByText(longBackend)).toHaveClass("break-all", "max-w-full");
+  });
+
+  it("renders like its snapshot", () => {
+    const { container } = render(<SystemStorage {...sampleStorage} />);
+
+    expect(container.firstChild).toMatchSnapshot();
   });
 
   it("renders one stat card per count", () => {

@@ -15,7 +15,7 @@ export function SystemStorage({ backend, url, counts, className, ...props }: Sys
   return (
     <div className={twMerge("space-y-4", className)} {...props}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Badge>{backend}</Badge>
+        <Badge className="min-w-0 max-w-full break-all">{backend}</Badge>
         <code className="min-w-0 break-all font-mono text-sm text-gray-700">{url}</code>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

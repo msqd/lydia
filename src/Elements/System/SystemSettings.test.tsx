@@ -21,7 +21,21 @@ describe("SystemSettings", () => {
   it("scrolls sideways inside its box and keeps values on one line", () => {
     const { container } = render(<SystemSettings data={sampleSettings} className="max-w-sm" />);
 
-    expect(container.firstElementChild).toHaveClass("overflow-x-auto", "whitespace-nowrap", "max-w-sm");
+    expect(container.firstElementChild).toHaveClass("overflow-x-auto", "whitespace-pre", "max-w-sm");
+  });
+
+  it("keeps runs of spaces in values as given", () => {
+    const { container } = render(<SystemSettings data={{ padded: "  ab  " }} />);
+
+    expect(container.firstElementChild).toHaveClass("whitespace-pre");
+    expect(container.firstElementChild).not.toHaveClass("whitespace-nowrap", "whitespace-normal");
+    expect(screen.getByText('"  ab  "', { normalizer: (text) => text })).toBeInTheDocument();
+  });
+
+  it("renders like its snapshot", () => {
+    const { container } = render(<SystemSettings data={sampleSettings} initiallyExpanded />);
+
+    expect(container.firstChild).toMatchSnapshot();
   });
 
   it("passes standard div props through", () => {

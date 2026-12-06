@@ -1,4 +1,3 @@
-import { expect } from "storybook/test";
 import type { SystemDependency } from "./SystemDependencies";
 
 /** Sample data for the system Elements' stories and tests, kept out of the components. */
@@ -35,8 +34,6 @@ export const sampleDependencies: SystemDependency[] = [
 
 export const narrowFrameWidth = 390;
 
-/** Play-function check for the narrow-frame stories: the frame (the story's first element) must not overflow. */
-export function expectNoSidewaysScroll(canvasElement: HTMLElement) {
-  const frame = canvasElement.firstElementChild as HTMLElement;
-  expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
-}
+/** A git-describe version and an unbreakable backend name: the worst cases for a 390 px frame. */
+export const longVersion = "0.9.2-1284-g3f9c2ab7d41e5c0b8a6f2d9e7c1b4a3f5d8e6c0b9a7f1e2d3c4b5a6f7e8d9c0b-dirty";
+export const longBackend = "PostgreSQL-compatible-distributed-sql-backend-with-a-very-long-name";

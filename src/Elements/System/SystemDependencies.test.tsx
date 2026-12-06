@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { sampleDependencies } from "./System.samples";
+import { longVersion, sampleDependencies } from "./System.samples";
 import { SystemDependencies } from "./SystemDependencies";
 
 const names = () => screen.getAllByRole("listitem").map((item) => item.firstElementChild?.textContent);
@@ -40,6 +40,57 @@ describe("SystemDependencies", () => {
     render(<SystemDependencies dependencies={[{ name: "httpx", version: "0.28.1" }]} />);
 
     expect(within(screen.getByRole("listitem")).getByText("0.28.1")).toBeInTheDocument();
+  });
+
+  it("keeps duplicate names distinct and shows exactly the new rows after a re-render", () => {
+    const rows = () => screen.getAllByRole("listitem").map((item) => item.textContent);
+    const { rerender } = render(
+      <SystemDependencies
+        dependencies={[
+          { name: "six", version: "1.16.0" },
+          { name: "six", version: "1.17.0" },
+          { name: "zz", version: "1" },
+        ]}
+      />,
+    );
+    expect(rows()).toEqual(["six1.16.0", "six1.17.0", "zz1"]);
+
+    rerender(
+      <SystemDependencies
+        dependencies={[
+          { name: "zz", version: "1" },
+          { name: "six", version: "1.17.0" },
+          { name: "aa", version: "2" },
+        ]}
+      />,
+    );
+
+    expect(rows()).toEqual(["aa2", "six1.17.0", "zz1"]);
+  });
+
+  it("lists exact duplicates once each", () => {
+    render(
+      <SystemDependencies
+        dependencies={[
+          { name: "six", version: "1" },
+          { name: "six", version: "1" },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("lets a long version break inside its row", () => {
+    render(<SystemDependencies dependencies={[{ name: "harp", version: longVersion }]} />);
+
+    expect(screen.getByText(longVersion)).toHaveClass("break-all", "max-w-1/2");
+  });
+
+  it("renders like its snapshot", () => {
+    const { container } = render(<SystemDependencies dependencies={sampleDependencies} />);
+
+    expect(container.firstChild).toMatchSnapshot();
   });
 
   it("renders an empty list without items", () => {
