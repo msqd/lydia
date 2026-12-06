@@ -10,7 +10,7 @@ const meta: Meta<typeof ErrorFallback> = {
   tags: ["autodocs"],
   parameters: { layout: "fullscreen" },
   args: {
-    error: Object.assign(new Error("Cannot read properties of undefined (reading 'id')"), {
+    error: Object.assign(new TypeError("Cannot read properties of undefined (reading 'id')"), {
       stack:
         "TypeError: Cannot read properties of undefined (reading 'id')\n    at TransactionRow (TransactionRow.tsx:42:18)\n    at renderWithHooks (react-dom.development.js:15486:18)\n    at updateFunctionComponent (react-dom.development.js:19617:20)",
     }),

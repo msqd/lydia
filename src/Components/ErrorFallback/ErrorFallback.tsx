@@ -1,7 +1,7 @@
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import type { ComponentProps, FunctionComponent } from "react";
 import { twMerge } from "tailwind-merge";
-import { Button } from "../Buttons";
+import { Button, buttonClassName } from "../Buttons";
 import { Card } from "../Cards";
 import { DefaultLink, type LinkComponentType } from "../Navigation";
 import { H1, P } from "../Typography";
@@ -39,12 +39,28 @@ export interface ErrorFallbackProps extends Omit<ComponentProps<"div">, "childre
   showDetails?: boolean;
 }
 
-const homeLinkClassName =
-  "rounded-sm px-2.5 py-1.5 text-sm font-semibold shadow-xs bg-white text-gray-900 hover:bg-gray-50 ring-1 ring-inset ring-gray-300 " +
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900";
+const undescribable = "The error could not be described.";
 
-const describeError = (error: unknown): string =>
-  error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : String(error);
+/**
+ * Runs inside the fallback of an error boundary: it must never throw, or nothing is left to catch it. Thrown values and
+ * their `name`, `message` and `stack` can be hostile (no prototype, throwing getters, not strings).
+ * Firefox and Safari stacks hold only frames, so the stack follows `name: message` unless it already starts with it.
+ */
+const describeError = (error: unknown): string => {
+  try {
+    if (!(error instanceof Error)) {
+      return String(error);
+    }
+    const summary = error.message ? `${error.name}: ${error.message}` : String(error.name);
+    const { stack } = error;
+    if (typeof stack !== "string" || stack === "") {
+      return summary;
+    }
+    return stack.startsWith(summary) ? stack : `${summary}\n${stack}`;
+  } catch {
+    return undescribable;
+  }
+};
 
 /**
  * The fallback of an error boundary: says that something failed and offers to try again, go home or report it.
@@ -67,7 +83,7 @@ export const ErrorFallback: FunctionComponent<ErrorFallbackProps> = ({
         <P className="text-gray-700">An unexpected error stopped this page from displaying. You can try again.</P>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <Button onClick={() => resetErrorBoundary()}>Try again</Button>
-          <Link href={homeHref} className={homeLinkClassName}>
+          <Link href={homeHref} className={buttonClassName({ variant: "secondary" })}>
             Home
           </Link>
           {onReport && (
@@ -78,8 +94,10 @@ export const ErrorFallback: FunctionComponent<ErrorFallbackProps> = ({
         </div>
       </div>
       {showDetails && (
-        // Focusable so that keyboard users can scroll it (axe scrollable-region-focusable).
+        // A labelled region, as aria-label is prohibited on a bare <pre>; focusable so that keyboard users can scroll it
+        // (axe scrollable-region-focusable).
         <pre
+          role="region"
           tabIndex={0}
           aria-label="Error details"
           className="mt-6 max-h-48 overflow-auto rounded-sm bg-gray-100 p-3 text-left font-mono text-xs text-gray-800"
