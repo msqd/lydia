@@ -44,6 +44,23 @@ describe("endpointHealth", () => {
     expect(endpointHealth(traffic(0, 3, 0))).toBe("unhealthy");
   });
 
+  it("does not call a reported rate without requests no traffic", () => {
+    expect(endpointHealth(traffic(0, 0, 0.5))).toBe("unhealthy");
+    expect(endpointHealth(traffic(0, 0, Number.NaN))).toBe("unhealthy");
+  });
+
+  it.each([
+    ["an infinite request count", traffic(Number.POSITIVE_INFINITY, 5, 0)],
+    ["an infinite error count", traffic(1000, Number.POSITIVE_INFINITY, 0)],
+  ])("never reads %s as healthy", (_name, data) => {
+    expect(endpointHealth(data)).toBe("unhealthy");
+  });
+
+  it("is not tipped by float noise at the thresholds", () => {
+    expect(endpointHealth(traffic(1000, 100, 0.1 + 0.2 - 0.2))).toBe("degraded");
+    expect(endpointHealth(traffic(1000, 10, 0.11 - 0.1))).toBe("degraded");
+  });
+
   it("keeps the thresholds in one constant, as fractions", () => {
     expect(ERROR_RATE_THRESHOLDS).toEqual({ degraded: 0.01, unhealthy: 0.1 });
   });
@@ -52,6 +69,11 @@ describe("endpointHealth", () => {
 describe("effectiveErrorRate", () => {
   it("is the reported rate when the counts agree", () => {
     expect(effectiveErrorRate(traffic(1000, 50, 0.05))).toBe(0.05);
+  });
+
+  it("snaps float noise, so the badge and the figure read the same number", () => {
+    expect(effectiveErrorRate(traffic(1000, 100, 0.1 + 0.2 - 0.2))).toBe(0.1);
+    expect(effectiveErrorRate(traffic(1000, 10, 0.11 - 0.1))).toBe(0.01);
   });
 
   it("is the worse of the reported and the derived rate", () => {

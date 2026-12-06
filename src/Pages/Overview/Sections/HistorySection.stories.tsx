@@ -47,13 +47,22 @@ export const ALongEndpointNameOnANarrowScreen: Story = {
   },
   parameters: { layout: "fullscreen" },
   // The padding the "padded" layout gives a real 390 px screen, inside the pinned width.
-  decorators: [(Story) => <div style={{ width: 390, padding: 16, boxSizing: "border-box" }}>{Story()}</div>],
-  play: async ({ canvas, canvasElement }) => {
-    const frame = canvasElement.getBoundingClientRect();
+  decorators: [
+    (Story) => (
+      <div data-testid="narrow-frame" style={{ width: 390, padding: 16, boxSizing: "border-box" }}>
+        {Story()}
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    // The canvas is wider than the pinned frame in the test browser: measure the frame itself.
+    const frameElement = canvas.getByTestId("narrow-frame");
+    const frame = frameElement.getBoundingClientRect();
     const title = canvas.getByRole("heading", { name: longName });
     const badge = within(title.parentElement as HTMLElement).getByText("Unhealthy");
 
-    await expect(canvasElement.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(canvasElement.clientWidth);
+    await expect(frame.width).toBe(390);
+    await expect(frameElement.scrollWidth, "the frame scrolls sideways").toBeLessThanOrEqual(frameElement.clientWidth);
     await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(badge.getBoundingClientRect().left);
     await expect(badge.getBoundingClientRect().right).toBeLessThanOrEqual(frame.right);
   },

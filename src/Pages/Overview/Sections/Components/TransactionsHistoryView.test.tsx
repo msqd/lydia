@@ -91,6 +91,16 @@ describe("TransactionsHistoryView", () => {
     expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent("30.0%");
   });
 
+  it.each([
+    [0.1 + 0.2 - 0.2, "Degraded", "10.0%"],
+    [0.11 - 0.1, "Degraded", "1.0%"],
+  ])("reads the noisy rate %f as %s, printed as %s", (rate, label, printed) => {
+    renderCard(rate);
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(printed);
+  });
+
   it("wraps a long title instead of pushing the badge out of the card", () => {
     renderCard(1);
 
