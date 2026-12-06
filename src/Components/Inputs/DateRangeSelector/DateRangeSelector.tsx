@@ -11,6 +11,7 @@ import { type ComponentProps, useId } from "react";
 import { twMerge } from "tailwind-merge";
 import { Button } from "../../Buttons/Button";
 import { Input } from "../Input/Input";
+import { nextHour, startOfHour } from "./hours";
 import { DATE_PRESET_LABELS, DEFAULT_DATE_PRESETS } from "./presets";
 
 export type { DatePrecision, DatePresetKey, DateRange } from "@msqd/lydia/Models/Filters";
@@ -72,23 +73,23 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"div">, "onC
 const toInputValue = (precision: DatePrecision, isoBound: string): string =>
   precision === "hour" ? `${isoBound.slice(0, 13)}:00` : isoBound.slice(0, 10);
 
-/**
- * The start of the wall-clock hour of an instant, as an instant. It subtracts the elapsed minutes instead of
- * calling `setMinutes(0, 0, 0)`, which lands on the first occurrence of a repeated DST hour.
- */
-const startOfHour = (date: Date): Date =>
-  new Date(date.getTime() - (date.getMinutes() * 60 + date.getSeconds()) * 1000 - date.getMilliseconds());
-
 const floorToHour = (date: Date): string => formatLocalDateTime(startOfHour(date));
 
 /**
- * The end is exclusive, so the next hour is the latest end that still lets the current hour be picked whole.
- * It steps on the wall clock from the instant's own hour, so the repeated hour of a DST fall-back is not cut short.
+ * The latest end of a future-disabled range: the end is exclusive, so it is the next hour, which lets the current
+ * hour be picked whole. An input value names the first occurrence of a repeated DST hour, so when the next hour
+ * is a second occurrence (`02:00` CET after `02:37` CEST in Europe/Paris), the cap is the next hour mark that
+ * reads back as itself (`03:00` CET).
  */
-const nextHour = (date: Date): string => {
-  const next = startOfHour(date);
-  next.setHours(next.getHours() + 1);
-  return formatLocalDateTime(next);
+const endCap = (now: Date): string => {
+  let cap = nextHour(now);
+  for (;;) {
+    const readBack = parseLocalDateTime(formatLocalDateTime(cap));
+    if (!readBack || readBack.getTime() >= cap.getTime()) {
+      return formatLocalDateTime(cap);
+    }
+    cap = nextHour(cap);
+  }
 };
 
 /** The input values of stored `from` and `to`: floored to the hour, or the days of an inclusive range. */
@@ -143,18 +144,18 @@ export function DateRangeSelector({
   const capsAtNow = disableFutureDates && effectiveMaxDate === today;
   const cappedAtNow = capsAtNow && precision === "hour";
   const maxBound = cappedAtNow ? floorToHour(now) : dayBound(effectiveMaxDate, "end");
-  const endMaxBound = cappedAtNow ? nextHour(now) : maxBound;
+  const endMaxBound = cappedAtNow ? endCap(now) : maxBound;
 
   const hasBothDates = Boolean(shown.startDate?.trim() && shown.endDate?.trim());
-  // The inputs hold local wall-clock strings, which repeat at a DST fall-back: equal strings can still
-  // be a range of real instants, so a range that resolves is never an error.
+  // The inputs hold local wall-clock strings, which repeat at a DST fall-back and skip at a spring change:
+  // the error follows the instants the range resolves to, not the strings.
   const { startDate, endDate, from, to } = shown;
   const error =
     !(showInputs && hasBothDates) || resolveDateRange({ startDate, endDate, from, to }).to
       ? null
       : shown.startDate > shown.endDate
         ? "Start date cannot be after end date"
-        : precision === "hour" && shown.startDate === shown.endDate
+        : precision === "hour"
           ? "End date and time must be after the start"
           : null;
 

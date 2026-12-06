@@ -571,6 +571,12 @@ describe("DateRangeSelector presets and hour precision", () => {
 
         expect(screen.getByLabelText("Start date")).toHaveValue("2026-12-04");
         expect(screen.getByLabelText("End date")).toHaveValue("2026-12-05");
+        // Custom is pressed only where presets are shown.
+        if ("presets" in extra) {
+          expect(pressed("Custom")).toBe("true");
+        } else {
+          expect(screen.queryByRole("button", { name: "Custom" })).not.toBeInTheDocument();
+        }
 
         fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-12-03" } });
 
@@ -616,12 +622,17 @@ describe("DateRangeSelector presets and hour precision", () => {
       });
     });
 
-    describe("the end of a future-disabled range in a repeated DST hour", () => {
+    describe("the hour caps of a future-disabled range across a DST change", () => {
       it.each([
         ["Europe/Paris", "2026-10-25T01:37:00Z", "2026-10-25T02:00", "2026-10-25T03:00"],
         ["America/New_York", "2026-11-01T06:37:00Z", "2026-11-01T01:00", "2026-11-01T02:00"],
+        // The next hour, 02:00 CET, reads back as 02:00 CEST, so the end goes on to 03:00 CET.
         ["Europe/Paris", "2026-10-25T00:37:00Z", "2026-10-25T02:00", "2026-10-25T03:00"],
-      ])("in %s at %s caps the end at the next hour", (zone, instant, startMax, endMax) => {
+        ["Australia/Lord_Howe", "2026-04-04T15:00:10Z", "2026-04-05T01:00", "2026-04-05T02:00"],
+        ["Australia/Lord_Howe", "2026-10-03T15:36:00Z", "2026-10-04T01:00", "2026-10-04T03:00"],
+        // The next hour, the second 03:00, reads back as the first, so the end goes on to 04:00.
+        ["Pacific/Chatham", "2026-04-04T14:02:25Z", "2026-04-05T03:00", "2026-04-05T04:00"],
+      ])("in %s at %s caps the start at the hour and the end at the next one", (zone, instant, startMax, endMax) => {
         at(zone, instant);
         render(
           <DateRangeSelector
@@ -634,6 +645,37 @@ describe("DateRangeSelector presets and hour precision", () => {
         expect(screen.getByLabelText("Start date and time")).toHaveAttribute("max", startMax);
         expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", endMax);
       });
+    });
+
+    it("floors a start typed in the Lord Howe spring gap to the last hour before it", () => {
+      process.env.TZ = "Australia/Lord_Howe";
+      const handleChange = vi.fn();
+      render(
+        <DateRangeSelector
+          precision="hour"
+          value={{ startDate: "", endDate: "2026-10-04T05:00", preset: "custom" }}
+          onChange={handleChange}
+        />,
+      );
+
+      fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: "2026-10-04T02:15" } });
+
+      expect(handleChange).toHaveBeenCalledWith({
+        startDate: "2026-10-04T01:00",
+        endDate: "2026-10-04T05:00",
+        preset: "custom",
+        from: "2026-10-04T01:00:00+10:30",
+        to: "2026-10-04T05:00:00+11:00",
+      });
+    });
+
+    it("reports a range that the Chatham spring gap empties", () => {
+      process.env.TZ = "Pacific/Chatham";
+      const value = { startDate: "2026-09-27T03:00", endDate: "2026-09-27T04:00", preset: "custom" } as const;
+      render(<DateRangeSelector precision="hour" value={value} />);
+
+      expect(resolveDateRange(value)).toStrictEqual({});
+      expect(screen.getByText("End date and time must be after the start")).toBeInTheDocument();
     });
 
     it("floors a bound only when the user edits one", () => {
