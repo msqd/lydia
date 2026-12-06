@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { HistorySection } from "./HistorySection";
-import { sampleEndpointHealth, sampleEndpointsByHealth } from "./HistorySection.samples";
+import { sampleAggregate, sampleEndpointHealth, sampleEndpointsByHealth } from "./HistorySection.samples";
 
 const meta = {
   title: "Pages/OverviewPage/HistorySection",
@@ -18,15 +18,41 @@ export const EndpointHealth: Story = {
   args: {
     timeRange: "7d",
     onTimeRangeChange: () => {},
-    // Deterministic, so the aggregate card is one healthy card and the play function can count states.
-    transactions: sampleEndpointHealth("Transactions", { count: 5000, errorRate: 0.002, tpdex: 85 }).data,
+    // Adds up from the endpoints below: 3000 requests, 1050 errors, so the aggregate card reads unhealthy too.
+    transactions: sampleAggregate(sampleEndpointsByHealth),
     endpoints: sampleEndpointsByHealth,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByText("Healthy")).toHaveLength(2);
+    await expect(canvas.getAllByText("Healthy")).toHaveLength(1);
     await expect(canvas.getByText("Degraded")).toBeInTheDocument();
-    // The failing endpoint fails fast and holds the best TPDEX; it still reads unhealthy.
-    await expect(canvas.getByText("Unhealthy")).toBeInTheDocument();
+    // The failing endpoint fails fast and holds the best TPDEX; it still reads unhealthy, like the aggregate.
+    await expect(canvas.getAllByText("Unhealthy")).toHaveLength(2);
     await expect(canvas.getByText("No traffic")).toBeInTheDocument();
+  },
+};
+
+const longName = "payments_reconciliation_eu_west_1_primary_replica_endpoint_with_a_very_long_unbroken_name";
+const longNameEndpoint = sampleEndpointHealth(longName, { count: 1000, errorRate: 1, tpdex: 100 });
+
+/**
+ * At 390 CSS pixels a long unbroken name wraps inside its card, and the health badge stays in view.
+ * The width is pinned here because viewport settings do nothing in the browser the stories are tested in.
+ */
+export const ALongEndpointNameOnANarrowScreen: Story = {
+  args: {
+    timeRange: "7d",
+    onTimeRangeChange: () => {},
+    transactions: sampleAggregate([longNameEndpoint]),
+    endpoints: [longNameEndpoint],
+  },
+  decorators: [(Story) => <div style={{ width: 390 }}>{Story()}</div>],
+  play: async ({ canvas, canvasElement }) => {
+    const frame = canvasElement.getBoundingClientRect();
+    const title = canvas.getByRole("heading", { name: longName });
+    const badge = within(title.parentElement as HTMLElement).getByText("Unhealthy");
+
+    await expect(canvasElement.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(canvasElement.clientWidth);
+    await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(badge.getBoundingClientRect().left);
+    await expect(badge.getBoundingClientRect().right).toBeLessThanOrEqual(frame.right);
   },
 };

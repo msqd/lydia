@@ -1,34 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { sampleEndpointHealth } from "../HistorySection.samples";
+import { sampleAggregate, sampleEndpointHealth, sampleEndpointsByHealth } from "../HistorySection.samples";
 import { TransactionsHistoryView } from "./TransactionsHistoryView";
-import { ERROR_RATE_THRESHOLDS, endpointHealth } from "./endpointHealth";
 
 // ECharts renders to a canvas jsdom does not provide. See Testing.mdx, What to mock.
 vi.mock("@msqd/lydia/Components/Charts", () => ({ TransactionsChart: () => <div data-testid="transactions-chart" /> }));
 
-const renderCard = (errorRate: number, { count = 1000, tpdex = 85 } = {}) => {
+const renderCard = (errorRate: number, { count = 10000, tpdex = 85 } = {}) => {
   const { name, data } = sampleEndpointHealth("api", { count, errorRate, tpdex });
   return render(<TransactionsHistoryView title={name} data={data} />);
 };
-
-describe("endpointHealth", () => {
-  it.each([
-    [0, 0, "no-traffic"],
-    [1000, 0, "healthy"],
-    [1000, 0.0099, "healthy"],
-    [1000, 0.01, "degraded"],
-    [1000, 0.1, "degraded"],
-    [1000, 0.1001, "unhealthy"],
-    [1000, 1, "unhealthy"],
-  ] as const)("reads %i requests at an error rate of %f as %s", (count, rate, expected) => {
-    expect(endpointHealth({ count, errors: { count: 0, rate } })).toBe(expected);
-  });
-
-  it("keeps the thresholds in one constant, as fractions", () => {
-    expect(ERROR_RATE_THRESHOLDS).toEqual({ degraded: 0.01, unhealthy: 0.1 });
-  });
-});
 
 describe("TransactionsHistoryView", () => {
   it.each([
@@ -70,5 +51,54 @@ describe("TransactionsHistoryView", () => {
     expect(screen.queryByText("Healthy")).not.toBeInTheDocument();
     expect(screen.queryByText("Speed (TPDEX)")).not.toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /TPDEX/ })).not.toBeInTheDocument();
+  });
+
+  it("prints n/a, not a measured zero, for the errors and the duration with no traffic", () => {
+    renderCard(0, { count: 0, tpdex: 0 });
+
+    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent("n/a");
+    expect(screen.getByText("Mean duration:").nextElementSibling).toHaveTextContent("n/a");
+    expect(screen.queryByText(/0\.0%/)).not.toBeInTheDocument();
+  });
+
+  it("does not take errors reported without a request for no traffic", () => {
+    const { data } = sampleEndpointHealth("api", { count: 0, errorRate: 0, tpdex: 0 });
+    render(<TransactionsHistoryView title="api" data={{ ...data, errors: { count: 3, rate: 0 } }} />);
+
+    expect(screen.getByText("Unhealthy")).toBeInTheDocument();
+    expect(screen.queryByText("No traffic")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [0.0099, "Healthy", "0.9%"],
+    [0.01, "Degraded", "1.0%"],
+    [0.1, "Degraded", "10.0%"],
+    [0.1001, "Unhealthy", "10.1%"],
+    [0.1999, "Unhealthy", "20.0%"],
+    [0.07, "Degraded", "7.0%"],
+    [1, "Unhealthy", "100.0%"],
+  ])("reads an error rate of %f as %s, printed as %s", (rate, label, printed) => {
+    renderCard(rate);
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(printed);
+  });
+
+  it("wraps a long title instead of pushing the badge out of the card", () => {
+    renderCard(1);
+
+    expect(screen.getByRole("heading", { name: "api" })).toHaveClass("min-w-0", "break-words");
+    expect(screen.getByText("Unhealthy").className).toContain("shrink-0");
+  });
+
+  describe("states", () => {
+    it.each([
+      ...sampleEndpointsByHealth.map(({ name, data }) => [name, data] as const),
+      ["Transactions", sampleAggregate(sampleEndpointsByHealth)] as const,
+    ])("renders %s", (name, data) => {
+      const { container } = render(<TransactionsHistoryView title={name} data={data} />);
+
+      expect(container).toMatchSnapshot();
+    });
   });
 });
