@@ -1,0 +1,146 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`JsonTreeView batches > matches the snapshot of a small tree, with no batch control 1`] = `
+<div>
+  <div
+    class="font-mono text-sm text-gray-800 p-4 bg-white rounded-md border border-gray-200"
+  >
+    <div
+      class="node"
+    >
+      <div
+        class="flex items-start"
+      >
+        <button
+          class="mr-1 inline-block w-4 text-gray-500 focus:outline-none"
+          type="button"
+        >
+          ▼
+        </button>
+        <span>
+          {
+        </span>
+      </div>
+      <div>
+        <div
+          class="ml-4 my-1"
+        >
+          <div
+            class="node"
+          >
+            <div
+              class="flex items-start"
+            >
+              <span
+                class="mr-1 inline-block w-4"
+              />
+              <span
+                class="mr-1 font-semibold"
+              >
+                name
+                :
+              </span>
+              <span
+                class="text-green-700"
+              >
+                "John"
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="ml-4 my-1"
+        >
+          <div
+            class="node"
+          >
+            <div
+              class="flex items-start"
+            >
+              <button
+                class="mr-1 inline-block w-4 text-gray-500 focus:outline-none"
+                type="button"
+              >
+                ▼
+              </button>
+              <span
+                class="mr-1 font-semibold"
+              >
+                tags
+                :
+              </span>
+              <span>
+                [
+              </span>
+            </div>
+            <div>
+              <div
+                class="ml-4 my-1"
+              >
+                <div
+                  class="node"
+                >
+                  <div
+                    class="flex items-start"
+                  >
+                    <span
+                      class="mr-1 inline-block w-4"
+                    />
+                    <span
+                      class="mr-1 font-semibold"
+                    >
+                      0
+                      :
+                    </span>
+                    <span
+                      class="text-green-700"
+                    >
+                      "a"
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="ml-4 my-1"
+              >
+                <div
+                  class="node"
+                >
+                  <div
+                    class="flex items-start"
+                  >
+                    <span
+                      class="mr-1 inline-block w-4"
+                    />
+                    <span
+                      class="mr-1 font-semibold"
+                    >
+                      1
+                      :
+                    </span>
+                    <span
+                      class="text-green-700"
+                    >
+                      "b"
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="ml-4"
+            >
+              ]
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        class="ml-4"
+      >
+        }
+      </div>
+    </div>
+  </div>
+</div>
+`;

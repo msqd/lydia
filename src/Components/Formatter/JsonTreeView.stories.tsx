@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
 import { JsonTreeView } from "./JsonTreeView";
 
 const meta: Meta<typeof JsonTreeView> = {
@@ -189,5 +190,24 @@ export const APIResponse: Story = {
       },
     },
     expandedDepth: 3,
+  },
+};
+
+export const LargeArray: Story = {
+  args: {
+    data: Array.from({ length: 50_000 }, (_, index) => index),
+  },
+};
+
+export const LargeObject: Story = {
+  args: {
+    data: Object.fromEntries(Array.from({ length: 1_200 }, (_, index) => [`key${index}`, index])),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /show 500 more/i }));
+    await userEvent.click(canvas.getByRole("button", { name: /show 200 more/i }));
+    await expect(canvas.queryByRole("button", { name: /show/i })).not.toBeInTheDocument();
+    await expect(canvas.getByText("1,200 of 1,200 shown")).toBeInTheDocument();
   },
 };
