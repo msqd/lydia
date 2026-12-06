@@ -1,0 +1,147 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SystemStorage > renders like its snapshot 1`] = `
+<div
+  class="space-y-4"
+>
+  <div
+    class="flex flex-wrap items-center gap-x-3 gap-y-2"
+  >
+    <span
+      class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-gray-50 text-gray-700 ring-gray-600/20 px-2 py-1 text-xs min-w-0 max-w-full break-all"
+      data-testid="badge-default"
+    >
+      PostgreSQL
+    </span>
+    <code
+      class="min-w-0 break-all font-mono text-sm text-gray-700"
+    >
+      postgresql://harp:****@db.internal.example.com:5432/harp?sslmode=require&application_name=harp-proxy-production-eu-west-1
+    </code>
+  </div>
+  <div
+    class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+  >
+    <div
+      class="overflow-hidden bg-white ring-1 ring-gray-200 sm:rounded-sm min-w-0"
+    >
+      <div
+        class="px-4 py-5 sm:p-6"
+      >
+        <div
+          class="flex flex-col [&_h3]:break-words"
+        >
+          <div
+            class="flex items-center justify-between"
+          >
+            <h3
+              class="text-sm font-medium text-gray-500"
+            >
+              transactions
+            </h3>
+          </div>
+          <div
+            class="mt-1 flex items-baseline"
+          >
+            <div
+              class="text-2xl font-semibold text-gray-900"
+            >
+              1284930
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      class="overflow-hidden bg-white ring-1 ring-gray-200 sm:rounded-sm min-w-0"
+    >
+      <div
+        class="px-4 py-5 sm:p-6"
+      >
+        <div
+          class="flex flex-col [&_h3]:break-words"
+        >
+          <div
+            class="flex items-center justify-between"
+          >
+            <h3
+              class="text-sm font-medium text-gray-500"
+            >
+              messages
+            </h3>
+          </div>
+          <div
+            class="mt-1 flex items-baseline"
+          >
+            <div
+              class="text-2xl font-semibold text-gray-900"
+            >
+              2569860
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      class="overflow-hidden bg-white ring-1 ring-gray-200 sm:rounded-sm min-w-0"
+    >
+      <div
+        class="px-4 py-5 sm:p-6"
+      >
+        <div
+          class="flex flex-col [&_h3]:break-words"
+        >
+          <div
+            class="flex items-center justify-between"
+          >
+            <h3
+              class="text-sm font-medium text-gray-500"
+            >
+              blobs
+            </h3>
+          </div>
+          <div
+            class="mt-1 flex items-baseline"
+          >
+            <div
+              class="text-2xl font-semibold text-gray-900"
+            >
+              48211
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      class="overflow-hidden bg-white ring-1 ring-gray-200 sm:rounded-sm min-w-0"
+    >
+      <div
+        class="px-4 py-5 sm:p-6"
+      >
+        <div
+          class="flex flex-col [&_h3]:break-words"
+        >
+          <div
+            class="flex items-center justify-between"
+          >
+            <h3
+              class="text-sm font-medium text-gray-500"
+            >
+              dead-letter queue
+            </h3>
+          </div>
+          <div
+            class="mt-1 flex items-baseline"
+          >
+            <div
+              class="text-2xl font-semibold text-gray-900"
+            >
+              12
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+`;
