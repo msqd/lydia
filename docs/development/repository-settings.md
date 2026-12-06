@@ -79,10 +79,10 @@ gh api 'orgs/msqd/members?filter=2fa_disabled' -q '.[].login'
 
 ## Merge settings
 
-Squash merges only, branches deleted on merge, description and topics set.
+Merge commits only (`gh pr merge --merge`), branches deleted on merge, description and topics set. A merge commit keeps the accepted head reachable from `main`.
 
 ```sh
-gh api -X PATCH repos/msqd/lydia -F allow_merge_commit=false -F allow_rebase_merge=false -F allow_squash_merge=true -F delete_branch_on_merge=true -f description='React component library for API observability UIs'
+gh api -X PATCH repos/msqd/lydia -F allow_merge_commit=true -F allow_rebase_merge=false -F allow_squash_merge=false -F delete_branch_on_merge=true -f description='React component library for API observability UIs'
 gh api -X PUT repos/msqd/lydia/topics -f 'names[]=react' -f 'names[]=component-library' -f 'names[]=api-observability' -f 'names[]=tailwindcss' -f 'names[]=typescript'
 ```
 
@@ -101,7 +101,7 @@ Read-only: every command only reads. Each prints the value in the last column on
 | Dependabot alerts | `gh api repos/msqd/lydia/vulnerability-alerts --silent && echo enabled` | `enabled` (a 404 means off) |
 | Secret scanning | `gh api repos/msqd/lydia --jq '.security_and_analysis \| {scan: .secret_scanning.status, push: .secret_scanning_push_protection.status}'` | `{"scan":"enabled","push":"enabled"}` |
 | Organisation 2FA | `gh api orgs/msqd --jq .two_factor_requirement_enabled` | `true` |
-| Merge settings | `gh api repos/msqd/lydia --jq '{allow_merge_commit, allow_rebase_merge, allow_squash_merge, delete_branch_on_merge}'` | `{"allow_merge_commit":false,"allow_rebase_merge":false,"allow_squash_merge":true,"delete_branch_on_merge":true}` |
+| Merge settings | `gh api repos/msqd/lydia --jq '{allow_merge_commit, allow_rebase_merge, allow_squash_merge, delete_branch_on_merge}'` | `{"allow_merge_commit":true,"allow_rebase_merge":false,"allow_squash_merge":false,"delete_branch_on_merge":true}` |
 | Topics | `gh api repos/msqd/lydia/topics --jq .names` | the five topics above |
 
 Compare a ruleset with its export, ids and timestamps aside:
