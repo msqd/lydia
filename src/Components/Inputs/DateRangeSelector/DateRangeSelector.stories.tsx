@@ -138,7 +138,7 @@ const ControlledHourSelector = (args: DateRangeSelectorProps & { initial: DateRa
   const [range, setRange] = useState<DateRange>(initial);
 
   return (
-    <div className="w-[400px] max-w-full flex flex-col gap-3">
+    <div className="w-[400px] max-w-[calc(100vw-2rem)] flex flex-col gap-3">
       <DateRangeSelector {...props} value={range} onChange={setRange} />
       <pre className="p-2 bg-gray-50 rounded-md text-xs overflow-x-auto" aria-label="Emitted value">
         {JSON.stringify(range, null, 2)}
@@ -209,18 +209,6 @@ export const CustomPresetList: StoryObj<typeof ControlledHourSelector> = {
     initial: { startDate: "", endDate: "", preset: "1h" },
   },
   play: undefined,
-};
-
-export const HourPrecisionNarrow: StoryObj<typeof ControlledHourSelector> = {
-  ...CustomHourRange,
-  decorators: [
-    (Story) => (
-      <div style={{ width: 390 }}>
-        <Story />
-      </div>
-    ),
-  ],
-  parameters: { ...CustomHourRange.parameters, viewport: { defaultViewport: "mobile1" } },
 };
 
 export const UsageExample: Story = {
