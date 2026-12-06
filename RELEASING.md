@@ -91,8 +91,8 @@ Look at what the registry holds first: `npm view @msqd/lydia time dist-tags`.
 
 The `publish` job failed at "Verify the registry holds the provenance": the version is on npm and its integrity matches the CI tarball, but the registry shows no SLSA provenance, or not yet. `consumer-registry` did not run.
 
-1. Wait a few minutes (the attestations can lag the integrity), then check by hand: `npm view @msqd/lydia@<version> dist.attestations.provenance.predicateType`. It prints `https://slsa.dev/provenance/v1` once the provenance is there, and nothing before.
+1. Check the version is on the registry: `npm view @msqd/lydia@<version> version` prints it; an unknown version fails with `E404`. Then wait a few minutes (the attestations can lag the integrity) and check by hand: `npm view @msqd/lydia@<version> dist.attestations.provenance.predicateType`. It prints `https://slsa.dev/provenance/v1` once the provenance is there, and nothing before.
 2. If it is there, run the skipped consumer check: `gh workflow run consumer-registry.yml -f version=<version>`.
-3. If it never appears, the version is a bad publish: take the first case above (deprecate it, publish a patch, move `latest`).
+3. If it never appears, the version is a bad publish: take the first case above. Publish a patch, deprecate the bad version pointing to it, then move `latest` if it still points at the bad version.
 
-Re-running the failed workflow cannot redo the check: the version is already published, so the `build` job finds it on npm and the `publish` job is skipped.
+Neither re-run redoes the check. "Re-run all jobs" runs `build` again, which finds the version on npm, so `publish` is skipped. "Re-run failed jobs" (the default button) reuses the outputs of `build`, so `publish` runs again (another `npm` environment approval) and fails at `npm publish`, because the version exists.
