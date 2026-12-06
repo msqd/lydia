@@ -72,18 +72,31 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"div">, "onC
 const toInputValue = (precision: DatePrecision, isoBound: string): string =>
   precision === "hour" ? `${isoBound.slice(0, 13)}:00` : isoBound.slice(0, 10);
 
-const floorToHour = (date: Date): string => {
-  const onTheHour = new Date(date);
-  onTheHour.setMinutes(0, 0, 0);
-  return formatLocalDateTime(onTheHour);
+/**
+ * The start of the wall-clock hour of an instant, as an instant. It subtracts the elapsed minutes instead of
+ * calling `setMinutes(0, 0, 0)`, which lands on the first occurrence of a repeated DST hour.
+ */
+const startOfHour = (date: Date): Date =>
+  new Date(date.getTime() - (date.getMinutes() * 60 + date.getSeconds()) * 1000 - date.getMilliseconds());
+
+const floorToHour = (date: Date): string => formatLocalDateTime(startOfHour(date));
+
+/**
+ * The end is exclusive, so the next hour is the latest end that still lets the current hour be picked whole.
+ * It steps on the wall clock from the instant's own hour, so the repeated hour of a DST fall-back is not cut short.
+ */
+const nextHour = (date: Date): string => {
+  const next = startOfHour(date);
+  next.setHours(next.getHours() + 1);
+  return formatLocalDateTime(next);
 };
 
-/** The end is exclusive, so the next hour is the latest end that still lets the current hour be picked whole. */
-const nextHour = (date: Date): string => {
-  const onTheHour = new Date(date);
-  onTheHour.setMinutes(0, 0, 0);
-  return formatLocalDateTime(new Date(onTheHour.getTime() + 3_600_000));
-};
+/** The input values of stored `from` and `to`: floored to the hour, or the days of an inclusive range. */
+const restoreInputs = (precision: DatePrecision, from: string, to: string) => ({
+  startDate: toInputValue(precision, from),
+  // A day range ends where the next day starts, so its last day is the one holding the last instant.
+  endDate: precision === "hour" ? toInputValue(precision, to) : localToday(new Date(new Date(to).getTime() - 1)),
+});
 
 const floorInputToHour = (value: string): string => {
   const parsed = parseLocalDateTime(value);
@@ -106,6 +119,13 @@ export function DateRangeSelector({
   ...props
 }: DateRangeSelectorProps) {
   const labelId = useId();
+  // A custom range stored as `from` and `to` alone comes back with its inputs filled from them.
+  const restored =
+    value.preset === "custom" && !value.startDate && !value.endDate
+      ? resolveDateRange({ from: value.from, to: value.to })
+      : {};
+  const shown =
+    restored.from && restored.to ? { ...value, ...restoreInputs(precision, restored.from, restored.to) } : value;
   const errorId = useId();
   const presetKeys = presets ?? (precision === "hour" ? DEFAULT_DATE_PRESETS : []);
   const hasPresets = presetKeys.length > 0;
@@ -125,16 +145,16 @@ export function DateRangeSelector({
   const maxBound = cappedAtNow ? floorToHour(now) : dayBound(effectiveMaxDate, "end");
   const endMaxBound = cappedAtNow ? nextHour(now) : maxBound;
 
-  const hasBothDates = Boolean(value.startDate?.trim() && value.endDate?.trim());
+  const hasBothDates = Boolean(shown.startDate?.trim() && shown.endDate?.trim());
   // The inputs hold local wall-clock strings, which repeat at a DST fall-back: equal strings can still
   // be a range of real instants, so a range that resolves is never an error.
-  const { startDate, endDate, from, to } = value;
+  const { startDate, endDate, from, to } = shown;
   const error =
     !(showInputs && hasBothDates) || resolveDateRange({ startDate, endDate, from, to }).to
       ? null
-      : value.startDate > value.endDate
+      : shown.startDate > shown.endDate
         ? "Start date cannot be after end date"
-        : precision === "hour" && value.startDate === value.endDate
+        : precision === "hour" && shown.startDate === shown.endDate
           ? "End date and time must be after the start"
           : null;
 
@@ -143,13 +163,13 @@ export function DateRangeSelector({
   };
 
   const handleBoundChange = (field: "startDate" | "endDate", typed: string) => {
-    if (precision === "day" && !hasPresets) {
+    if (precision === "day" && !hasPresets && shown === value) {
       onChange?.({ ...value, [field]: typed });
       return;
     }
 
     const bound = precision === "hour" ? floorInputToHour(typed) : typed;
-    emitCustom(field === "startDate" ? bound : value.startDate, field === "endDate" ? bound : value.endDate);
+    emitCustom(field === "startDate" ? bound : shown.startDate, field === "endDate" ? bound : shown.endDate);
   };
 
   const selectPreset = (key: DatePresetKey) => {
@@ -210,25 +230,25 @@ export function DateRangeSelector({
           <Input
             type={inputType}
             {...inputStep}
-            value={value.startDate}
+            value={shown.startDate}
             onChange={(e) => handleBoundChange("startDate", e.target.value)}
             placeholder={startDatePlaceholder}
             aria-label={startDatePlaceholder}
             variant={error ? "error" : "default"}
             aria-describedby={error ? errorId : undefined}
             {...(minBound ? { min: minBound } : {})}
-            {...(value.endDate?.trim() ? { max: value.endDate } : maxBound ? { max: maxBound } : {})}
+            {...(shown.endDate?.trim() ? { max: shown.endDate } : maxBound ? { max: maxBound } : {})}
           />
           <Input
             type={inputType}
             {...inputStep}
-            value={value.endDate}
+            value={shown.endDate}
             onChange={(e) => handleBoundChange("endDate", e.target.value)}
             placeholder={endDatePlaceholder}
             aria-label={endDatePlaceholder}
             variant={error ? "error" : "default"}
             aria-describedby={error ? errorId : undefined}
-            {...(value.startDate?.trim() ? { min: value.startDate } : minBound ? { min: minBound } : {})}
+            {...(shown.startDate?.trim() ? { min: shown.startDate } : minBound ? { min: minBound } : {})}
             {...(endMaxBound ? { max: endMaxBound } : {})}
           />
         </div>

@@ -504,6 +504,138 @@ describe("DateRangeSelector presets and hour precision", () => {
       expect(screen.queryByText("End date and time must be after the start")).not.toBeInTheDocument();
     });
 
+    describe("a custom range stored as its from and to", () => {
+      const stored = {
+        startDate: "",
+        endDate: "",
+        preset: "custom",
+        from: "2026-12-04T14:37:12+01:00",
+        to: "2026-12-05T14:37:12+01:00",
+      } as const;
+
+      it("restores with Custom pressed and the inputs filled, floored to the hour", () => {
+        process.env.TZ = "Europe/Paris";
+        render(<DateRangeSelector precision="hour" value={stored} />);
+
+        expect(pressed("Custom")).toBe("true");
+        expect(screen.getByLabelText("Start date and time")).toHaveValue("2026-12-04T14:00");
+        expect(screen.getByLabelText("End date and time")).toHaveValue("2026-12-05T14:00");
+        expect(screen.queryByText(/must be after|cannot be after/)).not.toBeInTheDocument();
+      });
+
+      it("keeps the other bound when the start is edited", () => {
+        process.env.TZ = "Europe/Paris";
+        const handleChange = vi.fn();
+        render(<DateRangeSelector precision="hour" value={stored} onChange={handleChange} />);
+
+        fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: "2026-12-04T15:20" } });
+
+        expect(handleChange).toHaveBeenCalledWith({
+          startDate: "2026-12-04T15:00",
+          endDate: "2026-12-05T14:00",
+          preset: "custom",
+          from: "2026-12-04T15:00:00+01:00",
+          to: "2026-12-05T14:00:00+01:00",
+        });
+      });
+
+      it("keeps the other bound when the end is edited", () => {
+        process.env.TZ = "Europe/Paris";
+        const handleChange = vi.fn();
+        render(<DateRangeSelector precision="hour" value={stored} onChange={handleChange} />);
+
+        fireEvent.change(screen.getByLabelText("End date and time"), { target: { value: "2026-12-05T18:00" } });
+
+        expect(handleChange).toHaveBeenCalledWith({
+          startDate: "2026-12-04T14:00",
+          endDate: "2026-12-05T18:00",
+          preset: "custom",
+          from: "2026-12-04T14:00:00+01:00",
+          to: "2026-12-05T18:00:00+01:00",
+        });
+      });
+
+      it.each([
+        ["with presets", { presets: ["24h" as const] }],
+        ["without presets", {}],
+      ])("restores at day precision %s, the end being the day of the last instant", (_name, extra) => {
+        process.env.TZ = "Europe/Paris";
+        const handleChange = vi.fn();
+        render(
+          <DateRangeSelector
+            {...extra}
+            onChange={handleChange}
+            value={{ ...stored, from: "2026-12-04T01:30:00+01:00", to: "2026-12-05T01:30:00+01:00" }}
+          />,
+        );
+
+        expect(screen.getByLabelText("Start date")).toHaveValue("2026-12-04");
+        expect(screen.getByLabelText("End date")).toHaveValue("2026-12-05");
+
+        fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-12-03" } });
+
+        expect(handleChange).toHaveBeenCalledWith({
+          startDate: "2026-12-03",
+          endDate: "2026-12-05",
+          preset: "custom",
+          from: "2026-12-03T00:00:00+01:00",
+          to: "2026-12-06T00:00:00+01:00",
+        });
+      });
+
+      it("restores a day range that ends on a day boundary with that day as its end", () => {
+        process.env.TZ = "Europe/Paris";
+        render(
+          <DateRangeSelector
+            presets={["24h"]}
+            value={{ ...stored, from: "2026-12-04T00:00:00+01:00", to: "2026-12-06T00:00:00+01:00" }}
+          />,
+        );
+
+        expect(screen.getByLabelText("Start date")).toHaveValue("2026-12-04");
+        expect(screen.getByLabelText("End date")).toHaveValue("2026-12-05");
+      });
+
+      it("leaves the inputs empty for stored bounds that are not valid", () => {
+        render(<DateRangeSelector precision="hour" value={{ ...stored, from: "1", to: "2" }} />);
+
+        expect(screen.getByLabelText("Start date and time")).toHaveValue("");
+        expect(screen.getByLabelText("End date and time")).toHaveValue("");
+      });
+
+      it("shows the typed dates, not the stored bounds, when both are given", () => {
+        render(
+          <DateRangeSelector
+            precision="hour"
+            value={{ ...stored, startDate: "2026-12-01T08:00", endDate: "2026-12-02T08:00" }}
+          />,
+        );
+
+        expect(screen.getByLabelText("Start date and time")).toHaveValue("2026-12-01T08:00");
+        expect(screen.getByLabelText("End date and time")).toHaveValue("2026-12-02T08:00");
+      });
+    });
+
+    describe("the end of a future-disabled range in a repeated DST hour", () => {
+      it.each([
+        ["Europe/Paris", "2026-10-25T01:37:00Z", "2026-10-25T02:00", "2026-10-25T03:00"],
+        ["America/New_York", "2026-11-01T06:37:00Z", "2026-11-01T01:00", "2026-11-01T02:00"],
+        ["Europe/Paris", "2026-10-25T00:37:00Z", "2026-10-25T02:00", "2026-10-25T03:00"],
+      ])("in %s at %s caps the end at the next hour", (zone, instant, startMax, endMax) => {
+        at(zone, instant);
+        render(
+          <DateRangeSelector
+            precision="hour"
+            disableFutureDates
+            value={{ startDate: "", endDate: "", preset: "custom" }}
+          />,
+        );
+
+        expect(screen.getByLabelText("Start date and time")).toHaveAttribute("max", startMax);
+        expect(screen.getByLabelText("End date and time")).toHaveAttribute("max", endMax);
+      });
+    });
+
     it("floors a bound only when the user edits one", () => {
       process.env.TZ = "Europe/Paris";
       const handleChange = vi.fn();

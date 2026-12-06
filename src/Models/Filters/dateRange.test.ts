@@ -112,6 +112,48 @@ describe("resolveDateRange", () => {
       ).toStrictEqual({ from: "2026-10-25T02:37:00+02:00", to: "2026-10-25T02:37:00+01:00" });
     });
 
+    it.each([
+      ["a bare number", "1", "2"],
+      ["a long date", "December 17, 1995", "December 18, 1995"],
+      ["a date-time without an offset", "2026-12-05T10:30:00", "2026-12-05T11:30:00"],
+      ["a date without a time", "2026-12-05", "2026-12-06"],
+      ["a year below 1000", "0999-01-01T00:00:00+00:00", "0999-01-02T00:00:00+00:00"],
+      ["a year beyond 9999", "10000-01-01T00:00:00+00:00", "10000-01-02T00:00:00+00:00"],
+      ["a local year below 1000 from a valid UTC year", "1000-01-01T00:00:00+00:00", "1000-01-02T00:00:00+00:00"],
+    ])("falls back to the inputs for stored bounds that are %s", (_name, from, to) => {
+      process.env.TZ = "America/New_York";
+
+      expect(
+        resolveDateRange({ preset: "custom", startDate: "2026-12-05T08:00", endDate: "2026-12-05T09:00", from, to }),
+      ).toStrictEqual({ from: "2026-12-05T08:00:00-05:00", to: "2026-12-05T09:00:00-05:00" });
+    });
+
+    it.each([
+      ["with an offset and seconds", "2026-12-05T10:30:00+01:00", "2026-12-05T11:30:00+01:00"],
+      ["without seconds", "2026-12-05T10:30+01:00", "2026-12-05T11:30+01:00"],
+      ["with milliseconds", "2026-12-05T10:30:00.000+01:00", "2026-12-05T11:30:00.000+01:00"],
+      ["in UTC as Z", "2026-12-05T09:30:00Z", "2026-12-05T10:30:00Z"],
+      ["in another zone's offset", "2026-12-05T04:30:00-05:00", "2026-12-05T05:30:00-05:00"],
+    ])("reads stored bounds %s, written in the local offset", (_name, from, to) => {
+      process.env.TZ = "Europe/Paris";
+
+      expect(resolveDateRange({ preset: "custom", from, to })).toStrictEqual({
+        from: "2026-12-05T10:30:00+01:00",
+        to: "2026-12-05T11:30:00+01:00",
+      });
+    });
+
+    it("does not cap a stored range in the future", () => {
+      process.env.TZ = "Europe/Paris";
+
+      expect(
+        resolveDateRange(
+          { preset: "custom", from: "2099-01-01T00:00:00+01:00", to: "2099-01-02T00:00:00+01:00" },
+          new Date("2026-12-05T13:00:00Z"),
+        ),
+      ).toStrictEqual({ from: "2099-01-01T00:00:00+01:00", to: "2099-01-02T00:00:00+01:00" });
+    });
+
     it("lets a preset key win over stored bounds", () => {
       expect(
         resolveDateRange(

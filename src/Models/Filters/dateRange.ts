@@ -9,10 +9,11 @@ export type DatePrecision = "day" | "hour";
 /**
  * A picked date range, as a date range input emits it.
  *
- * To keep a selection (in a URL, in storage), store `preset` when it is a preset key (`"24h"`: the range
- * is relative to now, so it must be recomputed, never frozen), else `from` and `to` (they are exact, where
- * `startDate` and `endDate` are floored to the hour). To get the bounds back, pass what was stored to
- * `resolveDateRange`, which falls back to `startDate` and `endDate` when `from` and `to` are not stored.
+ * To keep a selection (in a URL, in storage), store `preset` alone when it is a preset key (`"24h"`: the range
+ * is relative to now, so it must be recomputed, never frozen). Else store `preset: "custom"` with `from` and
+ * `to`, which are exact where `startDate` and `endDate` are floored to the hour. The component restores such
+ * a value with Custom pressed and its inputs filled from `from` and `to`, when `startDate` and `endDate` are
+ * empty. To get the bounds back without the component, pass what was stored to `resolveDateRange`.
  */
 export interface DateRange {
   /**
@@ -60,11 +61,20 @@ const presetBounds = (key: DatePresetKey, now: Date): { from: Date; to: Date } =
   return { from, to: now };
 };
 
-const storedBounds = (from: string | undefined, to: string | undefined): { from?: Date; to?: Date } => {
-  const stored = { from: from ? new Date(from) : undefined, to: to ? new Date(to) : undefined };
-  const valid = (date: Date | undefined): date is Date => date !== undefined && !Number.isNaN(date.getTime());
+/** The shape the component emits: an ISO 8601 date-time with an offset (`Z` or `±HH:mm`). */
+const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
-  return valid(stored.from) && valid(stored.to) && stored.from.getTime() < stored.to.getTime() ? stored : {};
+/** A stored bound as a date, if it has the emitted shape and a four-digit local year, as `formatLocalISO` writes it. */
+const storedBound = (bound: string | undefined): Date | undefined => {
+  const date = bound !== undefined && ISO_WITH_OFFSET.test(bound) ? new Date(bound) : undefined;
+
+  return date && date.getFullYear() >= 1000 && date.getFullYear() <= 9999 ? date : undefined;
+};
+
+const storedBounds = (from: string | undefined, to: string | undefined): { from?: Date; to?: Date } => {
+  const stored = { from: storedBound(from), to: storedBound(to) };
+
+  return stored.from && stored.to && stored.from.getTime() < stored.to.getTime() ? stored : {};
 };
 
 const typedBounds = (startDate: string, endDate: string): { from?: Date; to?: Date } => {
@@ -84,9 +94,11 @@ const typedBounds = (startDate: string, endDate: string): { from?: Date; to?: Da
  * The bounds of a stored date range, ISO 8601 with the local offset, as `[from, to)`.
  *
  * A preset key gives the range ending at `now`, with the rules the input applies. Anything else reads a stored
- * `from` and `to` when both are valid dates with `from` before `to`, and else `startDate` and `endDate`
- * (`YYYY-MM-DD` for inclusive days, `YYYY-MM-DDTHH:mm` for hours). A bound that
- * is missing or not a real date is left out, and so are both when the range is empty or reversed.
+ * `from` and `to` when both are ISO 8601 date-times with an offset (`2026-12-05T14:37:00+01:00`, `Z` too) and
+ * `from` is before `to`, and else `startDate` and `endDate` (`YYYY-MM-DD` for inclusive days,
+ * `YYYY-MM-DDTHH:mm` for hours). A bound that is missing or not a real date is left out, and so are both when
+ * the range is empty or reversed. The resolver does not cap a range in the future: that is the input's
+ * `disableFutureDates` bound.
  */
 export function resolveDateRange(
   range: Partial<Pick<DateRange, "preset" | "startDate" | "endDate" | "from" | "to">>,
