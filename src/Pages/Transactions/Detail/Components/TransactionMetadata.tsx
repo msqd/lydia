@@ -47,7 +47,7 @@ export function TransactionMetadata({
       await navigator.clipboard.writeText(text);
       success("Copied", `${label} copied to clipboard`);
     } catch {
-      error(`${label} not copied`, `Copy it by hand: ${text}`);
+      error(`${label} not copied`, `Copy it by hand: ${text}`, { duration: 0 });
     }
   };
 

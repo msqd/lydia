@@ -70,7 +70,7 @@ export const ToastSystem: StoryObj<typeof ToastProvider> = {
           type: "info",
           title: `Persistent Toast #${currentCount}`,
           message: "This toast will stay until manually closed.",
-          duration: undefined, // Disable auto-dismiss
+          duration: 0, // Disable auto-dismiss
         });
       };
 
