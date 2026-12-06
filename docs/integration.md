@@ -310,7 +310,7 @@ Every transaction field Lydia renders (URL, headers, bodies, tags, names) comes 
 **URLs.** No exported helper returns a URL. `ContentRenderer` renders two kinds from captured data:
 
 - An in-memory image body becomes `<img src="data:image/...">` and a PDF body `<iframe src="data:application/pdf...">`.
-- The `source.url` you give for a body you keep elsewhere becomes `<img src>` (images, SVG included, drawn by `<img>` only) and `<a href download>`. Lydia makes no request: the browser does, on the image or the click. `source.url` is filtered by an internal check that keeps `http`, `https`, `blob` and relative URLs, protocol-relative ones (`//host/path`) included, which can point to any host. `javascript:`, `data:`, `file:` and empty or whitespace-only URLs are never an `href` or an image `src`: a "Download unavailable" notice replaces the link.
+- The `source.url` you give for a body you keep elsewhere becomes `<img src>` (images, SVG included, drawn by `<img>` only) and `<a href download>`. Lydia makes no request: the browser does, on the image or the click. `source.url` is filtered by an internal check that keeps `http`, `https`, `blob` and relative URLs, protocol-relative ones included, which can point to any host: `//host/path`, and the backslash spellings `\\host/path` and `/\host/path`, which the browser reads as `//host/path`. `javascript:`, `data:`, `file:` and empty or whitespace-only URLs are never an `href` or an image `src`: a "Download unavailable" notice replaces the link.
 
 Links elsewhere (`NavBar`, `Tabs`, `SummarySection`) use the `href` or `to` you pass.
 
@@ -325,12 +325,12 @@ A browser ignores the `download` attribute on a cross-origin link, so the name i
 
 ### Content-Security-Policy
 
-Checked in headless Chromium against a built consumer, with `securitypolicyviolation` events collected: the image and PDF previews, a chart tooltip hover and each stylesheet entry. Starting from `default-src 'self'`, Lydia needs:
+Checked then in headless Chromium against a built consumer, with `securitypolicyviolation` events collected: the `data:` image and PDF previews, a chart tooltip hover and each stylesheet entry. The `img-src` row for `source.url` and `blob:` was not part of that check. Starting from `default-src 'self'`, Lydia needs:
 
 | Directive | Value | For | Entry |
 | --- | --- | --- | --- |
 | `img-src` | `data:` | Image body preview | Both |
-| `img-src` | origin of your `source.url`, and `blob:` when it may be a `blob:` URL | Image drawn from a `source` | Both |
+| `img-src` | origin of your `source.url`, and `blob:` when it may be a `blob:` URL | Image drawn from a `source` (not covered by that check) | Both |
 | `frame-src` | `data:` | PDF body preview | Both |
 | `font-src` | `data:` | Lato, embedded as `data:` URIs | `@msqd/lydia/styles` only |
 
