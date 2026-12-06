@@ -1,7 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buttonClassName } from "../Buttons";
+import { buttonClassName } from "../Buttons/buttonClassName";
 import type { LinkComponentType } from "../Navigation";
 import { customRender, screen } from "../Utilities/Testing";
 import { ErrorFallback } from "./ErrorFallback";

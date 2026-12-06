@@ -1,7 +1,8 @@
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import type { ComponentProps, FunctionComponent } from "react";
 import { twMerge } from "tailwind-merge";
-import { Button, buttonClassName } from "../Buttons";
+import { Button } from "../Buttons";
+import { buttonClassName } from "../Buttons/buttonClassName";
 import { Card } from "../Cards";
 import { DefaultLink, type LinkComponentType } from "../Navigation";
 import { H1, P } from "../Typography";
@@ -34,7 +35,8 @@ export interface ErrorFallbackProps extends Omit<ComponentProps<"div">, "childre
   onReport?: (error: unknown) => void;
 
   /**
-   * Shows the stack trace, which is not for every audience.
+   * Shows the error as `name: message`, then its stack trace, or a safe text when the error cannot be described. Not for
+   * every audience.
    */
   showDetails?: boolean;
 }
