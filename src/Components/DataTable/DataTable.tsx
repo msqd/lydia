@@ -104,7 +104,7 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
    * What the status region says about an empty table. It is announced when a load ends empty, and
    * again when its text changes while the table stays empty after that load; never on first render,
    * and not when rows disappear without a load (a loaded list filtered down to nothing).
-   * Defaults to `emptyState` when that is a non-empty string, else "No data"; an empty or blank
+   * Defaults to `emptyState` when that is a non-blank string, else "No data"; an empty or blank
    * string falls back like `undefined`, so a missing translation never silences the region. Give it
    * when `emptyState` is a node: its text is not read back from the DOM, which would run its parts
    * together and read buttons as text.
@@ -235,9 +235,11 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   const columnCount = Math.max(1, knownColumns?.length ?? 0);
 
   const isEmpty = !isLoading && rows.length === 0;
-  // `trim() ||`, not a default value: an empty or blank string (a missing translation) must not silence the region.
+  // `||`, not a default value: an empty or blank string (a missing translation) must not silence the region.
+  // Only a string is trimmed; any other value (a JavaScript consumer's number or node) passes through untouched.
+  const customAnnouncement = typeof emptyAnnouncement === "string" ? emptyAnnouncement.trim() : emptyAnnouncement;
   const announcement =
-    emptyAnnouncement?.trim() || (typeof emptyState === "string" && emptyState ? emptyState : "No data");
+    customAnnouncement || (typeof emptyState === "string" && emptyState.trim() ? emptyState : "No data");
 
   // Derived while rendering: an announcement is a transition (a load ending), not a state of the props.
   const [wasLoading, setWasLoading] = useState(isLoading);

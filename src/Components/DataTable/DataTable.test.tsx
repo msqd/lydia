@@ -748,6 +748,36 @@ describe("DataTable", () => {
         expect(statusText()).toBe("Nothing");
       });
 
+      it("falls back to No data when emptyState is a blank string and no announcement is given", () => {
+        const { rerender } = render(<DataTable rows={[]} types={types} columns={columns} isLoading emptyState="  " />);
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} emptyState="  " />);
+
+        expect(statusText()).toBe("No data");
+      });
+
+      describe.each([
+        ["a number", 5 as unknown as string, "5"],
+        ["a node", (<b>Nothing</b>) as unknown as string, "Nothing"],
+      ])("when emptyAnnouncement is %s", (_label, value, text) => {
+        it("does not throw with rows", () => {
+          render(<DataTable rows={rows} types={types} columns={columns} emptyAnnouncement={value} />);
+
+          expect(screen.getByRole("table")).toBeInTheDocument();
+          expect(statusText()).toBe("");
+        });
+
+        it("announces it when a load ends empty", () => {
+          const { rerender } = render(
+            <DataTable rows={[]} types={types} columns={columns} isLoading emptyAnnouncement={value} />,
+          );
+
+          rerender(<DataTable rows={[]} types={types} columns={columns} emptyAnnouncement={value} />);
+
+          expect(statusText()).toBe(text);
+        });
+      });
+
       it("announces nothing when rows disappear without a load", () => {
         const { rerender } = render(
           <DataTable rows={rows} types={types} columns={columns} emptyAnnouncement="None match" />,
