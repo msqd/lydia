@@ -35,7 +35,7 @@ Storybook deploys from `main` ([`deploy-storybook.yml`](.github/workflows/deploy
 1. `check-tag` fails unless the tag is `v<version>` from `package.json` and its commit is an ancestor of `origin/main`.
 2. `gates` runs the test workflow.
 3. `build` has no `id-token`: it installs, builds and packs. It logs the tarball name and its `sha256`, and uploads the tarball as the `package` artifact. If the version is already on npm, the publish is skipped.
-4. `publish` runs under the `npm` environment (a required reviewer approves it) with `id-token: write`. It checks out nothing, installs nothing and builds nothing: it downloads the tarball, checks its sha256, name and version against the build and the tag, and runs `npm publish <tarball> --access public` with the dist-tag `latest`, or `next` for a prerelease version. It then checks that the registry integrity matches the tarball, and that the version carries a SLSA provenance (`dist.attestations.provenance.predicateType` is `https://slsa.dev/provenance/v1`). A version published without it fails the job, so `consumer-registry` does not run: see [Bad publish](#bad-publish).
+4. `publish` runs under the `npm` environment (a required reviewer approves it) with `id-token: write`. It checks out nothing, installs nothing and builds nothing: it downloads the tarball, checks its sha256, name and version against the build and the tag, and runs `npm publish <tarball> --access public` with the dist-tag `latest`, or `next` for a prerelease version. It then checks that the registry integrity matches the tarball, and that the version carries a SLSA provenance (`dist.attestations.provenance.predicateType` is `https://slsa.dev/provenance/v1`). A version published without it fails the job, so `consumer-registry` does not run: see [Published without provenance](#published-without-provenance).
 5. [`consumer-registry.yml`](.github/workflows/consumer-registry.yml) installs the published version from the registry into the consumer fixture and runs `test/consumer/check.mjs`. It also runs by hand, for a version published by hand: `gh workflow run consumer-registry.yml -f version=<version>`.
 
 Run manually (`workflow_dispatch`), on any ref, the workflow stops after `build` with `npm publish --dry-run`: nothing is published, the tarball is still uploaded.
@@ -86,3 +86,13 @@ Look at what the registry holds first: `npm view @msqd/lydia time dist-tags`.
 - **Malicious code or a leaked secret.** `npm unpublish @msqd/lydia@<bad>` works within 72 hours of the publish; after that, contact npm support. The version number is burned: it can never be published again. Rotate the leaked secret, then publish a patch.
 - **Compromised maintainer or publisher.** `npm trust revoke` the publisher (`npm trust list @msqd/lydia` shows it), revoke all tokens (`npm token revoke`), rotate 2FA. Check `npm view @msqd/lydia time` for versions nobody released, and their provenance: a release from this repository shows its workflow run, one published around it shows none. Delete rogue tags (`git push origin :refs/tags/v<version>`; the tag ruleset leaves that to admins) and publish a GitHub security advisory.
 - **Storybook regression.** Re-run [`deploy-storybook.yml`](.github/workflows/deploy-storybook.yml) on a good ref (`gh workflow run deploy-storybook.yml --ref <good-ref>`), or revert the change on `main`.
+
+### Published without provenance
+
+The `publish` job failed at "Verify the registry holds the provenance": the version is on npm and its integrity matches the CI tarball, but the registry shows no SLSA provenance, or not yet. `consumer-registry` did not run.
+
+1. Wait a few minutes (the attestations can lag the integrity), then check by hand: `npm view @msqd/lydia@<version> dist.attestations.provenance.predicateType`. It prints `https://slsa.dev/provenance/v1` once the provenance is there, and nothing before.
+2. If it is there, run the skipped consumer check: `gh workflow run consumer-registry.yml -f version=<version>`.
+3. If it never appears, the version is a bad publish: take the first case above (deprecate it, publish a patch, move `latest`).
+
+Re-running the failed workflow cannot redo the check: the version is already published, so the `build` job finds it on npm and the `publish` job is skipped.
