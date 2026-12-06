@@ -213,4 +213,63 @@ describe("JsonTreeView batches", () => {
     expect(screen.getByText("600 of 600 shown")).toBeInTheDocument();
     expect(screen.getByText("500 of 700 shown")).toBeInTheDocument();
   });
+
+  it.each([
+    ["array", () => numbers(100_000)],
+    ["object", () => keyed(100_000)],
+  ])("reads only the children it draws from a %s, once per render", (_, make) => {
+    const reads = { count: 0 };
+    const data = new Proxy(make(), {
+      get(target, key, receiver) {
+        if (typeof key === "string" && key !== "length" && /^(\d|key)/.test(key)) reads.count++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const keysSpy = vi.spyOn(Object, "keys");
+    render(<JsonTreeView data={data} />);
+    const keyCalls = () => keysSpy.mock.calls.filter(([arg]) => arg === data).length;
+    expect(reads.count).toBe(500);
+    expect(keyCalls()).toBeLessThanOrEqual(1);
+
+    reads.count = 0;
+    keysSpy.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    keysSpy.mockRestore();
+    // Each render of the node reads its next rows only, never the whole body
+    expect(reads.count).toBeLessThan(2_000);
+  });
+
+  it("starts again from one batch when the node gets a new value", () => {
+    const { container, rerender } = render(<JsonTreeView data={numbers(5_000)} />);
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    expect(rows(container)).toBe(1501);
+    rerender(<JsonTreeView data={keyed(5_000)} />);
+    expect(rows(container)).toBe(501);
+    expect(screen.getByText("500 of 5,000 shown")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show 500 more (4,500 remaining)" })).toBeInTheDocument();
+  });
+
+  it("keeps the shown batches across a re-render with the same JSON string", () => {
+    const json = JSON.stringify(numbers(1_200));
+    const { container, rerender } = render(<JsonTreeView data={json} />);
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    rerender(<JsonTreeView data={json} className="other" />);
+    expect(rows(container)).toBe(1001);
+  });
+
+  it("moves the focus to the first row a batch added", () => {
+    render(<JsonTreeView data={numbers(1_200)} />);
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    expect(document.activeElement).toBe(screen.getByText("500:").closest("[tabindex]"));
+    expect(document.activeElement).toHaveTextContent("500:500");
+  });
+
+  it("moves the focus when the last batch removes the button", () => {
+    render(<JsonTreeView data={keyed(1_200)} />);
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Show 200 more (200 remaining)" }));
+    expect(screen.queryByRole("button", { name: /show/i })).not.toBeInTheDocument();
+    expect(document.activeElement).toHaveTextContent("key1000:1000");
+  });
 });
