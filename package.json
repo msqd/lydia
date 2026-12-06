@@ -181,6 +181,11 @@
       "import": "./dist/Components/NavBar/Assets/index.js",
       "default": "./dist/Components/NavBar/Assets/index.js"
     },
+    "./Components/Navigation": {
+      "types": "./dist/Components/Navigation/index.d.ts",
+      "import": "./dist/Components/Navigation/index.js",
+      "default": "./dist/Components/Navigation/index.js"
+    },
     "./Components/Tabs": {
       "types": "./dist/Components/Tabs/index.d.ts",
       "import": "./dist/Components/Tabs/index.js",
