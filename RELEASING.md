@@ -95,4 +95,4 @@ The `publish` job failed at "Verify the registry holds the provenance": the vers
 2. If it is there, run the skipped consumer check: `gh workflow run consumer-registry.yml -f version=<version>`.
 3. If it never appears, the version is a bad publish: take the first case above. Publish a patch, deprecate the bad version pointing to it, then move `latest` if it still points at the bad version.
 
-Neither re-run redoes the check. "Re-run all jobs" runs `build` again, which finds the version on npm, so `publish` is skipped. "Re-run failed jobs" (the default button) reuses the outputs of `build`, so `publish` runs again (another `npm` environment approval) and fails at `npm publish`, because the version exists.
+Neither re-run redoes the check. "Re-run all jobs" (`gh run rerun <id>`) runs `build` again, which finds the version on npm, so `publish` is skipped. "Re-run failed jobs" (`gh run rerun <id> --failed`) reuses the outputs of `build`, so `publish` runs again (another `npm` environment approval) and fails at `npm publish`, because the version exists.
