@@ -728,6 +728,27 @@ describe("DataTable", () => {
         expect(statusText()).toBe("Nothing");
       });
 
+      it("falls back to the default when emptyAnnouncement is an empty string", () => {
+        const { rerender } = render(
+          <DataTable rows={[]} types={types} columns={columns} isLoading emptyState="Nothing" emptyAnnouncement="" />,
+        );
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} emptyState="Nothing" emptyAnnouncement="" />);
+
+        expect(statusText()).toBe("Nothing");
+      });
+
+      it("announces a changed emptyAnnouncement while the table stays empty", () => {
+        const { rerender } = render(
+          <DataTable rows={[]} types={types} columns={columns} isLoading emptyAnnouncement="None yet" />,
+        );
+        rerender(<DataTable rows={[]} types={types} columns={columns} emptyAnnouncement="None yet" />);
+
+        rerender(<DataTable rows={[]} types={types} columns={columns} emptyAnnouncement="None match" />);
+
+        expect(statusText()).toBe("None match");
+      });
+
       it("announces emptyAnnouncement, not the text of a node emptyState", () => {
         const emptyState = (
           <>

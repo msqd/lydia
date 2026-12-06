@@ -101,16 +101,19 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
    */
   emptyState?: ReactNode;
   /**
-   * What the status region says when a load ends with no rows. Defaults to `emptyState` when that is
-   * a non-empty string, else "No data". Give it when `emptyState` is a node: its text is not read
-   * back from the DOM, which would run its parts together and read buttons as text.
+   * What the status region says about an empty table. It is announced when a load ends empty, and
+   * again when its text changes while the table stays empty (a client-side filter, for instance);
+   * never on first render. Defaults to `emptyState` when that is a non-empty string, else "No data";
+   * `""` falls back like `undefined`, so a missing translation never silences the region. Give it
+   * when `emptyState` is a node: its text is not read back from the DOM, which would run its parts
+   * together and read buttons as text.
    */
   emptyAnnouncement?: string;
   /**
    * Replaces the rows with placeholders and marks the table busy, so an empty result is not mistaken for a slow one.
    *
    * A visually hidden `role="status"` region after the table says "Loading", then
-   * `emptyAnnouncement` when a load ends with no rows. It says nothing on first render or with rows.
+   * `emptyAnnouncement` when a load ends with no rows (see there). It says nothing on first render or with rows.
    *
    * Height: the placeholders are as many as the rows they replace, at most `MAX_SKELETON_ROWS`,
    * or `SKELETON_ROWS` when there are none; the empty state is always as tall as `SKELETON_ROWS`
@@ -211,7 +214,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   selected = undefined,
   rowKey = "id" as keyof TRow, // rows without an `id` must pass `rowKey`
   emptyState,
-  emptyAnnouncement = typeof emptyState === "string" && emptyState ? emptyState : "No data",
+  emptyAnnouncement,
   isLoading = false,
   className,
   ...table
@@ -231,6 +234,8 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   const columnCount = Math.max(1, knownColumns?.length ?? 0);
 
   const isEmpty = !isLoading && rows.length === 0;
+  // `||`, not a default value: an empty string (a missing translation) must not silence the region.
+  const announcement = emptyAnnouncement || (typeof emptyState === "string" && emptyState ? emptyState : "No data");
 
   // Derived while rendering: an announcement is a transition (a load ending), not a state of the props.
   const [wasLoading, setWasLoading] = useState(isLoading);
@@ -399,7 +404,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
       </table>
       {/* Outside the table, so the region persists and is not part of the `aria-busy` subtree. */}
       <div role="status" className="sr-only">
-        {isLoading ? "Loading" : loadEnded && isEmpty ? emptyAnnouncement : ""}
+        {isLoading ? "Loading" : loadEnded && isEmpty ? announcement : ""}
       </div>
     </>
   );
