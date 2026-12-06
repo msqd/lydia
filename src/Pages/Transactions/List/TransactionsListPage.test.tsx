@@ -1,5 +1,5 @@
 import { sampleTransactions } from "@msqd/lydia/Models/Transactions/transactions.samples";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsListPage } from "./TransactionsListPage";
@@ -219,7 +219,7 @@ describe("TransactionsListPage", () => {
     it("says there is no data when nothing is narrowed", () => {
       render(<TransactionsListPage {...driven} transactions={[]} />);
 
-      expect(screen.getByText("No transactions yet.")).toBeInTheDocument();
+      expect(within(screen.getByRole("grid")).getByText("No transactions yet.")).toBeInTheDocument();
     });
 
     it("offers a way out of an empty filtered view", () => {
@@ -243,7 +243,7 @@ describe("TransactionsListPage", () => {
       // consumer with no data that its filters were at fault.
       render(<TransactionsListPage {...driven} filters={{ method: [], tpdex: {} }} transactions={[]} />);
 
-      expect(screen.getByText("No transactions yet.")).toBeInTheDocument();
+      expect(within(screen.getByRole("grid")).getByText("No transactions yet.")).toBeInTheDocument();
     });
   });
 
@@ -251,15 +251,50 @@ describe("TransactionsListPage", () => {
     it("says it is loading rather than that there is nothing", () => {
       render(<TransactionsListPage {...driven} isLoading transactions={[]} />);
 
-      expect(screen.getByRole("status")).toHaveTextContent("Loading transactions");
+      expect(screen.getByRole("grid")).toHaveAttribute("aria-busy", "true");
       expect(screen.queryByText("No transactions yet.")).not.toBeInTheDocument();
       expect(screen.queryByText("No transactions match these filters.")).not.toBeInTheDocument();
+    });
+
+    it("announces exactly the filtered-empty sentence when a load ends empty, not the Reset button", () => {
+      const filters = { method: ["GET"] };
+      const onResetFilters = vi.fn();
+      const { rerender } = render(
+        <TransactionsListPage
+          {...driven}
+          isLoading
+          filters={filters}
+          onResetFilters={onResetFilters}
+          transactions={[]}
+        />,
+      );
+      expect(screen.getByRole("status").textContent).toBe("Loading");
+
+      rerender(
+        <TransactionsListPage {...driven} filters={filters} onResetFilters={onResetFilters} transactions={[]} />,
+      );
+
+      expect(screen.getByRole("status").textContent).toBe("No transactions match these filters.");
+    });
+
+    it("announces exactly the empty sentence when a load ends empty with no filter", () => {
+      const { rerender } = render(<TransactionsListPage {...driven} isLoading transactions={[]} />);
+
+      rerender(<TransactionsListPage {...driven} transactions={[]} />);
+
+      expect(screen.getByRole("status").textContent).toBe("No transactions yet.");
+    });
+
+    it("says nothing on mount of an empty page", () => {
+      render(<TransactionsListPage {...driven} transactions={[]} />);
+
+      expect(screen.getByRole("status").textContent).toBe("");
     });
 
     it("says it is loading rather than showing a stale filtered-empty message", () => {
       render(<TransactionsListPage {...driven} isLoading filters={{ method: ["GET"] }} transactions={[]} />);
 
-      expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(screen.getByRole("grid")).toHaveAttribute("aria-busy", "true");
       expect(screen.queryByText("No transactions match these filters.")).not.toBeInTheDocument();
     });
   });

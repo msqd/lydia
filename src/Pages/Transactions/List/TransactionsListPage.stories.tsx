@@ -795,7 +795,7 @@ export const Loading: Story = {
     docs: {
       description: {
         story:
-          "Fetching. Once filtering is asynchronous, an empty list means nothing until the fetch resolves, so this state exists to stop the page claiming a result it does not have. The filters stay set and the pagination frame stays in place, so the layout does not jump when rows arrive.",
+          "Fetching. An empty list means nothing until the fetch resolves, so the table draws placeholder rows under its real header instead of claiming a result it does not have. The filters stay set and the pagination frame stays in place, so the layout does not jump when rows arrive.",
       },
     },
   },
