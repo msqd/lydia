@@ -120,6 +120,7 @@ describe("resolveDateRange", () => {
       ["a year below 1000", "0999-01-01T00:00:00+00:00", "0999-01-02T00:00:00+00:00"],
       ["a year beyond 9999", "10000-01-01T00:00:00+00:00", "10000-01-02T00:00:00+00:00"],
       ["a local year below 1000 from a valid UTC year", "1000-01-01T00:00:00+00:00", "1000-01-02T00:00:00+00:00"],
+      ["less than a second apart, so equal as returned", "2026-12-05T10:00:00Z", "2026-12-05T10:00:00.001Z"],
     ])("falls back to the inputs for stored bounds that are %s", (_name, from, to) => {
       process.env.TZ = "America/New_York";
 
@@ -141,6 +142,20 @@ describe("resolveDateRange", () => {
         from: "2026-12-05T10:30:00+01:00",
         to: "2026-12-05T11:30:00+01:00",
       });
+    });
+
+    it("keeps stored bounds that differ once written to the second", () => {
+      process.env.TZ = "Europe/Paris";
+
+      expect(
+        resolveDateRange({ preset: "custom", from: "2026-12-05T10:00:00.999Z", to: "2026-12-05T10:00:01Z" }),
+      ).toStrictEqual({ from: "2026-12-05T11:00:00+01:00", to: "2026-12-05T11:00:01+01:00" });
+    });
+
+    it("returns nothing for stored bounds less than a second apart and no inputs", () => {
+      expect(
+        resolveDateRange({ preset: "custom", from: "2026-12-05T10:00:00Z", to: "2026-12-05T10:00:00.001Z" }),
+      ).toStrictEqual({});
     });
 
     it("does not cap a stored range in the future", () => {

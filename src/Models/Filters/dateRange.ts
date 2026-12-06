@@ -12,8 +12,9 @@ export type DatePrecision = "day" | "hour";
  * To keep a selection (in a URL, in storage), store `preset` alone when it is a preset key (`"24h"`: the range
  * is relative to now, so it must be recomputed, never frozen). Else store `preset: "custom"` with `from` and
  * `to`, which are exact where `startDate` and `endDate` are floored to the hour. The component restores such
- * a value with Custom pressed and its inputs filled from `from` and `to`, when `startDate` and `endDate` are
- * empty. To get the bounds back without the component, pass what was stored to `resolveDateRange`.
+ * a value with its inputs filled from `from` and `to` (and Custom pressed, when presets are shown), when
+ * `startDate` and `endDate` are empty. To get the bounds back without the component, pass what was stored to
+ * `resolveDateRange`.
  */
 export interface DateRange {
   /**
@@ -71,10 +72,13 @@ const storedBound = (bound: string | undefined): Date | undefined => {
   return date && date.getFullYear() >= 1000 && date.getFullYear() <= 9999 ? date : undefined;
 };
 
+/** The instant a bound denotes once written as returned: `formatLocalISO` keeps whole seconds. */
+const asReturned = (date: Date): number => new Date(formatLocalISO(date)).getTime();
+
 const storedBounds = (from: string | undefined, to: string | undefined): { from?: Date; to?: Date } => {
   const stored = { from: storedBound(from), to: storedBound(to) };
 
-  return stored.from && stored.to && stored.from.getTime() < stored.to.getTime() ? stored : {};
+  return stored.from && stored.to && asReturned(stored.from) < asReturned(stored.to) ? stored : {};
 };
 
 const typedBounds = (startDate: string, endDate: string): { from?: Date; to?: Date } => {
@@ -95,10 +99,10 @@ const typedBounds = (startDate: string, endDate: string): { from?: Date; to?: Da
  *
  * A preset key gives the range ending at `now`, with the rules the input applies. Anything else reads a stored
  * `from` and `to` when both are ISO 8601 date-times with an offset (`2026-12-05T14:37:00+01:00`, `Z` too) and
- * `from` is before `to`, and else `startDate` and `endDate` (`YYYY-MM-DD` for inclusive days,
- * `YYYY-MM-DDTHH:mm` for hours). A bound that is missing or not a real date is left out, and so are both when
- * the range is empty or reversed. The resolver does not cap a range in the future: that is the input's
- * `disableFutureDates` bound.
+ * `from` is before `to` once both are written to the second, and else `startDate` and `endDate` (`YYYY-MM-DD`
+ * for inclusive days, `YYYY-MM-DDTHH:mm` for hours). A bound that is missing or not a real date is left out, and
+ * so are both when the range is empty or reversed. The resolver does not cap a range in the future: that is the
+ * input's `disableFutureDates` bound.
  */
 export function resolveDateRange(
   range: Partial<Pick<DateRange, "preset" | "startDate" | "endDate" | "from" | "to">>,
