@@ -84,6 +84,13 @@ describe("TransactionsHistoryView", () => {
     expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(printed);
   });
 
+  it("is not thrown off by floating-point noise in the rate", () => {
+    const { data } = sampleEndpointHealth("api", { count: 10000, errorRate: 0.3, tpdex: 85 });
+    render(<TransactionsHistoryView title="api" data={{ ...data, errors: { count: 3000, rate: 0.1 + 0.2 } }} />);
+
+    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent("30.0%");
+  });
+
   it("wraps a long title instead of pushing the badge out of the card", () => {
     renderCard(1);
 
