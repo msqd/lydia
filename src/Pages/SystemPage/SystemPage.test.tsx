@@ -151,10 +151,102 @@ describe("SystemPage", () => {
       expect(screen.getByRole("tabpanel", { name: "Settings" })).toBeInTheDocument();
     });
 
+    it("reports the value chosen in the small-screen select", async () => {
+      const user = userEvent.setup();
+      const onSelectTab = vi.fn();
+      render(<SystemPage topology={sampleTopology} {...allViews} onSelectTab={onSelectTab} />);
+
+      await user.selectOptions(screen.getByRole("combobox", { name: "Select a tab" }), "Storage");
+
+      expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("storage");
+      expect(screen.getByRole("tabpanel", { name: "Storage" })).toBeInTheDocument();
+    });
+
+    it("reports the selected value when uncontrolled", async () => {
+      const user = userEvent.setup();
+      const onSelectTab = vi.fn();
+      render(<SystemPage topology={sampleTopology} {...allViews} onSelectTab={onSelectTab} />);
+
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+      expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("settings");
+    });
+
     it("falls back to the first tab when the selected one is not rendered", () => {
       render(<SystemPage topology={sampleTopology} selectedTab="storage" settings={sampleSettings} />);
 
       expect(screen.getByRole("tabpanel", { name: "Topology" })).toBeInTheDocument();
+    });
+
+    describe("fallback tab", () => {
+      const renderFallback = (onSelectTab = vi.fn()) => {
+        render(
+          <SystemPage
+            topology={sampleTopology}
+            settings={sampleSettings}
+            selectedTab="storage"
+            onSelectTab={onSelectTab}
+          />,
+        );
+        return onSelectTab;
+      };
+
+      it("reports a click on the tab shown as fallback", async () => {
+        const user = userEvent.setup();
+        const onSelectTab = renderFallback();
+
+        await user.click(screen.getByRole("tab", { name: "Topology" }));
+
+        expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("topology");
+      });
+
+      it("reports the keyboard activation of the tab shown as fallback", async () => {
+        const user = userEvent.setup();
+        const onSelectTab = renderFallback();
+
+        screen.getByRole("tab", { name: "Topology" }).focus();
+        await user.keyboard("{Enter}");
+
+        expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("topology");
+      });
+
+      it("reports once a click on another tab", async () => {
+        const user = userEvent.setup();
+        const onSelectTab = renderFallback();
+
+        await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+        expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("settings");
+      });
+
+      it("does not report a click on the selected tab when it is not a fallback", async () => {
+        const user = userEvent.setup();
+        const onSelectTab = vi.fn();
+        render(<SystemPage topology={sampleTopology} {...allViews} selectedTab="settings" onSelectTab={onSelectTab} />);
+
+        await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+        expect(onSelectTab).not.toHaveBeenCalled();
+      });
+
+      it("does not return to a hidden tab once the user picked another, when uncontrolled", async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(<SystemPage topology={sampleTopology} {...allViews} />);
+        await user.click(screen.getByRole("tab", { name: "Storage" }));
+
+        rerender(<SystemPage topology={sampleTopology} settings={sampleSettings} dependencies={sampleDependencies} />);
+        expect(screen.getByRole("tabpanel", { name: "Topology" })).toBeInTheDocument();
+        await user.click(screen.getByRole("tab", { name: "Topology" }));
+        rerender(<SystemPage topology={sampleTopology} {...allViews} />);
+
+        expect(screen.getByRole("tabpanel", { name: "Topology" })).toBeInTheDocument();
+      });
+    });
+
+    it("keeps the selected tab underline on the header's bottom border", () => {
+      render(<SystemPage topology={sampleTopology} {...allViews} />);
+
+      expect(screen.getByRole("tablist")).toHaveClass("-mb-px");
     });
   });
 });

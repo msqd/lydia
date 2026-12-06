@@ -9,7 +9,7 @@ import {
   SystemStorage,
   type SystemStorageProps,
 } from "@msqd/lydia/Elements/System";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ComponentProps, type KeyboardEvent, type MouseEvent, type ReactNode, useState } from "react";
 
 export type SystemTab = "topology" | "settings" | "storage" | "dependencies";
 
@@ -85,33 +85,42 @@ export function SystemPage({
     onSelectTab?.(value);
   };
 
-  if (views.length === 1) {
-    return (
-      <div className={`space-y-6 ${className}`} {...props}>
-        <Section>
-          <H2>System Architecture</H2>
-          {selectedView.content}
-        </Section>
-      </div>
-    );
-  }
+  // Headless UI reports no change when the tab shown as fallback is activated: report it here,
+  // so that the requested tab, hidden for now, does not come back against the user's choice.
+  const isFallback = requested !== selectedView.value;
+  const reportFallback = (event: MouseEvent | KeyboardEvent) => {
+    if (isFallback && (event.target as Element).closest('[role="tab"][aria-selected="true"]')) select(selectedIndex);
+  };
+  const tabbed = views.length > 1;
 
   return (
     <div className={`space-y-6 ${className}`} {...props}>
       <Section>
-        <div className="mb-6 flex flex-col gap-4 border-b border-gray-200 sm:flex-row sm:items-end sm:justify-between">
-          <H2 className="sm:pb-4">System Architecture</H2>
-          <Tabs
-            tabs={views.map(({ value, name }) => ({ id: value, name }))}
-            selectedIndex={selectedIndex}
-            onChange={select}
-            className="mx-0 w-full max-w-none sm:w-auto"
-            tabListClassName="mb-0 w-auto justify-end border-b-0 space-x-2"
-          />
-        </div>
-        <div role="tabpanel" aria-label={selectedView.name} tabIndex={0}>
-          {selectedView.content}
-        </div>
+        {tabbed ? (
+          <div className="mb-6 flex flex-col gap-4 border-b border-gray-200 sm:flex-row sm:items-end sm:justify-between">
+            <H2 className="sm:pb-4">System Architecture</H2>
+            <Tabs
+              tabs={views.map(({ value, name }) => ({ id: value, name }))}
+              selectedIndex={selectedIndex}
+              onChange={select}
+              onClick={reportFallback}
+              onKeyDownCapture={(event: KeyboardEvent) =>
+                (event.key === "Enter" || event.key === " ") && reportFallback(event)
+              }
+              className="mx-0 w-full max-w-none sm:w-auto"
+              tabListClassName="w-auto justify-end border-b-0 space-x-2"
+            />
+          </div>
+        ) : (
+          <H2>System Architecture</H2>
+        )}
+        {tabbed ? (
+          <div role="tabpanel" aria-label={selectedView.name} tabIndex={0}>
+            {selectedView.content}
+          </div>
+        ) : (
+          selectedView.content
+        )}
       </Section>
     </div>
   );
