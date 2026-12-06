@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { TransactionMetadata } from "./TransactionMetadata";
 
 // Headless UI's Transition is replaced so a toast that closes itself is gone at once: jsdom never finishes
-// the leave animation, so it would otherwise stay in the DOM. Everything else stays real.
+// the leave animation never completes under the fake timers used below, so it would otherwise stay in the
+// DOM. Everything else stays real.
 vi.mock("@headlessui/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@headlessui/react")>()),
   Transition: ({ show, children }: { show: boolean; children: ReactNode }) => (show ? children : null),
