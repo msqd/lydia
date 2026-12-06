@@ -1,0 +1,394 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SystemSettings > renders like its snapshot 1`] = `
+<div
+  class="font-mono text-sm text-gray-800 p-4 bg-white rounded-md border border-gray-200 overflow-x-auto whitespace-pre"
+>
+  <div
+    class="node"
+  >
+    <div
+      class="flex items-start"
+    >
+      <button
+        class="mr-1 inline-block w-4 text-gray-500 focus:outline-none"
+        type="button"
+      >
+        ▼
+      </button>
+      <span>
+        {
+      </span>
+    </div>
+    <div>
+      <div
+        class="ml-4 my-1"
+      >
+        <div
+          class="node"
+        >
+          <div
+            class="flex items-start"
+          >
+            <button
+              class="mr-1 inline-block w-4 text-gray-500 focus:outline-none"
+              type="button"
+            >
+              ▼
+            </button>
+            <span
+              class="mr-1 font-semibold"
+            >
+              server
+              :
+            </span>
+            <span>
+              {
+            </span>
+          </div>
+          <div>
+            <div
+              class="ml-4 my-1"
+            >
+              <div
+                class="node"
+              >
+                <div
+                  class="flex items-start"
+                >
+                  <span
+                    class="mr-1 inline-block w-4"
+                  />
+                  <span
+                    class="mr-1 font-semibold"
+                  >
+                    host
+                    :
+                  </span>
+                  <span
+                    class="text-green-700"
+                  >
+                    "0.0.0.0"
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div
+              class="ml-4 my-1"
+            >
+              <div
+                class="node"
+              >
+                <div
+                  class="flex items-start"
+                >
+                  <span
+                    class="mr-1 inline-block w-4"
+                  />
+                  <span
+                    class="mr-1 font-semibold"
+                  >
+                    port
+                    :
+                  </span>
+                  <span
+                    class="text-blue-600"
+                  >
+                    8080
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div
+              class="ml-4 my-1"
+            >
+              <div
+                class="node"
+              >
+                <div
+                  class="flex items-start"
+                >
+                  <span
+                    class="mr-1 inline-block w-4"
+                  />
+                  <span
+                    class="mr-1 font-semibold"
+                  >
+                    workers
+                    :
+                  </span>
+                  <span
+                    class="text-blue-600"
+                  >
+                    4
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="ml-4"
+          >
+            }
+          </div>
+        </div>
+      </div>
+      <div
+        class="ml-4 my-1"
+      >
+        <div
+          class="node"
+        >
+          <div
+            class="flex items-start"
+          >
+            <button
+              class="mr-1 inline-block w-4 text-gray-500 focus:outline-none"
+              type="button"
+            >
+              ▼
+            </button>
+            <span
+              class="mr-1 font-semibold"
+            >
+              storage
+              :
+            </span>
+            <span>
+              {
+            </span>
+          </div>
+          <div>
+            <div
+              class="ml-4 my-1"
+            >
+              <div
+                class="node"
+              >
+                <div
+                  class="flex items-start"
+                >
+                  <span
+                    class="mr-1 inline-block w-4"
+                  />
+                  <span
+                    class="mr-1 font-semibold"
+                  >
+                    url
+                    :
+                  </span>
+                  <span
+                    class="text-green-700"
+                  >
+                    "postgresql://harp:****@db.internal.example.com:5432/harp?sslmode=require&application_name=harp-proxy-production-eu-west-1"
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="ml-4"
+          >
+            }
+          </div>
+        </div>
+      </div>
+      <div
+        class="ml-4 my-1"
+      >
+        <div
+          class="node"
+        >
+          <div
+            class="flex items-start"
+          >
+            <span
+              class="mr-1 inline-block w-4"
+            />
+            <span
+              class="mr-1 font-semibold"
+            >
+              secret_key
+              :
+            </span>
+            <span
+              class="text-green-700"
+            >
+              "****"
+            </span>
+          </div>
+        </div>
+      </div>
+      <div
+        class="ml-4 my-1"
+      >
+        <div
+          class="node"
+        >
+          <div
+            class="flex items-start"
+          >
+            <button
+              class="mr-1 inline-block w-4 text-gray-500 focus:outline-none"
+              type="button"
+            >
+              ▼
+            </button>
+            <span
+              class="mr-1 font-semibold"
+            >
+              features
+              :
+            </span>
+            <span>
+              [
+            </span>
+          </div>
+          <div>
+            <div
+              class="ml-4 my-1"
+            >
+              <div
+                class="node"
+              >
+                <div
+                  class="flex items-start"
+                >
+                  <span
+                    class="mr-1 inline-block w-4"
+                  />
+                  <span
+                    class="mr-1 font-semibold"
+                  >
+                    0
+                    :
+                  </span>
+                  <span
+                    class="text-green-700"
+                  >
+                    "tracing"
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div
+              class="ml-4 my-1"
+            >
+              <div
+                class="node"
+              >
+                <div
+                  class="flex items-start"
+                >
+                  <span
+                    class="mr-1 inline-block w-4"
+                  />
+                  <span
+                    class="mr-1 font-semibold"
+                  >
+                    1
+                    :
+                  </span>
+                  <span
+                    class="text-green-700"
+                  >
+                    "metrics"
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div
+              class="ml-4 my-1"
+            >
+              <div
+                class="node"
+              >
+                <div
+                  class="flex items-start"
+                >
+                  <span
+                    class="mr-1 inline-block w-4"
+                  />
+                  <span
+                    class="mr-1 font-semibold"
+                  >
+                    2
+                    :
+                  </span>
+                  <span
+                    class="text-green-700"
+                  >
+                    "replay"
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="ml-4"
+          >
+            ]
+          </div>
+        </div>
+      </div>
+      <div
+        class="ml-4 my-1"
+      >
+        <div
+          class="node"
+        >
+          <div
+            class="flex items-start"
+          >
+            <span
+              class="mr-1 inline-block w-4"
+            />
+            <span
+              class="mr-1 font-semibold"
+            >
+              debug
+              :
+            </span>
+            <span
+              class="text-purple-600"
+            >
+              false
+            </span>
+          </div>
+        </div>
+      </div>
+      <div
+        class="ml-4 my-1"
+      >
+        <div
+          class="node"
+        >
+          <div
+            class="flex items-start"
+          >
+            <span
+              class="mr-1 inline-block w-4"
+            />
+            <span
+              class="mr-1 font-semibold"
+            >
+              timeout
+              :
+            </span>
+            <span
+              class="text-gray-500 italic"
+            >
+              null
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      class="ml-4"
+    >
+      }
+    </div>
+  </div>
+</div>
+`;
