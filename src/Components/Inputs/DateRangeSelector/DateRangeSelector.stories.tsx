@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 import { DateRangeSelector } from "./DateRangeSelector";
-import type { DateRange } from "./DateRangeSelector";
+import type { DateRange, DateRangeSelectorProps } from "./DateRangeSelector";
 
 const meta = {
   title: "Components/Inputs/DateRangeSelector",
@@ -18,6 +19,16 @@ const meta = {
     value: {
       description: "The current date range values",
       control: "object",
+    },
+    precision: {
+      description: "`day` picks inclusive days; `hour` picks a date and time on the hour and shows presets",
+      control: "inline-radio",
+      options: ["day", "hour"],
+    },
+    presets: {
+      description: "The relative presets to offer, in order",
+      control: "check",
+      options: ["1h", "24h", "7d", "30d"],
     },
     startDatePlaceholder: {
       description: "Placeholder text for the start date input",
@@ -120,6 +131,96 @@ export const Interactive: Story = {
       },
     },
   },
+};
+
+const ControlledHourSelector = (args: DateRangeSelectorProps & { initial: DateRange }) => {
+  const { initial, ...props } = args;
+  const [range, setRange] = useState<DateRange>(initial);
+
+  return (
+    <div className="w-[400px] max-w-full flex flex-col gap-3">
+      <DateRangeSelector {...props} value={range} onChange={setRange} />
+      <pre className="p-2 bg-gray-50 rounded-md text-xs overflow-x-auto" aria-label="Emitted value">
+        {JSON.stringify(range, null, 2)}
+      </pre>
+    </div>
+  );
+};
+
+export const HourPrecision: StoryObj<typeof ControlledHourSelector> = {
+  render: (args) => <ControlledHourSelector {...args} />,
+  args: {
+    precision: "hour",
+    startDatePlaceholder: undefined,
+    endDatePlaceholder: undefined,
+    initial: { startDate: "", endDate: "" },
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Opt-in hour precision: presets as pressed-state chips, and a `datetime-local` pair under Custom. `from` and `to` are ISO 8601 with the local offset, `[from, to)`.",
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole("button", { name: "24 h" }));
+    await expect(await canvas.findByRole("button", { name: "24 h", pressed: true })).toBeVisible();
+    await expect(canvas.queryByLabelText("Start date and time")).not.toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Custom" }));
+    await expect(await canvas.findByLabelText("Start date and time")).toBeVisible();
+  },
+};
+
+export const PresetSelected: StoryObj<typeof ControlledHourSelector> = {
+  ...HourPrecision,
+  args: {
+    ...HourPrecision.args,
+    label: "Time range",
+    initial: { startDate: "", endDate: "", preset: "24h" },
+  },
+  play: undefined,
+};
+
+export const CustomHourRange: StoryObj<typeof ControlledHourSelector> = {
+  ...HourPrecision,
+  args: {
+    ...HourPrecision.args,
+    label: "Time range",
+    initial: {
+      startDate: "2026-12-05T09:00",
+      endDate: "2026-12-05T17:00",
+      preset: "custom",
+      from: "2026-12-05T09:00:00+01:00",
+      to: "2026-12-05T17:00:00+01:00",
+    },
+  },
+  play: undefined,
+};
+
+export const CustomPresetList: StoryObj<typeof ControlledHourSelector> = {
+  ...HourPrecision,
+  args: {
+    ...HourPrecision.args,
+    presets: ["1h", "7d"],
+    initial: { startDate: "", endDate: "", preset: "1h" },
+  },
+  play: undefined,
+};
+
+export const HourPrecisionNarrow: StoryObj<typeof ControlledHourSelector> = {
+  ...CustomHourRange,
+  decorators: [
+    (Story) => (
+      <div style={{ width: 390 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { ...CustomHourRange.parameters, viewport: { defaultViewport: "mobile1" } },
 };
 
 export const UsageExample: Story = {
