@@ -34,6 +34,14 @@ interface TabView {
   content: ReactNode;
 }
 
+/**
+ * The system page: the topology map, and the settings, storage and dependencies views as tabs.
+ *
+ * Only the selected view is rendered. Switching tabs unmounts the others, so coming back to the topology drops the
+ * circuit breaker edits made in `NetworkMap`, and coming back to the settings drops the rows revealed by "Show more".
+ *
+ * `storage.url` and the `settings` tree render verbatim: mask secrets (passwords, tokens) before passing them.
+ */
 export function SystemPage({
   topology,
   settings,

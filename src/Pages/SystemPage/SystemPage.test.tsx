@@ -249,4 +249,57 @@ describe("SystemPage", () => {
       expect(screen.getByRole("tablist")).toHaveClass("-mb-px");
     });
   });
+
+  describe("documented behaviour", () => {
+    it("drops the local circuit breaker edits when switching tabs and back", async () => {
+      const user = userEvent.setup();
+      render(<SystemPage topology={sampleTopology} settings={sampleSettings} />);
+      await user.click(screen.getByText("1.2%"));
+      await user.click(screen.getByText("Open"));
+      expect(screen.getAllByText(/○/)).toHaveLength(2);
+
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+      expect(screen.queryByText("Entrypoints")).not.toBeInTheDocument();
+      await user.click(screen.getByRole("tab", { name: "Topology" }));
+
+      expect(screen.getAllByText(/○/)).toHaveLength(1);
+    });
+
+    it("drops the rows shown by Show more when switching tabs and back", async () => {
+      const user = userEvent.setup();
+      const settings = Object.fromEntries(Array.from({ length: 1200 }, (_, i) => [`key${i}`, i]));
+      render(<SystemPage topology={sampleTopology} settings={settings} />);
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+      await user.click(screen.getByRole("button", { name: /Show 500 more/ }));
+      expect(screen.getByText("1,000 of 1,200 shown")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Topology" }));
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+      expect(screen.getByText("500 of 1,200 shown")).toBeInTheDocument();
+    });
+
+    it("renders the credentials of the storage url and of the settings verbatim", () => {
+      const url = "postgresql://harp:s3cret@db.example.com/harp";
+      const { rerender } = render(
+        <SystemPage
+          topology={sampleTopology}
+          settings={{ token: "tok-123" }}
+          storage={{ ...sampleStorage, url }}
+          selectedTab="storage"
+        />,
+      );
+      expect(screen.getByText(url)).toBeInTheDocument();
+
+      rerender(
+        <SystemPage
+          topology={sampleTopology}
+          settings={{ token: "tok-123" }}
+          storage={{ ...sampleStorage, url }}
+          selectedTab="settings"
+        />,
+      );
+      expect(screen.getByText('"tok-123"')).toBeInTheDocument();
+    });
+  });
 });
