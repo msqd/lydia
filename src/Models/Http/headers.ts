@@ -1,3 +1,5 @@
+import { headerKey } from "./headerKey";
+
 /**
  * A single header occurrence, as it crossed the wire.
  *
@@ -8,16 +10,6 @@
 export interface HttpHeader {
   name: string;
   value: string;
-}
-
-/**
- * Comparison key of a header name: ASCII letters folded to lower case, nothing else.
- *
- * Header names are ASCII tokens, so folding must not reach beyond ASCII: `toLowerCase` would pair
- * the Kelvin sign (U+212A) with `k`, two names that differ on the wire.
- */
-export function headerKey(name: string): string {
-  return name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 }
 
 /**

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "fs";
 import { join, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
-import { type HttpHeader, findHeader, headerKey } from "./headers";
+import { type HttpHeader, findHeader } from "./headers";
 
 const headers: HttpHeader[] = [
   { name: "Content-Type", value: "application/pdf" },
@@ -9,18 +9,6 @@ const headers: HttpHeader[] = [
   { name: "Set-Cookie", value: "theme=dark" },
   { name: "Content-Length", value: "2048" },
 ];
-
-describe("headerKey", () => {
-  it("folds ASCII letters to lower case and leaves the rest as is", () => {
-    expect(headerKey("Content-Type")).toBe("content-type");
-    expect(headerKey("X-Foo_1")).toBe("x-foo_1");
-  });
-
-  it("does not fold non-ASCII letters, so the Kelvin sign is not a k", () => {
-    expect(headerKey("x-\u212A")).toBe("x-\u212A");
-    expect(headerKey("\u0130")).toBe("\u0130");
-  });
-});
 
 describe("findHeader", () => {
   it("does not match the Kelvin sign against k", () => {

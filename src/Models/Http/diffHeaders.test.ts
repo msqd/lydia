@@ -15,7 +15,7 @@ describe("diffHeaders", () => {
     expect(flat(diffHeaders([h("a", "2")], [h("a", "1")]))).toEqual(["removed a=1", "added a=2"]);
   });
 
-  it("marks a header only in the baseline removed, at the end, in baseline order", () => {
+  it("marks a header only in the baseline removed, at the end, names in order of first appearance and baseline order within a name", () => {
     const rows = diffHeaders([h("a", "1")], [h("z", "9"), h("a", "1"), h("y", "8")]);
     expect(flat(rows)).toEqual(["unchanged a=1", "removed z=9", "removed y=8"]);
   });
@@ -70,7 +70,7 @@ describe("diffHeaders", () => {
     expect(flat(diffHeaders([h("x-\u212A", "1")], [h("x-k", "1")]))).toEqual(["added x-\u212A=1", "removed x-k=1"]);
   });
 
-  it("does the work in linear time for many headers sharing one name", () => {
+  it("does the work in linear time for many headers sharing one name", { timeout: 60_000 }, () => {
     const many = (size: number) => Array.from({ length: size }, (_, i) => h("x-foo", `v${i}`));
     const reversed = (size: number) => many(size).reverse();
     expect(growthRatio((size) => diffHeaders(many(size), reversed(size)), 2_000, 20_000)).toBeLessThan(

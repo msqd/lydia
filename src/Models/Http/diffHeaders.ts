@@ -1,4 +1,5 @@
-import { type HttpHeader, headerKey } from "./headers";
+import { headerKey } from "./headerKey";
+import type { HttpHeader } from "./headers";
 
 export type HeaderDiffStatus = "unchanged" | "removed" | "added";
 
@@ -44,8 +45,9 @@ export function diffHeaders(headers: HttpHeader[], baseline: HttpHeader[]): Head
       .filter((_, position) => !group?.paired.has(position))
       .map((header) => ({ ...header, status: "removed" }));
 
-  const current = headers.map((header): HeaderDiffRow => {
-    const group = groups.get(headerKey(header.name));
+  const keys = headers.map((header) => headerKey(header.name));
+  const current = headers.map((header, index): HeaderDiffRow => {
+    const group = groups.get(keys[index]);
     const queue = group?.unpaired.get(header.value);
     const position = queue?.positions[queue.next];
     if (!group || !queue || position === undefined) return { ...header, status: "added" };
@@ -56,8 +58,8 @@ export function diffHeaders(headers: HttpHeader[], baseline: HttpHeader[]): Head
 
   const rows: HeaderDiffRow[] = [];
   const placed = new Set<string>();
-  for (const row of current) {
-    const key = headerKey(row.name);
+  for (const [index, row] of current.entries()) {
+    const key = keys[index];
     if (!placed.has(key)) {
       placed.add(key);
       for (const removed of removedOf(groups.get(key))) rows.push(removed);
