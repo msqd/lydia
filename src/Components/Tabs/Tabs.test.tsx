@@ -288,7 +288,7 @@ describe("Tabs link component", () => {
   it("moves focus only with the arrow keys when tabs are links", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    renderTabsComponent({ onChange, selectedIndex: 0 });
+    renderTabsComponent({ onChange, selectedIndex: 0, linkComponent: RoutedLink });
 
     tabsOf()[0].focus();
     await user.keyboard("{ArrowRight}");
@@ -296,6 +296,88 @@ describe("Tabs link component", () => {
     expect(tabsOf()[1]).toHaveFocus();
     expect(onChange).not.toHaveBeenCalled();
     expect(tabsOf()[0]).toHaveAttribute("aria-selected", "true");
+  });
+
+  describe("with a router stub", () => {
+    const setup = (props = {}) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const navigate = vi.fn();
+      const RouterLink: LinkComponentType = ({ href, onClick, ...rest }) => (
+        <a
+          href={href}
+          {...rest}
+          onClick={(event) => {
+            onClick?.(event);
+            if (!event.defaultPrevented) navigate(href);
+            event.preventDefault();
+          }}
+        />
+      );
+      renderTabsComponent({ linkComponent: RouterLink, onChange, selectedIndex: 0, ...props });
+      return { user, onChange, navigate };
+    };
+
+    it("navigates once through the link on a click", async () => {
+      const { user, onChange, navigate } = setup();
+
+      await user.click(tabsOf()[1]);
+
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith("#company");
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["Enter", "{Enter}"],
+      ["Space", " "],
+    ])("navigates once through the link on %s", async (_name, key) => {
+      const { user, onChange, navigate } = setup();
+
+      tabsOf()[0].focus();
+      await user.keyboard("{ArrowRight}");
+      expect(navigate).not.toHaveBeenCalled();
+      await user.keyboard(key);
+
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith("#company");
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(1);
+    });
+
+    it("does not navigate on Enter when the tab is disabled", async () => {
+      const { user, navigate } = setup();
+
+      tabsOf()[3].focus();
+      await user.keyboard("{Enter}");
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  it("keeps automatic activation for links without linkComponent", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderTabsComponent({ onChange });
+
+    tabsOf()[0].focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(onChange).toHaveBeenCalledWith(1);
+    expect(tabsOf()[1]).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("leaves Enter to Headless UI for links without linkComponent", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    renderTabsComponent();
+    const tab = tabsOf()[0];
+    tab.addEventListener("click", onClick);
+
+    tab.focus();
+    await user.keyboard("{Enter}");
+
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it("supports Home and End on links", async () => {
@@ -320,6 +402,21 @@ describe("Tabs link component", () => {
     expect(tabsOf()[1]).toHaveFocus();
     expect(onChange).toHaveBeenCalledWith(1);
     expect(tabsOf()[1]).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("supports Home and End on button tabs", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderTabsComponent({ tabs: tabsWithoutHref.slice(0, 3), onChange });
+
+    tabsOf()[1].focus();
+    await user.keyboard("{End}");
+    expect(tabsOf()[2]).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith(2);
+    await user.keyboard("{Home}");
+    expect(tabsOf()[0]).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith(0);
+    expect(tabsOf()[0]).toHaveAttribute("aria-selected", "true");
   });
 
   it("follows selectedIndex when the consumer derives it from the route", () => {

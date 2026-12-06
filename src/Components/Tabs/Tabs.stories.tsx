@@ -1,6 +1,6 @@
 import { Button } from "@msqd/lydia/Components/Buttons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 import type { LinkComponentType } from "../Navigation";
 import { TabPanel, Tabs } from "./Tabs";
@@ -32,7 +32,7 @@ const meta = {
     linkComponent: {
       control: false,
       description:
-        "Component rendering the tabs that have an `href`, typically a router link. It must call its `onClick` before navigating. Tabs without an `href` render a button.",
+        "Component rendering the tabs that have an `href`, typically a router link. It must call its `onClick` before navigating. A modified click (Ctrl, Cmd or middle button) still selects the tab in the current window. Tabs without an `href` render a button.",
     },
   },
 } satisfies Meta<typeof Tabs>;
@@ -236,21 +236,27 @@ const routeTabs = [
 
 const buttonTabs = routeTabs.map(({ href: _href, ...tab }) => tab);
 
-// Logged in the Actions panel, and asserted by the play functions.
+// Logged in the Actions panel, and asserted by the play functions: one call per navigation.
 const onRoute = fn().mockName("route");
 
+// The router owns the location: the link navigates through it, and `selectedIndex` derives from it.
+const RouterContext = createContext<(href: string) => void>(onRoute);
+
 // Stands in for the consumer's router link: it takes over the navigation instead of the browser.
-const RoutedLink: LinkComponentType = ({ href, onClick, ...props }) => (
-  <a
-    href={href}
-    onClick={(event) => {
-      onClick?.(event);
-      event.preventDefault();
-      onRoute(href);
-    }}
-    {...props}
-  />
-);
+const RoutedLink: LinkComponentType = ({ href, onClick, ...props }) => {
+  const navigate = useContext(RouterContext);
+  return (
+    <a
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+        navigate(href);
+      }}
+      {...props}
+    />
+  );
+};
 
 const routePanels = routeTabs.map((tab) => (
   <TabPanel key={tab.id}>
@@ -258,28 +264,37 @@ const routePanels = routeTabs.map((tab) => (
   </TabPanel>
 ));
 
+const useRoute = () => {
+  const [route, setRoute] = useState(routeTabs[0].href);
+  const navigate = (href: string) => {
+    onRoute(href);
+    setRoute(href);
+  };
+  return { route, navigate, selectedIndex: routeTabs.findIndex((tab) => tab.href === route) };
+};
+
+const RouteLabel = ({ route }: { route: string }) => (
+  <p className="text-center text-xs text-gray-500">
+    route: <code>{route}</code>
+  </p>
+);
+
 /**
- * `selectedIndex` comes from the consumer, who derives it from its route. A click calls `onChange` and then
- * navigates through `linkComponent`, with no page reload. The small-screen select calls `onChange` too, and the
- * consumer routes from there: the `route` below is the router's state.
+ * The router owns the location and `selectedIndex` derives from it. The link is the only thing that navigates:
+ * a click, Enter or Space each navigate once through `linkComponent`, and `onChange` is not used for routing.
+ * Arrow keys only move focus.
  */
 const RoutedTabs = () => {
-  const [route, setRoute] = useState(routeTabs[0].href);
-  const selectedIndex = routeTabs.findIndex((tab) => tab.href === route);
+  const { route, navigate, selectedIndex } = useRoute();
   return (
-    <div className="space-y-2">
-      <Tabs
-        tabs={routeTabs}
-        selectedIndex={selectedIndex}
-        linkComponent={RoutedLink}
-        onChange={(index) => setRoute(routeTabs[index].href)}
-      >
-        {routePanels}
-      </Tabs>
-      <p className="text-center text-xs text-gray-500">
-        route: <code>{route}</code>
-      </p>
-    </div>
+    <RouterContext value={navigate}>
+      <div className="space-y-2">
+        <Tabs tabs={routeTabs} selectedIndex={selectedIndex} linkComponent={RoutedLink}>
+          {routePanels}
+        </Tabs>
+        <RouteLabel route={route} />
+      </div>
+    </RouterContext>
   );
 };
 
@@ -288,10 +303,28 @@ export const RoutedLinks: Story = {
   render: () => <RoutedTabs />,
   play: async ({ canvas, userEvent }) => {
     onRoute.mockClear();
-    await userEvent.click(canvas.getByRole("tab", { name: "Network" }));
-    await expect(onRoute).toHaveBeenCalledWith("/system/network");
-    await expect(canvas.getByRole("tab", { name: "Network" })).toHaveAttribute("aria-selected", "true");
-    await expect(canvas.getByText("/system/network")).toBeVisible();
+    const network = canvas.getByRole("tab", { name: "Network" });
+    const storage = canvas.getByRole("tab", { name: "Storage" });
+
+    await userEvent.click(network);
+    await expect(onRoute).toHaveBeenCalledTimes(1);
+    await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
+    await expect(network).toHaveAttribute("aria-selected", "true");
+
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(storage).toHaveFocus();
+    await expect(onRoute).toHaveBeenCalledTimes(1);
+
+    await userEvent.keyboard("{Enter}");
+    await expect(onRoute).toHaveBeenCalledTimes(2);
+    await expect(onRoute).toHaveBeenLastCalledWith("/system/storage");
+    await expect(storage).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByText("/system/storage")).toBeVisible();
+
+    await userEvent.keyboard("{Home}");
+    await userEvent.keyboard(" ");
+    await expect(onRoute).toHaveBeenCalledTimes(3);
+    await expect(onRoute).toHaveBeenLastCalledWith("/system");
   },
 };
 
@@ -299,9 +332,21 @@ export const RoutedLinks: Story = {
  * On a small screen the tabs become a select. Choosing an option calls `onChange(index)`, and the consumer routes
  * from there.
  */
+const SelectRoutedTabs = () => {
+  const { route, navigate, selectedIndex } = useRoute();
+  return (
+    <div className="space-y-2">
+      <Tabs tabs={buttonTabs} selectedIndex={selectedIndex} onChange={(index) => navigate(routeTabs[index].href)}>
+        {routePanels}
+      </Tabs>
+      <RouteLabel route={route} />
+    </div>
+  );
+};
+
 export const RoutedSmallScreenSelect: Story = {
   args: { tabs: routeTabs },
-  render: () => <RoutedTabs />,
+  render: () => <SelectRoutedTabs />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "2");
     await expect(canvas.getByText("/system/storage")).toBeVisible();

@@ -1,6 +1,6 @@
 import { TabPanel as HeadlessTabPanel, Tab, TabGroup, TabList, TabPanels } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
-import { type ComponentProps, type FC, Fragment, type ReactNode, useState } from "react";
+import { type ComponentProps, type FC, Fragment, type KeyboardEvent, type ReactNode, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import { DefaultLink, type LinkComponentType } from "../Navigation";
 
@@ -25,11 +25,21 @@ export interface TabsProps
   tabClassName?: string;
   /**
    * Component rendering the tabs that have an `href`, typically a router link. Tabs without an `href`
-   * render a `<button>`. With links, arrow keys only move focus; Enter or a click activates the tab.
+   * render a `<button>`. With links, arrow keys only move focus; Enter, Space or a click activates the tab.
    * The link must call its `onClick` before navigating, as router links do, so that `onChange` fires.
+   * A modified click (Ctrl, Cmd or middle button) opens the link elsewhere but still selects the tab in the
+   * current window.
    */
   linkComponent?: LinkComponentType;
 }
+
+// Headless UI swallows Enter and Space to select the tab, so the browser never clicks the link: click it instead.
+const activateLink = (event: KeyboardEvent<HTMLElement>) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    event.currentTarget.click();
+  }
+};
 
 // Utility functions
 export const Tabs: FC<TabsProps> = ({
@@ -41,12 +51,13 @@ export const Tabs: FC<TabsProps> = ({
   className,
   tabListClassName,
   tabClassName,
-  linkComponent: LinkComponent = DefaultLink,
+  linkComponent,
   ...otherProps
 }) => {
   const [internalIndex, setInternalIndex] = useState(defaultIndex);
   const isControlled = selectedIndex !== undefined;
   const currentIndex = isControlled ? selectedIndex : internalIndex;
+  const LinkComponent = linkComponent ?? DefaultLink;
 
   const handleChange = (index: number) => {
     if (!isControlled) setInternalIndex(index);
@@ -58,7 +69,7 @@ export const Tabs: FC<TabsProps> = ({
       <TabGroup
         selectedIndex={currentIndex}
         onChange={handleChange}
-        manual={tabs.some((tab) => tab.href)}
+        manual={linkComponent !== undefined && tabs.some((tab) => tab.href)}
         {...otherProps}
       >
         {/* Mobile view with dropdown */}
@@ -103,7 +114,12 @@ export const Tabs: FC<TabsProps> = ({
                     tabClassName,
                   );
                   return tab.href ? (
-                    <LinkComponent href={tab.href} className={className} aria-disabled={tab.disabled}>
+                    <LinkComponent
+                      href={tab.href}
+                      className={className}
+                      aria-disabled={tab.disabled}
+                      onKeyDown={linkComponent ? activateLink : undefined}
+                    >
                       {tab.name}
                     </LinkComponent>
                   ) : (
