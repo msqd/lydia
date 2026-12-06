@@ -27,6 +27,7 @@
     "Components/Layouts",
     "Components/NavBar",
     "Components/NavBar/Assets",
+    "Components/Navigation",
     "Components/Tabs",
     "Components/Toast",
     "Components/Typography",

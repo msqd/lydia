@@ -1,5 +1,7 @@
 import { fireEvent, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { LinkComponentType } from "../Navigation";
 import { customRender, screen } from "../Utilities/Testing";
 import { TabPanel, Tabs } from "./Tabs";
 
@@ -209,5 +211,131 @@ describe("Tabs small-screen select", () => {
 
     const select = screen.getByLabelText("Select a tab");
     expect(select.closest("[role=tablist]")).toBeNull();
+  });
+});
+
+const tabsWithoutHref = mockTabs.map(({ href: _href, ...tab }) => tab);
+
+const tabsOf = () => within(screen.getByRole("tablist")).getAllByRole("tab");
+
+describe("Tabs link component", () => {
+  const RoutedLink: LinkComponentType = ({ href, ...props }) => <a data-routed="" href={href} {...props} />;
+
+  it("renders tabs with an href through linkComponent, passing the href", () => {
+    renderTabsComponent({ linkComponent: RoutedLink });
+
+    const tab = tabsOf()[1];
+    expect(tab).toHaveAttribute("data-routed");
+    expect(tab).toHaveAttribute("href", "#company");
+    expect(tab).toHaveAttribute("role", "tab");
+  });
+
+  it("keeps a plain link without linkComponent", () => {
+    renderTabsComponent();
+
+    const tab = tabsOf()[1];
+    expect(tab.tagName).toBe("A");
+    expect(tab).toHaveAttribute("href", "#company");
+    expect(tab).not.toHaveAttribute("data-routed");
+  });
+
+  it("renders a button, not a link, for a tab without an href", () => {
+    renderTabsComponent({ tabs: tabsWithoutHref, linkComponent: RoutedLink });
+
+    for (const tab of tabsOf()) {
+      expect(tab.tagName).toBe("BUTTON");
+      expect(tab).toHaveAttribute("type", "button");
+      expect(tab).not.toHaveAttribute("href");
+      expect(tab).not.toHaveAttribute("data-routed");
+    }
+  });
+
+  it("adds no history entry when a button tab is clicked", () => {
+    const onChange = vi.fn();
+    renderTabsComponent({ tabs: tabsWithoutHref, onChange });
+    const length = window.history.length;
+
+    fireEvent.click(tabsOf()[2]);
+
+    expect(window.history.length).toBe(length);
+    expect(window.location.hash).toBe("");
+    expect(onChange).toHaveBeenCalledWith(2);
+    expect(tabsOf()[2]).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("calls onChange and hands the click to the link when a link tab is clicked", () => {
+    const onChange = vi.fn();
+    const onNavigate = vi.fn();
+    const Intercepting: LinkComponentType = ({ href, onClick, ...props }) => (
+      <a
+        href={href}
+        {...props}
+        onClick={(event) => {
+          onClick?.(event);
+          event.preventDefault();
+          onNavigate(href);
+        }}
+      />
+    );
+    renderTabsComponent({ linkComponent: Intercepting, onChange });
+
+    fireEvent.click(tabsOf()[1]);
+
+    expect(onNavigate).toHaveBeenCalledWith("#company");
+    expect(onChange).toHaveBeenCalledWith(1);
+  });
+
+  it("moves focus only with the arrow keys when tabs are links", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderTabsComponent({ onChange, selectedIndex: 0 });
+
+    tabsOf()[0].focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(tabsOf()[1]).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(tabsOf()[0]).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("supports Home and End on links", async () => {
+    const user = userEvent.setup();
+    renderTabsComponent({ tabs: mockTabs.slice(0, 3), selectedIndex: 0 });
+
+    tabsOf()[1].focus();
+    await user.keyboard("{End}");
+    expect(tabsOf()[2]).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(tabsOf()[0]).toHaveFocus();
+  });
+
+  it("selects on arrow keys for button tabs", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderTabsComponent({ tabs: tabsWithoutHref, onChange });
+
+    tabsOf()[0].focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(tabsOf()[1]).toHaveFocus();
+    expect(onChange).toHaveBeenCalledWith(1);
+    expect(tabsOf()[1]).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("follows selectedIndex when the consumer derives it from the route", () => {
+    const panels = [0, 1, 2, 3].map((index) => <TabPanel key={index}>Panel {index}</TabPanel>);
+    const { rerender } = customRender(
+      <Tabs tabs={mockTabs} selectedIndex={0} linkComponent={RoutedLink}>
+        {panels}
+      </Tabs>,
+    );
+    expect(tabsOf()[0]).toHaveAttribute("aria-selected", "true");
+
+    rerender(
+      <Tabs tabs={mockTabs} selectedIndex={2} linkComponent={RoutedLink}>
+        {panels}
+      </Tabs>,
+    );
+    expect(tabsOf()[2]).toHaveAttribute("aria-selected", "true");
   });
 });

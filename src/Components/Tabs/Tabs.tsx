@@ -2,6 +2,7 @@ import { TabPanel as HeadlessTabPanel, Tab, TabGroup, TabList, TabPanels } from 
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { type ComponentProps, type FC, Fragment, type ReactNode, useState } from "react";
 import { twMerge } from "tailwind-merge";
+import { DefaultLink, type LinkComponentType } from "../Navigation";
 
 // Type for a single tab
 export interface TabItem {
@@ -22,6 +23,12 @@ export interface TabsProps
   className?: string;
   tabListClassName?: string;
   tabClassName?: string;
+  /**
+   * Component rendering the tabs that have an `href`, typically a router link. Tabs without an `href`
+   * render a `<button>`. With links, arrow keys only move focus; Enter or a click activates the tab.
+   * The link must call its `onClick` before navigating, as router links do, so that `onChange` fires.
+   */
+  linkComponent?: LinkComponentType;
 }
 
 // Utility functions
@@ -34,6 +41,7 @@ export const Tabs: FC<TabsProps> = ({
   className,
   tabListClassName,
   tabClassName,
+  linkComponent: LinkComponent = DefaultLink,
   ...otherProps
 }) => {
   const [internalIndex, setInternalIndex] = useState(defaultIndex);
@@ -47,7 +55,12 @@ export const Tabs: FC<TabsProps> = ({
 
   return (
     <div className={twMerge("w-full max-w-3xl mx-auto", className)}>
-      <TabGroup selectedIndex={currentIndex} onChange={handleChange} {...otherProps}>
+      <TabGroup
+        selectedIndex={currentIndex}
+        onChange={handleChange}
+        manual={tabs.some((tab) => tab.href)}
+        {...otherProps}
+      >
         {/* Mobile view with dropdown */}
         <div className="grid grid-cols-1 sm:hidden">
           <div className="relative">
@@ -80,22 +93,25 @@ export const Tabs: FC<TabsProps> = ({
           >
             {tabs.map((tab) => (
               <Tab key={tab.id} disabled={tab.disabled} as={Fragment}>
-                {({ selected }) => (
-                  <a
-                    href={tab.href || "#"}
-                    className={twMerge(
-                      selected
-                        ? "border-primary-500 text-primary-600"
-                        : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700",
-                      tab.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-                      "border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center outline-none focus-visible:outline-2 focus-visible:outline-primary-600",
-                      tabClassName,
-                    )}
-                    aria-disabled={tab.disabled}
-                  >
-                    {tab.name}
-                  </a>
-                )}
+                {({ selected }) => {
+                  const className = twMerge(
+                    selected
+                      ? "border-primary-500 text-primary-600"
+                      : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700",
+                    tab.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+                    "border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600",
+                    tabClassName,
+                  );
+                  return tab.href ? (
+                    <LinkComponent href={tab.href} className={className} aria-disabled={tab.disabled}>
+                      {tab.name}
+                    </LinkComponent>
+                  ) : (
+                    <button type="button" className={className} aria-disabled={tab.disabled}>
+                      {tab.name}
+                    </button>
+                  );
+                }}
               </Tab>
             ))}
           </TabList>

@@ -1,7 +1,8 @@
 import { Button } from "@msqd/lydia/Components/Buttons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
+import type { LinkComponentType } from "../Navigation";
 import { TabPanel, Tabs } from "./Tabs";
 
 const meta = {
@@ -27,6 +28,11 @@ const meta = {
     onChange: {
       action: "changed",
       description: "Function called when a tab is selected",
+    },
+    linkComponent: {
+      control: false,
+      description:
+        "Component rendering the tabs that have an `href`, typically a router link. It must call its `onClick` before navigating. Tabs without an `href` render a button.",
     },
   },
 } satisfies Meta<typeof Tabs>;
@@ -219,5 +225,130 @@ export const ControlledMode: Story = {
         </Tabs>
       </div>
     );
+  },
+};
+
+const routeTabs = [
+  { id: "overview", name: "Overview", href: "/system" },
+  { id: "network", name: "Network", href: "/system/network" },
+  { id: "storage", name: "Storage", href: "/system/storage" },
+];
+
+const buttonTabs = routeTabs.map(({ href: _href, ...tab }) => tab);
+
+// Logged in the Actions panel, and asserted by the play functions.
+const onRoute = fn().mockName("route");
+
+// Stands in for the consumer's router link: it takes over the navigation instead of the browser.
+const RoutedLink: LinkComponentType = ({ href, onClick, ...props }) => (
+  <a
+    href={href}
+    onClick={(event) => {
+      onClick?.(event);
+      event.preventDefault();
+      onRoute(href);
+    }}
+    {...props}
+  />
+);
+
+const routePanels = routeTabs.map((tab) => (
+  <TabPanel key={tab.id}>
+    <p className="p-4 rounded-lg bg-gray-50 text-gray-700">{tab.name} content</p>
+  </TabPanel>
+));
+
+/**
+ * `selectedIndex` comes from the consumer, who derives it from its route. A click calls `onChange` and then
+ * navigates through `linkComponent`, with no page reload. The small-screen select calls `onChange` too, and the
+ * consumer routes from there: the `route` below is the router's state.
+ */
+const RoutedTabs = () => {
+  const [route, setRoute] = useState(routeTabs[0].href);
+  const selectedIndex = routeTabs.findIndex((tab) => tab.href === route);
+  return (
+    <div className="space-y-2">
+      <Tabs
+        tabs={routeTabs}
+        selectedIndex={selectedIndex}
+        linkComponent={RoutedLink}
+        onChange={(index) => setRoute(routeTabs[index].href)}
+      >
+        {routePanels}
+      </Tabs>
+      <p className="text-center text-xs text-gray-500">
+        route: <code>{route}</code>
+      </p>
+    </div>
+  );
+};
+
+export const RoutedLinks: Story = {
+  args: { tabs: routeTabs },
+  render: () => <RoutedTabs />,
+  play: async ({ canvas, userEvent }) => {
+    onRoute.mockClear();
+    await userEvent.click(canvas.getByRole("tab", { name: "Network" }));
+    await expect(onRoute).toHaveBeenCalledWith("/system/network");
+    await expect(canvas.getByRole("tab", { name: "Network" })).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByText("/system/network")).toBeVisible();
+  },
+};
+
+/**
+ * On a small screen the tabs become a select. Choosing an option calls `onChange(index)`, and the consumer routes
+ * from there.
+ */
+export const RoutedSmallScreenSelect: Story = {
+  args: { tabs: routeTabs },
+  render: () => <RoutedTabs />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "2");
+    await expect(canvas.getByText("/system/storage")).toBeVisible();
+    await expect(canvas.getByRole("tab", { name: "Storage" })).toHaveAttribute("aria-selected", "true");
+  },
+};
+
+/** Tabs without an `href` are buttons: they add no history entry and need no router. */
+export const ButtonTabs: Story = {
+  args: { tabs: buttonTabs },
+  render: (args) => <Tabs {...args}>{routePanels}</Tabs>,
+  play: async ({ canvas, userEvent }) => {
+    const tab = canvas.getByRole("tab", { name: "Storage" });
+    await expect(tab.tagName).toBe("BUTTON");
+    const length = window.history.length;
+    await userEvent.click(tab);
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect(window.history.length).toBe(length);
+  },
+};
+
+const expectVisibleFocusRing = async (tab: HTMLElement) => {
+  await waitFor(() => expect(tab).toHaveFocus());
+  await expect(getComputedStyle(tab).outlineStyle).not.toBe("none");
+  await expect(Number.parseFloat(getComputedStyle(tab).outlineWidth)).toBeGreaterThan(0);
+};
+
+/** A link tab reached with the keyboard shows a focus ring. */
+export const FocusedLinkTab: Story = {
+  args: { tabs: routeTabs },
+  render: (args) => (
+    <Tabs {...args} linkComponent={RoutedLink}>
+      {routePanels}
+    </Tabs>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    await expectVisibleFocusRing(canvas.getByRole("tab", { name: "Overview" }));
+  },
+};
+
+/** A button tab reached with the keyboard shows the same focus ring. */
+export const FocusedButtonTab: Story = {
+  args: { tabs: buttonTabs },
+  render: (args) => <Tabs {...args}>{routePanels}</Tabs>,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    await expectVisibleFocusRing(canvas.getByRole("tab", { name: "Overview" }));
   },
 };
