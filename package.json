@@ -86,6 +86,11 @@
       "import": "./dist/Components/Dialog/index.js",
       "default": "./dist/Components/Dialog/index.js"
     },
+    "./Components/ErrorFallback": {
+      "types": "./dist/Components/ErrorFallback/index.d.ts",
+      "import": "./dist/Components/ErrorFallback/index.js",
+      "default": "./dist/Components/ErrorFallback/index.js"
+    },
     "./Components/Facets": {
       "types": "./dist/Components/Facets/index.d.ts",
       "import": "./dist/Components/Facets/index.js",
