@@ -25,6 +25,9 @@ describe("safeUrl", () => {
     ["file:///etc/passwd"],
     ["http://"],
     ["https://exa mple.com"],
+    [""],
+    [" "],
+    ["\t\n "],
   ])("refuses %j", (url) => {
     expect(safeUrl(url)).toBeUndefined();
   });

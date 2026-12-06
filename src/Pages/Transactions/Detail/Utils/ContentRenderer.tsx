@@ -33,7 +33,7 @@ export interface ContentRendererProps {
    */
   mediaType?: string;
   /**
-   * A body kept by the consumer, used when there is no `content`. An image is drawn from the URL and any
+   * A body kept by the consumer, used when there is no `content` (absent or an empty string). An image is drawn from the URL and any
    * other body is a file card with a download by URL. Lydia fetches nothing: the browser does, on the
    * image or on the click.
    */
@@ -109,7 +109,7 @@ export function ContentRenderer({
   const effectiveMediaType = mediaType ?? contentTypeHeader;
   const contentType: ContentType | undefined = mediaType === undefined ? legacyContentType : mediaTypeKind(mediaType);
 
-  if (source !== undefined && content === undefined) {
+  if (source !== undefined && (content === undefined || content === "")) {
     return (
       <SourceContent
         kind={contentType ?? (effectiveMediaType === undefined ? "binary" : mediaTypeKind(effectiveMediaType))}

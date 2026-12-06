@@ -314,6 +314,24 @@ describe("ContentRenderer", () => {
       expect(container.querySelector("iframe, object, embed, svg:not([aria-hidden]), script")).toBeNull();
     });
 
+    it("treats an empty content as absent when a source is given", () => {
+      customRender(<ContentRenderer content="" mediaType="application/octet-stream" source={BIN} headers={named} />);
+      expect(screen.queryByText("Empty body")).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("href", BIN.url);
+    });
+
+    it("hides a right-to-left override in a filename from the card and the download name", () => {
+      customRender(
+        <ContentRenderer
+          mediaType="application/octet-stream"
+          source={BIN}
+          headers={[header("Content-Disposition", "attachment; filename*=UTF-8''invoice%E2%80%AEfdp.exe")]}
+        />,
+      );
+      expect(screen.getByText("invoicefdp.exe")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("download", "invoicefdp.exe");
+    });
+
     describe("hostile URL", () => {
       it.each([
         ["javascript:alert(1)"],
