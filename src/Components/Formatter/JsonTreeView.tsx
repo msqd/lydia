@@ -4,7 +4,7 @@ import { Button } from "../Buttons";
 
 export interface JsonTreeViewProps extends Omit<ComponentProps<"div">, "onChange"> {
   /**
-   * The JSON data to display. A new value resets the rows shown by "Show more" to one batch, compared by reference:
+   * The JSON data to display. A node whose value is a new reference resets the rows shown by "Show more" to one batch:
    * pass a stable value, or the JSON string (compared by value), to keep them across re-renders.
    */
   data: unknown;
@@ -95,12 +95,12 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
   const [shown, setShown] = useState(BATCH_SIZE);
   // Index of the first row the last "Show more" added, which takes the focus the button leaves
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
-  const [shownFor, setShownFor] = useState(data);
+  const [shownFor, setShownFor] = useState(() => data);
   const childrenRef = useRef<HTMLDivElement>(null);
 
-  // New data starts again from one batch
+  // New data starts again from one batch; the value is stored through a function so a function value is not called
   if (!Object.is(shownFor, data)) {
-    setShownFor(data);
+    setShownFor(() => data);
     setShown(BATCH_SIZE);
     setFocusIndex(null);
   }

@@ -281,11 +281,41 @@ describe("JsonTreeView batches", () => {
     expect(rows(container)).toBe(501);
   });
 
+  it("resets per node: a new root reusing the same nested array keeps that array's rows", () => {
+    const list = numbers(1_200);
+    const { container, rerender } = render(<JsonTreeView data={{ list }} initiallyExpanded />);
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    const opened = rows(container);
+    expect(opened).toBe(1002);
+    rerender(<JsonTreeView data={{ list }} initiallyExpanded />);
+    expect(rows(container)).toBe(opened);
+    rerender(<JsonTreeView data={{ list: numbers(1_200) }} initiallyExpanded />);
+    expect(rows(container)).toBe(502);
+  });
+
   it("renders NaN as a leaf, and in an array, without re-rendering forever", () => {
     const { rerender } = render(<JsonTreeView data={{ a: Number.NaN }} />);
     expect(screen.getByText("NaN")).toBeInTheDocument();
     rerender(<JsonTreeView data={[Number.NaN, 1]} />);
     expect(screen.getByText("NaN")).toBeInTheDocument();
+  });
+
+  it("never calls a function value, and renders it as null does", () => {
+    const handler = vi.fn();
+    const html = (data: unknown) => render(<JsonTreeView data={data} />).container.innerHTML;
+
+    expect(html(handler)).toBe(html(null));
+    expect(html({ onClick: handler })).toBe(html({ onClick: null }));
+    expect(html([handler, 1])).toBe(html([null, 1]));
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("never calls a function value that replaces another value", () => {
+    const handler = vi.fn();
+    const { container, rerender } = render(<JsonTreeView data={{ onClick: 1 }} />);
+    rerender(<JsonTreeView data={{ onClick: handler }} />);
+    expect(container.innerHTML).toBe(render(<JsonTreeView data={{ onClick: null }} />).container.innerHTML);
+    expect(handler).not.toHaveBeenCalled();
   });
 
   it("moves the focus to the first row a batch added", () => {
