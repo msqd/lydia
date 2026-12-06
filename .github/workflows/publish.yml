@@ -201,6 +201,21 @@ jobs:
           [ "$actual" = "$expected" ] || { echo "::error::The registry integrity does not match the tarball built by this run"; exit 1; }
           npm view "@msqd/lydia@$version" dist.attestations
 
+      # The attestations can lag the integrity. A failure leaves the version on npm: see "Bad publish" in RELEASING.md
+      - name: Verify the registry holds the provenance
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          expected="https://slsa.dev/provenance/v1"
+          for attempt in $(seq 1 "${ATTEMPTS:-10}"); do
+            actual=$(npm view "@msqd/lydia@$VERSION" dist.attestations.provenance.predicateType 2>/dev/null || true)
+            [ -n "$actual" ] && break
+            sleep "${DELAY:-15}"
+          done
+          echo "expected: $expected"
+          echo "registry: ${actual:-(none)}"
+          [ "$actual" = "$expected" ] || { echo "::error::@msqd/lydia@$VERSION has no SLSA provenance on the registry. See \"Bad publish\" in RELEASING.md"; exit 1; }
+
   # Installs the version just published, from the registry, into the consumer fixture
   consumer-registry:
     name: Consumer check on the registry copy
