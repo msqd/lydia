@@ -11,6 +11,10 @@ const headers: HttpHeader[] = [
 ];
 
 describe("findHeader", () => {
+  it("does not match the Kelvin sign against k", () => {
+    expect(findHeader([{ name: "x-\u212A", value: "1" }], "x-k")).toBeUndefined();
+  });
+
   it("finds a header by exact name", () => {
     expect(findHeader(headers, "Content-Length")).toBe("2048");
   });
