@@ -41,6 +41,7 @@ describe("diffHeaders", () => {
   it("compares names ignoring case and shows each as spelled", () => {
     const rows = diffHeaders([h("Content-Type", "t")], [h("content-type", "t")]);
     expect(flat(rows)).toEqual(["unchanged Content-Type=t"]);
+    expect(flat(diffHeaders([h("content-type", "t")], [h("Content-Type", "t")]))).toEqual(["unchanged content-type=t"]);
     expect(flat(diffHeaders([h("X-A", "2")], [h("x-a", "1")]))).toEqual(["removed x-a=1", "added X-A=2"]);
   });
 
