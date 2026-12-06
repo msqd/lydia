@@ -1,6 +1,14 @@
 import { sampleTopology } from "@msqd/lydia/Elements/System/NetworkMap.samples";
+import {
+  narrowFrameWidth,
+  sampleDependencies,
+  sampleSettings,
+  sampleStorage,
+} from "@msqd/lydia/Elements/System/System.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SystemPage } from "./SystemPage";
+import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
+import { SystemPage, type SystemTab } from "./SystemPage";
 
 const meta: Meta<typeof SystemPage> = {
   title: "Pages/SystemPage",
@@ -24,5 +32,39 @@ export const Default: Story = {
 export const WithCustomClass: Story = {
   args: {
     className: "bg-gray-50 p-4",
+  },
+};
+
+const allViews = { settings: sampleSettings, storage: sampleStorage, dependencies: sampleDependencies };
+
+export const WithTabs: Story = {
+  args: allViews,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("tab")).toHaveLength(4);
+    canvas.getByRole("tab", { name: "Topology" }).focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    await expect(canvas.getByRole("tabpanel", { name: "Storage" })).toBeVisible();
+  },
+};
+
+export const SettingsTab: Story = { args: { ...allViews, selectedTab: "settings" } };
+
+export const StorageTab: Story = { args: { ...allViews, selectedTab: "storage" } };
+
+export const DependenciesTab: Story = { args: { ...allViews, selectedTab: "dependencies" } };
+
+export const OnlyStorage: Story = { args: { storage: sampleStorage } };
+
+export const Narrow: Story = {
+  args: allViews,
+  decorators: [(Story) => <div style={{ width: narrowFrameWidth }}>{Story()}</div>],
+};
+
+export const Controlled: Story = {
+  args: allViews,
+  render: (args) => {
+    const [tab, setTab] = useState<SystemTab>("dependencies");
+    return <SystemPage {...args} selectedTab={tab} onSelectTab={setTab} />;
   },
 };

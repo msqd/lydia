@@ -1,1 +1,1 @@
-export { SystemPage, type SystemPageProps } from "./SystemPage";
+export { SystemPage, type SystemPageProps, type SystemTab } from "./SystemPage";
