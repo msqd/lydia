@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LINEAR_GROWTH_LIMIT, growthRatio } from "../../linearTime.test-utils";
 import { diffHeaders } from "./diffHeaders";
 
 const h = (name: string, value: string) => ({ name, value });
@@ -58,5 +59,23 @@ describe("diffHeaders", () => {
     expect(diffHeaders([], [])).toEqual([]);
     expect(flat(diffHeaders([], [h("a", "1")]))).toEqual(["removed a=1"]);
     expect(flat(diffHeaders([h("a", "1")], []))).toEqual(["added a=1"]);
+  });
+
+  it("keeps the removed row before the first row of its name, not next to the changed one", () => {
+    const rows = diffHeaders([h("a", "1"), h("a", "2")], [h("a", "1"), h("a", "old")]);
+    expect(flat(rows)).toEqual(["removed a=old", "unchanged a=1", "added a=2"]);
+  });
+
+  it("does not fold non-ASCII letters: the Kelvin sign is not a k", () => {
+    expect(flat(diffHeaders([h("x-\u212A", "1")], [h("x-k", "1")]))).toEqual(["added x-\u212A=1", "removed x-k=1"]);
+  });
+
+  it("does the work in linear time for many headers sharing one name", () => {
+    const many = (size: number) => Array.from({ length: size }, (_, i) => h("x-foo", `v${i}`));
+    const reversed = (size: number) => many(size).reverse();
+    expect(growthRatio((size) => diffHeaders(many(size), reversed(size)), 2_000, 20_000)).toBeLessThan(
+      LINEAR_GROWTH_LIMIT,
+    );
+    expect(diffHeaders(many(20_000), reversed(20_000))).toHaveLength(20_000);
   });
 });

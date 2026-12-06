@@ -1,12 +1,15 @@
+import { type HeaderDiffStatus, diffHeaders } from "@msqd/lydia/Models/Http/diffHeaders";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { type ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
-import { type HeaderDiffStatus, diffHeaders } from "./diffHeaders";
 
 export type { HttpHeader };
 
 export interface HeadersDisplayProps extends ComponentProps<"div"> {
-  /** Rendered in the order given, one row per occurrence. Never sorted, grouped or deduplicated. */
+  /**
+   * Rendered in the order given, one row per occurrence. Never sorted, grouped or deduplicated; in
+   * diff mode (`baseline`), removed rows are interleaved among them.
+   */
   headers: HttpHeader[];
   /**
    * Switches to diff mode: `headers` are compared to this list, name by name (case-insensitive), and

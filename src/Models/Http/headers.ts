@@ -11,12 +11,22 @@ export interface HttpHeader {
 }
 
 /**
+ * Comparison key of a header name: ASCII letters folded to lower case, nothing else.
+ *
+ * Header names are ASCII tokens, so folding must not reach beyond ASCII: `toLowerCase` would pair
+ * the Kelvin sign (U+212A) with `k`, two names that differ on the wire.
+ */
+export function headerKey(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
+
+/**
  * Value of the first header matching `name`, compared case-insensitively.
  *
  * Lookup normalises case because HTTP header names are case-insensitive; display does not,
  * because a recording of what crossed the wire should show the spelling that was used.
  */
 export function findHeader(headers: HttpHeader[] | undefined, name: string): string | undefined {
-  const wanted = name.toLowerCase();
-  return headers?.find((header) => header.name.toLowerCase() === wanted)?.value;
+  const wanted = headerKey(name);
+  return headers?.find((header) => headerKey(header.name) === wanted)?.value;
 }
