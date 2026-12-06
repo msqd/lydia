@@ -258,6 +258,36 @@ describe("JsonTreeView batches", () => {
     expect(rows(container)).toBe(1001);
   });
 
+  it("keeps the shown batches across a re-render with the same object", () => {
+    const data = numbers(1_200);
+    const { container, rerender } = render(<JsonTreeView data={data} />);
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    rerender(<JsonTreeView data={data} className="other" />);
+    expect(rows(container)).toBe(1001);
+  });
+
+  it("keeps the shown batches when the JSON string is a new string of equal value", () => {
+    const { container, rerender } = render(<JsonTreeView data={JSON.stringify(numbers(1_200))} />);
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    rerender(<JsonTreeView data={JSON.stringify(numbers(1_200))} />);
+    expect(rows(container)).toBe(1001);
+  });
+
+  it("starts again from one batch when the object is a new one of equal value", () => {
+    const { container, rerender } = render(<JsonTreeView data={numbers(1_200)} />);
+    fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));
+    expect(rows(container)).toBe(1001);
+    rerender(<JsonTreeView data={numbers(1_200)} />);
+    expect(rows(container)).toBe(501);
+  });
+
+  it("renders NaN as a leaf, and in an array, without re-rendering forever", () => {
+    const { rerender } = render(<JsonTreeView data={{ a: Number.NaN }} />);
+    expect(screen.getByText("NaN")).toBeInTheDocument();
+    rerender(<JsonTreeView data={[Number.NaN, 1]} />);
+    expect(screen.getByText("NaN")).toBeInTheDocument();
+  });
+
   it("moves the focus to the first row a batch added", () => {
     render(<JsonTreeView data={numbers(1_200)} />);
     fireEvent.click(screen.getByRole("button", { name: /show 500 more/i }));

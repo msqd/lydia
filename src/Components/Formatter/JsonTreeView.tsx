@@ -4,7 +4,8 @@ import { Button } from "../Buttons";
 
 export interface JsonTreeViewProps extends Omit<ComponentProps<"div">, "onChange"> {
   /**
-   * The JSON data to display
+   * The JSON data to display. A new value resets the rows shown by "Show more" to one batch, compared by reference:
+   * pass a stable value, or the JSON string (compared by value), to keep them across re-renders.
    */
   data: unknown;
 
@@ -98,7 +99,7 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
   const childrenRef = useRef<HTMLDivElement>(null);
 
   // New data starts again from one batch
-  if (shownFor !== data) {
+  if (!Object.is(shownFor, data)) {
     setShownFor(data);
     setShown(BATCH_SIZE);
     setFocusIndex(null);
