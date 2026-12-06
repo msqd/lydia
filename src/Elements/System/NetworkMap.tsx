@@ -105,6 +105,12 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
 
 export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
   const [connections, setConnections] = useState<NetworkConnection[]>(topology.connections);
+  const [syncedConnections, setSyncedConnections] = useState(topology.connections);
+  // Local circuit breaker edits live in state; new connections from the props replace them.
+  if (syncedConnections !== topology.connections) {
+    setSyncedConnections(topology.connections);
+    setConnections(topology.connections);
+  }
 
   const containerWidth = 1200;
   const positions = useMemo(() => calculateNodePositions(containerWidth, topology), [topology]);
