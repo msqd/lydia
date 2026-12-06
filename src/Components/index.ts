@@ -5,6 +5,7 @@ export * from "./Charts";
 export * from "./Colors";
 export * from "./DataTable";
 export * from "./Dialog";
+export * from "./ErrorFallback";
 export * from "./Facets";
 export * from "./Formatter";
 export * from "./Inputs";

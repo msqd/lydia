@@ -16,6 +16,7 @@
     "**/*.test-d.ts",
     "**/*.test-d.tsx",
     "**/*.samples.ts",
+    "**/*.samples.tsx",
     "**/*.test-utils.ts",
     "**/Testing.tsx"
   ]
