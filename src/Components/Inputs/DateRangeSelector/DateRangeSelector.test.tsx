@@ -1096,4 +1096,17 @@ describe("DateRangeSelector presets and hour precision", () => {
       ).not.toThrow();
     });
   });
+
+  describe("values with a bound that is not a string", () => {
+    const from = "2026-12-01T10:00:00+00:00";
+    const to = "2026-12-02T10:00:00+00:00";
+    const values = [
+      ["hour", { preset: "24h", from, to, endDate: { a: "1" } }],
+      ["day", { startDate: "", endDate: true, preset: "24h", from, to }],
+    ] as unknown as ["day" | "hour", DateRange][];
+
+    it.each(values)("renders %s precision with presets shown", (precision, value) => {
+      expect(() => render(<DateRangeSelector value={value} precision={precision} presets={["24h"]} />)).not.toThrow();
+    });
+  });
 });

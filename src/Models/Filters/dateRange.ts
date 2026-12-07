@@ -113,11 +113,15 @@ const storedBounds = (from: string | undefined, to: string | undefined): { from?
   return stored.from && stored.to && asReturned(stored.from) < asReturned(stored.to) ? stored : {};
 };
 
-const typedBounds = (startDate: string, endDate: string): { from?: Date; to?: Date } => {
-  const hourly = startDate.includes("T") || endDate.includes("T");
+/** A typed bound as a string: a value that is not one (parsed from a URL, say) is an empty bound. */
+const asBound = (bound: unknown): string => (typeof bound === "string" ? bound : "");
+
+const typedBounds = (startDate: unknown, endDate: unknown): { from?: Date; to?: Date } => {
+  const [start, end] = [asBound(startDate), asBound(endDate)];
+  const hourly = start.includes("T") || end.includes("T");
   const parse = hourly ? parseLocalDateTime : parseLocalDay;
-  const from = parse(startDate);
-  const to = parse(endDate);
+  const from = parse(start);
+  const to = parse(end);
   if (to && !hourly) {
     // A day range is inclusive: it ends where the next day starts.
     to.setDate(to.getDate() + 1);
@@ -145,7 +149,7 @@ export function resolveDateRange(
     ? presetBounds(range.preset, now)
     : stored.from && stored.to
       ? stored
-      : typedBounds(range.startDate ?? "", range.endDate ?? "");
+      : typedBounds(range.startDate, range.endDate);
 
   if (from && to && from.getTime() >= to.getTime()) {
     return {};
