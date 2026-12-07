@@ -155,6 +155,7 @@ Tokens you will want:
 | --- | --- |
 | `--color-primary-50` to `-900` | Brand colour: buttons, focus rings, links. |
 | `--color-success-*`, `--color-warning-*`, `--color-danger-*` | Status badges, alerts, toasts. |
+| `--color-info-*` | Info toasts and alerts, selected rows in the explorer sidebar. Not tied to `--color-blue-*`: override it to re-theme them. |
 | `--color-tpdex-*` | One per TPDEX rating. |
 | `--color-chart-transactions`, `--color-chart-rest`, `--color-chart-label` | Charts. |
 | `--font-sans` | Text font. |
