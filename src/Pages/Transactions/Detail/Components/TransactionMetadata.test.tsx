@@ -254,7 +254,41 @@ describe("TransactionMetadata", () => {
         <TransactionMetadata transaction={slowTransaction} />
       </ToastProvider>,
     );
-    expect(screen.getByText("1000ms")).toBeInTheDocument();
+    expect(screen.getByText("1.0s")).toBeInTheDocument();
+  });
+
+  it("shows the duration in the list's format in the header and the Duration field", () => {
+    customRender(
+      <ToastProvider>
+        <TransactionMetadata transaction={{ ...mockTransaction, responseTime: 1234 }} defaultOpen={true} />
+      </ToastProvider>,
+    );
+
+    expect(screen.getAllByText("1.2s")).toHaveLength(2);
+    expect(screen.queryByText(/1234ms/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the summary nodes across rerenders", () => {
+    const { rerender } = customRender(
+      <ToastProvider>
+        <TransactionMetadata transaction={mockTransaction} />
+      </ToastProvider>,
+    );
+    const method = screen.getByText("GET");
+    const path = screen.getByText("/api/users/123");
+    const status = screen.getByTestId("status-badge-200");
+    const duration = screen.getByText("120ms");
+
+    rerender(
+      <ToastProvider>
+        <TransactionMetadata transaction={{ ...mockTransaction, responseTime: 130 }} />
+      </ToastProvider>,
+    );
+
+    expect(screen.getByText("GET")).toBe(method);
+    expect(screen.getByText("/api/users/123")).toBe(path);
+    expect(screen.getByTestId("status-badge-200")).toBe(status);
+    expect(screen.getByText("130ms")).toBe(duration);
   });
 
   it("applies custom className", () => {
