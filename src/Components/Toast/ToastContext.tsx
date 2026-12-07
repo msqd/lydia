@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useState } from "react";
 import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import { twMerge } from "tailwind-merge";
-import { Toast } from "./Toast";
 import type { ToastPosition, ToastType } from "./Toast";
+import { Toast } from "./Toast";
 
 export interface ToastItem {
   id: string;

@@ -257,7 +257,7 @@ const generateLargeJSON = (targetSizeMB: number): string => {
 
   // Calculate bytes per user (including JSON formatting)
   const sampleUserJson = JSON.stringify(sampleUser, null, 2);
-  const bytesPerUser = new TextEncoder().encode(sampleUserJson + ",\n").length;
+  const bytesPerUser = new TextEncoder().encode(`${sampleUserJson},\n`).length;
 
   // Calculate how many users we need
   const metaOverheadBytes = 200; // Approximate overhead for meta object and structure

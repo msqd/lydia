@@ -2,8 +2,8 @@ import { BarsArrowUpIcon, EnvelopeIcon, ExclamationCircleIcon, UsersIcon } from 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { InputAddon } from "../InputAddon";
 import { InputButton } from "../InputButton";
-import { Input } from "./Input";
 import type { InputProps } from "./Input";
+import { Input } from "./Input";
 
 const meta = {
   title: "Components/Inputs/Input",

@@ -1,6 +1,5 @@
 import type { Dialog as HeadlessDialog } from "@headlessui/react";
-import type { ReactNode } from "react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 /**
  * Shared base interface for Dialog and Drawer components

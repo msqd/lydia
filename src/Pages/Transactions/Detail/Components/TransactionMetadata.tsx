@@ -8,7 +8,7 @@ import { CacheBadge, CacheIndicator, RequestMethodBadge, ResponseStatusBadge } f
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import { splitRequestTarget } from "@msqd/lydia/Models/Http/requestTarget";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface TransactionMetadataProps extends ComponentProps<"div"> {

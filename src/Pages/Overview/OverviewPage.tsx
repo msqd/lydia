@@ -1,14 +1,14 @@
 import { HistorySection, type HistorySectionProps } from "./Sections/HistorySection";
 import { SummarySection, type SummarySectionProps } from "./Sections/SummarySection";
 
+export type { HistoryEndpoint, HistorySectionProps } from "./Sections/HistorySection";
 export type {
-  SummarySectionProps,
-  SummaryLinks,
   ChartDataPoint,
   PerformanceData,
   RateData,
+  SummaryLinks,
+  SummarySectionProps,
 } from "./Sections/SummarySection";
-export type { HistorySectionProps, HistoryEndpoint } from "./Sections/HistorySection";
 
 export interface OverviewPageProps {
   /** Summary section: data (performance, transactions and errors rates), links, link component and window label. */

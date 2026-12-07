@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { VirtualizedCodeView } from "./VirtualizedCodeView";
 import type { CodeLanguage } from "./useCodeHighlighting";
 import { useCodeHighlighting } from "./useCodeHighlighting";
+import { VirtualizedCodeView } from "./VirtualizedCodeView";
 
 type ViewProps = Omit<React.ComponentProps<typeof VirtualizedCodeView>, "lines" | "highlightLine"> & {
   lines: string[];

@@ -5,15 +5,15 @@ import { type FilterChangeHandler, type FilterMeta, type Filters, readArray } fr
 import { type ComponentProps, Fragment, type ReactNode, useId, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import { FacetCount } from "../FacetCount";
-import { DEFAULT_COUNTS_CAPTION, FacetCountsCaption, countsCaptionOf } from "../FacetCountsCaption";
+import { countsCaptionOf, DEFAULT_COUNTS_CAPTION, FacetCountsCaption } from "../FacetCountsCaption";
 import { FacetInnerLightButton } from "../FacetInnerLightButton";
 import { FacetResetLink } from "../FacetResetLink";
 import {
   type FacetOption,
-  type NestedOption,
-  type OptionState,
   isCodeTicked,
   isNested,
+  type NestedOption,
+  type OptionState,
   readSelection,
   toggleCode,
   toggleOption,

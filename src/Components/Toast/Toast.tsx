@@ -1,7 +1,7 @@
 import { Transition } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/20/solid";
-import { Fragment, useEffect, useState } from "react";
 import type { ComponentProps, ReactElement } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export type ToastType = "success" | "error" | "warning" | "info";

@@ -1,9 +1,9 @@
-import { LINEAR_GROWTH_LIMIT, growthRatio } from "@/linearTime.test-utils";
 import { isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { TransactionsExplorerSidebar, buildApiTree } from "./TransactionsExplorerSidebar";
+import { growthRatio, LINEAR_GROWTH_LIMIT } from "@/linearTime.test-utils";
+import { buildApiTree, TransactionsExplorerSidebar } from "./TransactionsExplorerSidebar";
 
 const mockTransactions: Transaction[] = [
   {

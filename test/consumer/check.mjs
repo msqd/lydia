@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 /**
  * Installs the packed tarball into a fresh Vite + React 19 + Tailwind 4 app and checks what a
  * consumer gets: the declarations type-check, a lydia component renders, its classes and theme
@@ -20,14 +21,24 @@
  * - LYDIA_CONSUMER_UPDATE_LOCK=1: same, then writes the resulting lockfile back to test/consumer.
  */
 
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import assert from "node:assert/strict";
 
 const fixture = dirname(fileURLToPath(import.meta.url));
 const root = join(fixture, "..", "..");
@@ -62,7 +73,10 @@ const pinTarball = (tarballPath, lockPath) => {
   writeFileSync(lockPath, lock);
 
   const snapshot = lock.match(/^ {2}'@msqd\/lydia@file:[^']*\(.*\)':\n {4}dependencies:\n((?: {6}.+\n)+)/m)?.[1] ?? "";
-  const locked = snapshot.split("\n").filter(Boolean).map((line) => line.trim().replace(/^'?([^':]+)'?:.*$/, "$1"));
+  const locked = snapshot
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => line.trim().replace(/^'?([^':]+)'?:.*$/, "$1"));
   assert.deepEqual(
     locked.sort(),
     Object.keys({ ...packed.dependencies, ...packed.peerDependencies }).sort(),
@@ -163,13 +177,23 @@ try {
       return [...source.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)(["'])([^"']+)\1/g)]
         .map(([, , specifier]) => specifier)
         .filter((specifier) => /^(?:@msqd\/lydia|@\/|\.)/.test(specifier))
-        .filter((specifier) => !/^\.\.?\/.*\.js$/.test(specifier) || !existsSync(resolve(dist, dirname(file), specifier.replace(/\.js$/, ".d.ts"))))
+        .filter(
+          (specifier) =>
+            !/^\.\.?\/.*\.js$/.test(specifier) ||
+            !existsSync(resolve(dist, dirname(file), specifier.replace(/\.js$/, ".d.ts"))),
+        )
         .map((specifier) => `${file}: ${specifier}`);
     });
   assert.deepEqual(unresolved, [], "declarations import each other by relative .js specifiers that exist in dist");
 
-  const guideSetup = readFileSync(join(root, "docs", "integration.md"), "utf-8").match(/^```ts\n\/\/ vitest\.setup\.ts\n([\s\S]*?)^```/m)?.[1];
-  assert.equal(guideSetup, readFileSync(join(fixture, "vitest.setup.ts"), "utf-8"), "the guide's vitest.setup.ts is the fixture's");
+  const guideSetup = readFileSync(join(root, "docs", "integration.md"), "utf-8").match(
+    /^```ts\n\/\/ vitest\.setup\.ts\n([\s\S]*?)^```/m,
+  )?.[1];
+  assert.equal(
+    guideSetup,
+    readFileSync(join(fixture, "vitest.setup.ts"), "utf-8"),
+    "the guide's vitest.setup.ts is the fixture's",
+  );
 
   writeReadmeExamples(join(app, "src", "readme"));
   run("pnpm", ["exec", "vitest", "run"], app);
@@ -186,12 +210,24 @@ try {
   }
 
   const assets = join(app, "dist", "assets");
-  const css = readFileSync(join(assets, readdirSync(assets).find((file) => file.endsWith(".css"))), "utf-8");
+  const css = readFileSync(
+    join(
+      assets,
+      readdirSync(assets).find((file) => file.endsWith(".css")),
+    ),
+    "utf-8",
+  );
   assert.match(css, /\.bg-success-50/, "lydia's classes are scanned from its dist, with no @source in the app");
   assert.doesNotMatch(readFileSync(join(app, "src", "index.css"), "utf-8"), /@source/, "the app writes no @source");
-  const urls = [...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map(([, url]) => url).filter((url) => !url.startsWith("data:"));
+  const urls = [...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)]
+    .map(([, url]) => url)
+    .filter((url) => !url.startsWith("data:"));
   assert.ok(urls.length >= 4, "lydia's fonts are emitted as files");
-  for (const url of urls) assert.ok(existsSync(url.startsWith("/") ? join(app, "dist", url) : resolve(assets, url)), `url(${url}) resolves to an emitted file`);
+  for (const url of urls)
+    assert.ok(
+      existsSync(url.startsWith("/") ? join(app, "dist", url) : resolve(assets, url)),
+      `url(${url}) resolves to an emitted file`,
+    );
   assert.match(css, /--color-success-50:/, "lydia's theme is applied");
   assert.match(css, /\.range-slider-input/, "lydia's component styles are included");
   // Each Tailwind compile that imports the default theme and preflight emits `--font-sans:` once, and the fixture's
@@ -203,7 +239,11 @@ try {
   assert.equal(css.match(/--font-sans:/g)?.length, 1, "one Tailwind compile in the output");
 
   const stored = readdirSync(join(app, "node_modules", ".pnpm"));
-  for (const [name, pattern] of [["React", /^react@/], ["Headless UI", /^@headlessui\+react@/], ["ECharts", /^echarts@/]]) {
+  for (const [name, pattern] of [
+    ["React", /^react@/],
+    ["Headless UI", /^@headlessui\+react@/],
+    ["ECharts", /^echarts@/],
+  ]) {
     const copies = stored.filter((dir) => pattern.test(dir));
     assert.equal(copies.length, 1, `one ${name} copy, found ${copies}`);
   }

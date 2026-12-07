@@ -1,7 +1,6 @@
-export { DownloadButton } from "./DownloadButton";
-export { TransactionMetadata } from "./TransactionMetadata";
-export { TransactionMessage } from "./TransactionMessage";
-
 export type { DownloadButtonProps } from "./DownloadButton";
-export type { TransactionMetadataProps } from "./TransactionMetadata";
+export { DownloadButton } from "./DownloadButton";
 export type { TransactionMessageProps } from "./TransactionMessage";
+export { TransactionMessage } from "./TransactionMessage";
+export type { TransactionMetadataProps } from "./TransactionMetadata";
+export { TransactionMetadata } from "./TransactionMetadata";

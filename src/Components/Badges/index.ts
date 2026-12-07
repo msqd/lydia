@@ -1,8 +1,8 @@
 export {
   Badge,
-  type BadgeProps,
   type BadgeColor,
-  type BadgeStatusColor,
   type BadgePaletteColor,
+  type BadgeProps,
   type BadgeSize,
+  type BadgeStatusColor,
 } from "./Badge";

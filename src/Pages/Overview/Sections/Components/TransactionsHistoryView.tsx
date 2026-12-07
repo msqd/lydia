@@ -3,7 +3,7 @@ import { Badge, type BadgeColor } from "@msqd/lydia/Components/Badges";
 import { TransactionsChart } from "@msqd/lydia/Components/Charts";
 import { H3 } from "@msqd/lydia/Components/Typography/Titles";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
-import { type EndpointHealth, type OverviewData, effectiveErrorRate, endpointHealth } from "@msqd/lydia/Models";
+import { type EndpointHealth, effectiveErrorRate, endpointHealth, type OverviewData } from "@msqd/lydia/Models";
 import { healthStatusMap } from "@msqd/lydia/Models/System";
 import type { ComponentType } from "react";
 

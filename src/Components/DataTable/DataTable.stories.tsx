@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import React from "react";
 import { expect } from "storybook/test";
-import { DataTable, columnsFor } from "./DataTable";
 import type { BaseRow, Column } from "./DataTable";
+import { columnsFor, DataTable } from "./DataTable";
 
 interface Musician extends BaseRow {
   firstName: string;

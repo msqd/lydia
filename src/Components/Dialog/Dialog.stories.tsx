@@ -17,8 +17,7 @@ type Story = StoryObj<typeof Dialog>;
 
 // Simple story with controlled dialog
 export const Basic: Story = {
-  render: () => {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+  render: function Render() {
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -45,8 +44,7 @@ export const Basic: Story = {
 
 // Dialog with different sizes
 export const Sizes: Story = {
-  render: () => {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+  render: function Render() {
     const [isOpen, setIsOpen] = useState<Record<string, boolean>>({
       sm: false,
       md: false,
@@ -92,8 +90,7 @@ export const Sizes: Story = {
 
 // Dialog with custom content
 export const CustomContent: Story = {
-  render: () => {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+  render: function Render() {
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -134,8 +131,7 @@ export const CustomContent: Story = {
 
 // Dialog with form content
 export const FormDialog: Story = {
-  render: () => {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+  render: function Render() {
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -214,10 +210,8 @@ export const FormDialog: Story = {
 
 // Dialog with confirmation
 export const ConfirmationDialog: Story = {
-  render: () => {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+  render: function Render() {
     const [isOpen, setIsOpen] = useState(false);
-    // eslint-disable-next-line react-hooks/rules-of-hooks
     const [isConfirmed, setIsConfirmed] = useState(false);
 
     const handleConfirm = () => {

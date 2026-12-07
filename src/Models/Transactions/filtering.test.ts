@@ -1,5 +1,5 @@
 import type { Filters } from "@msqd/lydia/Models/Filters";
-import { type MockInstance, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { filterTransactions } from "./filtering";
 import type { Transaction } from "./types";
 

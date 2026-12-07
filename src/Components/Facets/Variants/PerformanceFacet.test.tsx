@@ -1,7 +1,7 @@
 import type { Filters } from "@msqd/lydia/Models/Filters";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PerformanceFacet, filterToSlider, sliderToFilter } from "./PerformanceFacet";
+import { filterToSlider, PerformanceFacet, sliderToFilter } from "./PerformanceFacet";
 
 const defaultProps = {
   name: "tpdex",

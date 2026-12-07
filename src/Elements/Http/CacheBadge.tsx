@@ -1,5 +1,5 @@
 import { Badge } from "@msqd/lydia/Components/Badges/Badge";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface CacheBadgeProps extends Omit<ComponentProps<typeof Badge>, "color"> {

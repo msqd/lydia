@@ -3,7 +3,7 @@ import { HeadersDisplay } from "@msqd/lydia/Components/Formatter";
 import { Subheading } from "@msqd/lydia/Components/Typography/HeadingLevel";
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 import { ContentRenderer, isPreviewedBody } from "../Utils/ContentRenderer";
 

@@ -1,6 +1,6 @@
 import { KeyboardShortcut } from "@msqd/lydia/Components/Inputs/KeyboardShortcut";
-import { useEffect, useId, useRef, useState } from "react";
 import type { ComponentProps } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface SearchInputProps extends Omit<ComponentProps<"input">, "onChange"> {

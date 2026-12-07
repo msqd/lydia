@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from "react";
 import type { Ref } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { twMerge } from "tailwind-merge";
 import { type ChoiceInputProps, useChoiceInputId } from "../choiceInput";
 
@@ -86,6 +86,7 @@ export function Checkbox({
 }
 
 /** Sets an object or callback ref, and returns the cleanup of a callback ref when it has one. */
+// biome-ignore lint/suspicious/noConfusingVoidType: mirrors the return type of a React callback ref
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null): (() => void) | void {
   if (typeof ref === "function") return ref(node);
   if (ref) ref.current = node;

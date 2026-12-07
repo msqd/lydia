@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import ReactEChartsCore from "echarts-for-react/lib/core.js";
 import { BarChart } from "echarts/charts";
 import { DatasetComponent, GridComponent, TitleComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
+import ReactEChartsCore from "echarts-for-react/lib/core.js";
 
 import { defaultEchartOptions } from "../../../Settings";
 import { ChartBarCalculator } from "../Utils/ChartBarCalculator";

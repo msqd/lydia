@@ -154,29 +154,35 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
     let status: "Successful" | "Failed";
 
     switch (alert.id) {
-      case "1": // High failure rate
+      case "1": {
+        // High failure rate
         const isFailure = i % 7 === 0; // ~15% failure rate
         responseTime = isFailure ? Math.random() * 500 + 1000 : Math.random() * 300 + 50;
         statusCode = isFailure ? (Math.random() > 0.5 ? 500 : 503) : 200;
         status = isFailure ? "Failed" : "Successful";
         break;
+      }
       case "2": // Slow performance
         responseTime = Math.random() * 2000 + 1500; // 1.5-3.5 seconds
         statusCode = 200;
         status = "Successful";
         break;
-      case "3": // 4xx errors
+      case "3": {
+        // 4xx errors
         const is4xx = i % 3 === 0; // ~33% 4xx rate for spike
         responseTime = Math.random() * 200 + 50;
         statusCode = is4xx ? 401 : 200;
         status = is4xx ? "Failed" : "Successful";
         break;
-      case "4": // 5xx errors
+      }
+      case "4": {
+        // 5xx errors
         const is5xx = i % 12 === 0; // ~8% 5xx rate
         responseTime = is5xx ? Math.random() * 1000 + 500 : Math.random() * 300 + 50;
         statusCode = is5xx ? 500 : 200;
         status = is5xx ? "Failed" : "Successful";
         break;
+      }
       default:
         responseTime = Math.random() * 500 + 100;
         statusCode = 200;

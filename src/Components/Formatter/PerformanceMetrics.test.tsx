@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { PerformanceMetrics, formatFileSize } from "./PerformanceMetrics";
+import { formatFileSize, PerformanceMetrics } from "./PerformanceMetrics";
 
 describe("PerformanceMetrics", () => {
   const data = { lineCount: 120, characterCount: 2048, isVirtualized: true, visibleItemCount: 20 };

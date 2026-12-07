@@ -8,20 +8,30 @@ import {
   type CircuitBreakerState,
   CircuitBreakerStatus,
   type CircuitBreakerStatusProps,
+  calculateTpdexScore,
+  canonicalStatusToken,
+  countActiveFilters,
   ExplorerPage,
   type ExplorerPageProps,
   type FilterChangeHandler,
   type Filters,
+  filterTransactions,
+  findHeader,
+  getTpdexRating,
+  hasActiveFilters,
   NetworkMap,
   type NetworkMapProps,
   OverviewPage,
   type OverviewPageProps,
+  parseStatusSelection,
   RequestMethodBadge,
   type RequestMethodBadgeProps,
   ResponseStatusBadge,
   type ResponseStatusBadgeProps,
+  readArray,
   SystemPage,
   type SystemPageProps,
+  splitRequestTarget,
   TpdexBadge,
   type TpdexBadgeProps,
   TransactionFiltersCard,
@@ -34,16 +44,6 @@ import {
   type TransactionsFiltersSidebarProps,
   TransactionsListPage,
   type TransactionsListPageProps,
-  calculateTpdexScore,
-  canonicalStatusToken,
-  countActiveFilters,
-  filterTransactions,
-  findHeader,
-  getTpdexRating,
-  hasActiveFilters,
-  parseStatusSelection,
-  readArray,
-  splitRequestTarget,
 } from "./index";
 
 /**
@@ -82,5 +82,5 @@ filterTransactions([], {}) satisfies readonly unknown[];
 declare const filters: Filters;
 declare const change: FilterChangeHandler;
 declare const state: CircuitBreakerState;
-change("status", filters["status"]);
+change("status", filters.status);
 state satisfies "open" | "closed" | "half-open";

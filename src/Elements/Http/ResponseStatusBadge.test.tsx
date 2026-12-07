@@ -45,7 +45,7 @@ describe("ResponseStatusBadge", () => {
     expect(badge).toHaveClass("bg-success-50", "text-success-700", "ring-success-600/20");
 
     // Test another 2xx code
-    const { rerender } = render(<></>);
+    const { rerender } = render(null);
     rerender(<ResponseStatusBadge statusCode={201} />);
     const createdBadge = screen.getByText("201 Created");
     expect(createdBadge).toHaveClass("bg-success-50", "text-success-700", "ring-success-600/20");

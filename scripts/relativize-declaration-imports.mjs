@@ -7,9 +7,9 @@
  * Run after tsc: node scripts/relativize-declaration-imports.mjs
  */
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "fs";
-import { dirname, join, posix, resolve } from "path";
-import { fileURLToPath } from "url";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, posix, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const ALIAS = /^@msqd\/lydia(?:\/(.*))?$/;

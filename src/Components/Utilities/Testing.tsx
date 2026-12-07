@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
 import type { RenderOptions, RenderResult } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { Fragment } from "react";
-import { type MockInstance, expect, vi } from "vitest";
+import { expect, type MockInstance, vi } from "vitest";
 import "@testing-library/jest-dom"; // Import jest-dom for the matchers
 
 /**

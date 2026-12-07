@@ -1,10 +1,10 @@
-export { ContentRenderer } from "./ContentRenderer";
+export type { TpdexRating } from "@msqd/lydia/Models/Tpdex";
 export {
+  calculateAggregateTpdexScore,
   calculateTpdexScore,
   getTpdexRating,
-  calculateAggregateTpdexScore,
   tpdexScale,
 } from "@msqd/lydia/Models/Tpdex";
 
 export type { ContentRendererProps } from "./ContentRenderer";
-export type { TpdexRating } from "@msqd/lydia/Models/Tpdex";
+export { ContentRenderer } from "./ContentRenderer";

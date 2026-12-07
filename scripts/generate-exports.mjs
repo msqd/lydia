@@ -4,9 +4,9 @@
  * Run after build: node scripts/generate-exports.mjs
  */
 
-import { existsSync, readFileSync, writeFileSync } from "fs";
-import { dirname, join } from "path";
-import { fileURLToPath } from "url";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -66,7 +66,7 @@ function main() {
 
   // Written only when it changes: a rewrite with identical bytes still moves the mtime, and a
   // repository vendoring lydia as a submodule then sees a stale stat that aborts its checkout.
-  const next = JSON.stringify(pkg, null, 2) + "\n";
+  const next = `${JSON.stringify(pkg, null, 2)}\n`;
   if (next === readFileSync(PACKAGE_JSON, "utf-8")) {
     console.log("package.json exports already up to date");
     return;

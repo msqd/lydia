@@ -1,4 +1,4 @@
-import { type ComponentProps, type FunctionComponent, type ReactNode } from "react";
+import type { ComponentProps, FunctionComponent, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface CardProps extends ComponentProps<"div"> {

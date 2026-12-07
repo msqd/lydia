@@ -2,7 +2,7 @@ import { RangeSlider } from "@msqd/lydia/Components/Inputs";
 import { Foldable, type FoldableProps } from "@msqd/lydia/Components/Utilities/Foldable";
 import { type FilterChangeHandler, type Filters, type RangeFilterMeta, readRange } from "@msqd/lydia/Models/Filters";
 import { tpdexScale } from "@msqd/lydia/Models/Tpdex";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { FacetResetLink } from "../FacetResetLink";
 
 const MARK_STEP = 10;

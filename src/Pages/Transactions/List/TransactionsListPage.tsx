@@ -8,14 +8,13 @@ import { H2 } from "@msqd/lydia/Components/Typography/Titles";
 import { CacheIndicator, RequestMethodBadge, ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import { TransactionsFiltersSidebar } from "@msqd/lydia/Elements/Transactions";
-import { formatDistanceToNow } from "date-fns";
-import { type ComponentProps, useState } from "react";
-import { twMerge } from "tailwind-merge";
-
 import { type FilterChangeHandler, type Filters, hasActiveFilters } from "@msqd/lydia/Models/Filters";
 import { splitRequestTarget } from "@msqd/lydia/Models/Http/requestTarget";
 import type { TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
+import { formatDistanceToNow } from "date-fns";
+import { type ComponentProps, useState } from "react";
+import { twMerge } from "tailwind-merge";
 
 interface TransactionsListPageBaseProps extends ComponentProps<"div"> {
   className?: string;
@@ -356,45 +355,43 @@ export function TransactionsListPage({
 
       {/* Filters and content layout */}
       <div className="flex gap-6">
-        {showFilters && onFiltersChange && (
-          <>
-            {filtersOpen ? (
-              <div className="w-64 flex-shrink-0">
-                <div className="text-right mb-4">
-                  <button
-                    onClick={() => setFiltersOpen(false)}
-                    className="text-gray-500 mx-1 font-normal text-xs hover:text-gray-600 transition-colors cursor-pointer"
-                    aria-label="Hide filters sidebar"
-                    type="button"
-                  >
-                    <ChevronDoubleLeftIcon className="h-3 w-3 inline-block mr-1" />
-                    hide
-                  </button>
-                </div>
-                <TransactionsFiltersSidebar
-                  filters={filters ?? {}}
-                  onFiltersChange={onFiltersChange}
-                  onResetFilters={onResetFilters ?? (() => undefined)}
-                  facets={facets}
-                />
-              </div>
-            ) : (
-              <div className="flex-shrink-0">
+        {showFilters &&
+          onFiltersChange &&
+          (filtersOpen ? (
+            <div className="w-64 flex-shrink-0">
+              <div className="text-right mb-4">
                 <button
-                  onClick={() => setFiltersOpen(true)}
-                  className="text-gray-500 mx-1 font-normal text-xs hover:text-gray-600 transition-colors flex flex-col items-center cursor-pointer"
-                  aria-label="Show filters sidebar"
+                  onClick={() => setFiltersOpen(false)}
+                  className="text-gray-500 mx-1 font-normal text-xs hover:text-gray-600 transition-colors cursor-pointer"
+                  aria-label="Hide filters sidebar"
                   type="button"
                 >
-                  <ChevronDoubleRightIcon className="h-3 w-3" />
-                  <div className="w-4">
-                    <div className="rotate-90 whitespace-nowrap">filters</div>
-                  </div>
+                  <ChevronDoubleLeftIcon className="h-3 w-3 inline-block mr-1" />
+                  hide
                 </button>
               </div>
-            )}
-          </>
-        )}
+              <TransactionsFiltersSidebar
+                filters={filters ?? {}}
+                onFiltersChange={onFiltersChange}
+                onResetFilters={onResetFilters ?? (() => undefined)}
+                facets={facets}
+              />
+            </div>
+          ) : (
+            <div className="flex-shrink-0">
+              <button
+                onClick={() => setFiltersOpen(true)}
+                className="text-gray-500 mx-1 font-normal text-xs hover:text-gray-600 transition-colors flex flex-col items-center cursor-pointer"
+                aria-label="Show filters sidebar"
+                type="button"
+              >
+                <ChevronDoubleRightIcon className="h-3 w-3" />
+                <div className="w-4">
+                  <div className="rotate-90 whitespace-nowrap">filters</div>
+                </div>
+              </button>
+            </div>
+          ))}
 
         {/* Main area */}
         <div className="flex-1 min-w-0">

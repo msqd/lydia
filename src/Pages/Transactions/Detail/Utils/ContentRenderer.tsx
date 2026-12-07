@@ -3,7 +3,7 @@ import { CodeFormatter, type CodeLanguage } from "@msqd/lydia/Components/Formatt
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { type HttpBody, stringifyBody } from "@msqd/lydia/Models/Http/body";
 import { contentDispositionFilename } from "@msqd/lydia/Models/Http/contentDisposition";
-import { type HttpHeader, findHeader } from "@msqd/lydia/Models/Http/headers";
+import { findHeader, type HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { mediaTypeEssence, mediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 import type { ContentType } from "@msqd/lydia/Models/Transactions/types";
 import { useMemo } from "react";

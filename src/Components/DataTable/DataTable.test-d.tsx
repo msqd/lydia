@@ -1,5 +1,5 @@
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { type Column, DataTable, columnsFor } from "./DataTable";
+import { type Column, columnsFor, DataTable } from "./DataTable";
 
 /**
  * What `Column<TRow, TValue>` promises, checked by the compiler.

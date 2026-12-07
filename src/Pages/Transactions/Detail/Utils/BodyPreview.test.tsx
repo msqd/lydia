@@ -1,8 +1,8 @@
-import { customRender, screen } from "@/Components/Utilities/Testing";
 import { FORMAT_CAP, PREVIEW_SIZE } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { fireEvent } from "@testing-library/react";
 import { refractor } from "refractor/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { customRender, screen } from "@/Components/Utilities/Testing";
 import { ContentRenderer, isPreviewedBody } from "./ContentRenderer";
 
 const hostile = `<script>alert(1)</script><img src=x onerror="alert(1)">`;

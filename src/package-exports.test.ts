@@ -1,19 +1,19 @@
-import { execFileSync } from "child_process";
+import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   symlinkSync,
   writeFileSync,
-} from "fs";
-import { isBuiltin } from "module";
-import { tmpdir } from "os";
-import { join, relative, resolve, sep } from "path";
+} from "node:fs";
+import { isBuiltin } from "node:module";
+import { tmpdir } from "node:os";
+import { join, relative, resolve, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const srcPath = resolve(__dirname, ".");
@@ -378,7 +378,7 @@ describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Export generation",
     const bytes = readFileSync(manifest, "utf-8");
     const pkg = JSON.parse(bytes);
     delete pkg.exports["./styles"];
-    writeFileSync(manifest, JSON.stringify(pkg, null, 2) + "\n");
+    writeFileSync(manifest, `${JSON.stringify(pkg, null, 2)}\n`);
 
     generate();
 
