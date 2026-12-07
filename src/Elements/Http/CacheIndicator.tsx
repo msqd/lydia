@@ -1,6 +1,6 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { CircleStackIcon } from "@heroicons/react/24/outline";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface CacheIndicatorProps extends ComponentProps<"span"> {

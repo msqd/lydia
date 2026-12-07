@@ -32,7 +32,7 @@ describe("ChartBarCalculator", () => {
 
       expect(config.useSplitBars).toBe(true);
       expect(config.showLabels).toBe(true);
-      expect(parseInt(config.mainBarWidth)).toBeGreaterThan(16);
+      expect(parseInt(config.mainBarWidth, 10)).toBeGreaterThan(16);
       expect(config.detailBarWidth).not.toBe("0px");
     });
 
@@ -68,7 +68,7 @@ describe("ChartBarCalculator", () => {
         minBarWidth: 5,
       });
 
-      expect(parseInt(config.mainBarWidth)).toBeGreaterThanOrEqual(5);
+      expect(parseInt(config.mainBarWidth, 10)).toBeGreaterThanOrEqual(5);
     });
 
     it("should respect maximum bar width", () => {
@@ -79,7 +79,7 @@ describe("ChartBarCalculator", () => {
         maxBarWidth: 50,
       });
 
-      expect(parseInt(config.mainBarWidth)).toBeLessThanOrEqual(50);
+      expect(parseInt(config.mainBarWidth, 10)).toBeLessThanOrEqual(50);
     });
 
     it("should use custom gap widths", () => {
@@ -91,7 +91,7 @@ describe("ChartBarCalculator", () => {
         thinBarGapWidth: 4,
       });
 
-      const gapWidth = parseInt(config.barGap);
+      const gapWidth = parseInt(config.barGap, 10);
       expect(gapWidth).toBeGreaterThan(0);
     });
 
@@ -104,8 +104,8 @@ describe("ChartBarCalculator", () => {
       });
 
       if (config.useSplitBars) {
-        const mainWidth = parseInt(config.mainBarWidth);
-        const detailWidth = parseInt(config.detailBarWidth);
+        const mainWidth = parseInt(config.mainBarWidth, 10);
+        const detailWidth = parseInt(config.detailBarWidth, 10);
         const expectedDetailWidth = Math.max(2, mainWidth * 0.4);
         expect(detailWidth).toBeCloseTo(expectedDetailWidth, 0);
       }
@@ -168,7 +168,7 @@ describe("ChartBarCalculator", () => {
       });
 
       expect(config).toBeDefined();
-      expect(parseInt(config.mainBarWidth)).toBeGreaterThan(0);
+      expect(parseInt(config.mainBarWidth, 10)).toBeGreaterThan(0);
     });
 
     it("should ensure bar width meets minimum requirements for wide bars", () => {
@@ -179,7 +179,7 @@ describe("ChartBarCalculator", () => {
       });
 
       if (config.useSplitBars) {
-        expect(parseInt(config.mainBarWidth)).toBeGreaterThanOrEqual(16);
+        expect(parseInt(config.mainBarWidth, 10)).toBeGreaterThanOrEqual(16);
       }
     });
 
@@ -191,7 +191,7 @@ describe("ChartBarCalculator", () => {
       });
 
       expect(config).toBeDefined();
-      expect(parseInt(config.mainBarWidth)).toBeGreaterThan(0);
+      expect(parseInt(config.mainBarWidth, 10)).toBeGreaterThan(0);
       expect(config.barGap).toBeDefined();
     });
   });

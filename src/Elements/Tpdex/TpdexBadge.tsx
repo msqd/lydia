@@ -1,5 +1,5 @@
 import { calculateTpdexScore, getTpdexRating, getTpdexTextClassName } from "@msqd/lydia/Models/Tpdex";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface TpdexBadgeProps extends Omit<ComponentProps<"span">, "children"> {

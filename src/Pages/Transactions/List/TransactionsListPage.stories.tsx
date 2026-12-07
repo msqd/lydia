@@ -407,7 +407,7 @@ const generateExtendedOutliers = (count: number): Transaction[] => {
           remoteAddress: `203.0.113.${(i % 254) + 1}`,
         };
         break;
-      case 5:
+      case 5: {
         const isSearchCached = Math.random() < 0.4;
         transaction = {
           id: `tx-mixed-${i + 1}`,
@@ -425,6 +425,7 @@ const generateExtendedOutliers = (count: number): Transaction[] => {
           ...(isSearchCached && (Math.random() < 0.5 ? { cacheStatus: "hit" as const } : { cached: true })),
         };
         break;
+      }
       default:
         throw new Error(`Unexpected cycle ${cycle}`);
     }

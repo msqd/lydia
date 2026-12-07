@@ -3,7 +3,7 @@ import { DateRangeFacet, MultipleChoiceFacet, PerformanceFacet } from "@msqd/lyd
 import type { FilterChangeHandler, Filters } from "@msqd/lydia/Models/Filters";
 import { canonicalStatusToken } from "@msqd/lydia/Models/Transactions/encoding";
 import type { TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 export interface TransactionFiltersCardProps
   extends Omit<ComponentProps<typeof FacetListCard>, "children" | "filters" | "onFiltersChange" | "onResetFilters"> {

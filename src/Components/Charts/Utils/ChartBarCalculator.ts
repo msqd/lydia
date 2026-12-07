@@ -36,15 +36,15 @@ export class ChartBarCalculator {
       dataLength,
       chartAreaWidth,
       containerWidth,
-      wideBarGapWidth = this.DEFAULT_WIDE_GAP,
-      thinBarGapWidth = this.DEFAULT_THIN_GAP,
-      minBarWidth = this.DEFAULT_MIN_WIDTH,
-      maxBarWidth = this.DEFAULT_MAX_WIDTH,
-      detailBarWidthRatio = this.DEFAULT_DETAIL_RATIO,
+      wideBarGapWidth = ChartBarCalculator.DEFAULT_WIDE_GAP,
+      thinBarGapWidth = ChartBarCalculator.DEFAULT_THIN_GAP,
+      minBarWidth = ChartBarCalculator.DEFAULT_MIN_WIDTH,
+      maxBarWidth = ChartBarCalculator.DEFAULT_MAX_WIDTH,
+      detailBarWidthRatio = ChartBarCalculator.DEFAULT_DETAIL_RATIO,
     } = options;
 
     // Try both configurations and see which one works better
-    const wideBarConfig = this.calculateBarSizing({
+    const wideBarConfig = ChartBarCalculator.calculateBarSizing({
       dataLength,
       chartAreaWidth,
       gapWidth: wideBarGapWidth,
@@ -52,7 +52,7 @@ export class ChartBarCalculator {
       maxBarWidth,
     });
 
-    const thinBarConfig = this.calculateBarSizing({
+    const thinBarConfig = ChartBarCalculator.calculateBarSizing({
       dataLength,
       chartAreaWidth,
       gapWidth: thinBarGapWidth,
@@ -76,7 +76,7 @@ export class ChartBarCalculator {
     return {
       mainBarWidth: `${finalConfig.barWidth}px`,
       detailBarWidth: useWideBars ? `${finalDetailBarWidth}px` : "0px",
-      showLabels: this.shouldShowLabels({
+      showLabels: ChartBarCalculator.shouldShowLabels({
         useWideBars,
         dataLength,
         containerWidth,

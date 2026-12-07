@@ -82,5 +82,5 @@ filterTransactions([], {}) satisfies readonly unknown[];
 declare const filters: Filters;
 declare const change: FilterChangeHandler;
 declare const state: CircuitBreakerState;
-change("status", filters["status"]);
+change("status", filters.status);
 state satisfies "open" | "closed" | "half-open";

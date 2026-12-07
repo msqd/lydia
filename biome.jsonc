@@ -1,0 +1,86 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "vcs": {
+    "enabled": false,
+    "clientKind": "git",
+    "useIgnoreFile": false
+  },
+  "files": {
+    "ignoreUnknown": false,
+    "includes": [
+      "src/**",
+      "scripts/**",
+      "test/consumer/**",
+      ".storybook/**",
+      ".github/rulesets/**",
+      "*.ts",
+      "*.js",
+      "*.json",
+      "*.jsonc",
+      "!**/*.css",
+      "!**/dist",
+      "!**/node_modules",
+      "!**/storybook-static",
+      "!**/pnpm-lock.yaml"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "useHookAtTopLevel": "error",
+        "useExhaustiveDependencies": "warn",
+        // Test and story components are declared inside the test on purpose, and three components in
+        // TransactionMetadata.tsx and Input.tsx are redefined on every render: moving them is a refactor.
+        "noComponentHookFactories": "off",
+        // Targets Playwright; the jest-dom matchers used with Testing Library are flagged by mistake.
+        "noPlaywrightMissingAwait": "off"
+      },
+      "suspicious": {
+        "noArrayIndexKey": "warn",
+        // Typing debt: each `any` needs a real type.
+        "noExplicitAny": "off"
+      },
+      "style": {
+        // Mostly test files and Storybook args, where a failed assertion is wanted.
+        "noNonNullAssertion": "off"
+      },
+      "complexity": {
+        // ChartBarCalculator, ChartTooltipFormatter and TimeFormatter are public classes of static helpers.
+        "noStaticOnlyClass": "off"
+      },
+      "a11y": {
+        // Accessibility debt: each fix changes the rendered markup or the behaviour, and needs a design call.
+        "useButtonType": "off",
+        "noSvgWithoutTitle": "off",
+        "useSemanticElements": "off",
+        "useKeyWithClickEvents": "off",
+        "noNoninteractiveTabindex": "off",
+        "noStaticElementInteractions": "off",
+        "useAriaPropsSupportedByRole": "off",
+        "useValidAnchor": "off",
+        "noRedundantRoles": "off"
+      }
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "arrowParentheses": "always",
+      "bracketSameLine": false,
+      "bracketSpacing": true,
+      "jsxQuoteStyle": "double",
+      "quoteProperties": "asNeeded",
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  }
+}

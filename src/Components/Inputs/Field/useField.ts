@@ -52,7 +52,7 @@ export function useField({
     controlProps: {
       id: ids.control,
       "aria-describedby": descriptions.length > 0 ? descriptions.join(" ") : undefined,
-      "aria-invalid": invalid || Boolean(errorMessage) ? (true as const) : undefined,
+      "aria-invalid": invalid || errorMessage ? (true as const) : undefined,
     },
   };
 }

@@ -20,7 +20,7 @@ function touchesStylesheet(records: MutationRecord[]): boolean {
 
 function notify() {
   version += 1;
-  listeners.forEach((listener) => listener());
+  for (const listener of listeners) listener();
 }
 
 /**

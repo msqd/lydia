@@ -499,7 +499,8 @@ describe("DateRangeSelector presets and hour precision", () => {
         fireEvent.click(screen.getByRole("button", { name }));
         fireEvent.click(screen.getByRole("button", { name: "Custom" }));
 
-        const { startDate, endDate, preset, from, to } = handleChange.mock.lastCall?.[0] as DateRange;
+        const [change] = handleChange.mock.lastCall as [DateRange];
+        const { startDate, endDate, preset, from, to } = change;
 
         expect(resolveDateRange({ preset, from, to })).toStrictEqual({ from, to });
         expect(resolveDateRange({ preset, startDate, endDate, from, to })).toStrictEqual({ from, to });
@@ -901,7 +902,7 @@ describe("DateRangeSelector presets and hour precision", () => {
       fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: startDate } });
 
       expect(handleChange.mock.calls[0][0]).toStrictEqual({
-        startDate: startDate.slice(0, 13) + ":00",
+        startDate: `${startDate.slice(0, 13)}:00`,
         endDate,
         preset: "custom",
       });
@@ -909,7 +910,7 @@ describe("DateRangeSelector presets and hour precision", () => {
       rerender(
         <DateRangeSelector
           precision="hour"
-          value={{ startDate: startDate.slice(0, 13) + ":00", endDate, preset: "custom" }}
+          value={{ startDate: `${startDate.slice(0, 13)}:00`, endDate, preset: "custom" }}
         />,
       );
       expect(screen.getByText(message)).toBeInTheDocument();
