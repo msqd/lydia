@@ -101,8 +101,7 @@ exports[`TransactionsDetailPage > renders the transaction details correctly 1`] 
                       <span
                         class="text-sm"
                       >
-                        15
-                        ms
+                        15ms
                       </span>
                       <span
                         aria-label="Cache HIT - Response served from cache"

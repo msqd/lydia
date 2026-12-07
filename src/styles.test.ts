@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
 // Validates the built CSS bundle in dist/, so it only runs after a build.
-describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("CSS Export", () => {
+describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("CSS Export (needs `pnpm build`)", () => {
   const distPath = resolve(__dirname, "../dist");
   const cssPath = resolve(distPath, "styles/styles.css");
 

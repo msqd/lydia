@@ -29,6 +29,16 @@ export interface TransactionFiltersCardProps
   facets?: TransactionFacets;
 }
 
+/** The multiple choice facets, in display order. `name` is both the filter name and the key of the options. */
+const MULTIPLE_CHOICE_FACETS = [
+  { name: "endpoint", title: "Endpoint" },
+  { name: "method", title: "Method" },
+  { name: "status", title: "Status" },
+  { name: "cacheStatus", title: "Cache Status" },
+  { name: "flags", title: "Flags" },
+  { name: "tags", title: "Tags" },
+] as const satisfies readonly { name: keyof TransactionFacets; title: string }[];
+
 /**
  * TransactionFiltersCard lays out the facets a transaction list can be narrowed by.
  *
@@ -81,65 +91,17 @@ export function TransactionFiltersCard({
         defaultOpen={true}
       />
 
-      {/* Endpoint Filter - Multiple choice with "only" buttons */}
-      <MultipleChoiceFacet
-        name="endpoint"
-        title="Endpoint"
-        filters={filters}
-        onFiltersChange={onFiltersChange}
-        options={facets.endpoint}
-        defaultOpen={true}
-      />
-
-      {/* Method Filter - Multiple choice with "only" buttons */}
-      <MultipleChoiceFacet
-        name="method"
-        title="Method"
-        filters={filters}
-        onFiltersChange={onFiltersChange}
-        options={facets.method}
-        defaultOpen={true}
-      />
-
-      {/* Status Filter - Multiple choice with "only" buttons */}
-      <MultipleChoiceFacet
-        name="status"
-        title="Status"
-        filters={statusFilters}
-        onFiltersChange={onFiltersChange}
-        options={facets.status}
-        defaultOpen={true}
-      />
-
-      {/* Cache Status Filter - Multiple choice with "only" buttons */}
-      <MultipleChoiceFacet
-        name="cacheStatus"
-        title="Cache Status"
-        filters={filters}
-        onFiltersChange={onFiltersChange}
-        options={facets.cacheStatus}
-        defaultOpen={true}
-      />
-
-      {/* Flags Filter - Multiple choice with "only" buttons */}
-      <MultipleChoiceFacet
-        name="flags"
-        title="Flags"
-        filters={filters}
-        onFiltersChange={onFiltersChange}
-        options={facets.flags}
-        defaultOpen={true}
-      />
-
-      {/* Tags Filter - Multiple choice with "only" buttons */}
-      <MultipleChoiceFacet
-        name="tags"
-        title="Tags"
-        filters={filters}
-        onFiltersChange={onFiltersChange}
-        options={facets.tags}
-        defaultOpen={true}
-      />
+      {MULTIPLE_CHOICE_FACETS.map(({ name, title }) => (
+        <MultipleChoiceFacet
+          key={name}
+          name={name}
+          title={title}
+          filters={name === "status" ? statusFilters : filters}
+          onFiltersChange={onFiltersChange}
+          options={facets[name]}
+          defaultOpen={true}
+        />
+      ))}
 
       {/* Performance Index Filter - TPDEX Range Slider */}
       <PerformanceFacet
