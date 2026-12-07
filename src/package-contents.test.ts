@@ -34,7 +34,7 @@ function collect(dir: string, found: string[] = []): string[] {
   return found;
 }
 
-describe.skipIf(!existsSync(distPath))("Published package", () => {
+describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)", () => {
   it("packs no tests, stories, snapshots or source", () => {
     const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
     const paths: string[] = packed.files.map((file: { path: string }) => file.path);

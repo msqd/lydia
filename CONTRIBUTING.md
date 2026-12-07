@@ -17,7 +17,7 @@ Install with `pnpm install --frozen-lockfile`.
 
 | Command | What it does |
 | --- | --- |
-| `pnpm test <name>` | Unit tests; omit the name to run them all. It builds the library first (`pretest`). |
+| `pnpm test <name>` | Unit tests; omit the name to run them all. It does not build: the suites that read `dist/` skip, titled `needs pnpm build`; run `pnpm build` first, alone (it empties `dist/`), to run them. |
 | `pnpm test:storybook <name>` | Story tests in a browser; omit the name to run them all. |
 | `pnpm test:all` | Unit and story tests. |
 | `pnpm test:update` | Update the unit snapshots. |
@@ -25,7 +25,7 @@ Install with `pnpm install --frozen-lockfile`.
 | `pnpm build` | Build the library. |
 | `pnpm check` | Lint and format the JS, TS and JSON files in the scope of `files.includes` in `biome.jsonc`, **rewriting files** (`biome check --write`), then type-check. |
 | `pnpm check-ci` | The same lint and format check without rewriting. |
-| `pnpm types` | Type-check. |
+| `pnpm types` | Type-check; writes nothing to `dist/`. |
 | `make qa` | Types, lint, all tests, and both builds. |
 
 Prefer scoped runs (`pnpm test Button`) so that you do not touch unrelated work. Do not ignore `act(...)` warnings.
