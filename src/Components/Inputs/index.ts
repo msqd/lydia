@@ -1,14 +1,12 @@
 export * from "./Checkbox";
-export * from "./Radio";
-export * from "./Sliders";
 export * from "./DateRangeSelector";
-export * from "./Textarea";
-export * from "./SearchInput";
-
 export { Input, type InputProps } from "./Input";
-
+export * from "./InputAddon";
+export * from "./InputButton";
+export * from "./InputIcon";
 // Modern standalone components
 export * from "./KeyboardShortcut";
-export * from "./InputIcon";
-export * from "./InputButton";
-export * from "./InputAddon";
+export * from "./Radio";
+export * from "./SearchInput";
+export * from "./Sliders";
+export * from "./Textarea";

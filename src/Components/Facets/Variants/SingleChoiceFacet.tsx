@@ -2,7 +2,7 @@ import { Radio } from "@msqd/lydia/Components/Inputs";
 import { Foldable, type FoldableProps } from "@msqd/lydia/Components/Utilities/Foldable";
 import { type FilterChangeHandler, type FilterMeta, type Filters, readSingle } from "@msqd/lydia/Models/Filters";
 import { type ComponentProps, useId } from "react";
-import { DEFAULT_COUNTS_CAPTION, FacetCountsCaption, countsCaptionOf } from "../FacetCountsCaption";
+import { countsCaptionOf, DEFAULT_COUNTS_CAPTION, FacetCountsCaption } from "../FacetCountsCaption";
 import { FacetLabel } from "../FacetLabel";
 
 export interface SingleChoiceFacetProps extends ComponentProps<"div"> {

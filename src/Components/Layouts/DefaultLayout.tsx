@@ -1,5 +1,5 @@
 import { NavBar, type NavBarProps } from "@msqd/lydia/Components/NavBar";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface DefaultLayoutProps {

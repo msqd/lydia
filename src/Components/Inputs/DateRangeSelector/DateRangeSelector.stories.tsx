@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import { DateRangeSelector } from "./DateRangeSelector";
 import type { DateRange, DateRangeSelectorProps } from "./DateRangeSelector";
+import { DateRangeSelector } from "./DateRangeSelector";
 
 const meta = {
   title: "Components/Inputs/DateRangeSelector",

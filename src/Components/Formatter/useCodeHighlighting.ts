@@ -1,9 +1,5 @@
 import { useDeferredValue, useMemo } from "react";
 import { refractor } from "refractor/core";
-import type { SyntaxTree } from "./SyntaxHighlighter";
-import { FORMAT_CAP, HIGHLIGHT_CAP } from "./bodyLimits";
-import { normalizeLanguage } from "./syntaxTheme";
-
 import css from "refractor/css";
 // Import and register languages for refractor
 import javascript from "refractor/javascript";
@@ -11,6 +7,9 @@ import json from "refractor/json";
 import markup from "refractor/markup";
 import sql from "refractor/sql";
 import typescript from "refractor/typescript";
+import { FORMAT_CAP, HIGHLIGHT_CAP } from "./bodyLimits";
+import type { SyntaxTree } from "./SyntaxHighlighter";
+import { normalizeLanguage } from "./syntaxTheme";
 
 // Register languages once
 refractor.register(javascript);

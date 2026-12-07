@@ -2,8 +2,8 @@ import { type ComponentProps, useMemo } from "react";
 import { twMerge } from "tailwind-merge";
 import { BodyNotice } from "./BodyNotice";
 import { PerformanceMetrics, type PerformanceMetricsData } from "./PerformanceMetrics";
-import { LINE_HEIGHT, VIRTUALIZATION_THRESHOLD, VirtualizedCodeView } from "./VirtualizedCodeView";
 import { type CodeLanguage, useCodeHighlighting } from "./useCodeHighlighting";
+import { LINE_HEIGHT, VIRTUALIZATION_THRESHOLD, VirtualizedCodeView } from "./VirtualizedCodeView";
 
 /** Vertical padding of the code box (`p-3`) in pixels. */
 const PADDING = 24;

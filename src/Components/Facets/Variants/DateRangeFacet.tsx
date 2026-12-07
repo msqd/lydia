@@ -2,7 +2,7 @@ import { DateRangeSelector } from "@msqd/lydia/Components/Inputs";
 import type { DateRange } from "@msqd/lydia/Components/Inputs/DateRangeSelector";
 import { Foldable, type FoldableProps } from "@msqd/lydia/Components/Utilities/Foldable";
 import { type FilterChangeHandler, type Filters, readDates } from "@msqd/lydia/Models/Filters";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { FacetResetLink } from "../FacetResetLink";
 
 export interface DateRangeFacetProps extends ComponentProps<"div"> {
@@ -66,11 +66,11 @@ export function DateRangeFacet({
     // Only pass non-empty values to avoid validation issues
     const filterValue: { startDate?: string; endDate?: string } = {};
 
-    if (range.startDate && range.startDate.trim()) {
+    if (range.startDate?.trim()) {
       filterValue.startDate = range.startDate;
     }
 
-    if (range.endDate && range.endDate.trim()) {
+    if (range.endDate?.trim()) {
       filterValue.endDate = range.endDate;
     }
 

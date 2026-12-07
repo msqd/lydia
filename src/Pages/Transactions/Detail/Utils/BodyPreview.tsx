@@ -1,8 +1,8 @@
 import { Button } from "@msqd/lydia/Components/Buttons";
 import { CodeFormatter } from "@msqd/lydia/Components/Formatter";
 import { BodyNotice } from "@msqd/lydia/Components/Formatter/BodyNotice";
-import { formatFileSize } from "@msqd/lydia/Components/Formatter/PerformanceMetrics";
 import { PREVIEW_SIZE } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { formatFileSize } from "@msqd/lydia/Components/Formatter/PerformanceMetrics";
 import { useState } from "react";
 import { DownloadButton } from "../Components/DownloadButton";
 

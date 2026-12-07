@@ -53,7 +53,8 @@ beforeEach(() => {
     return originalToLocaleString.call(this, "en-US", { hour12: false, ...options });
   };
 
-  // @ts-ignore - We're overriding a global constructor
+  // @ts-expect-error - We're overriding a global constructor
+  // biome-ignore lint/complexity/useArrowFunction: called with `new`, an arrow function is not constructible
   Intl.DateTimeFormat = function (_locales?: string | string[], options?: Intl.DateTimeFormatOptions) {
     return new originalDateTimeFormat("en-US", { hour12: false, ...options });
   };
@@ -62,7 +63,8 @@ beforeEach(() => {
     return originalNumberToLocaleString.call(this, "en-US", options);
   };
 
-  // @ts-ignore - We're overriding a global constructor
+  // @ts-expect-error - We're overriding a global constructor
+  // biome-ignore lint/complexity/useArrowFunction: called with `new`, an arrow function is not constructible
   Intl.NumberFormat = function (_locales?: string | string[], options?: Intl.NumberFormatOptions) {
     return new originalNumberFormat("en-US", options);
   };
@@ -73,10 +75,8 @@ afterEach(() => {
   Date.prototype.toLocaleTimeString = originalToLocaleTimeString;
   Date.prototype.toLocaleDateString = originalToLocaleDateString;
   Date.prototype.toLocaleString = originalToLocaleString;
-  // @ts-ignore - Restoring global constructor
   Intl.DateTimeFormat = originalDateTimeFormat;
   Number.prototype.toLocaleString = originalNumberToLocaleString;
-  // @ts-ignore - Restoring global constructor
   Intl.NumberFormat = originalNumberFormat;
 });
 

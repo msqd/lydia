@@ -30,7 +30,7 @@ export function formatFileSize(bytes: number): string {
   const sizes = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
 
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+  return `${parseFloat((bytes / k ** i).toFixed(1))} ${sizes[i]}`;
 }
 
 /**
@@ -51,7 +51,7 @@ export const PerformanceMetrics = memo<PerformanceMetricsProps>(({ data, showDet
 
         {/* Virtualization status */}
         {isVirtualized && (
-          <span className="text-blue-600">Virtualized {visibleItemCount && `(${visibleItemCount} visible)`}</span>
+          <span className="text-info-600">Virtualized {visibleItemCount && `(${visibleItemCount} visible)`}</span>
         )}
       </div>
 

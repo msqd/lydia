@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UNKNOWN_API, apiOf, isUnder, segmentsOf } from "./endpoints";
+import { apiOf, isUnder, segmentsOf, UNKNOWN_API } from "./endpoints";
 import { MAX_TREE_DEPTH } from "./treeDepth";
 import type { Transaction } from "./types";
 

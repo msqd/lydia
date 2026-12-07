@@ -1,4 +1,4 @@
-import type { FilterChangeHandler, FilterValue, Filters } from "@msqd/lydia/Models/Filters";
+import type { FilterChangeHandler, Filters, FilterValue } from "@msqd/lydia/Models/Filters";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { twMerge } from "tailwind-merge";
 

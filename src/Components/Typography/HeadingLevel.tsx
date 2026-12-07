@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, createContext, useContext } from "react";
+import { type ComponentProps, createContext, type ReactNode, useContext } from "react";
 import { twMerge } from "tailwind-merge";
 
 export type HeadingLevelNumber = 1 | 2 | 3 | 4 | 5 | 6;

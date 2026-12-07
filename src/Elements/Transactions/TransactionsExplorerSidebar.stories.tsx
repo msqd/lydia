@@ -158,7 +158,7 @@ export const WithSelection: Story = {
     docs: {
       description: {
         story:
-          "Shows the sidebar with a selected API and expanded tree structure. The selected node is highlighted in blue.",
+          "Shows the sidebar with a selected API and expanded tree structure. The selected node is highlighted in the info colour.",
       },
     },
   },
@@ -290,6 +290,6 @@ export const Interactive: Story = {
     await userEvent.click(firstApi);
 
     // Verify the API is selected and expanded by finding the parent container with proper class
-    await expect(firstApi.closest('div[class*="bg-blue-50"]')).toBeInTheDocument();
+    await expect(firstApi.closest('div[class*="bg-info-50"]')).toBeInTheDocument();
   },
 };

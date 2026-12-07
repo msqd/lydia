@@ -1,3 +1,4 @@
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the range is the ASCII control characters on purpose
 const ASCII_ONLY = /^[\x00-\x7f]*$/;
 
 /**

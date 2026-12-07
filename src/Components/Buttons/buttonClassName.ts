@@ -35,5 +35,8 @@ export const buttonClassName = ({
   variant = "primary",
   size = "md",
   className,
-}: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}): string =>
-  twMerge(baseClassName, variantClassNames[variant], sizeStyles[size], className);
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+} = {}): string => twMerge(baseClassName, variantClassNames[variant], sizeStyles[size], className);

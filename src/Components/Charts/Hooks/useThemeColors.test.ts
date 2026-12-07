@@ -95,7 +95,7 @@ describe("useThemeColors", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(result.current).toBe(first);
-    document.head.querySelectorAll("meta, script, title").forEach((node) => node.remove());
+    for (const node of document.head.querySelectorAll("meta, script, title")) node.remove();
   });
 
   it("follows the system colour scheme", async () => {
@@ -113,7 +113,9 @@ describe("useThemeColors", () => {
     const { result } = renderHook(() => useThemeColors(tokens));
 
     stubToken("oklch(0% 0 0)");
-    act(() => listeners.forEach((listener) => listener()));
+    act(() => {
+      for (const listener of listeners) listener();
+    });
 
     expect(result.current.danger).toBe("rgb(0, 0, 0)");
   });

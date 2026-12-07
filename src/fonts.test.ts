@@ -1,6 +1,6 @@
-import { readFileSync } from "fs";
-import { resolve } from "path";
-import { brotliDecompressSync } from "zlib";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 /**

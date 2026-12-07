@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { type ThemeColors, resolveThemeColor, resolveThemeColors } from "../Utils/ThemeColor";
+import { resolveThemeColor, resolveThemeColors, type ThemeColors } from "../Utils/ThemeColor";
 
 const listeners = new Set<() => void>();
 let version = 0;
@@ -20,7 +20,7 @@ function touchesStylesheet(records: MutationRecord[]): boolean {
 
 function notify() {
   version += 1;
-  listeners.forEach((listener) => listener());
+  for (const listener of listeners) listener();
 }
 
 /**

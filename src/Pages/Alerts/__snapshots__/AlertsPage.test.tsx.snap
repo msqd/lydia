@@ -648,7 +648,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="h-4 w-4 text-blue-500"
+                class="h-4 w-4 text-info-500"
                 data-slot="icon"
                 fill="none"
                 stroke="currentColor"
@@ -750,7 +750,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
             >
               <svg
                 aria-hidden="true"
-                class="h-4 w-4 text-blue-500"
+                class="h-4 w-4 text-info-500"
                 data-slot="icon"
                 fill="none"
                 stroke="currentColor"

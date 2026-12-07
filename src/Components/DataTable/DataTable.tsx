@@ -1,6 +1,6 @@
 import { InboxIcon } from "@heroicons/react/24/outline";
-import { isValidElement, useEffect, useRef, useState } from "react";
 import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
+import { isValidElement, useEffect, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface Column<TRow = unknown, TValue = unknown> {

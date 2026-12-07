@@ -1,7 +1,7 @@
-import { readFileSync, readdirSync, statSync } from "fs";
-import { join, relative, resolve } from "path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type HttpHeader, findHeader } from "./headers";
+import { findHeader, type HttpHeader } from "./headers";
 
 const headers: HttpHeader[] = [
   { name: "Content-Type", value: "application/pdf" },

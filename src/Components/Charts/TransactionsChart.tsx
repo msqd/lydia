@@ -3,8 +3,6 @@ import { GridComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useMemo } from "react";
-import { ReactEChartsCore } from "./Utils/ReactEChartsCore";
-
 import type { OverviewTransaction } from "../../Models";
 import { defaultEchartOptions } from "../../Settings";
 import { createThinBarSeries } from "./Components/ThinBarChart";
@@ -14,6 +12,7 @@ import { useThemeColors } from "./Hooks/useThemeColors";
 import { ChartBarCalculator } from "./Utils/ChartBarCalculator";
 import { chartColorTokens } from "./Utils/ChartColors";
 import { ChartTooltipFormatter } from "./Utils/ChartTooltipFormatter";
+import { ReactEChartsCore } from "./Utils/ReactEChartsCore";
 import { TimeFormatter } from "./Utils/TimeFormatter";
 
 // Register the required components

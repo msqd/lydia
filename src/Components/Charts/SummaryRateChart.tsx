@@ -3,14 +3,13 @@ import { GridComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useMemo } from "react";
-import { ChartBarCalculator } from "./Utils/ChartBarCalculator";
-import { ReactEChartsCore } from "./Utils/ReactEChartsCore";
-import { TimeFormatter } from "./Utils/TimeFormatter";
-import { escapeTooltipHtml } from "./Utils/escapeTooltipHtml";
-
 import { defaultEchartOptions } from "../../Settings";
 import { useChartDimensions } from "./Hooks/useChartDimensions";
 import { useThemeColor } from "./Hooks/useThemeColors";
+import { ChartBarCalculator } from "./Utils/ChartBarCalculator";
+import { escapeTooltipHtml } from "./Utils/escapeTooltipHtml";
+import { ReactEChartsCore } from "./Utils/ReactEChartsCore";
+import { TimeFormatter } from "./Utils/TimeFormatter";
 
 // Register the required components
 echarts.use([BarChart, CanvasRenderer, GridComponent, TooltipComponent]);

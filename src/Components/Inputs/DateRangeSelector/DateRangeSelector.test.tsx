@@ -467,7 +467,10 @@ describe("DateRangeSelector presets and hour precision", () => {
     const Harness = ({
       precision,
       handleChange,
-    }: { precision: "day" | "hour"; handleChange: (r: DateRange) => void }) => {
+    }: {
+      precision: "day" | "hour";
+      handleChange: (r: DateRange) => void;
+    }) => {
       const [range, setRange] = useState<DateRange>({ startDate: "", endDate: "" });
       return (
         <DateRangeSelector
@@ -496,7 +499,8 @@ describe("DateRangeSelector presets and hour precision", () => {
         fireEvent.click(screen.getByRole("button", { name }));
         fireEvent.click(screen.getByRole("button", { name: "Custom" }));
 
-        const { startDate, endDate, preset, from, to } = handleChange.mock.lastCall?.[0] as DateRange;
+        const [change] = handleChange.mock.lastCall as [DateRange];
+        const { startDate, endDate, preset, from, to } = change;
 
         expect(resolveDateRange({ preset, from, to })).toStrictEqual({ from, to });
         expect(resolveDateRange({ preset, startDate, endDate, from, to })).toStrictEqual({ from, to });
@@ -664,7 +668,11 @@ describe("DateRangeSelector presets and hour precision", () => {
         precision,
         presets,
         handleChange,
-      }: { precision: "day" | "hour"; presets?: DatePresetKey[]; handleChange: (r: DateRange) => void }) => {
+      }: {
+        precision: "day" | "hour";
+        presets?: DatePresetKey[];
+        handleChange: (r: DateRange) => void;
+      }) => {
         const [range, setRange] = useState<DateRange>(storedRange(precision));
         return (
           <DateRangeSelector
@@ -894,7 +902,7 @@ describe("DateRangeSelector presets and hour precision", () => {
       fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: startDate } });
 
       expect(handleChange.mock.calls[0][0]).toStrictEqual({
-        startDate: startDate.slice(0, 13) + ":00",
+        startDate: `${startDate.slice(0, 13)}:00`,
         endDate,
         preset: "custom",
       });
@@ -902,7 +910,7 @@ describe("DateRangeSelector presets and hour precision", () => {
       rerender(
         <DateRangeSelector
           precision="hour"
-          value={{ startDate: startDate.slice(0, 13) + ":00", endDate, preset: "custom" }}
+          value={{ startDate: `${startDate.slice(0, 13)}:00`, endDate, preset: "custom" }}
         />,
       );
       expect(screen.getByText(message)).toBeInTheDocument();

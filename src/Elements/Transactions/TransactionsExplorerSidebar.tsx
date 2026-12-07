@@ -5,7 +5,7 @@ import {
   FolderIcon,
   FolderOpenIcon,
 } from "@heroicons/react/24/outline";
-import { type EndpointNodeType, type Selection, apiOf, segmentsOf } from "@msqd/lydia/Models/Transactions/endpoints";
+import { apiOf, type EndpointNodeType, type Selection, segmentsOf } from "@msqd/lydia/Models/Transactions/endpoints";
 import { MAX_TREE_DEPTH } from "@msqd/lydia/Models/Transactions/treeDepth";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { type ComponentProps, useMemo, useState } from "react";
@@ -147,9 +147,9 @@ function TreeNodeComponent({
     switch (node.type) {
       case "api":
         return isExpanded ? (
-          <FolderOpenIcon className="h-4 w-4 text-blue-500" />
+          <FolderOpenIcon className="h-4 w-4 text-info-500" />
         ) : (
-          <FolderIcon className="h-4 w-4 text-blue-500" />
+          <FolderIcon className="h-4 w-4 text-info-500" />
         );
       case "folder":
         return isExpanded ? (
@@ -167,7 +167,7 @@ function TreeNodeComponent({
       <div
         className={twMerge(
           "flex items-center px-2 py-1 cursor-pointer hover:bg-gray-100 rounded text-sm",
-          isSelected && "bg-blue-50 hover:bg-blue-100",
+          isSelected && "bg-info-50 hover:bg-info-100",
         )}
         style={{ paddingLeft: `${level * 1.5 + 0.5}rem` }}
         onClick={handleClick}
@@ -279,6 +279,6 @@ export function TransactionsExplorerSidebar({
   );
 }
 
+export type { Selection };
 // Export utility functions for external use
 export { buildApiTree };
-export type { Selection };

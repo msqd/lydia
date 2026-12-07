@@ -2,8 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { DataTable, columnsFor } from "./DataTable";
 import type { Column, TypedColumn } from "./DataTable";
+import { columnsFor, DataTable } from "./DataTable";
 
 describe("DataTable", () => {
   // Test data setup

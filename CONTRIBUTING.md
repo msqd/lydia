@@ -23,7 +23,7 @@ Install with `pnpm install --frozen-lockfile`.
 | `pnpm test:update` | Update the unit snapshots. |
 | `pnpm storybook` | Build Storybook. Check that it builds; the development server is `pnpm dev`. |
 | `pnpm build` | Build the library. |
-| `pnpm check` | Lint and format `src/`, **rewriting files** (`biome check --write`), then type-check. |
+| `pnpm check` | Lint and format the JS, TS and JSON files in the scope of `files.includes` in `biome.jsonc`, **rewriting files** (`biome check --write`), then type-check. |
 | `pnpm check-ci` | The same lint and format check without rewriting. |
 | `pnpm types` | Type-check. |
 | `make qa` | Types, lint, all tests, and both builds. |

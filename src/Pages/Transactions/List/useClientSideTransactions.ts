@@ -1,5 +1,5 @@
 import type { FilterChangeHandler, Filters } from "@msqd/lydia/Models/Filters";
-import { type TransactionFacets, deriveTransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
+import { deriveTransactionFacets, type TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import { filterTransactions } from "@msqd/lydia/Models/Transactions/filtering";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { useCallback, useMemo, useState } from "react";

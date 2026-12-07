@@ -1,7 +1,6 @@
+import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
-
-import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import { TransactionMessage, TransactionMetadata } from "./Components";
 
 export interface TransactionsDetailPageProps extends ComponentProps<"div"> {

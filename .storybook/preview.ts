@@ -36,8 +36,8 @@ const preview: Preview = {
         secondary: {
           name: "secondary",
           value: "#312e81", // Secondary-900
-        }
-      }
+        },
+      },
     },
   },
 
@@ -55,9 +55,9 @@ const preview: Preview = {
 
   initialGlobals: {
     backgrounds: {
-      value: "light"
-    }
-  }
+      value: "light",
+    },
+  },
 };
 
 export default preview;

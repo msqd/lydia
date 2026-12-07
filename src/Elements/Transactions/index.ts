@@ -6,11 +6,9 @@
  * UI components with transaction-specific business logic.
  */
 
-export { TransactionFiltersCard } from "./TransactionFiltersCard";
 export type { TransactionFiltersCardProps } from "./TransactionFiltersCard";
-
-export { TransactionsFiltersSidebar } from "./TransactionsFiltersSidebar";
-export type { TransactionsFiltersSidebarProps } from "./TransactionsFiltersSidebar";
-
-export { TransactionsExplorerSidebar, buildApiTree } from "./TransactionsExplorerSidebar";
+export { TransactionFiltersCard } from "./TransactionFiltersCard";
 export type { Selection, TransactionsExplorerSidebarProps, TreeNode } from "./TransactionsExplorerSidebar";
+export { buildApiTree, TransactionsExplorerSidebar } from "./TransactionsExplorerSidebar";
+export type { TransactionsFiltersSidebarProps } from "./TransactionsFiltersSidebar";
+export { TransactionsFiltersSidebar } from "./TransactionsFiltersSidebar";

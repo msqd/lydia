@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { refractor } from "refractor/core";
 import { describe, expect, it, vi } from "vitest";
-import { CodeFormatter } from "./CodeFormatter";
 import { HIGHLIGHT_CAP } from "./bodyLimits";
+import { CodeFormatter } from "./CodeFormatter";
 
 describe("CodeFormatter highlighting", () => {
   const lines = (count: number) => JSON.stringify(Array.from({ length: count - 2 }, (_, i) => i));

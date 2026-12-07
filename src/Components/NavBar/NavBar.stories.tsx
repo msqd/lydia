@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { DefaultBrand, NavBar } from "./NavBar";
 import type { NavigationItem, User } from "./NavBar";
+import { DefaultBrand, NavBar } from "./NavBar";
 
 const meta = {
   title: "Components/NavBar",

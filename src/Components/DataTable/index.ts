@@ -1,11 +1,11 @@
 export {
-  DataTable,
-  columnsFor,
-  type DataTableProps,
-  type Column,
-  type TypedColumn,
-  type SimpleColumn,
   type BaseRow,
+  type Column,
+  columnsFor,
+  DataTable,
+  type DataTableProps,
+  type SimpleColumn,
+  type TypedColumn,
 } from "./DataTable";
-export { ProportionBar, type ProportionBarProps } from "./ProportionBar";
 export { Paginator, type PaginatorProps } from "./Paginator";
+export { ProportionBar, type ProportionBarProps } from "./ProportionBar";

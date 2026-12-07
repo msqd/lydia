@@ -38,7 +38,7 @@ const StyledButton: FunctionComponent<StyledButtonProps> = ({
   // Use primary button styles for the current (selected) button
   // Ensure hover state does not change appearance and ring matches primary button
   const currentSpecificClasses =
-    "text-white bg-blue-600 hover:bg-blue-600 focus-visible:outline-blue-500 ring-1 ring-inset ring-blue-700";
+    "text-white bg-primary-600 hover:bg-primary-600 focus-visible:outline-primary-500 ring-1 ring-inset ring-primary-700";
   // Ensure the ring is consistent with the primary button's ring and hover is static
 
   const defaultSpecificClasses = ""; // Non-current buttons use the Button's secondary variant styling by default

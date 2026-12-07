@@ -1,15 +1,14 @@
+import { getTpdexRating, tpdexScale } from "@msqd/lydia/Models/Tpdex";
 import { LineChart } from "echarts/charts";
 import { GridComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useMemo } from "react";
-import { ReactEChartsCore } from "./Utils/ReactEChartsCore";
-import { TimeFormatter } from "./Utils/TimeFormatter";
-import { escapeTooltipHtml } from "./Utils/escapeTooltipHtml";
-
-import { getTpdexRating, tpdexScale } from "@msqd/lydia/Models/Tpdex";
 import { defaultEchartOptions } from "../../Settings";
 import { useThemeColor, useThemeColors } from "./Hooks/useThemeColors";
+import { escapeTooltipHtml } from "./Utils/escapeTooltipHtml";
+import { ReactEChartsCore } from "./Utils/ReactEChartsCore";
+import { TimeFormatter } from "./Utils/TimeFormatter";
 
 // Register the required components
 echarts.use([LineChart, CanvasRenderer, GridComponent, TooltipComponent, VisualMapComponent]);

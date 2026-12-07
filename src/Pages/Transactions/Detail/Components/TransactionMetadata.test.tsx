@@ -1,9 +1,9 @@
-import { customRender, screen } from "@/Components/Utilities/Testing";
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import { act, fireEvent } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { customRender, screen } from "@/Components/Utilities/Testing";
 import { TransactionMetadata } from "./TransactionMetadata";
 
 // Headless UI's Transition is replaced so a toast that closes itself is gone at once: the leave animation never

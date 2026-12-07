@@ -36,14 +36,20 @@ export class ChartBarCalculator {
       dataLength,
       chartAreaWidth,
       containerWidth,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
       wideBarGapWidth = this.DEFAULT_WIDE_GAP,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
       thinBarGapWidth = this.DEFAULT_THIN_GAP,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
       minBarWidth = this.DEFAULT_MIN_WIDTH,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
       maxBarWidth = this.DEFAULT_MAX_WIDTH,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
       detailBarWidthRatio = this.DEFAULT_DETAIL_RATIO,
     } = options;
 
     // Try both configurations and see which one works better
+    // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the sizing
     const wideBarConfig = this.calculateBarSizing({
       dataLength,
       chartAreaWidth,
@@ -52,6 +58,7 @@ export class ChartBarCalculator {
       maxBarWidth,
     });
 
+    // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the sizing
     const thinBarConfig = this.calculateBarSizing({
       dataLength,
       chartAreaWidth,
@@ -76,6 +83,7 @@ export class ChartBarCalculator {
     return {
       mainBarWidth: `${finalConfig.barWidth}px`,
       detailBarWidth: useWideBars ? `${finalDetailBarWidth}px` : "0px",
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the label rule
       showLabels: this.shouldShowLabels({
         useWideBars,
         dataLength,

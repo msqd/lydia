@@ -1,5 +1,5 @@
-import { LINEAR_GROWTH_LIMIT, growthRatio } from "@/linearTime.test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { growthRatio, LINEAR_GROWTH_LIMIT } from "@/linearTime.test-utils";
 import { resolveThemeColor, resolveThemeColors, toEchartsColor } from "./ThemeColor";
 
 /** Parses an `rgb()`/`rgba()` string into its channels. */
