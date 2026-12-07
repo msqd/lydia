@@ -51,9 +51,9 @@ describe("ButtonGroup", () => {
 
     const selectedButton = screen.getByText("Button 2");
     // From Button primary variant (via StyledButton's variant prop)
-    expect(selectedButton).toHaveClass("text-white", "bg-blue-600");
+    expect(selectedButton).toHaveClass("text-white", "bg-primary-600");
     // From StyledButton's currentSpecificClasses (static hover, specific ring)
-    expect(selectedButton).toHaveClass("hover:bg-blue-600", "ring-blue-700");
+    expect(selectedButton).toHaveClass("hover:bg-primary-600", "ring-primary-700");
     expect(selectedButton).toHaveClass("ring-1", "ring-inset");
     // From StyledButton's baseStyling (padding, focus)
     expect(selectedButton).toHaveClass("px-3", "py-2", "focus:z-10");
