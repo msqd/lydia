@@ -81,7 +81,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
 
-      # Unit tests used to build through the `pretest` hook; `test:all` has none.
+      # The unit suites that read dist/ need this build; their CI guard fails without it.
       - name: Build library
         run: make build
 
