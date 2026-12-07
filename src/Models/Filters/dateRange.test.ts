@@ -263,5 +263,16 @@ describe("resolveDateRange", () => {
     ])("leaves out both bounds of %s", (_name, startDate, endDate) => {
       expect(resolveDateRange({ startDate, endDate })).toStrictEqual({});
     });
+
+    it.each([
+      ["a number", 3],
+      ["a boolean", true],
+      ["an object", { a: "1" }],
+    ])("treats %s as an empty bound", (_name, bound) => {
+      const resolve = (range: object) => resolveDateRange(range as Parameters<typeof resolveDateRange>[0]);
+
+      expect(resolve({ startDate: "2026-12-05", endDate: bound })).toStrictEqual({ from: "2026-12-05T00:00:00+00:00" });
+      expect(resolve({ startDate: bound, endDate: "2026-12-05" })).toStrictEqual({ to: "2026-12-06T00:00:00+00:00" });
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { type DateRange, localToday, resolveDateRange } from "@msqd/lydia/Models/Filters";
+import { type DatePresetKey, type DateRange, localToday, resolveDateRange } from "@msqd/lydia/Models/Filters";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -634,6 +634,135 @@ describe("DateRangeSelector presets and hour precision", () => {
         expect(screen.getByLabelText("Start date and time")).toHaveValue("2026-12-01T08:00");
         expect(screen.getByLabelText("End date and time")).toHaveValue("2026-12-02T08:00");
       });
+
+      it("restores the repeated hour of a DST fall-back without an error", () => {
+        process.env.TZ = "Europe/Paris";
+        render(
+          <DateRangeSelector
+            precision="hour"
+            value={{ ...stored, from: "2026-10-25T02:37:00+02:00", to: "2026-10-25T02:37:00+01:00" }}
+          />,
+        );
+
+        expect(screen.getByLabelText("Start date and time")).toHaveValue("2026-10-25T02:00");
+        expect(screen.getByLabelText("End date and time")).toHaveValue("2026-10-25T02:00");
+        expect(screen.queryByText(/must be after|cannot be after|valid date range/)).not.toBeInTheDocument();
+      });
+    });
+
+    describe("an edit of a range whose stored bounds no longer match the inputs", () => {
+      // 1 to 5 March, inclusive, stored with its bounds as the `DateRange` JSDoc tells consumers to.
+      const inputOf = (precision: "day" | "hour", day: string) => (precision === "hour" ? `${day}T00:00` : day);
+      const storedRange = (precision: "day" | "hour"): DateRange => ({
+        startDate: inputOf(precision, "2026-03-01"),
+        endDate: inputOf(precision, "2026-03-05"),
+        preset: "custom",
+        from: "2026-03-01T00:00:00+00:00",
+        to: "2026-03-06T00:00:00+00:00",
+      });
+      const Controlled = ({
+        precision,
+        presets,
+        handleChange,
+      }: { precision: "day" | "hour"; presets?: DatePresetKey[]; handleChange: (r: DateRange) => void }) => {
+        const [range, setRange] = useState<DateRange>(storedRange(precision));
+        return (
+          <DateRangeSelector
+            precision={precision}
+            presets={presets}
+            value={range}
+            onChange={(next) => {
+              handleChange(next);
+              setRange(next);
+            }}
+          />
+        );
+      };
+      const configurations: ["day" | "hour", string, DatePresetKey[] | undefined][] = [
+        ["day", "without presets", undefined],
+        ["day", "with presets", ["24h"]],
+        ["hour", "without presets", []],
+        ["hour", "with presets", undefined],
+      ];
+      const startLabel = (precision: "day" | "hour") => (precision === "hour" ? "Start date and time" : "Start date");
+      const endLabel = (precision: "day" | "hour") => (precision === "hour" ? "End date and time" : "End date");
+
+      it.each(configurations)(
+        "at %s precision %s, a start typed after the end emits no bounds and shows the error",
+        (precision, _name, presets) => {
+          process.env.TZ = "UTC";
+          const handleChange = vi.fn();
+          render(<Controlled precision={precision} presets={presets} handleChange={handleChange} />);
+
+          fireEvent.change(screen.getByLabelText(startLabel(precision)), {
+            target: { value: inputOf(precision, "2026-03-10") },
+          });
+
+          const emitted = handleChange.mock.lastCall?.[0] as DateRange;
+          expect(emitted).toStrictEqual({
+            startDate: inputOf(precision, "2026-03-10"),
+            endDate: inputOf(precision, "2026-03-05"),
+            preset: "custom",
+          });
+          expect(resolveDateRange(emitted)).toStrictEqual({});
+          expect(screen.getByText("Start date cannot be after end date")).toBeInTheDocument();
+        },
+      );
+
+      it.each(configurations)(
+        "at %s precision %s, an end edit emits the bounds of the inputs",
+        (precision, _name, presets) => {
+          process.env.TZ = "UTC";
+          const handleChange = vi.fn();
+          render(<Controlled precision={precision} presets={presets} handleChange={handleChange} />);
+
+          fireEvent.change(screen.getByLabelText(endLabel(precision)), {
+            target: { value: inputOf(precision, "2026-03-12") },
+          });
+
+          expect(handleChange.mock.lastCall?.[0]).toStrictEqual({
+            startDate: inputOf(precision, "2026-03-01"),
+            endDate: inputOf(precision, "2026-03-12"),
+            preset: "custom",
+            from: "2026-03-01T00:00:00+00:00",
+            to: precision === "hour" ? "2026-03-12T00:00:00+00:00" : "2026-03-13T00:00:00+00:00",
+          });
+        },
+      );
+
+      it("at day precision without presets, an edit of a value that carries a preset key emits a custom range", () => {
+        process.env.TZ = "UTC";
+        const handleChange = vi.fn();
+        render(
+          <DateRangeSelector onChange={handleChange} value={{ startDate: "2026-03-01", endDate: "", preset: "24h" }} />,
+        );
+
+        fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2026-03-05" } });
+
+        expect(handleChange).toHaveBeenCalledWith({
+          startDate: "2026-03-01",
+          endDate: "2026-03-05",
+          preset: "custom",
+          from: "2026-03-01T00:00:00+00:00",
+          to: "2026-03-06T00:00:00+00:00",
+        });
+      });
+
+      it.each(configurations)(
+        "at %s precision %s, a reversed pair shows the error whatever bounds the value carries",
+        (precision, _name, presets) => {
+          process.env.TZ = "UTC";
+          render(
+            <DateRangeSelector
+              precision={precision}
+              presets={presets}
+              value={{ ...storedRange(precision), startDate: inputOf(precision, "2026-03-10") }}
+            />,
+          );
+
+          expect(screen.getByText("Start date cannot be after end date")).toBeInTheDocument();
+        },
+      );
     });
 
     describe("the hour caps of a future-disabled range across a DST change", () => {
@@ -940,6 +1069,44 @@ describe("DateRangeSelector presets and hour precision", () => {
         from: "2026-03-28T00:00:00+01:00",
         to: "2026-03-30T00:00:00+02:00",
       });
+    });
+  });
+
+  describe("values without usable bounds", () => {
+    const values = [
+      { preset: "24h" },
+      { preset: "custom" },
+      {},
+      { preset: "custom", from: "x", to: "y" },
+    ] as unknown as DateRange[];
+
+    it.each(
+      values.flatMap((value) =>
+        (["day", "hour"] as const).flatMap(
+          (precision) =>
+            [
+              [value, precision, true],
+              [value, precision, false],
+            ] as const,
+        ),
+      ),
+    )("renders %j at %s precision (presets: %s)", (value, precision, withPresets) => {
+      expect(() =>
+        render(<DateRangeSelector value={value} precision={precision} presets={withPresets ? ["24h"] : []} />),
+      ).not.toThrow();
+    });
+  });
+
+  describe("values with a bound that is not a string", () => {
+    const from = "2026-12-01T10:00:00+00:00";
+    const to = "2026-12-02T10:00:00+00:00";
+    const values = [
+      ["hour", { preset: "24h", from, to, endDate: { a: "1" } }],
+      ["day", { startDate: "", endDate: true, preset: "24h", from, to }],
+    ] as unknown as ["day" | "hour", DateRange][];
+
+    it.each(values)("renders %s precision with presets shown", (precision, value) => {
+      expect(() => render(<DateRangeSelector value={value} precision={precision} presets={["24h"]} />)).not.toThrow();
     });
   });
 });
