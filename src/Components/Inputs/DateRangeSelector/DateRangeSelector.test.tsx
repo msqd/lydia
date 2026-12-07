@@ -1071,4 +1071,29 @@ describe("DateRangeSelector presets and hour precision", () => {
       });
     });
   });
+
+  describe("values without usable bounds", () => {
+    const values = [
+      { preset: "24h" },
+      { preset: "custom" },
+      {},
+      { preset: "custom", from: "x", to: "y" },
+    ] as unknown as DateRange[];
+
+    it.each(
+      values.flatMap((value) =>
+        (["day", "hour"] as const).flatMap(
+          (precision) =>
+            [
+              [value, precision, true],
+              [value, precision, false],
+            ] as const,
+        ),
+      ),
+    )("renders %j at %s precision (presets: %s)", (value, precision, withPresets) => {
+      expect(() =>
+        render(<DateRangeSelector value={value} precision={precision} presets={withPresets ? ["24h"] : []} />),
+      ).not.toThrow();
+    });
+  });
 });

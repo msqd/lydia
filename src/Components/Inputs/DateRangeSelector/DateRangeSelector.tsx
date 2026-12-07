@@ -154,7 +154,8 @@ export function DateRangeSelector({
   // inputs show them, so a pair the inputs name otherwise is judged on its own. A value that does not parse
   // resolves to no bound, so it shows the error too.
   const { startDate, endDate } = shown;
-  const showsStored = storedInputs?.startDate === startDate && storedInputs.endDate === endDate;
+  const showsStored =
+    storedInputs !== undefined && storedInputs.startDate === startDate && storedInputs.endDate === endDate;
   const resolved = resolveDateRange(showsStored ? stored : { startDate, endDate });
   const error =
     !(showInputs && hasBothDates) || (resolved.from && resolved.to)
