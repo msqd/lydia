@@ -351,7 +351,6 @@
     "lint": "biome lint --write",
     "storybook": "storybook build",
     "prepublishOnly": "pnpm build",
-    "pretest": "pnpm build",
     "test": "vitest run --project unit",
     "test:all": "vitest run",
     "test:storybook": "vitest run --project storybook",
@@ -359,7 +358,7 @@
     "test:storybook:watch": "vitest --project storybook",
     "test:update": "vitest run --project unit -u",
     "test:watch": "vitest --project unit",
-    "types": "tsc -p tsconfig.build.json && tsc -p tsconfig.types.json"
+    "types": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.types.json"
   },
   "sideEffects": [
     "**/*.css"

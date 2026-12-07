@@ -1,25 +1,16 @@
 import { Radio } from "@msqd/lydia/Components/Inputs";
-import { Foldable, type FoldableProps } from "@msqd/lydia/Components/Utilities/Foldable";
-import { type FilterChangeHandler, type FilterMeta, type Filters, readSingle } from "@msqd/lydia/Models/Filters";
-import { type ComponentProps, useId } from "react";
+import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
+import { type FilterMeta, readSingle } from "@msqd/lydia/Models/Filters";
+import { useId } from "react";
 import { countsCaptionOf, DEFAULT_COUNTS_CAPTION, FacetCountsCaption } from "../FacetCountsCaption";
 import { FacetLabel } from "../FacetLabel";
+import type { FacetBaseProps } from "./facetBase";
 
-export interface SingleChoiceFacetProps extends ComponentProps<"div"> {
-  /** Filter name/key in the filters object */
-  name: string;
-  /** Display title for the facet */
-  title: string;
-  /** Current filter values */
-  filters: Filters;
-  /** Unified filter change handler */
-  onFiltersChange: FilterChangeHandler;
+export interface SingleChoiceFacetProps extends FacetBaseProps {
   /** Available options for the radio filter */
   options: FilterMeta[];
   /** Fallback name to use when option name is "NULL" or similar */
   fallbackName?: string;
-  /** Whether the facet should be open by default */
-  defaultOpen?: boolean;
   /**
    * Says what the counts are counts of. Counts come from the whole result set, so selecting a value in another facet
    * does not change them, and a number beside a value would otherwise read as "what I would get". The caption
@@ -27,17 +18,6 @@ export interface SingleChoiceFacetProps extends ComponentProps<"div"> {
    * count.
    */
   countsCaption?: string;
-  /**
-   * Where the facet's title sits in the document outline, if that is not `h5`.
-   *
-   * Forwarded to `Foldable`, which draws the title and cannot know what
-   * precedes it. A rail headed `h2` whose facets are fixed at `h5` skips two
-   * levels, which is WCAG 1.3.1 -- and a consumer had no way to say so, because
-   * this component did not pass the prop on.
-   */
-  headingLevel?: FoldableProps["headingLevel"];
-  /** Additional CSS classes */
-  className?: string;
 }
 
 /**

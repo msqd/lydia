@@ -10,7 +10,7 @@ dev:
 	pnpm dev
 
 # Quality assurance
-qa: check test-all storybook build
+qa: check build test-all storybook
 
 test-update:
 	pnpm test:update

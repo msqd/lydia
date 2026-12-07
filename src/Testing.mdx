@@ -19,7 +19,7 @@ There is no visual regression or screenshot comparison. Rendering is covered by 
 
 The following test commands are available:
 
-- `pnpm test` - Build the library, then run unit tests; `pnpm test <name>` runs the matching files only
+- `pnpm test` - Run unit tests, without building (the suites titled `needs pnpm build` skip until `pnpm build` has run); `pnpm test <name>` runs the matching files only
 - `pnpm test:update` - Run unit tests and update snapshots
 - `pnpm test:storybook` - Run the stories as tests in Chromium; `pnpm test:storybook <name>` runs the matching ones
 - `pnpm test:storybook:update` - Run the story tests and update snapshots
