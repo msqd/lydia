@@ -346,6 +346,12 @@ Add the origin of your `source.url` images to `img-src` (`img-src 'self' data: h
 
 Lydia shows headers and copies `method + url` as captured. `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values appear in clear in the headers display, and query-string tokens in the URL appear in the detail and in the clipboard. There is no redaction prop yet: mask these values in the data you pass in.
 
+The System page does the same: every value `SystemPage` and the System elements receive appears in the page, as given or formatted (the proxy implementation is upper-cased, failure rates are rounded, a breaker status is an icon), and stays in the DOM even when it is cut visually. The likely carriers of a secret are an endpoint `url` (shown on the default Topology tab), an entrypoint `path`, a dependency `version` (a `git+https://<token>@…` line), `storage.url` (a `DATABASE_URL` password) and the `settings` tree; they appear in clear. Mask them before you pass them.
+
+`settings` are plain JSON values, and masking replaces the value itself (`"****"`). A wrapper object that redacts through `toJSON` or `toString` is not honoured: the tree walks the object's own keys and shows them once the node is expanded. The `****` in the samples is that masking, done by the consumer, not by Lydia.
+
+A connection whose node is missing is skipped, and `Missing node for connection: <from> -> <to>` is written to the console, with the `from` and `to` ids.
+
 Report a vulnerability through [SECURITY.md](../SECURITY.md).
 
 ## Pitfalls

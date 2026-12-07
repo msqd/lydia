@@ -2,7 +2,10 @@ import { JsonTreeView, type JsonTreeViewProps } from "@msqd/lydia/Components/For
 import { twMerge } from "tailwind-merge";
 
 export interface SystemSettingsProps extends Omit<JsonTreeViewProps, "data"> {
-  /** Settings as the server sends them. Values render verbatim: masking is the server's job. */
+  /**
+   * Settings as plain JSON values. Every value appears as given, and the tree walks an object's own keys: `toJSON` and
+   * `toString` are not applied. Masking is the consumer's job: replace the value itself (`"****"`), not a wrapper.
+   */
   data: Record<string, unknown>;
 }
 

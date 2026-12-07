@@ -249,4 +249,172 @@ describe("SystemPage", () => {
       expect(screen.getByRole("tablist")).toHaveClass("-mb-px");
     });
   });
+
+  describe("documented behaviour", () => {
+    it("drops the local circuit breaker edits when switching tabs and back", async () => {
+      const user = userEvent.setup();
+      render(<SystemPage topology={sampleTopology} settings={sampleSettings} />);
+      await user.click(screen.getByText("1.2%"));
+      await user.click(screen.getByText("Open"));
+      expect(screen.getAllByText(/○/)).toHaveLength(2);
+
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+      expect(screen.queryByText("Entrypoints")).not.toBeInTheDocument();
+      await user.click(screen.getByRole("tab", { name: "Topology" }));
+
+      expect(screen.getAllByText(/○/)).toHaveLength(1);
+    });
+
+    it("drops the rows shown by Show more when switching tabs and back", async () => {
+      const user = userEvent.setup();
+      const settings = Object.fromEntries(Array.from({ length: 1200 }, (_, i) => [`key${i}`, i]));
+      render(<SystemPage topology={sampleTopology} settings={settings} />);
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+      await user.click(screen.getByRole("button", { name: /Show 500 more/ }));
+      expect(screen.getByText("1,000 of 1,200 shown")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Topology" }));
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+      expect(screen.getByText("500 of 1,200 shown")).toBeInTheDocument();
+    });
+
+    it("renders the credentials of the storage url and of the settings verbatim", () => {
+      const url = "postgresql://harp:s3cret@db.example.com/harp";
+      const { rerender } = render(
+        <SystemPage
+          topology={sampleTopology}
+          settings={{ token: "tok-123" }}
+          storage={{ ...sampleStorage, url }}
+          selectedTab="storage"
+        />,
+      );
+      expect(screen.getByText(url)).toBeInTheDocument();
+
+      rerender(
+        <SystemPage
+          topology={sampleTopology}
+          settings={{ token: "tok-123" }}
+          storage={{ ...sampleStorage, url }}
+          selectedTab="settings"
+        />,
+      );
+      expect(screen.getByText('"tok-123"')).toBeInTheDocument();
+    });
+
+    it("renders the endpoint url, the entrypoint path, the dependency version and the storage counts keys verbatim", async () => {
+      const user = userEvent.setup();
+      const topology = {
+        ...sampleTopology,
+        entrypoints: [{ id: "ep", name: "ep-name-tok", port: 80, path: "/hook/tok-path" }],
+        endpoints: [
+          { id: "svc", name: "svc-name-tok", url: "https://harp:tok-url@api.example.com", health: "healthy" as const },
+        ],
+        connections: [],
+      };
+      const version = "git+https://tok-version@github.com/acme/lib.git";
+      render(
+        <SystemPage
+          topology={topology}
+          storage={{ ...sampleStorage, counts: { "tok-key": 1 } }}
+          dependencies={[{ name: "lib", version }]}
+        />,
+      );
+      expect(screen.getByText("https://harp:tok-url@api.example.com")).toBeInTheDocument();
+      expect(screen.getByText("/hook/tok-path")).toBeInTheDocument();
+      expect(screen.getByText("ep-name-tok")).toBeInTheDocument();
+      expect(screen.getByText("svc-name-tok")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Storage" }));
+      expect(screen.getByText("tok-key")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Dependencies" }));
+      expect(screen.getByText(version)).toBeInTheDocument();
+    });
+
+    it("collapses the settings tree back to its default depth when switching tabs and back", async () => {
+      const user = userEvent.setup();
+      render(<SystemPage topology={sampleTopology} settings={{ server: { host: "h-1" } }} />);
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+      expect(screen.queryByText('"h-1"')).not.toBeInTheDocument();
+      await user.click(screen.getByText("►"));
+      expect(screen.getByText('"h-1"')).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Topology" }));
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+      expect(screen.queryByText('"h-1"')).not.toBeInTheDocument();
+    });
+
+    it("does not apply toJSON or toString of a settings value: a wrapper shows its own keys once expanded", async () => {
+      const user = userEvent.setup();
+      class Secret {
+        readonly value: string;
+        constructor(value: string) {
+          this.value = value;
+        }
+        toJSON() {
+          return "****";
+        }
+        toString() {
+          return "****";
+        }
+      }
+      render(<SystemPage topology={sampleTopology} settings={{ password: new Secret("tok-wrapped") }} />);
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+      expect(screen.queryByText('"tok-wrapped"')).not.toBeInTheDocument();
+      await user.click(screen.getByText("►"));
+
+      expect(screen.getByText('"tok-wrapped"')).toBeInTheDocument();
+      expect(screen.queryByText('"****"')).not.toBeInTheDocument();
+    });
+
+    it("shows a value replaced by its masked string as given", async () => {
+      const user = userEvent.setup();
+      render(<SystemPage topology={sampleTopology} settings={{ password: "****" }} />);
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+      expect(screen.getByText('"****"')).toBeInTheDocument();
+    });
+
+    it("keeps the whole of a long value in the DOM, and shows the formatted values", () => {
+      const url = `https://api.example.com/${"x".repeat(300)}?token=tok-long`;
+      const topology = {
+        ...sampleTopology,
+        endpoints: [
+          {
+            id: "svc",
+            name: "svc",
+            url,
+            health: "healthy" as const,
+          },
+        ],
+        connections: [
+          {
+            from: "proxy-api",
+            to: "svc",
+            type: "proxy-endpoint" as const,
+            circuitBreaker: { status: "closed" as const, failureRate: 1.26 },
+          },
+        ],
+      };
+      render(<SystemPage topology={topology} />);
+
+      expect(screen.getByText(url)).toHaveClass("truncate");
+      expect(screen.getByText("HARP")).toBeInTheDocument();
+      expect(screen.getByText("1.3%")).toBeInTheDocument();
+    });
+
+    it("warns with the from and to ids of a connection whose node is missing", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const topology = {
+        ...sampleTopology,
+        connections: [{ from: "ghost-from", to: "ghost-to", type: "entrypoint-proxy" as const }],
+      };
+      render(<SystemPage topology={topology} />);
+
+      expect(warn).toHaveBeenCalledWith("Missing node for connection: ghost-from -> ghost-to");
+      warn.mockRestore();
+    });
+  });
 });
