@@ -120,6 +120,42 @@ describe("Toast Component", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("shows again when show goes false then true after a close click", () => {
+    const { rerender } = render(
+      <Toast id="test-toast-1" type="success" title="Test Toast" show={true} onClose={mockOnClose} />,
+    );
+
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: /close notification/i }));
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(<Toast id="test-toast-1" type="success" title="Test Toast" show={false} onClose={mockOnClose} />);
+    rerender(<Toast id="test-toast-1" type="success" title="Test Toast" show={true} onClose={mockOnClose} />);
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
+  it("shows again when show goes false then true after an auto-close", () => {
+    const { rerender } = render(
+      <Toast id="test-toast-1" type="success" title="Test Toast" show={true} duration={3000} onClose={mockOnClose} />,
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(
+      <Toast id="test-toast-1" type="success" title="Test Toast" show={false} duration={3000} onClose={mockOnClose} />,
+    );
+    rerender(
+      <Toast id="test-toast-1" type="success" title="Test Toast" show={true} duration={3000} onClose={mockOnClose} />,
+    );
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
   it("accepts and applies custom className", () => {
     render(
       <Toast

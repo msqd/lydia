@@ -98,6 +98,12 @@ export function Toast({
 }: ToastProps) {
   // Local dismissal keeps the leave transition playing after a close click or the auto-close timer
   const [dismissed, setDismissed] = useState(false);
+  // Reset the dismissal when `show` goes false, adjusting state during render rather than in an effect
+  const [prevShow, setPrevShow] = useState(show);
+  if (show !== prevShow) {
+    setPrevShow(show);
+    if (!show) setDismissed(false);
+  }
   const isShowing = show && !dismissed;
 
   // Auto-close the toast after duration
