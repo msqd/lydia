@@ -345,5 +345,76 @@ describe("SystemPage", () => {
 
       expect(screen.queryByText('"h-1"')).not.toBeInTheDocument();
     });
+
+    it("does not apply toJSON or toString of a settings value: a wrapper shows its own keys once expanded", async () => {
+      const user = userEvent.setup();
+      class Secret {
+        readonly value: string;
+        constructor(value: string) {
+          this.value = value;
+        }
+        toJSON() {
+          return "****";
+        }
+        toString() {
+          return "****";
+        }
+      }
+      render(<SystemPage topology={sampleTopology} settings={{ password: new Secret("tok-wrapped") }} />);
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+      expect(screen.queryByText('"tok-wrapped"')).not.toBeInTheDocument();
+      await user.click(screen.getByText("►"));
+
+      expect(screen.getByText('"tok-wrapped"')).toBeInTheDocument();
+      expect(screen.queryByText('"****"')).not.toBeInTheDocument();
+    });
+
+    it("shows a value replaced by its masked string as given", async () => {
+      const user = userEvent.setup();
+      render(<SystemPage topology={sampleTopology} settings={{ password: "****" }} />);
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+      expect(screen.getByText('"****"')).toBeInTheDocument();
+    });
+
+    it("keeps the whole of a long value in the DOM, and shows the formatted values", () => {
+      const url = `https://api.example.com/${"x".repeat(300)}?token=tok-long`;
+      const topology = {
+        ...sampleTopology,
+        endpoints: [
+          {
+            id: "svc",
+            name: "svc",
+            url,
+            health: "healthy" as const,
+          },
+        ],
+        connections: [
+          {
+            from: "proxy-api",
+            to: "svc",
+            type: "proxy-endpoint" as const,
+            circuitBreaker: { status: "closed" as const, failureRate: 1.26 },
+          },
+        ],
+      };
+      render(<SystemPage topology={topology} />);
+
+      expect(screen.getByText(url)).toHaveClass("truncate");
+      expect(screen.getByText("HARP")).toBeInTheDocument();
+      expect(screen.getByText("1.3%")).toBeInTheDocument();
+    });
+
+    it("warns with the from and to ids of a connection whose node is missing", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const topology = {
+        ...sampleTopology,
+        connections: [{ from: "ghost-from", to: "ghost-to", type: "entrypoint-proxy" as const }],
+      };
+      render(<SystemPage topology={topology} />);
+
+      expect(warn).toHaveBeenCalledWith("Missing node for connection: ghost-from -> ghost-to");
+      warn.mockRestore();
+    });
   });
 });

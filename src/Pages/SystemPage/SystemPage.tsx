@@ -41,9 +41,13 @@ interface TabView {
  * circuit breaker edits made in `NetworkMap`, and coming back to the settings drops the rows revealed by "Show more"
  * and collapses the settings tree back to its default depth.
  *
- * Every value the page receives renders verbatim. Likely carriers of a secret: an endpoint `url`, an entrypoint `path`,
- * a dependency `version`, `storage.url` and the `settings` tree. The consumer masks them (passwords, tokens) before
- * passing them.
+ * Every value the page receives appears in it, as given or formatted (the proxy implementation is upper-cased, failure
+ * rates are rounded, a breaker status is an icon), and stays in the DOM even when it is cut visually. Likely carriers of
+ * a secret: an endpoint `url`, an entrypoint `path`, a dependency `version`, `storage.url` and the `settings` tree. The
+ * consumer masks them (passwords, tokens) before passing them. `settings` are plain JSON values: masking replaces the
+ * value itself (`"****"`), a wrapper redacting through `toJSON` or `toString` is not applied.
+ *
+ * A connection whose node is missing is skipped, with `Missing node for connection: <from> -> <to>` in the console.
  */
 export function SystemPage({
   topology,
