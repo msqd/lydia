@@ -30,6 +30,10 @@ Install with `pnpm install --frozen-lockfile`.
 
 Prefer scoped runs (`pnpm test Button`) so that you do not touch unrelated work. Do not ignore `act(...)` warnings.
 
+## Dependencies
+
+`minimumReleaseAge` in `pnpm-workspace.yaml` and `test/consumer/pnpm-workspace.yaml` refuses any version published less than 7 days ago, like Dependabot's cooldown. For an urgent security fix only, add the exact version to `minimumReleaseAgeExclude` in both files that resolve it (for example `"pkg@1.2.3"`), and say why in the pull request. Remove the entry once the version is older than 7 days.
+
 ## Language
 
 Everything is in English: code, comments, documentation, commits, issues and pull requests.
