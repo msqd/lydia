@@ -86,6 +86,8 @@ When the whole list is already in memory and small, `useClientSideTransactions` 
 searching and pagination for you and returns the whole prop bundle:
 
 ```tsx
+import { useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
+
 <TransactionsListPage {...useClientSideTransactions(transactions)} />
 ```
 

@@ -40,8 +40,8 @@
       "correctness": {
         "useHookAtTopLevel": "error",
         "useExhaustiveDependencies": "warn",
-        // Test and story components are declared inside the test on purpose, and three components in
-        // TransactionMetadata.tsx and Input.tsx are redefined on every render: moving them is a refactor.
+        // Off here because test and story components are declared inside the test on purpose;
+        // the override below turns it on for shipped source.
         "noComponentHookFactories": "off",
         // Targets Playwright; the jest-dom matchers used with Testing Library are flagged by mistake.
         "noPlaywrightMissingAwait": "off"
@@ -73,6 +73,25 @@
       }
     }
   },
+  "overrides": [
+    {
+      // A component declared inside a component is redefined on every render. Shipped source only: keep
+      // these globs in step with NOT_SHIPPED in scripts/not-shipped.ts (tests, stories, samples, bench,
+      // test-utils, Testing, test-d, snapshots).
+      "includes": [
+        "src/**",
+        "!**/*.stories.*",
+        "!**/*.test.*",
+        "!**/*.test-d.*",
+        "!**/*.bench.*",
+        "!**/*.samples.*",
+        "!**/*.test-utils.*",
+        "!**/Testing.*",
+        "!**/__snapshots__/**"
+      ],
+      "linter": { "rules": { "correctness": { "noComponentHookFactories": "error" } } }
+    }
+  ],
   "javascript": {
     "formatter": {
       "arrowParentheses": "always",
