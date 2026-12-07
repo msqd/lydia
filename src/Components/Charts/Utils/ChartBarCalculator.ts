@@ -36,15 +36,21 @@ export class ChartBarCalculator {
       dataLength,
       chartAreaWidth,
       containerWidth,
-      wideBarGapWidth = ChartBarCalculator.DEFAULT_WIDE_GAP,
-      thinBarGapWidth = ChartBarCalculator.DEFAULT_THIN_GAP,
-      minBarWidth = ChartBarCalculator.DEFAULT_MIN_WIDTH,
-      maxBarWidth = ChartBarCalculator.DEFAULT_MAX_WIDTH,
-      detailBarWidthRatio = ChartBarCalculator.DEFAULT_DETAIL_RATIO,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
+      wideBarGapWidth = this.DEFAULT_WIDE_GAP,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
+      thinBarGapWidth = this.DEFAULT_THIN_GAP,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
+      minBarWidth = this.DEFAULT_MIN_WIDTH,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
+      maxBarWidth = this.DEFAULT_MAX_WIDTH,
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the defaults and the sizing
+      detailBarWidthRatio = this.DEFAULT_DETAIL_RATIO,
     } = options;
 
     // Try both configurations and see which one works better
-    const wideBarConfig = ChartBarCalculator.calculateBarSizing({
+    // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the sizing
+    const wideBarConfig = this.calculateBarSizing({
       dataLength,
       chartAreaWidth,
       gapWidth: wideBarGapWidth,
@@ -52,7 +58,8 @@ export class ChartBarCalculator {
       maxBarWidth,
     });
 
-    const thinBarConfig = ChartBarCalculator.calculateBarSizing({
+    // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the sizing
+    const thinBarConfig = this.calculateBarSizing({
       dataLength,
       chartAreaWidth,
       gapWidth: thinBarGapWidth,
@@ -76,7 +83,8 @@ export class ChartBarCalculator {
     return {
       mainBarWidth: `${finalConfig.barWidth}px`,
       detailBarWidth: useWideBars ? `${finalDetailBarWidth}px` : "0px",
-      showLabels: ChartBarCalculator.shouldShowLabels({
+      // biome-ignore lint/complexity/noThisInStatic: a consumer subclass can override the label rule
+      showLabels: this.shouldShowLabels({
         useWideBars,
         dataLength,
         containerWidth,
