@@ -17,7 +17,7 @@ Install with `pnpm install --frozen-lockfile`.
 
 | Command | What it does |
 | --- | --- |
-| `pnpm test <name>` | Unit tests; omit the name to run them all. It builds the library first (`pretest`). |
+| `pnpm test <name>` | Unit tests; omit the name to run them all. It does not build: the suites that read `dist/` skip, titled `needs pnpm build`; they read whatever `dist/` is on disk, so run `pnpm build` first after a change, alone (it empties `dist/`). |
 | `pnpm test:storybook <name>` | Story tests in a browser; omit the name to run them all. |
 | `pnpm test:all` | Unit and story tests. |
 | `pnpm test:update` | Update the unit snapshots. |
@@ -25,10 +25,18 @@ Install with `pnpm install --frozen-lockfile`.
 | `pnpm build` | Build the library. |
 | `pnpm check` | Lint and format the JS, TS and JSON files in the scope of `files.includes` in `biome.jsonc`, **rewriting files** (`biome check --write`), then type-check. |
 | `pnpm check-ci` | The same lint and format check without rewriting. |
-| `pnpm types` | Type-check. |
+| `pnpm types` | Type-check; writes nothing to `dist/`. |
 | `make qa` | Types, lint, all tests, and both builds. |
 
 Prefer scoped runs (`pnpm test Button`) so that you do not touch unrelated work. Do not ignore `act(...)` warnings.
+
+## Dependencies
+
+`minimumReleaseAge` in `pnpm-workspace.yaml` and `test/consumer/pnpm-workspace.yaml` makes pnpm refuse any version published less than 7 days ago. Dependabot's cooldown is also 7 days, but it does not hold back security updates and this rule does: a security fix younger than 7 days needs an exclusion, as below. With the pinned pnpm 10.34.6 it acts only when pnpm resolves a version (`pnpm add`, `pnpm update`, an install without a lockfile), never on an install from an up-to-date lockfile, frozen or not: a younger version already in a lockfile is not caught. For an urgent security fix only, add the exact version to `minimumReleaseAgeExclude` in both files that resolve it (for example `"pkg@1.2.3"`), and say why in the pull request. Each younger dependency the fix pulls in needs its own exact entry. Apart from the standing exception below, an exclusion is always an exact `name@version`, never a bare name or a pattern. Remove the entry once the version is older than 7 days.
+
+The one standing exception is `@msqd/lydia` in `test/consumer/pnpm-workspace.yaml`: it is our own package, and the post-publish registry check installs it right after release.
+
+`packageManager` in `test/consumer/package.json` copies the root's and moves with it.
 
 ## Language
 
