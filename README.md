@@ -15,7 +15,7 @@ Lydia is a modern React component library built with TypeScript, Vite, and Tailw
 
 ## 📚 Documentation
 
-Explore our [Storybook](https://msqd.github.io/lydia/) to see all available components and their usage examples.
+Explore our [Storybook](https://msqd.github.io/lydia/) to see all available components and their usage examples. It documents the latest release; [`/next/`](https://msqd.github.io/lydia/next/) documents `main`, unreleased.
 
 ## 🚀 Installation
 

@@ -2,14 +2,20 @@ import { ArrowRightIcon, ClipboardDocumentIcon } from "@heroicons/react/24/outli
 import { Badge } from "@msqd/lydia/Components/Badges";
 import { Button } from "@msqd/lydia/Components/Buttons";
 import { contentPaddingClassName } from "@msqd/lydia/Components/Cards";
-import { useErrorToast, useSuccessToast } from "@msqd/lydia/Components/Toast";
+import { useCopyToClipboard } from "@msqd/lydia/Components/Toast/useCopyToClipboard";
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
-import { CacheBadge, CacheIndicator, RequestMethodBadge, ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
+import { CacheBadge, RequestMethodBadge, ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
-import { splitRequestTarget } from "@msqd/lydia/Models/Http/requestTarget";
+import { DurationDisplay, formatDuration } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
+import { RequestSummary } from "@msqd/lydia/Elements/Transactions/RequestSummary";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
+
+const copyMessages = {
+  copied: () => ({ title: "Copied", description: "Transaction URL copied to clipboard" }),
+  notCopied: (text: string) => ({ title: "Transaction URL not copied", description: `Copy it by hand: ${text}` }),
+};
 
 export interface TransactionMetadataProps extends ComponentProps<"div"> {
   /**
@@ -37,70 +43,21 @@ export function TransactionMetadata({
   className,
   ...props
 }: TransactionMetadataProps) {
-  const success = useSuccessToast();
-  const error = useErrorToast();
+  const copy = useCopyToClipboard(copyMessages);
   const formattedDate = new Date(transaction.timestamp).toLocaleString();
-
-  // Function to copy URL to clipboard
-  const copyToClipboard = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      success("Copied", `${label} copied to clipboard`);
-    } catch {
-      error(`${label} not copied`, `Copy it by hand: ${text}`, { duration: 0 });
-    }
-  };
-
-  // Request summary component
-  const RequestSummary = () => {
-    const { path, query: queryString } = splitRequestTarget(transaction.url);
-
-    return (
-      <span className="font-normal">
-        <RequestMethodBadge method={transaction.method} />
-        {transaction.apiName && (
-          <span className="inline-flex items-center bg-gray-50 px-1 ml-2 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-600/20">
-            {transaction.apiName}
-          </span>
-        )}
-        <span className="text-gray-500 font-mono text-xs ml-1" title={transaction.url}>
-          {path}
-        </span>
-        {queryString && (
-          <span className="text-gray-500 font-mono text-xs" title={transaction.url}>
-            {queryString}
-          </span>
-        )}
-      </span>
-    );
-  };
-
-  // Response summary component
-  const ResponseSummary = () => (
-    <span className="font-normal">
-      <ResponseStatusBadge statusCode={transaction.statusCode} />
-    </span>
-  );
-
-  // Duration component with TPDEX
-  const DurationDisplay = () => (
-    <div className="flex gap-x-1 items-center font-normal">
-      <TpdexBadge score={transaction.tpdex} responseTime={transaction.responseTime} />
-      <span className="text-sm">{transaction.responseTime}ms</span>
-      <CacheIndicator cacheStatus={transaction.cacheStatus} cached={transaction.cached} size="sm" />
-    </div>
-  );
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>
       <Foldable
         title={
           <div className="flex gap-x-1 items-center">
-            <RequestSummary />
+            <RequestSummary transaction={transaction} />
             <ArrowRightIcon className="h-4 w-4 text-gray-400 mx-1" />
-            <ResponseSummary />
+            <span className="font-normal">
+              <ResponseStatusBadge statusCode={transaction.statusCode} />
+            </span>
             <div className="flex-1" />
-            <DurationDisplay />
+            <DurationDisplay transaction={transaction} />
           </div>
         }
         defaultOpen={defaultOpen}
@@ -115,7 +72,7 @@ export function TransactionMetadata({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => copyToClipboard(`${transaction.method} ${transaction.url}`, "Transaction URL")}
+              onClick={() => copy(`${transaction.method} ${transaction.url}`)}
               className="flex items-center space-x-1 flex-shrink-0"
             >
               <ClipboardDocumentIcon className="h-4 w-4" />
@@ -133,7 +90,7 @@ export function TransactionMetadata({
             </div>
             <div>
               <div className="text-sm font-medium text-gray-500">Duration</div>
-              <div className="mt-1 text-sm text-gray-900">{transaction.responseTime}ms</div>
+              <div className="mt-1 text-sm text-gray-900">{formatDuration(transaction.responseTime)}</div>
             </div>
             <div>
               <div className="text-sm font-medium text-gray-500">TPDEX</div>
