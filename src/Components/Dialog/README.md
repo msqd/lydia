@@ -26,7 +26,9 @@ function Example() {
 
   return (
     <>
-      <Button onClick={() => setIsOpen(true)}>Open Dialog</Button>
+      <Button onClick={() => setIsOpen(true)}>
+        Open Dialog
+      </Button>
 
       <Dialog
         isOpen={isOpen}
@@ -38,7 +40,9 @@ function Example() {
           <Button variant="secondary" onClick={() => setIsOpen(false)}>
             Cancel
           </Button>
-          <Button onClick={() => setIsOpen(false)}>Confirm</Button>
+          <Button onClick={() => setIsOpen(false)}>
+            Confirm
+          </Button>
         </div>
       </Dialog>
     </>
@@ -51,9 +55,14 @@ function Example() {
 The Dialog component supports three sizes: `sm`, `md` (default) and `lg`.
 
 ```tsx
-<Dialog isOpen={isOpen} onClose={() => setIsOpen(false)} title="Large Dialog" size="lg">
+<Dialog
+  isOpen={isOpen}
+  onClose={() => setIsOpen(false)}
+  title="Large Dialog"
+  size="lg"
+>
   {/* Dialog content */}
-</Dialog>;
+</Dialog>
 ```
 
 ### Custom Dialog Components
@@ -68,12 +77,14 @@ function CustomExample() {
 
   return (
     <Dialog isOpen={isOpen} onClose={() => setIsOpen(false)}>
-      <DialogTitle className="text-xl font-bold text-primary-600">Custom Dialog Title</DialogTitle>
-
+      <DialogTitle className="text-xl font-bold text-primary-600">
+        Custom Dialog Title
+      </DialogTitle>
+      
       <DialogDescription className="mt-2 text-gray-600">
         This dialog uses DialogTitle and DialogDescription components for more customization.
       </DialogDescription>
-
+      
       {/* Dialog content */}
     </Dialog>
   );
@@ -84,37 +95,37 @@ function CustomExample() {
 
 ### Dialog Props
 
-| Prop                   | Type                                    | Default  | Description                                                                                                                                                                                                           |
-| ---------------------- | --------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isOpen`               | boolean                                 | required | Controls whether the dialog is displayed                                                                                                                                                                              |
-| `onClose`              | () => void                              | required | Function called when dialog should close                                                                                                                                                                              |
-| `title`                | string                                  | -        | Optional dialog title                                                                                                                                                                                                 |
-| `description`          | string                                  | -        | Optional dialog description                                                                                                                                                                                           |
-| `children`             | ReactNode                               | -        | Dialog content                                                                                                                                                                                                        |
-| `size`                 | "sm" \| "md" \| "lg"                    | "md"     | Controls the width of the dialog                                                                                                                                                                                      |
-| `className`            | string                                  | -        | Additional classes for the outermost dialog container                                                                                                                                                                 |
-| `contentClassName`     | string                                  | -        | Additional classes for the dialog panel                                                                                                                                                                               |
-| `titleClassName`       | string                                  | -        | Additional classes for the title                                                                                                                                                                                      |
-| `descriptionClassName` | string                                  | -        | Additional classes for the description                                                                                                                                                                                |
-| `showCloseButton`      | boolean                                 | true     | Whether to show the X close button                                                                                                                                                                                    |
-| `initialFocus`         | RefObject&lt;HTMLElement&gt; \| boolean | true     | Ref of the element to focus when the dialog opens; a boolean keeps Headless UI's default focus                                                                                                                        |
-| `backdrop`             | boolean                                 | true     | Shows the backdrop, which closes the dialog on click and blocks background scroll. When `false`, there is no backdrop, the background stays interactive, and only the close button or your own code closes the dialog |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `isOpen` | boolean | required | Controls whether the dialog is displayed |
+| `onClose` | () => void | required | Function called when dialog should close |
+| `title` | string | - | Optional dialog title |
+| `description` | string | - | Optional dialog description |
+| `children` | ReactNode | - | Dialog content |
+| `size` | "sm" \| "md" \| "lg" | "md" | Controls the width of the dialog |
+| `className` | string | - | Additional classes for the outermost dialog container |
+| `contentClassName` | string | - | Additional classes for the dialog panel |
+| `titleClassName` | string | - | Additional classes for the title |
+| `descriptionClassName` | string | - | Additional classes for the description |
+| `showCloseButton` | boolean | true | Whether to show the X close button |
+| `initialFocus` | RefObject&lt;HTMLElement&gt; \| boolean | true | Ref of the element to focus when the dialog opens; a boolean keeps Headless UI's default focus |
+| `backdrop` | boolean | true | Shows the backdrop, which closes the dialog on click and blocks background scroll. When `false`, there is no backdrop, the background stays interactive, and only the close button or your own code closes the dialog |
 
 ### DialogTitle Props
 
-| Prop        | Type      | Default  | Description                                        |
-| ----------- | --------- | -------- | -------------------------------------------------- |
-| `children`  | ReactNode | required | Title content                                      |
-| `className` | string    | -        | Additional classes for styling                     |
-| `...props`  | -         | -        | Additional props passed to Headless UI DialogTitle |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | ReactNode | required | Title content |
+| `className` | string | - | Additional classes for styling |
+| `...props` | - | - | Additional props passed to Headless UI DialogTitle |
 
 ### DialogDescription Props
 
-| Prop        | Type      | Default  | Description                                              |
-| ----------- | --------- | -------- | -------------------------------------------------------- |
-| `children`  | ReactNode | required | Description content                                      |
-| `className` | string    | -        | Additional classes for styling                           |
-| `...props`  | -         | -        | Additional props passed to Headless UI DialogDescription |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | ReactNode | required | Description content |
+| `className` | string | - | Additional classes for styling |
+| `...props` | - | - | Additional props passed to Headless UI DialogDescription |
 
 ## Accessibility
 

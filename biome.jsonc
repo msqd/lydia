@@ -12,16 +12,18 @@
       "scripts/**",
       "test/consumer/**",
       ".storybook/**",
-      ".github/rulesets/**",
       "*.ts",
       "*.js",
       "*.json",
       "*.jsonc",
       "!**/*.css",
+      "!**/*.md",
       "!**/dist",
       "!**/node_modules",
       "!**/storybook-static",
-      "!**/pnpm-lock.yaml"
+      "!**/pnpm-lock.yaml",
+      // Compared byte for byte with docs/integration.md by test/consumer/check.mjs.
+      "!test/consumer/vitest.setup.ts"
     ]
   },
   "formatter": {

@@ -41,7 +41,7 @@ import { useToast } from "@msqd/lydia/Components/Toast";
 
 function MyComponent() {
   const { addToast } = useToast();
-
+  
   const handleClick = () => {
     addToast({
       type: "success",
@@ -49,7 +49,7 @@ function MyComponent() {
       message: "Your changes have been saved.",
     });
   };
-
+  
   return <button onClick={handleClick}>Save</button>;
 }
 ```
@@ -59,23 +59,36 @@ function MyComponent() {
 For convenience, there are specific hooks for each toast type:
 
 ```tsx
-import { useSuccessToast, useErrorToast, useWarningToast, useInfoToast } from "@msqd/lydia/Components/Toast";
+import { 
+  useSuccessToast, 
+  useErrorToast, 
+  useWarningToast, 
+  useInfoToast 
+} from "@msqd/lydia/Components/Toast";
 
 function MyComponent() {
   const showSuccess = useSuccessToast();
   const showError = useErrorToast();
   const showWarning = useWarningToast();
   const showInfo = useInfoToast();
-
+  
   return (
     <div>
-      <button onClick={() => showSuccess("Success!", "Operation completed")}>Show Success</button>
-
-      <button onClick={() => showError("Error", "Something went wrong")}>Show Error</button>
-
-      <button onClick={() => showWarning("Warning", "This action cannot be undone")}>Show Warning</button>
-
-      <button onClick={() => showInfo("Info", "Your session expires in 5 minutes")}>Show Info</button>
+      <button onClick={() => showSuccess("Success!", "Operation completed")}>
+        Show Success
+      </button>
+      
+      <button onClick={() => showError("Error", "Something went wrong")}>
+        Show Error
+      </button>
+      
+      <button onClick={() => showWarning("Warning", "This action cannot be undone")}>
+        Show Warning
+      </button>
+      
+      <button onClick={() => showInfo("Info", "Your session expires in 5 minutes")}>
+        Show Info
+      </button>
     </div>
   );
 }
@@ -89,13 +102,15 @@ You can customize the toast provider with the following props:
 <ToastProvider
   // The default duration for toasts in milliseconds (default: 5000)
   defaultDuration={3000}
+  
   // Maximum number of toasts to show at once (default: 5)
   maxToasts={3}
+  
   // Position of the toast container (default: "top-right")
   position="bottom-left"
 >
   <YourApp />
-</ToastProvider>;
+</ToastProvider>
 ```
 
 ## Toast Options
@@ -107,7 +122,7 @@ addToast({
   // Required fields
   type: "success", // "success" | "error" | "warning" | "info"
   title: "Success!", // Main toast message
-
+  
   // Optional fields
   message: "Your changes have been saved.", // Additional details
   duration: 3000, // Override default duration in milliseconds (set to 0 for no auto-dismiss)
@@ -141,11 +156,10 @@ clearAllToasts();
 ```tsx
 <ToastProvider position="bottom-center">
   <YourApp />
-</ToastProvider>;
+</ToastProvider>
 ```
 
 Available positions:
-
 - `top-right` (default)
 - `top-left`
 - `top-center`

@@ -9,17 +9,13 @@ The SystemPage presents a network diagram showing traffic flow from ingresses th
 ## Architecture
 
 ### SystemPage
-
 The page component in `src/Pages/SystemPage/SystemPage.tsx`. It takes a required `topology` prop and renders it in a `NetworkMap`. The optional `settings`, `storage` and `dependencies` props add a tab each (`SystemSettings`, `SystemStorage`, `SystemDependencies`); a tab whose data is absent is not rendered, and with none of them the page has no tabs. `selectedTab` / `onSelectTab` (`"topology" | "settings" | "storage" | "dependencies"`) control the selection, which is uncontrolled when omitted. The tabs sit in the header row, right of the title; on narrow screens the tabs become a dropdown (a `<select>`) under it.
 
 ### Elements/System Components
-
 Network visualization components are organized in the `src/Elements/System/` namespace:
 
 #### NetworkMap
-
 A directed acyclic graph (DAG) visualization that displays the system architecture in a left-to-right flow:
-
 - **Entrypoints**: Entry points with service names, ports, and paths
 - **Proxies**: Middleware components with implementation details
 - **Endpoints**: Backend services with health status
@@ -28,29 +24,24 @@ A directed acyclic graph (DAG) visualization that displays the system architectu
 #### Node Components
 
 **EntrypointNode** - Compact entrypoint display:
-
 - Service name (e.g., "payments")
 - Port number badge
 - API path pattern
 
 **ProxyNode** - Compact proxy information:
-
 - Proxy name
 - Implementation type (HARP/Envoy)
 
 **EndpointNode** - Compact endpoint details:
-
 - Service name
 - URL/address
 - Health status badge
 
 **CircuitBreakerStatus** - Circuit breaker visualization with two modes:
-
 - **Full mode**: Status indicators, descriptions, failure rates
 - **Compact mode**: Icon and failure rate for edge display
 
 **NetworkEdges** - SVG-based connection visualization:
-
 - Curved lines with arrow heads
 - Circuit breaker indicators on proxy-endpoint connections
 - Proper DAG layout positioning
@@ -123,7 +114,6 @@ function CustomEntrypoint() {
 ## Testing
 
 Run the tests with:
-
 ```bash
 pnpm test src/Pages/SystemPage/ src/Elements/System/
 ```
@@ -131,13 +121,11 @@ pnpm test src/Pages/SystemPage/ src/Elements/System/
 ## Storybook
 
 Interactive documentation is built from the stories:
-
 - Pages/SystemPage (one story per tab)
 - Elements/System/NetworkMap
 - Elements/System/CircuitBreakerStatus
 
 Build it with:
-
 ```bash
 pnpm storybook
 ```
