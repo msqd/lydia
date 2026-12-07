@@ -1,6 +1,6 @@
 name: Deploy Storybook to GitHub Pages
 
-# The site holds two Storybooks: the latest release at the root, `main` under `/next/`.
+# The site holds two Storybooks: the highest release at the root, `main` under `/next/`.
 # A Pages deploy replaces the whole site, so every run builds both.
 on:
   push:
@@ -45,13 +45,21 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # npm `latest`: the highest version without a prerelease part, as publish.yml decides it
+      # The highest release: a v<major>.<minor>.<patch> tag on main, as publish.yml's check-tag requires.
+      # A tag off main, which publish.yml refuses, never becomes the root.
       - name: Find the latest release
         id: release
         working-directory: next
         run: |
-          tag=$(git tag --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
-          [ -n "$tag" ] || { echo "::error::No release tag v<major>.<minor>.<patch>"; exit 1; }
+          tag=
+          for candidate in $(git tag --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'); do
+            if git merge-base --is-ancestor "refs/tags/$candidate" origin/main; then
+              tag=$candidate
+              break
+            fi
+            echo "::warning::$candidate is not on main, skipped"
+          done
+          [ -n "$tag" ] || { echo "::error::No release tag v<major>.<minor>.<patch> on main"; exit 1; }
           echo "Root documents $tag, /next/ documents $NEXT_REF"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
