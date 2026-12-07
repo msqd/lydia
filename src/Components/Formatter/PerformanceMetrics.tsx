@@ -51,7 +51,7 @@ export const PerformanceMetrics = memo<PerformanceMetricsProps>(({ data, showDet
 
         {/* Virtualization status */}
         {isVirtualized && (
-          <span className="text-blue-600">Virtualized {visibleItemCount && `(${visibleItemCount} visible)`}</span>
+          <span className="text-info-600">Virtualized {visibleItemCount && `(${visibleItemCount} visible)`}</span>
         )}
       </div>
 

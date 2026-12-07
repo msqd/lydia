@@ -52,6 +52,7 @@ describe("Colors", () => {
     expect(screen.getByText("Success")).toBeInTheDocument();
     expect(screen.getByText("Warning")).toBeInTheDocument();
     expect(screen.getByText("Danger")).toBeInTheDocument();
+    expect(screen.getByText("Info")).toBeInTheDocument();
     expect(screen.queryByText("Green")).not.toBeInTheDocument();
     expect(screen.queryByText("Red")).not.toBeInTheDocument();
 
@@ -60,9 +61,9 @@ describe("Colors", () => {
     expect(screen.getByText("500")).toBeInTheDocument();
     expect(screen.getByText("50")).toBeInTheDocument();
 
-    // Every token exposes a complete ramp: 4 palettes × 10 shades
+    // Every token exposes a complete ramp: 5 palettes × 10 shades
     const colorItems = screen.getAllByRole("button");
-    expect(colorItems).toHaveLength(40);
+    expect(colorItems).toHaveLength(50);
   });
 
   it("renders custom palettes when provided", () => {

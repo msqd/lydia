@@ -126,7 +126,7 @@ describe("TransactionsExplorerSidebar", () => {
 
     // Find the clickable container div that has the background color
     const selectedNode = screen.getByText("users-api").closest(".cursor-pointer");
-    expect(selectedNode).toHaveClass("bg-blue-50");
+    expect(selectedNode).toHaveClass("bg-info-50");
   });
 
   it("reports the structured selection of a nested node", () => {

@@ -59,7 +59,7 @@ export const Default: Story = {
     docs: {
       description: {
         story:
-          "The theme's four ramps: `primary` for the brand, then `success`, `warning` and `danger` for status. Colors are arranged from darkest (900) to lightest (50). The hex values are dynamically extracted from the actual computed background colors, so this table is what the theme currently resolves to rather than a copy of it. Click on any color cell to copy its hex code.",
+          "The theme's five ramps: `primary` for the brand, then `success`, `warning`, `danger` and `info` for status. Colors are arranged from darkest (900) to lightest (50). The hex values are dynamically extracted from the actual computed background colors, so this table is what the theme currently resolves to rather than a copy of it. Click on any color cell to copy its hex code.",
       },
     },
   },

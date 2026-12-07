@@ -65,7 +65,7 @@ describe("Toast Component", () => {
 
     rerender(<Toast id="test-toast-1" type="info" title="Info Toast" show={true} onClose={mockOnClose} />);
 
-    expect(screen.getByRole("alert")).toHaveClass("bg-blue-50");
+    expect(screen.getByRole("alert")).toHaveClass("bg-info-50");
   });
 
   it("closes when the close button is clicked", async () => {

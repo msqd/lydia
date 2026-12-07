@@ -46,7 +46,7 @@
   /*
    * Status tokens. Every surface that means "this worked", "look at this" or "this failed"
    * references these rather than a hue, so a consumer can retheme status without forking
-   * components. Values are Tailwind's green, yellow and red ramps, so adopting the tokens
+   * components. Values are Tailwind's green, yellow, red and blue ramps, so adopting the tokens
    * changed no pixels.
    */
   --color-success-50: oklch(98.2% 0.018 155.826);
@@ -81,6 +81,17 @@
   --color-danger-700: oklch(50.5% 0.213 27.518);
   --color-danger-800: oklch(44.4% 0.177 26.899);
   --color-danger-900: oklch(39.6% 0.141 25.723);
+
+  --color-info-50: oklch(97% 0.014 254.604);
+  --color-info-100: oklch(93.2% 0.032 255.585);
+  --color-info-200: oklch(88.2% 0.059 254.128);
+  --color-info-300: oklch(80.9% 0.105 251.813);
+  --color-info-400: oklch(70.7% 0.165 254.624);
+  --color-info-500: oklch(62.3% 0.214 259.815);
+  --color-info-600: oklch(54.6% 0.245 262.881);
+  --color-info-700: oklch(48.8% 0.243 264.376);
+  --color-info-800: oklch(42.4% 0.199 265.638);
+  --color-info-900: oklch(37.9% 0.146 265.522);
 
   /*
    * TPDEX scale, one token per rating. Badges paint them as `bg-tpdex-*` and charts read them
