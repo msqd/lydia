@@ -5,7 +5,7 @@ import {
   FolderIcon,
   FolderOpenIcon,
 } from "@heroicons/react/24/outline";
-import { type EndpointNodeType, type Selection, apiOf, segmentsOf } from "@msqd/lydia/Models/Transactions/endpoints";
+import { apiOf, type EndpointNodeType, type Selection, segmentsOf } from "@msqd/lydia/Models/Transactions/endpoints";
 import { MAX_TREE_DEPTH } from "@msqd/lydia/Models/Transactions/treeDepth";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { type ComponentProps, useMemo, useState } from "react";
@@ -279,6 +279,6 @@ export function TransactionsExplorerSidebar({
   );
 }
 
+export type { Selection };
 // Export utility functions for external use
 export { buildApiTree };
-export type { Selection };

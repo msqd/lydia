@@ -1,5 +1,5 @@
-import { useId } from "react";
 import type { ComponentProps, ReactNode } from "react";
+import { useId } from "react";
 
 /** Props shared by the controls that pair a native input with a label: `Checkbox` and `Radio`. */
 export interface ChoiceInputProps extends ComponentProps<"input"> {

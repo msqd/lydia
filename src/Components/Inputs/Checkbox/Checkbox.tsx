@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from "react";
 import type { Ref } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { twMerge } from "tailwind-merge";
 import { type ChoiceInputProps, useChoiceInputId } from "../choiceInput";
 

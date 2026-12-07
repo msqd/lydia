@@ -1,7 +1,7 @@
 import { ExclamationCircleIcon } from "@heroicons/react/16/solid";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Textarea } from "./Textarea";
 import type { TextareaProps } from "./Textarea";
+import { Textarea } from "./Textarea";
 
 const meta = {
   title: "Components/Inputs/Textarea",

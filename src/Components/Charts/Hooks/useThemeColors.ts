@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { type ThemeColors, resolveThemeColor, resolveThemeColors } from "../Utils/ThemeColor";
+import { resolveThemeColor, resolveThemeColors, type ThemeColors } from "../Utils/ThemeColor";
 
 const listeners = new Set<() => void>();
 let version = 0;

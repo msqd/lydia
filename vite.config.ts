@@ -1,35 +1,35 @@
+import { globSync, readFileSync } from "node:fs";
+import { basename, dirname, extname, resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { globSync, readFileSync } from "node:fs";
-import { basename, dirname, extname, resolve } from "node:path";
 
 /**
  * Generates appropriate asset filenames for the component library build.
- * 
+ *
  * CSS assets:
  * - Uses predictable names without hashes for easy consumer imports
  * - Places all CSS files in 'styles/' directory for organization
  * - Special handling for main.css to maintain consistency
- * 
+ *
  * Other assets (fonts, images, etc.):
  * - Uses hashed filenames for cache busting
  * - Places in 'assets/' directory with original extension
- * 
+ *
  * @param assetInfo - Rollup asset information object
  * @returns Formatted asset filename with appropriate directory structure
  */
 function generateAssetFilename(assetInfo: { name?: string }): string {
   // Handle CSS files - predictable names for consumer imports
-  if (assetInfo.name?.endsWith('.css')) {
+  if (assetInfo.name?.endsWith(".css")) {
     // Special case for main stylesheet to maintain naming consistency
-    if (assetInfo.name.includes('main')) {
-      return 'styles/main.css';
+    if (assetInfo.name.includes("main")) {
+      return "styles/main.css";
     }
     // All other CSS files use their original name in styles directory
     return `styles/[name].css`;
   }
-  
+
   // Handle other assets (fonts, images, etc.) - use hash for cache busting
   return "assets/[name]-[hash][extname]";
 }
@@ -74,7 +74,12 @@ export default defineConfig({
         styles: "./src/styles.css",
         ...Object.fromEntries(
           globSync("src/{Components,Elements,Pages,Models,Services,Config,Hooks}/**/*.{ts,tsx}")
-            .filter((file) => !/\.stories\.tsx$|\.samples\.tsx?$|\.test\.tsx?$|\.bench\.ts$|\.test-d\.tsx?$|(^|\/)Testing\.tsx$/.test(file))
+            .filter(
+              (file) =>
+                !/\.stories\.tsx$|\.samples\.tsx?$|\.test\.tsx?$|\.bench\.ts$|\.test-d\.tsx?$|(^|\/)Testing\.tsx$/.test(
+                  file,
+                ),
+            )
             .map((file) => {
               const name = basename(file, extname(file));
               const dir = dirname(file).replace("src/", "");

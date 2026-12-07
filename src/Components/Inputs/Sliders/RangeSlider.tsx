@@ -1,5 +1,5 @@
-import { useState } from "react";
 import type { ComponentProps, FC } from "react";
+import { useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export type Mark = number | { value: number; label: string; className?: string };

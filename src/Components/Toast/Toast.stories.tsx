@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { Button } from "../Buttons/Button";
-import { Toast } from "./Toast";
 import type { ToastType } from "./Toast";
+import { Toast } from "./Toast";
 import { ToastContainer } from "./ToastContainer";
 import { ToastProvider, useErrorToast, useInfoToast, useSuccessToast, useToast, useWarningToast } from "./ToastContext";
 

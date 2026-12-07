@@ -1,4 +1,4 @@
-import { type HeaderDiffStatus, diffHeaders } from "@msqd/lydia/Models/Http/diffHeaders";
+import { diffHeaders, type HeaderDiffStatus } from "@msqd/lydia/Models/Http/diffHeaders";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { type ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";

@@ -1,4 +1,4 @@
-import { type TpdexRating, getTpdexTextClassName } from "./Tpdex";
+import { getTpdexTextClassName, type TpdexRating } from "./Tpdex";
 
 /**
  * What `TpdexRating` promises consumers, checked by the compiler (`pnpm types`).

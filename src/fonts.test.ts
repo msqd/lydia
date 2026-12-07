@@ -1,7 +1,7 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { brotliDecompressSync } from "zlib";
 import { describe, expect, it } from "vitest";
+import { brotliDecompressSync } from "zlib";
 
 /**
  * The four shipped faces once contained two faces between them: `Lato-Bold.woff2` was a

@@ -1,6 +1,6 @@
 import { FacetResetLink } from "@msqd/lydia/Components/Facets";
 import { HeadingLevel } from "@msqd/lydia/Components/Typography/HeadingLevel";
-import { type FilterChangeHandler, type Filters, countActiveFilters } from "@msqd/lydia/Models/Filters";
+import { countActiveFilters, type FilterChangeHandler, type Filters } from "@msqd/lydia/Models/Filters";
 import { type ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 import { TransactionFiltersCard } from "./TransactionFiltersCard";

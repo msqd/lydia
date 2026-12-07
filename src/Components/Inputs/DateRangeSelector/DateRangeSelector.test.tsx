@@ -467,7 +467,10 @@ describe("DateRangeSelector presets and hour precision", () => {
     const Harness = ({
       precision,
       handleChange,
-    }: { precision: "day" | "hour"; handleChange: (r: DateRange) => void }) => {
+    }: {
+      precision: "day" | "hour";
+      handleChange: (r: DateRange) => void;
+    }) => {
       const [range, setRange] = useState<DateRange>({ startDate: "", endDate: "" });
       return (
         <DateRangeSelector
@@ -664,7 +667,11 @@ describe("DateRangeSelector presets and hour precision", () => {
         precision,
         presets,
         handleChange,
-      }: { precision: "day" | "hour"; presets?: DatePresetKey[]; handleChange: (r: DateRange) => void }) => {
+      }: {
+        precision: "day" | "hour";
+        presets?: DatePresetKey[];
+        handleChange: (r: DateRange) => void;
+      }) => {
         const [range, setRange] = useState<DateRange>(storedRange(precision));
         return (
           <DateRangeSelector

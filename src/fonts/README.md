@@ -4,12 +4,12 @@ Self-hosted Lato, used by the Lydia component library.
 
 ## Font Files
 
-| File | Face | Weight | Style |
-| --- | --- | --- | --- |
-| `Lato-Regular.woff2` | Lato Regular | 400 | upright |
-| `Lato-Bold.woff2` | Lato Bold | 700 | upright |
-| `Lato-Italic.woff2` | Lato Italic | 400 | italic |
-| `Lato-BoldItalic.woff2` | Lato Bold Italic | 700 | italic |
+| File                    | Face             | Weight | Style   |
+| ----------------------- | ---------------- | ------ | ------- |
+| `Lato-Regular.woff2`    | Lato Regular     | 400    | upright |
+| `Lato-Bold.woff2`       | Lato Bold        | 700    | upright |
+| `Lato-Italic.woff2`     | Lato Italic      | 400    | italic  |
+| `Lato-BoldItalic.woff2` | Lato Bold Italic | 700    | italic  |
 
 `src/fonts.test.ts` reads each file and asserts it is the face its name claims. That check exists
 because these files were previously wrong in a way no size or existence check could catch: every one

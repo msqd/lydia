@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LINEAR_GROWTH_LIMIT, growthRatio } from "../../linearTime.test-utils";
+import { growthRatio, LINEAR_GROWTH_LIMIT } from "../../linearTime.test-utils";
 import { diffHeaders } from "./diffHeaders";
 
 const h = (name: string, value: string) => ({ name, value });

@@ -7,7 +7,7 @@
  * Run after tsc: node scripts/relativize-declaration-imports.mjs
  */
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join, posix, resolve } from "path";
 import { fileURLToPath } from "url";
 
