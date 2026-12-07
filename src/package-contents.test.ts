@@ -21,6 +21,43 @@ describe("Package manifest", () => {
   });
 });
 
+/**
+ * Beside NOT_SHIPPED, not derived from it: that rule decides which sources are entries and ends on a
+ * script extension. Nothing of the kinds it names may be packed under any extension (a `.test.json`
+ * fixture imported by a test becomes a shipped `A.test.json.js`, a source map is `A.test.js.map`).
+ */
+const NOT_PACKED = /\.(?:stories|test|test-d|bench|samples|test-utils)\.|(?:^|\/)Testing\.|(?:^|\/)__snapshots__\//;
+
+describe("Not-packed rule", () => {
+  it.each([
+    "dist/A.test.json.js",
+    "dist/A.stories.css",
+    "dist/A.test.js.map",
+    "dist/Testing.js.map",
+    "dist/A.test.mjs",
+    "dist/A.test.d.mts",
+    "dist/__snapshots__/A.test.tsx.snap",
+  ])("rejects %s", (path) => {
+    expect(NOT_PACKED.test(path)).toBe(true);
+  });
+
+  it.each([
+    "dist/index.js",
+    "dist/css/theme.css",
+    "dist/Components/Badges/Badge.js",
+    "dist/Components/Badges/Badge.d.ts",
+  ])("accepts %s", (path) => {
+    expect(NOT_PACKED.test(path)).toBe(false);
+  });
+
+  it("covers everything NOT_SHIPPED does", () => {
+    for (const path of ["A.test.js", "A.stories.tsx", "A.test-d.d.ts", "Testing.d.ts", "__snapshots__/A.snap"]) {
+      expect(NOT_SHIPPED.test(path), path).toBe(true);
+      expect(NOT_PACKED.test(path), path).toBe(true);
+    }
+  });
+});
+
 function collect(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
@@ -32,7 +69,7 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
     const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
     const paths: string[] = packed.files.map((file: { path: string }) => file.path);
 
-    expect(paths.filter((path) => NOT_SHIPPED.test(path))).toEqual([]);
+    expect(paths.filter((path) => NOT_SHIPPED.test(path) || NOT_PACKED.test(path))).toEqual([]);
     expect(paths.filter((path) => path.startsWith("src/"))).toEqual([]);
     expect(paths).toContain("dist/index.js");
     expect(paths).toContain("dist/css/theme.css");
