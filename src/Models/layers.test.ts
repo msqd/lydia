@@ -1,13 +1,12 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { NOT_SHIPPED } from "../../scripts/not-shipped";
 
 const sourcesIn = (directory: string): string[] =>
-  readdirSync(directory).flatMap((entry) => {
-    const path = join(directory, entry);
-    if (statSync(path).isDirectory()) return sourcesIn(path);
-    return /\.tsx?$/.test(entry) && !/\.(test|stories)\./.test(entry) ? [path] : [];
-  });
+  (readdirSync(directory, { recursive: true }) as string[])
+    .filter((file) => /\.tsx?$/.test(file) && !NOT_SHIPPED.test(file))
+    .map((file) => join(directory, file));
 
 /** Static, side-effect and dynamic imports, in either quote style. */
 const importsHigherLayer = (source: string) =>

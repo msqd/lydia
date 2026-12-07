@@ -9,15 +9,19 @@
   },
   "include": ["src"],
   "exclude": [
+    "**/*.stories.ts",
     "**/*.stories.tsx",
-    "**/*.test.tsx",
-    "**/*.bench.ts",
     "**/*.test.ts",
+    "**/*.test.tsx",
     "**/*.test-d.ts",
     "**/*.test-d.tsx",
+    "**/*.bench.ts",
+    "**/*.bench.tsx",
     "**/*.samples.ts",
     "**/*.samples.tsx",
     "**/*.test-utils.ts",
+    "**/*.test-utils.tsx",
+    "**/Testing.ts",
     "**/Testing.tsx"
   ]
 }

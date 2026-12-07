@@ -3,6 +3,7 @@ import { basename, dirname, extname, resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { NOT_SHIPPED } from "./scripts/not-shipped";
 
 /**
  * Generates appropriate asset filenames for the component library build.
@@ -74,12 +75,7 @@ export default defineConfig({
         styles: "./src/styles.css",
         ...Object.fromEntries(
           globSync("src/{Components,Elements,Pages,Models,Services,Config,Hooks}/**/*.{ts,tsx}")
-            .filter(
-              (file) =>
-                !/\.stories\.tsx$|\.samples\.tsx?$|\.test\.tsx?$|\.bench\.ts$|\.test-d\.tsx?$|(^|\/)Testing\.tsx$/.test(
-                  file,
-                ),
-            )
+            .filter((file) => !NOT_SHIPPED.test(file))
             .map((file) => {
               const name = basename(file, extname(file));
               const dir = dirname(file).replace("src/", "");
