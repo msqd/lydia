@@ -2,4 +2,6 @@ allowBuilds:
   esbuild: true
 # Same rule as the root pnpm-workspace.yaml: the fixture sits outside the root workspace and resolves unlocked.
 minimumReleaseAge: 10080
-minimumReleaseAgeExclude: []
+# Our own package, the one the post-publish registry check installs right after release.
+minimumReleaseAgeExclude:
+  - "@msqd/lydia"
