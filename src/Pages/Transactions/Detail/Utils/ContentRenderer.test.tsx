@@ -273,6 +273,31 @@ describe("ContentRenderer", () => {
       expect(screen.getByText("application/zip · 10 MB")).toBeInTheDocument();
     });
 
+    it("prints the media type over the Content-Type header", () => {
+      customRender(
+        <ContentRenderer
+          mediaType="application/pdf; x=1"
+          source={BIN}
+          headers={[header("Content-Type", "application/zip")]}
+        />,
+      );
+      expect(screen.getByText("application/pdf · 10 MB")).toBeInTheDocument();
+    });
+
+    it("lets a legacy contentType decide the kind of a source body, not the header, and prints the header", () => {
+      customRender(
+        <ContentRenderer contentType="json" source={BIN} headers={[header("Content-Type", "application/zip; x=1")]} />,
+      );
+      expect(screen.getByText("Content not shown.")).toBeInTheDocument();
+      expect(screen.getByText("application/zip · 10 MB")).toBeInTheDocument();
+    });
+
+    it("lets the Content-Type header decide the kind of a source body when there is no mediaType nor contentType", () => {
+      customRender(<ContentRenderer source={BIN} headers={[header("Content-Type", "application/json")]} />);
+      expect(screen.getByText("Content not shown.")).toBeInTheDocument();
+      expect(screen.queryByText("Binary content, not shown.")).not.toBeInTheDocument();
+    });
+
     it("does not pretend a text body is binary when there is nothing to show it from", () => {
       const { container } = customRender(<ContentRenderer mediaType="application/json" source={BIN} />);
       expect(screen.getByText("Content not shown.")).toBeInTheDocument();
@@ -356,6 +381,7 @@ describe("ContentRenderer", () => {
           const { container } = customRender(<ContentRenderer mediaType="image/png" source={{ url }} />);
           expect(container.querySelector("img, a")).toBeNull();
           expect(screen.getByText("image/png · size unknown")).toBeInTheDocument();
+          expect(screen.getByText("Content not shown.")).toBeInTheDocument();
         },
       );
     });
