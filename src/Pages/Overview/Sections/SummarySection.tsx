@@ -1,7 +1,7 @@
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import { Card } from "@msqd/lydia/Components/Cards";
 import { SummaryPerformancesChart, SummaryRateChart } from "@msqd/lydia/Components/Charts";
-import type { LinkComponentType } from "@msqd/lydia/Components/NavBar";
+import { DefaultLink, type LinkComponentType } from "@msqd/lydia/Components/Navigation";
 import { H2, H3 } from "@msqd/lydia/Components/Typography/Titles";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import type { ComponentProps } from "react";
@@ -62,8 +62,6 @@ interface PaneLinkProps {
 interface WindowProps {
   windowLabel?: string;
 }
-
-const DefaultLink: LinkComponentType = (props) => <a {...props} />;
 
 const withWindow = (title: string, windowLabel?: string) => (windowLabel ? `${title} (${windowLabel})` : title);
 
