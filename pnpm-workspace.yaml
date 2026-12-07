@@ -1,3 +1,8 @@
+# A version resolves only once published 7 days (10080 minutes), as Dependabot's cooldown (.github/dependabot.yml).
+minimumReleaseAge: 10080
+# Empty by default; see "Dependencies" in CONTRIBUTING.md before adding an entry.
+minimumReleaseAgeExclude: []
+
 # Dependency build scripts: run only what is needed, ignore the rest explicitly
 allowBuilds:
   esbuild: true
