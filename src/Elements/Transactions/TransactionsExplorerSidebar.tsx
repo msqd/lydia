@@ -147,9 +147,9 @@ function TreeNodeComponent({
     switch (node.type) {
       case "api":
         return isExpanded ? (
-          <FolderOpenIcon className="h-4 w-4 text-blue-500" />
+          <FolderOpenIcon className="h-4 w-4 text-info-500" />
         ) : (
-          <FolderIcon className="h-4 w-4 text-blue-500" />
+          <FolderIcon className="h-4 w-4 text-info-500" />
         );
       case "folder":
         return isExpanded ? (
@@ -167,7 +167,7 @@ function TreeNodeComponent({
       <div
         className={twMerge(
           "flex items-center px-2 py-1 cursor-pointer hover:bg-gray-100 rounded text-sm",
-          isSelected && "bg-blue-50 hover:bg-blue-100",
+          isSelected && "bg-info-50 hover:bg-info-100",
         )}
         style={{ paddingLeft: `${level * 1.5 + 0.5}rem` }}
         onClick={handleClick}

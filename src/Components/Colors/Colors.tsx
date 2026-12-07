@@ -152,6 +152,21 @@ const defaultPalettes: ColorPalette[] = [
       { shade: "50", bgClass: "bg-danger-50" },
     ],
   },
+  {
+    name: "Info",
+    variants: [
+      { shade: "900", bgClass: "bg-info-900" },
+      { shade: "800", bgClass: "bg-info-800" },
+      { shade: "700", bgClass: "bg-info-700" },
+      { shade: "600", bgClass: "bg-info-600" },
+      { shade: "500", bgClass: "bg-info-500" },
+      { shade: "400", bgClass: "bg-info-400" },
+      { shade: "300", bgClass: "bg-info-300" },
+      { shade: "200", bgClass: "bg-info-200" },
+      { shade: "100", bgClass: "bg-info-100" },
+      { shade: "50", bgClass: "bg-info-50" },
+    ],
+  },
 ];
 
 export const Colors: FunctionComponent<ColorsProps> = ({

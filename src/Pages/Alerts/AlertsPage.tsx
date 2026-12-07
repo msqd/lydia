@@ -96,7 +96,7 @@ export function AlertsPage({ alerts, className, ...props }: AlertsPageProps) {
                         "h-4 w-4",
                         alert.severity === "critical" && "text-danger-500",
                         alert.severity === "warning" && "text-warning-500",
-                        alert.severity === "info" && "text-blue-500",
+                        alert.severity === "info" && "text-info-500",
                       )}
                     />
                   </div>

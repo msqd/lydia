@@ -164,7 +164,7 @@ function SummaryTransactionsPane({
         </Pane.Link>
       </Pane.Title>
 
-      <RateBadge className="ring-blue-200" rate={data.rate} period={data.period} windowLabel={windowLabel} />
+      <RateBadge className="ring-info-200" rate={data.rate} period={data.period} windowLabel={windowLabel} />
 
       <Pane.AbsoluteChart>
         <SummaryRateChart data={data.data} color="--color-chart-transactions" />

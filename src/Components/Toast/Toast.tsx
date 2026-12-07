@@ -21,14 +21,14 @@ const typeClasses: Record<ToastType, string> = {
   success: "bg-success-50 border-success-200 text-success-800",
   error: "bg-danger-50 border-danger-200 text-danger-800",
   warning: "bg-warning-50 border-warning-200 text-warning-800",
-  info: "bg-blue-50 border-blue-200 text-blue-800",
+  info: "bg-info-50 border-info-200 text-info-800",
 };
 
 const iconClasses: Record<ToastType, string> = {
   success: "text-success-500",
   error: "text-danger-500",
   warning: "text-warning-500",
-  info: "text-blue-500",
+  info: "text-info-500",
 };
 
 const icons: Record<ToastType, ReactElement> = {
