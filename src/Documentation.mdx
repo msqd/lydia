@@ -1,8 +1,12 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import { DocumentedVersion } from '../.storybook/DocumentedVersion';
+import { documentedBuild } from '../.storybook/version';
 
 <Meta title="Documentation/Overview" />
 
 # Lydia Documentation
+
+<DocumentedVersion build={documentedBuild(import.meta.env)} />
 
 Lydia is a React component library built with TypeScript, TailwindCSS 4 and Vite, shared by several
 API observability projects as their frontend base.
