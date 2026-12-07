@@ -38,7 +38,7 @@ Storybook deploys from `main` ([`deploy-storybook.yml`](.github/workflows/deploy
 4. `publish` runs under the `npm` environment (a required reviewer approves it) with `id-token: write`. It checks out nothing, installs nothing and builds nothing: it downloads the tarball, checks its sha256, name and version against the gates and the tag, and runs `npm publish <tarball> --access public` with the dist-tag `latest`, or `next` for a prerelease version. It then checks that the registry integrity matches the tarball, and that the version carries a SLSA provenance (`dist.attestations.provenance.predicateType` is `https://slsa.dev/provenance/v1`). A version published without it fails the job, so `consumer-registry` does not run: see [Published without provenance](#published-without-provenance).
 5. [`consumer-registry.yml`](.github/workflows/consumer-registry.yml) installs the published version from the registry into the consumer fixture and runs `test/consumer/check.mjs`. It also runs by hand, for a version published by hand: `gh workflow run consumer-registry.yml -f version=<version>`.
 
-Run manually (`workflow_dispatch`), on any ref, the workflow stops after `build` with `npm publish --dry-run`: nothing is published, the tarball is still uploaded.
+Run manually (`workflow_dispatch`), on any ref, the workflow stops after `build` with `npm publish --dry-run`, skipped when the version is already on npm: nothing is published, the tarball is still uploaded.
 
 `prepublishOnly` runs `pnpm build`, so a publish by hand from a checkout never ships a stale `dist/`. `pnpm pack` and `npm publish <tarball>` do not run it: CI builds once. A release is never published from a checkout: the first one below publishes the CI tarball.
 

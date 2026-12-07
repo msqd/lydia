@@ -104,8 +104,9 @@ jobs:
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # npm refuses even a dry run over a published version
       - name: Publish (dry run)
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && steps.published.outputs.published != 'true'
         env:
           TARBALL_NAME: ${{ needs.gates.outputs.tarball }}
         run: npm publish "$RUNNER_TEMP/pack/$TARBALL_NAME" --access public --dry-run
