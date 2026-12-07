@@ -28,7 +28,7 @@ const meta = {
     onChange: {
       action: "changed",
       description:
-        'Called with the new index and `{ source: "tab" | "select" }`. With a `linkComponent`, route here only when `source` is `"select"`: a tab routes through its link.',
+        'Called with the new index and `{ via: "tab" | "select" }`. With a `linkComponent`, route here only when `via` is `"select"`: a tab routes through its link.',
     },
     linkComponent: {
       control: false,
@@ -331,7 +331,7 @@ export const RoutedLinks: Story = {
 
 /**
  * On a small screen the tabs become a select, which has no link to follow. `onChange` says where a change comes from:
- * the consumer routes there only when `source` is `"select"`, and the link alone routes a tab click, so nothing
+ * the consumer routes there only when `via` is `"select"`, and the link alone routes a tab click, so nothing
  * navigates twice.
  */
 const SelectRoutedTabs = () => {
@@ -344,7 +344,7 @@ const SelectRoutedTabs = () => {
           selectedIndex={selectedIndex}
           linkComponent={RoutedLink}
           onChange={(index, details) => {
-            if (details?.source === "select") navigate(routeTabs[index].href);
+            if (details?.via === "select") navigate(routeTabs[index].href);
           }}
         >
           {routePanels}

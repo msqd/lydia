@@ -12,10 +12,10 @@ export interface TabItem {
   id: string;
 }
 
-export type TabChangeSource = "tab" | "select";
+export type TabChangeVia = "tab" | "select";
 
 export interface TabChangeDetails {
-  source: TabChangeSource;
+  via: TabChangeVia;
 }
 
 // Props for the Tabs component
@@ -28,7 +28,7 @@ export interface TabsProps
   /**
    * Called with the new index and where the change comes from: `"tab"` for a tab (click or key), `"select"` for
    * the small-screen `<select>`. The second argument is additive: handlers taking only the index keep working.
-   * With a `linkComponent`, a tab already routes through its link, so route in `onChange` only when `source` is
+   * With a `linkComponent`, a tab already routes through its link, so route in `onChange` only when `via` is
    * `"select"`.
    */
   onChange?: (index: number, details?: TabChangeDetails) => void;
@@ -80,9 +80,9 @@ export const Tabs: FC<TabsProps> = ({
   const currentIndex = isControlled ? selectedIndex : internalIndex;
   const LinkComponent = linkComponent ?? DefaultLink;
 
-  const handleChange = (index: number, source: TabChangeSource) => {
+  const handleChange = (index: number, via: TabChangeVia) => {
     if (!isControlled) setInternalIndex(index);
-    onChange?.(index, { source });
+    onChange?.(index, { via });
   };
 
   return (

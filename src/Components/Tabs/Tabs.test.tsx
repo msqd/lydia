@@ -171,7 +171,7 @@ describe("Tabs", () => {
     const select = screen.getByLabelText("Select a tab");
     fireEvent.change(select, { target: { value: "1" } });
 
-    expect(onChangeMock).toHaveBeenCalledWith(1, { source: "select" });
+    expect(onChangeMock).toHaveBeenCalledWith(1, { via: "select" });
   });
 });
 
@@ -183,7 +183,7 @@ describe("Tabs small-screen select", () => {
     const select = screen.getByLabelText("Select a tab");
     fireEvent.change(select, { target: { value: "2" } });
 
-    expect(onChangeMock).toHaveBeenCalledWith(2, { source: "select" });
+    expect(onChangeMock).toHaveBeenCalledWith(2, { via: "select" });
     expect(select).toHaveValue("2");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Team Content");
     const tabs = within(screen.getByRole("tablist")).getAllByRole("tab");
@@ -259,7 +259,7 @@ describe("Tabs link component", () => {
 
     expect(window.history.length).toBe(length);
     expect(window.location.hash).toBe("");
-    expect(onChange).toHaveBeenCalledWith(2, { source: "tab" });
+    expect(onChange).toHaveBeenCalledWith(2, { via: "tab" });
     expect(tabsOf()[2]).toHaveAttribute("aria-selected", "true");
   });
 
@@ -282,7 +282,7 @@ describe("Tabs link component", () => {
     fireEvent.click(tabsOf()[1]);
 
     expect(onNavigate).toHaveBeenCalledWith("#company");
-    expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
+    expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
   });
 
   it("moves focus only with the arrow keys when tabs are links", async () => {
@@ -342,7 +342,7 @@ describe("Tabs link component", () => {
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith("#company");
       expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
+      expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
     });
 
     it("carries the key modifiers into the click the link receives", async () => {
@@ -403,7 +403,7 @@ describe("Tabs link component", () => {
 
       await user.click(tabsOf()[1]);
 
-      expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
+      expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
     });
 
     it("tells onChange the change comes from the select, which does not navigate", () => {
@@ -411,7 +411,7 @@ describe("Tabs link component", () => {
 
       fireEvent.change(screen.getByLabelText("Select a tab"), { target: { value: "2" } });
 
-      expect(onChange).toHaveBeenCalledWith(2, { source: "select" });
+      expect(onChange).toHaveBeenCalledWith(2, { via: "select" });
       expect(navigate).not.toHaveBeenCalled();
     });
 
@@ -421,7 +421,7 @@ describe("Tabs link component", () => {
       tabsOf()[0].focus();
       await user.keyboard("{ArrowRight}");
 
-      expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
+      expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
       expect(tabsOf()[1]).toHaveFocus();
       expect(navigate).not.toHaveBeenCalled();
     });
@@ -444,7 +444,7 @@ describe("Tabs link component", () => {
     tabsOf()[0].focus();
     await user.keyboard("{ArrowRight}");
 
-    expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
+    expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
     expect(tabsOf()[1]).toHaveAttribute("aria-selected", "true");
   });
 
@@ -481,7 +481,7 @@ describe("Tabs link component", () => {
     await user.keyboard("{ArrowRight}");
 
     expect(tabsOf()[1]).toHaveFocus();
-    expect(onChange).toHaveBeenCalledWith(1, { source: "tab" });
+    expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
     expect(tabsOf()[1]).toHaveAttribute("aria-selected", "true");
   });
 
@@ -493,10 +493,10 @@ describe("Tabs link component", () => {
     tabsOf()[1].focus();
     await user.keyboard("{End}");
     expect(tabsOf()[2]).toHaveFocus();
-    expect(onChange).toHaveBeenLastCalledWith(2, { source: "tab" });
+    expect(onChange).toHaveBeenLastCalledWith(2, { via: "tab" });
     await user.keyboard("{Home}");
     expect(tabsOf()[0]).toHaveFocus();
-    expect(onChange).toHaveBeenLastCalledWith(0, { source: "tab" });
+    expect(onChange).toHaveBeenLastCalledWith(0, { via: "tab" });
     expect(tabsOf()[0]).toHaveAttribute("aria-selected", "true");
   });
 
