@@ -95,4 +95,9 @@ The `publish` job failed at "Verify the registry holds the provenance": the vers
 2. If it is there, run the skipped consumer check: `gh workflow run consumer-registry.yml -f version=<version>`.
 3. If it never appears, the version is a bad publish: take the first case above. Publish a patch, deprecate the bad version pointing to it, then move `latest` if it still points at the bad version.
 
-Neither re-run redoes the check. "Re-run all jobs" (`gh run rerun <id>`) runs `build` again, which finds the version on npm, so `publish` is skipped. "Re-run failed jobs" (`gh run rerun <id> --failed`) reuses the outputs of `gates` and `build`, so `publish` runs again (another `npm` environment approval) and fails at `npm publish`, because the version exists.
+Neither re-run redoes the check, nor publishes.
+
+- "Re-run all jobs" (`gh run rerun <id>`) runs every job again, the whole gates included: they build, pack, test and upload a new `package` artifact. GitHub does not document whether the first attempt's `package` blocks that upload, and [`upload-artifact`](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/README.md#inputs) fails when an artifact of that name already exists: if it does, `build` and `publish` do not run. Otherwise `build` finds the version on npm, so `publish` is skipped.
+- "Re-run failed jobs" (`gh run rerun <id> --failed`) re-runs `publish` and the jobs that need it. `gates` and `build` do not run again and [keep their outputs from the first attempt](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), and `publish` downloads the `package` artifact that attempt uploaded, as the [second attempt of the 0.7.0 run](https://github.com/msqd/lydia/actions/runs/47790676091/attempts/2) did. So `publish` runs again (another `npm` environment approval) and fails at `npm publish`, because the version exists.
+
+Whichever artifact a re-run downloads, `build` and `publish` check it against the sha256 in the `gates` outputs they receive, and stop before `npm publish` when it differs.
