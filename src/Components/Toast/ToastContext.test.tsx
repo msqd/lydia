@@ -3,26 +3,14 @@ import type React from "react";
 import { vi } from "vitest";
 import { ToastProvider, useErrorToast, useInfoToast, useSuccessToast, useToast, useWarningToast } from "./ToastContext";
 
-// Use a fixed timestamp for consistent IDs
-const mockDateNow = 1234567890;
-const originalDateNow = Date.now;
-
 describe("ToastContext", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    Date.now = vi.fn(() => mockDateNow);
-
-    // Mock setTimeout to execute immediately
-    vi.spyOn(window, "setTimeout").mockImplementation((handler) => {
-      if (typeof handler === "function") handler();
-      return 123 as unknown as NodeJS.Timeout;
-    });
-    vi.spyOn(window, "clearTimeout").mockImplementation(() => {});
+    // Toasts expire on a real 5000 ms timer by default: frozen time keeps every test independent of load.
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    Date.now = originalDateNow;
-    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("provides toast context to child components", () => {

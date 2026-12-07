@@ -156,7 +156,8 @@ describe("JsonTreeView depth cap", () => {
   });
 });
 
-describe("JsonTreeView batches", () => {
+// These tests mount thousands of rows (up to 1.1 s alone); under CPU load that passes the default 5 s.
+describe("JsonTreeView batches", { timeout: 30_000 }, () => {
   const rows = (container: HTMLElement) => container.querySelectorAll(".node").length;
   const numbers = (length: number) => Array.from({ length }, (_, index) => index);
   const keyed = (length: number) => Object.fromEntries(numbers(length).map((index) => [`key${index}`, index]));
