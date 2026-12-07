@@ -132,11 +132,13 @@ rather than running with `-u` and trusting it.
 
 ## Setup in CI
 
-CI builds the library, then runs both test types with the command below (`.github/workflows/run-tests.yml`):
+CI (`.github/workflows/run-tests.yml`) builds the library, packs it and runs the consumer check
+(`test/consumer/check.mjs`) on that tarball, then runs both test types with `pnpm test:all`, adding a
+JUnit report:
 
 ```yaml
 - name: Run tests
-  run: make test-all
+  run: pnpm test:all --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
 ```
 
 ## Test Configuration

@@ -33,12 +33,12 @@ Storybook deploys from `main` ([`deploy-storybook.yml`](.github/workflows/deploy
 [`publish.yml`](.github/workflows/publish.yml) publishes `@msqd/lydia` on every `v*` tag, through npm trusted publishing (GitHub OIDC): no token is stored, provenance is automatic.
 
 1. `check-tag` fails unless the tag is `v<version>` from `package.json` and its commit is an ancestor of `origin/main`.
-2. `gates` runs the test workflow.
-3. `build` has no `id-token`: it installs, builds and packs. It logs the tarball name and its `sha256`, and uploads the tarball as the `package` artifact. If the version is already on npm, the publish is skipped.
-4. `publish` runs under the `npm` environment (a required reviewer approves it) with `id-token: write`. It checks out nothing, installs nothing and builds nothing: it downloads the tarball, checks its sha256, name and version against the build and the tag, and runs `npm publish <tarball> --access public` with the dist-tag `latest`, or `next` for a prerelease version. It then checks that the registry integrity matches the tarball, and that the version carries a SLSA provenance (`dist.attestations.provenance.predicateType` is `https://slsa.dev/provenance/v1`). A version published without it fails the job, so `consumer-registry` does not run: see [Published without provenance](#published-without-provenance).
+2. `gates` runs the test workflow, which builds and packs once and runs the consumer check on that tarball. It logs the tarball name and its `sha256`, and uploads the tarball as the `package` artifact once every gate passed.
+3. `build` has no `id-token` and installs and builds nothing: it downloads the tarball and checks its sha256 against the gates'. If the version is already on npm, the publish is skipped.
+4. `publish` runs under the `npm` environment (a required reviewer approves it) with `id-token: write`. It checks out nothing, installs nothing and builds nothing: it downloads the tarball, checks its sha256, name and version against the gates and the tag, and runs `npm publish <tarball> --access public` with the dist-tag `latest`, or `next` for a prerelease version. It then checks that the registry integrity matches the tarball, and that the version carries a SLSA provenance (`dist.attestations.provenance.predicateType` is `https://slsa.dev/provenance/v1`). A version published without it fails the job, so `consumer-registry` does not run: see [Published without provenance](#published-without-provenance).
 5. [`consumer-registry.yml`](.github/workflows/consumer-registry.yml) installs the published version from the registry into the consumer fixture and runs `test/consumer/check.mjs`. It also runs by hand, for a version published by hand: `gh workflow run consumer-registry.yml -f version=<version>`.
 
-Run manually (`workflow_dispatch`), on any ref, the workflow stops after `build` with `npm publish --dry-run`: nothing is published, the tarball is still uploaded.
+Run manually (`workflow_dispatch`), on any ref, the workflow stops after `build` with `npm publish --dry-run`, skipped when the version is already on npm: nothing is published, the tarball is still uploaded.
 
 `prepublishOnly` runs `pnpm build`, so a publish by hand from a checkout never ships a stale `dist/`. `pnpm pack` and `npm publish <tarball>` do not run it: CI builds once. A release is never published from a checkout: the first one below publishes the CI tarball.
 
@@ -63,7 +63,7 @@ npm only lets you configure a trusted publisher on a package that already exists
 
 1. Check the list above, then merge the release PR (Steps 1 to 4).
 2. Dispatch the workflow on the merged `main`: `gh workflow run publish.yml --ref main`. Find the run: `gh run list --workflow publish.yml --limit 1 --json databaseId,headSha`. Its `headSha` is the merge commit.
-3. When it is green, read the sha256 the `build` job logged: `gh run view <id> --log | grep 'sha256='`.
+3. When it is green, read the sha256 the gates logged: `gh run view <id> --log | grep 'sha256='`.
 4. Download the tarball and compare: `gh run download <id> -n package`, then `sha256sum msqd-lydia-0.6.0.tgz`. The two hashes must be equal.
 5. Publish it, with 2FA: `npm publish ./msqd-lydia-0.6.0.tgz --access public --otp <code>`.
 6. Tag the merge commit and push only the tag (Steps, 5). Its run sees the version on npm, skips the publish and ends green. Run the registry check: `gh workflow run consumer-registry.yml -f version=0.6.0`.
@@ -95,4 +95,9 @@ The `publish` job failed at "Verify the registry holds the provenance": the vers
 2. If it is there, run the skipped consumer check: `gh workflow run consumer-registry.yml -f version=<version>`.
 3. If it never appears, the version is a bad publish: take the first case above. Publish a patch, deprecate the bad version pointing to it, then move `latest` if it still points at the bad version.
 
-Neither re-run redoes the check. "Re-run all jobs" (`gh run rerun <id>`) runs `build` again, which finds the version on npm, so `publish` is skipped. "Re-run failed jobs" (`gh run rerun <id> --failed`) reuses the outputs of `build`, so `publish` runs again (another `npm` environment approval) and fails at `npm publish`, because the version exists.
+Neither re-run redoes the check, nor publishes.
+
+- "Re-run all jobs" (`gh run rerun <id>`) runs every job again, the whole gates included: they build, pack, test and upload a new `package` artifact. GitHub does not document whether the first attempt's `package` blocks that upload, and [`upload-artifact`](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/README.md#inputs) fails when an artifact of that name already exists: if it does, `build` and `publish` do not run. Otherwise `build` finds the version on npm, so `publish` is skipped.
+- "Re-run failed jobs" (`gh run rerun <id> --failed`) re-runs `publish` and the jobs that need it. `gates` and `build` do not run again and [keep their outputs from the first attempt](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), and `publish` downloads the `package` artifact that attempt uploaded, as the [second attempt of the 0.7.0 run](https://github.com/msqd/lydia/actions/runs/47790676091/attempts/2) did. So `publish` runs again (another `npm` environment approval) and fails at `npm publish`, because the version exists.
+
+Whichever artifact a re-run downloads, `build` and `publish` check it against the sha256 in the `gates` outputs they receive, and stop before `npm publish` when it differs.
