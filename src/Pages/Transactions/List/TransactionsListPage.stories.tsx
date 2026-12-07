@@ -1,6 +1,7 @@
 import { Drawer } from "@msqd/lydia/Components/Dialog";
 import { DefaultLayout } from "@msqd/lydia/Components/Layouts/DefaultLayout";
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
+import { useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
 import { deriveTransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import { filterTransactions } from "@msqd/lydia/Models/Transactions/filtering";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
@@ -9,7 +10,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect } from "storybook/test";
 import { TransactionsListPage, type TransactionsListPageProps } from "./TransactionsListPage";
-import { useClientSideTransactions } from "./useClientSideTransactions";
 
 // Layout wrapper for consistent page presentation
 const LayoutWrapper = (Story: React.ComponentType) => (

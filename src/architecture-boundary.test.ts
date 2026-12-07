@@ -11,8 +11,9 @@ import { NOT_SHIPPED } from "../scripts/not-shipped";
  * routing — lives in the consuming application, never here. If a component needs remote data,
  * it takes it as a prop; the consumer fetches and passes it in.
  *
- * This guard scans the whole shipped source tree and fails the build if a logic import or an
- * HTTP call reappears, so the boundary cannot silently rot back.
+ * This guard scans the whole shipped source tree and fails CI if a logic import or an
+ * HTTP call reappears, so the boundary cannot silently rot back. The direction between layers is
+ * guarded by `layers.test.ts`.
  */
 
 /** Import specifiers / calls that mark data or application logic, forbidden anywhere in the library. */

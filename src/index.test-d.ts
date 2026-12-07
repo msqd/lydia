@@ -8,6 +8,8 @@ import {
   type CircuitBreakerState,
   CircuitBreakerStatus,
   type CircuitBreakerStatusProps,
+  type ClientSideTransactions,
+  type ClientSideTransactionsOptions,
   calculateTpdexScore,
   canonicalStatusToken,
   countActiveFilters,
@@ -44,7 +46,13 @@ import {
   type TransactionsFiltersSidebarProps,
   TransactionsListPage,
   type TransactionsListPageProps,
+  useClientSideTransactions,
 } from "./index";
+import {
+  type ClientSideTransactions as OldClientSideTransactions,
+  type ClientSideTransactionsOptions as OldClientSideTransactionsOptions,
+  useClientSideTransactions as oldUseClientSideTransactions,
+} from "./Pages/Transactions/List";
 
 /**
  * What the root entry promises: every Page and Element comes with its Props, and the Models are
@@ -84,3 +92,18 @@ declare const change: FilterChangeHandler;
 declare const state: CircuitBreakerState;
 change("status", filters.status);
 state satisfies "open" | "closed" | "half-open";
+
+type ClientSideHook = (transactions: never[], options?: ClientSideTransactionsOptions) => ClientSideTransactions;
+useClientSideTransactions satisfies ClientSideHook;
+
+/** The deprecated old path keeps resolving to the same hook and types until a major. */
+oldUseClientSideTransactions satisfies typeof useClientSideTransactions;
+useClientSideTransactions satisfies typeof oldUseClientSideTransactions;
+declare const options: ClientSideTransactionsOptions;
+declare const oldOptions: OldClientSideTransactionsOptions;
+declare const result: ClientSideTransactions;
+declare const oldResult: OldClientSideTransactions;
+options satisfies OldClientSideTransactionsOptions;
+oldOptions satisfies ClientSideTransactionsOptions;
+result satisfies OldClientSideTransactions;
+oldResult satisfies ClientSideTransactions;

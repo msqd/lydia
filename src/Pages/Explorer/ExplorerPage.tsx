@@ -1,11 +1,11 @@
 import { FolderIcon } from "@heroicons/react/24/outline";
 import { H2, P, Section } from "@msqd/lydia/Components";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
-import { TransactionsExplorerSidebar } from "@msqd/lydia/Elements/Transactions";
+import { TransactionsExplorerSidebar, useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
 import { isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { TransactionsDetailPage } from "@msqd/lydia/Pages/Transactions/Detail";
-import { TransactionsListPage, useClientSideTransactions } from "@msqd/lydia/Pages/Transactions/List";
+import { TransactionsListPage } from "@msqd/lydia/Pages/Transactions/List";
 import { useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
