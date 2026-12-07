@@ -1,14 +1,25 @@
 name: Run Tests
 
+# A push to main runs it through deploy-storybook.yml, whose build waits on it
 on:
-  push:
-    branches: [ main ]
   pull_request:
     branches: [ main ]
   # Allow manual triggering
   workflow_dispatch:
-  # Reused as the gates of the npm publish workflow and by the weekly run
+  # Reused as the gates of the npm publish workflow, of the Storybook deploy, and by the weekly run
   workflow_call:
+    inputs:
+      upload-package:
+        description: Upload the packed tarball as the `package` artifact, for the publish workflow
+        type: boolean
+        default: false
+    outputs:
+      tarball:
+        description: File name of the packed tarball
+        value: ${{ jobs.test.outputs.tarball }}
+      sha256:
+        description: sha256 of the packed tarball
+        value: ${{ jobs.test.outputs.sha256 }}
 
 permissions:
   contents: read
@@ -23,21 +34,30 @@ jobs:
     name: Run Tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    
+    # A release or a scheduled run must not restore a cache a pull request could have written:
+    # caches only on pull requests and on pushes to main. In a called workflow, the event and ref are the caller's
+    env:
+      USE_CACHE: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    outputs:
+      tarball: ${{ steps.pack.outputs.tarball }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
+      # Before setup-node: its pnpm cache needs pnpm on PATH
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          
-      - name: Set up pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-          
+          cache: ${{ env.USE_CACHE == 'true' && 'pnpm' || '' }}
+
       - name: Install dependencies
         run: make install
         
@@ -47,6 +67,7 @@ jobs:
 
       - name: Cache Playwright browsers
         id: playwright-cache
+        if: env.USE_CACHE == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
@@ -64,9 +85,23 @@ jobs:
       - name: Build library
         run: make build
 
+      # Packed once: the consumer check and, from the publish workflow, the publish use this tarball
+      - name: Pack
+        id: pack
+        run: |
+          pnpm pack --pack-destination "$RUNNER_TEMP/pack"
+          tarball=$(basename "$RUNNER_TEMP"/pack/*.tgz)
+          sha256=$(sha256sum "$RUNNER_TEMP/pack/$tarball" | cut -d ' ' -f 1)
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "tarball=$tarball"
+          echo "sha256=$sha256"
+
       - name: Check the packed package in a fresh consumer app
         timeout-minutes: 10
-        run: node test/consumer/check.mjs
+        env:
+          TARBALL_NAME: ${{ steps.pack.outputs.tarball }}
+        run: node test/consumer/check.mjs "$RUNNER_TEMP/pack/$TARBALL_NAME"
 
       # A timeout kills the step without a report; the JUnit file shows which tests ran and which hung
       - name: Run tests
@@ -86,6 +121,14 @@ jobs:
         
       - name: Check format and lint
         run: make check-ci
+
+      - name: Upload the tarball
+        if: inputs.upload-package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/pack/${{ steps.pack.outputs.tarball }}
+          if-no-files-found: error
 
   # Weekly only, never part of the release gates: the fixture against the newest versions its ranges allow
   consumer-latest:
