@@ -75,10 +75,8 @@ afterEach(() => {
   Date.prototype.toLocaleTimeString = originalToLocaleTimeString;
   Date.prototype.toLocaleDateString = originalToLocaleDateString;
   Date.prototype.toLocaleString = originalToLocaleString;
-  // @ts-expect-error - Restoring global constructor
   Intl.DateTimeFormat = originalDateTimeFormat;
   Number.prototype.toLocaleString = originalNumberToLocaleString;
-  // @ts-expect-error - Restoring global constructor
   Intl.NumberFormat = originalNumberFormat;
 });
 
