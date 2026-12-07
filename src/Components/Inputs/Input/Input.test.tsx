@@ -547,3 +547,16 @@ describe("Input field ids", () => {
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-describedby", "mail-help");
   });
 });
+
+describe("Input (date icon)", () => {
+  it("keeps the same icon node across rerenders", () => {
+    const { container, rerender } = customRender(<Input type="date" defaultValue="2024-03-20" />);
+    const icon = container.querySelector("svg")?.parentElement;
+    expect(icon).toBeInstanceOf(HTMLElement);
+
+    rerender(<Input type="date" defaultValue="2024-03-20" disabled />);
+
+    expect(container.querySelector("svg")?.parentElement).toBe(icon);
+    expect(icon).toHaveClass("text-gray-300");
+  });
+});

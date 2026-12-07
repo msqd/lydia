@@ -1,5 +1,5 @@
 import { act, render, renderHook } from "@testing-library/react";
-import type React from "react";
+import React, { memo, useState } from "react";
 import { vi } from "vitest";
 import { ToastProvider, useErrorToast, useInfoToast, useSuccessToast, useToast, useWarningToast } from "./ToastContext";
 
@@ -11,6 +11,37 @@ describe("ToastContext", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("does not re-render a consumer when the provider's parent re-renders with unchanged toasts", () => {
+    let renders = 0;
+    const Consumer = memo(function Consumer() {
+      useToast();
+      renders++;
+      return null;
+    });
+    let rerenderParent = () => {};
+    const Parent = () => {
+      const [, setTick] = useState(0);
+      rerenderParent = () => setTick((t) => t + 1);
+      return (
+        <ToastProvider>
+          <Consumer />
+        </ToastProvider>
+      );
+    };
+
+    render(<Parent />);
+    const before = renders;
+    act(() => rerenderParent());
+
+    expect(renders).toBe(before);
+  });
+
+  it("renders its toasts inside the toast container", () => {
+    const { getByTestId } = render(<ToastProvider>{null}</ToastProvider>);
+
+    expect(getByTestId("toast-container")).toHaveAttribute("aria-live", "polite");
   });
 
   it("provides toast context to child components", () => {

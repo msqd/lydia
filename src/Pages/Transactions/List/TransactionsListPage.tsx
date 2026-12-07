@@ -5,11 +5,11 @@ import { SearchInput } from "@msqd/lydia/Components/Inputs/SearchInput";
 import { P } from "@msqd/lydia/Components/Typography/Paragraphs";
 import { Section } from "@msqd/lydia/Components/Typography/Section";
 import { H2 } from "@msqd/lydia/Components/Typography/Titles";
-import { CacheIndicator, RequestMethodBadge, ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
-import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
+import { ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
 import { TransactionsFiltersSidebar } from "@msqd/lydia/Elements/Transactions";
+import { DurationDisplay } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
+import { RequestSummary } from "@msqd/lydia/Elements/Transactions/RequestSummary";
 import { type FilterChangeHandler, type Filters, hasActiveFilters } from "@msqd/lydia/Models/Filters";
-import { splitRequestTarget } from "@msqd/lydia/Models/Http/requestTarget";
 import type { TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { formatDistanceToNow } from "date-fns";
@@ -111,15 +111,6 @@ const formatDate = (timestamp: string) => {
   }
 };
 
-const formatDuration = (milliseconds: number) => {
-  if (milliseconds < 1000) {
-    return `${milliseconds}ms`;
-  } else {
-    const seconds = (milliseconds / 1000).toFixed(1);
-    return `${seconds}s`;
-  }
-};
-
 // Star/favorite component
 /**
  * A toggle button, named by the transaction it marks. It was an `svg` with a
@@ -156,41 +147,6 @@ const FavoriteAction = ({
         aria-hidden="true"
       />
     </button>
-  );
-};
-
-// Request summary component (inspired by MessageSummary)
-const RequestSummary = ({ transaction }: { transaction: Transaction }) => {
-  const { path, query: queryString } = splitRequestTarget(transaction.url);
-
-  return (
-    <span className="font-normal">
-      <RequestMethodBadge method={transaction.method} />
-      {transaction.apiName && (
-        <span className="inline-flex items-center bg-gray-50 px-1 ml-2 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-600/20">
-          {transaction.apiName}
-        </span>
-      )}
-      <span className="text-gray-500 font-mono text-xs ml-1" title={transaction.url}>
-        {path}
-      </span>
-      {queryString && (
-        <span className="text-gray-500 font-mono text-xs" title={transaction.url}>
-          {queryString}
-        </span>
-      )}
-    </span>
-  );
-};
-
-// Duration component with TPDEX
-const DurationDisplay = ({ transaction }: { transaction: Transaction }) => {
-  return (
-    <div className="flex gap-x-1 items-center font-normal">
-      <TpdexBadge score={transaction.tpdex} responseTime={transaction.responseTime} />
-      <span className="text-sm">{formatDuration(transaction.responseTime)}</span>
-      <CacheIndicator cacheStatus={transaction.cacheStatus} cached={transaction.cached} size="sm" />
-    </div>
   );
 };
 

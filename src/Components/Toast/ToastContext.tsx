@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useState } from "react";
-import { twMerge } from "tailwind-merge";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { ToastPosition, ToastType } from "./Toast";
 import { Toast } from "./Toast";
+import { ToastContainer } from "./ToastContainer";
 
 export interface ToastItem {
   id: string;
@@ -23,15 +23,6 @@ interface ToastContextValue {
 }
 
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
-
-const positionStyles: Record<ToastPosition, string> = {
-  "top-right": "top-0 right-0",
-  "top-left": "top-0 left-0",
-  "bottom-right": "bottom-0 right-0",
-  "bottom-left": "bottom-0 left-0",
-  "top-center": "top-0 left-1/2 -translate-x-1/2",
-  "bottom-center": "bottom-0 left-1/2 -translate-x-1/2",
-};
 
 export interface ToastProviderProps {
   children: ReactNode;
@@ -130,24 +121,15 @@ export function ToastProvider({
     orderedToasts.reverse();
   }
 
+  const value = useMemo(
+    () => ({ toasts, addToast, updateToast, removeToast, clearAllToasts }),
+    [toasts, addToast, updateToast, removeToast, clearAllToasts],
+  );
+
   return (
-    <ToastContext.Provider
-      value={{
-        toasts,
-        addToast,
-        updateToast,
-        removeToast,
-        clearAllToasts,
-      }}
-    >
+    <ToastContext.Provider value={value}>
       {children}
-      <div
-        className={twMerge(
-          "fixed z-50 p-4 flex flex-col space-y-4 pointer-events-none max-h-screen overflow-hidden",
-          positionStyles[position],
-        )}
-        aria-live="polite"
-      >
+      <ToastContainer position={position}>
         {orderedToasts.map((toast) => (
           <Toast
             key={toast.id}
@@ -161,7 +143,7 @@ export function ToastProvider({
             className="pointer-events-auto"
           />
         ))}
-      </div>
+      </ToastContainer>
     </ToastContext.Provider>
   );
 }
@@ -182,6 +164,17 @@ export function useToast() {
   return context;
 }
 
+type ToastOptions = Omit<ToastItem, "id" | "show" | "type" | "title" | "message">;
+
+function useTypedToast(type: ToastType) {
+  const { addToast } = useToast();
+
+  return useCallback(
+    (title: string, message?: string, options?: ToastOptions) => addToast({ type, title, message, ...options }),
+    [addToast, type],
+  );
+}
+
 // Convenience hooks for different toast types
 
 /**
@@ -196,13 +189,7 @@ export function useToast() {
  * ```
  */
 export function useSuccessToast() {
-  const { addToast } = useToast();
-
-  return useCallback(
-    (title: string, message?: string, options?: Omit<ToastItem, "id" | "show" | "type" | "title" | "message">) =>
-      addToast({ type: "success", title, message, ...options }),
-    [addToast],
-  );
+  return useTypedToast("success");
 }
 
 /**
@@ -217,13 +204,7 @@ export function useSuccessToast() {
  * ```
  */
 export function useErrorToast() {
-  const { addToast } = useToast();
-
-  return useCallback(
-    (title: string, message?: string, options?: Omit<ToastItem, "id" | "show" | "type" | "title" | "message">) =>
-      addToast({ type: "error", title, message, ...options }),
-    [addToast],
-  );
+  return useTypedToast("error");
 }
 
 /**
@@ -238,13 +219,7 @@ export function useErrorToast() {
  * ```
  */
 export function useWarningToast() {
-  const { addToast } = useToast();
-
-  return useCallback(
-    (title: string, message?: string, options?: Omit<ToastItem, "id" | "show" | "type" | "title" | "message">) =>
-      addToast({ type: "warning", title, message, ...options }),
-    [addToast],
-  );
+  return useTypedToast("warning");
 }
 
 /**
@@ -259,11 +234,5 @@ export function useWarningToast() {
  * ```
  */
 export function useInfoToast() {
-  const { addToast } = useToast();
-
-  return useCallback(
-    (title: string, message?: string, options?: Omit<ToastItem, "id" | "show" | "type" | "title" | "message">) =>
-      addToast({ type: "info", title, message, ...options }),
-    [addToast],
-  );
+  return useTypedToast("info");
 }

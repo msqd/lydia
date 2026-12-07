@@ -1,36 +1,14 @@
 import { DateRangeSelector } from "@msqd/lydia/Components/Inputs";
 import type { DateRange } from "@msqd/lydia/Components/Inputs/DateRangeSelector";
-import { Foldable, type FoldableProps } from "@msqd/lydia/Components/Utilities/Foldable";
-import { type FilterChangeHandler, type Filters, readDates } from "@msqd/lydia/Models/Filters";
-import type { ComponentProps } from "react";
-import { FacetResetLink } from "../FacetResetLink";
+import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
+import { readDates } from "@msqd/lydia/Models/Filters";
+import { emitOrClear, type FacetBaseProps, facetResetAction } from "./facetBase";
 
-export interface DateRangeFacetProps extends ComponentProps<"div"> {
-  /** Filter name/key in the filters object */
-  name: string;
-  /** Display title for the facet */
-  title: string;
-  /** Current filter values */
-  filters: Filters;
-  /** Unified filter change handler */
-  onFiltersChange: FilterChangeHandler;
-  /** Whether the facet should be open by default */
-  defaultOpen?: boolean;
-  /**
-   * Where the facet's title sits in the document outline, if that is not `h5`.
-   *
-   * Forwarded to `Foldable`, which draws the title and cannot know what
-   * precedes it. A rail headed `h2` whose facets are fixed at `h5` skips two
-   * levels, which is WCAG 1.3.1 -- and a consumer had no way to say so, because
-   * this component did not pass the prop on.
-   */
-  headingLevel?: FoldableProps["headingLevel"];
+export interface DateRangeFacetProps extends FacetBaseProps {
   /** Placeholder text for start date input */
   startDatePlaceholder?: string;
   /** Placeholder text for end date input */
   endDatePlaceholder?: string;
-  /** Additional CSS classes */
-  className?: string;
 }
 
 /**
@@ -75,7 +53,7 @@ export function DateRangeFacet({
     }
 
     // If both values are empty, pass undefined to clear the filter
-    onFiltersChange(name, Object.keys(filterValue).length > 0 ? filterValue : undefined);
+    emitOrClear({ name, onFiltersChange }, filterValue);
   };
 
   // Get current date range value
@@ -88,15 +66,7 @@ export function DateRangeFacet({
   // Check if there are active filters
   const hasActiveFilters = !!(dateRangeValue.startDate || dateRangeValue.endDate);
 
-  const handleReset = () => {
-    onFiltersChange(name, undefined);
-  };
-
-  const titleAction = hasActiveFilters ? (
-    <FacetResetLink title={title} onReset={handleReset}>
-      reset
-    </FacetResetLink>
-  ) : undefined;
+  const titleAction = facetResetAction({ name, title, onFiltersChange }, hasActiveFilters);
 
   return (
     <Foldable

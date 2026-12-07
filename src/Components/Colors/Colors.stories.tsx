@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ToastProvider, useErrorToast, useSuccessToast } from "../Toast";
+import { ToastProvider } from "../Toast";
+import { useCopyToClipboard } from "../Toast/useCopyToClipboard";
 import { Colors } from "./Colors";
+
+const copyMessages = {
+  copied: (hex: string) => ({ title: "Color copied", description: `${hex} copied to clipboard` }),
+  notCopied: (hex: string) => ({ title: "Copy failed", description: `Copy ${hex} by hand` }),
+};
 
 const meta: Meta<typeof Colors> = {
   title: "Components/Colors",
@@ -42,16 +48,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   render: (args) => {
-    const success = useSuccessToast();
-    const error = useErrorToast();
-    const onCopy = async (hex: string) => {
-      try {
-        await navigator.clipboard.writeText(hex);
-        success("Color copied", `${hex} copied to clipboard`);
-      } catch {
-        error("Copy failed", `Could not copy ${hex} to the clipboard`);
-      }
-    };
+    const onCopy = useCopyToClipboard(copyMessages);
     return <Colors {...args} onCopy={onCopy} />;
   },
   args: {},

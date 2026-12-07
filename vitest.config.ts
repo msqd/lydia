@@ -26,7 +26,7 @@ export default defineConfig({
           name: "unit",
           environment: "jsdom",
           globals: true,
-          include: ["src/**/*.test.{ts,tsx}"],
+          include: ["src/**/*.test.{ts,tsx}", ".storybook/**/*.test.{ts,tsx}"],
           exclude: ["**/*.stories.{ts,tsx}"],
           setupFiles: ["./vitest.setup.ts"],
         },

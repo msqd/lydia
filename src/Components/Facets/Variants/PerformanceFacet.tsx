@@ -1,9 +1,8 @@
 import { RangeSlider } from "@msqd/lydia/Components/Inputs";
-import { Foldable, type FoldableProps } from "@msqd/lydia/Components/Utilities/Foldable";
-import { type FilterChangeHandler, type Filters, type RangeFilterMeta, readRange } from "@msqd/lydia/Models/Filters";
+import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
+import { type RangeFilterMeta, readRange } from "@msqd/lydia/Models/Filters";
 import { tpdexScale } from "@msqd/lydia/Models/Tpdex";
-import type { ComponentProps } from "react";
-import { FacetResetLink } from "../FacetResetLink";
+import { emitOrClear, type FacetBaseProps, facetResetAction } from "./facetBase";
 
 const MARK_STEP = 10;
 
@@ -55,29 +54,7 @@ export function filterToSlider({ min, max }: TpdexBounds): SliderValue {
   };
 }
 
-export interface PerformanceFacetProps extends ComponentProps<"div"> {
-  /** Filter name/key in the filters object */
-  name: string;
-  /** Display title for the facet */
-  title: string;
-  /** Current filter values */
-  filters: Filters;
-  /** Unified filter change handler */
-  onFiltersChange: FilterChangeHandler;
-  /** Whether the facet should be open by default */
-  defaultOpen?: boolean;
-  /**
-   * Where the facet's title sits in the document outline, if that is not `h5`.
-   *
-   * Forwarded to `Foldable`, which draws the title and cannot know what
-   * precedes it. A rail headed `h2` whose facets are fixed at `h5` skips two
-   * levels, which is WCAG 1.3.1 -- and a consumer had no way to say so, because
-   * this component did not pass the prop on.
-   */
-  headingLevel?: FoldableProps["headingLevel"];
-  /** Additional CSS classes */
-  className?: string;
-}
+export type PerformanceFacetProps = FacetBaseProps;
 
 /**
  * PerformanceFacet component for TPDEX performance index filtering using a range slider.
@@ -106,21 +83,13 @@ export function PerformanceFacet({
 
   const handleChange = (value: { min?: number; max?: number }) => {
     const bounds = sliderToFilter({ min: value.min ?? range.min, max: value.max ?? range.max });
-    onFiltersChange(name, Object.keys(bounds).length > 0 ? bounds : undefined);
+    emitOrClear({ name, onFiltersChange }, bounds);
   };
 
   const sliderValues = filterToSlider(currentValue);
   const hasActiveFilters = currentValue.min !== undefined || currentValue.max !== undefined;
 
-  const handleReset = () => {
-    onFiltersChange(name, undefined);
-  };
-
-  const titleAction = hasActiveFilters ? (
-    <FacetResetLink title={title} onReset={handleReset}>
-      reset
-    </FacetResetLink>
-  ) : undefined;
+  const titleAction = facetResetAction({ name, title, onFiltersChange }, hasActiveFilters);
 
   return (
     <Foldable

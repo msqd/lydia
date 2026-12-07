@@ -1,0 +1,27 @@
+import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
+import { describe, expect, it } from "vitest";
+import { customRender, screen } from "@/Components/Utilities/Testing";
+import { RequestSummary } from "./RequestSummary";
+
+const transaction: Transaction = {
+  id: "tx001",
+  url: "/api/users?page=2",
+  method: "GET",
+  status: "Successful",
+  statusCode: 200,
+  timestamp: "2024-03-20T10:30:00Z",
+  responseTime: 120,
+  client: "Test Client",
+  apiName: "Users API",
+};
+
+describe("RequestSummary", () => {
+  it("shows the method, the API name, the path and the query", () => {
+    customRender(<RequestSummary transaction={transaction} />);
+
+    expect(screen.getByText("GET")).toBeInTheDocument();
+    expect(screen.getByText("Users API")).toBeInTheDocument();
+    expect(screen.getByText("/api/users")).toHaveAttribute("title", "/api/users?page=2");
+    expect(screen.getByText("?page=2")).toBeInTheDocument();
+  });
+});
