@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { NOT_SHIPPED } from "../../../scripts/not-shipped";
 import { findHeader, type HttpHeader } from "./headers";
 
 const headers: HttpHeader[] = [
@@ -40,17 +41,10 @@ describe("findHeader", () => {
 
 const srcPath = resolve(__dirname, "../..");
 
-function sourceFiles(dir: string, found: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    if (entry === "__snapshots__") continue;
-    const fullPath = join(dir, entry);
-    if (statSync(fullPath).isDirectory()) {
-      sourceFiles(fullPath, found);
-    } else if (/\.tsx?$/.test(entry) && !/\.(test|stories)\.tsx?$/.test(entry)) {
-      found.push(fullPath);
-    }
-  }
-  return found;
+function sourceFiles(dir: string): string[] {
+  return (readdirSync(dir, { recursive: true }) as string[])
+    .filter((file) => /\.tsx?$/.test(file) && !NOT_SHIPPED.test(file))
+    .map((file) => join(dir, file));
 }
 
 /** A `headers` property typed as a map: `Record<string, ...>` or a bare index signature. */

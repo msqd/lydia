@@ -1,16 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { NOT_SHIPPED } from "../scripts/not-shipped";
 
 const root = resolve(__dirname, "..");
 const distPath = join(root, "dist");
 const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf-8"));
-
-/** What a consumer must never receive: tests, stories, snapshots and test helpers. */
-const NOT_PUBLISHED = /\.(test|test-d|stories)\.|__snapshots__|(^|\/)Testing\./;
-
-const SAMPLES = /\.samples\.(js|d\.ts)$/;
 
 describe("Package manifest", () => {
   it("is the public scoped package", () => {
@@ -25,13 +21,10 @@ describe("Package manifest", () => {
   });
 });
 
-function collect(dir: string, found: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    const fullPath = join(dir, entry);
-    if (statSync(fullPath).isDirectory()) collect(fullPath, found);
-    else found.push(fullPath);
-  }
-  return found;
+function collect(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
 }
 
 describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)", () => {
@@ -39,12 +32,17 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
     const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
     const paths: string[] = packed.files.map((file: { path: string }) => file.path);
 
-    expect(paths.filter((path) => NOT_PUBLISHED.test(path))).toEqual([]);
+    expect(paths.filter((path) => NOT_SHIPPED.test(path))).toEqual([]);
     expect(paths.filter((path) => path.startsWith("src/"))).toEqual([]);
     expect(paths).toContain("dist/index.js");
-
-    expect(paths.filter((path) => SAMPLES.test(path))).toEqual([]);
     expect(paths).toContain("dist/css/theme.css");
+  });
+
+  it("packs neither the bundler's node_modules nor its _virtual helpers", () => {
+    const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
+    const paths: string[] = packed.files.map((file: { path: string }) => file.path);
+
+    expect(paths.filter((path) => /^dist\/(node_modules|_virtual)\//.test(path))).toEqual([]);
   });
 
   it("ships the notice crediting the vendored third-party material", () => {

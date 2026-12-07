@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { toId } from "storybook/internal/csf";
 import { describe, expect, it } from "vitest";
 
@@ -19,16 +19,9 @@ const srcRoot = resolve(__dirname);
 const docsRoot = resolve(__dirname, "..", "docs");
 
 function filesUnder(dir: string, matches: (name: string) => boolean): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      out.push(...filesUnder(full, matches));
-    } else if (matches(entry)) {
-      out.push(full);
-    }
-  }
-  return out;
+  return (readdirSync(dir, { recursive: true }) as string[])
+    .filter((file) => matches(basename(file)))
+    .map((file) => join(dir, file));
 }
 
 const mdxFiles = filesUnder(srcRoot, (name) => name.endsWith(".mdx"));
