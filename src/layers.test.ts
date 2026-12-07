@@ -10,9 +10,11 @@ import { describe, expect, it } from "vitest";
  * framework-free functions, Components render from props, Elements compose Components for a
  * domain, Pages compose Elements.
  *
- * The guard scans the whole shipped source tree, by package name (`@msqd/lydia/Pages/...`) and by
- * relative path (`../../Pages/...`), and fails CI on any upward import. Root files (`Settings.ts`,
- * `index.ts`, ...) belong to no layer: they are neither checked nor ranked. Same-rank imports pass.
+ * The guard scans the whole shipped source tree, by package name (`@msqd/lydia/Pages/...`), by `@/`
+ * alias and by relative path (`../../Pages/...`), in any quote style, and fails CI on any upward
+ * import. A specifier resolving to the src root or its `index` barrel counts as Pages, as it pulls
+ * in every layer. Root files (`Settings.ts`, `index.ts`, ...) belong to no layer: they are neither
+ * checked nor ranked. Same-rank imports pass.
  */
 
 const LAYERS = ["Models", "Components", "Elements", "Pages"];
@@ -33,16 +35,23 @@ const rankOfRelative = (path: string): number | undefined => {
   return rank === -1 ? undefined : rank;
 };
 
-/** Specifiers of static, side-effect, re-export and dynamic imports, in either quote style. */
+/** Specifiers of static, side-effect, re-export and dynamic imports, in any quote style (backtick included). */
 const specifiersIn = (source: string): string[] =>
-  [...source.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((match) => match[1] as string);
+  [...source.matchAll(/\b(?:from|import)\s*\(?\s*["'`]([^"'`]+)["'`]/g)].map((match) => match[1] as string);
+
+/** Rank of a path relative to `src/` an import lands on: the root and its `index` barrel pull in every layer. */
+const rankOfTarget = (path: string): number | undefined => {
+  if (path === "" || /^index(\.[cm]?[jt]sx?)?$/.test(path)) return LAYERS.length - 1;
+  return rankOfRelative(path);
+};
 
 /** Rank a specifier lands in, from the file at `importer` (relative to `src/`); undefined when unranked. */
 const rankOfSpecifier = (specifier: string, importer: string): number | undefined => {
   if (specifier === PACKAGE) return LAYERS.length - 1;
-  if (specifier.startsWith(`${PACKAGE}/`)) return rankOfRelative(specifier.slice(PACKAGE.length + 1));
+  if (specifier.startsWith(`${PACKAGE}/`)) return rankOfTarget(specifier.slice(PACKAGE.length + 1));
+  if (specifier.startsWith("@/")) return rankOfTarget(specifier.slice(2));
   if (specifier.startsWith(".")) {
-    return rankOfRelative(relative(srcRoot, resolve(srcRoot, dirname(importer), specifier)));
+    return rankOfTarget(relative(srcRoot, resolve(srcRoot, dirname(importer), specifier)));
   }
   return undefined;
 };
@@ -70,6 +79,17 @@ describe("upwardImports", () => {
     ["Elements/Http/a.tsx", 'import { A } from "../../Pages/Alerts";'],
     ["Elements/Http/a.tsx", 'const m = await import("../../Pages/Alerts");'],
     ["Elements/Http/a.tsx", 'import { A } from "@msqd/lydia";'],
+    ["Models/Http/a.ts", 'export { AlertsPage } from "@/Pages/Alerts";'],
+    ["Components/Cards/a.tsx", 'import { A } from "@/Elements/Http";'],
+    ["Elements/Http/a.tsx", 'const m = await import("@/Pages/Alerts");'],
+    ["Models/Http/a.ts", 'import { A } from "../..";'],
+    ["Components/Cards/a.tsx", 'import { A } from "../../index";'],
+    ["Components/Cards/a.tsx", 'import { A } from "../../index.ts";'],
+    ["Elements/Http/a.tsx", 'import { A } from "@msqd/lydia/index";'],
+    ["Elements/Http/a.tsx", 'import { A } from "@/index";'],
+    ["Models/Http/a.ts", "const m = await import(`../../Pages/Alerts`);"],
+    ["Elements/Http/a.tsx", "const m = await import(`@msqd/lydia/Pages/Alerts`);"],
+    ["Elements/Http/a.tsx", "import { A } from `@/Pages/Alerts`;"],
   ])("%s catches %s", (importer, source) => {
     expect(upwardImports(importer, source)).toHaveLength(1);
   });
@@ -87,6 +107,13 @@ describe("upwardImports", () => {
     ["Pages/Alerts/a.tsx", 'import { useState } from "react";'],
     ["index.ts", 'export * from "./Pages";'],
     ["Settings.ts", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
+    ["Components/Cards/a.tsx", 'import { A } from "@/Models/Http/body";'],
+    ["Components/Cards/a.tsx", "const m = await import(`../Badges`);"],
+    ["Components/Cards/a.tsx", "const m = await import(`../Badges/${name}`);"],
+    ["Pages/Alerts/a.tsx", 'import { A } from "../..";'],
+    ["Pages/Alerts/a.tsx", 'import { A } from "@/index";'],
+    ["Models/Http/a.ts", 'import { A } from "@/Settings";'],
+    ["index.ts", 'export * from "@/Pages";'],
   ])("%s lets through %s", (importer, source) => {
     expect(upwardImports(importer, source)).toEqual([]);
   });
