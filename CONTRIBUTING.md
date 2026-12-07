@@ -17,7 +17,7 @@ Install with `pnpm install --frozen-lockfile`.
 
 | Command | What it does |
 | --- | --- |
-| `pnpm test <name>` | Unit tests; omit the name to run them all. It does not build: the suites that read `dist/` skip, titled `needs pnpm build`; run `pnpm build` first, alone (it empties `dist/`), to run them. |
+| `pnpm test <name>` | Unit tests; omit the name to run them all. It does not build: the suites that read `dist/` skip, titled `needs pnpm build`; they read whatever `dist/` is on disk, so run `pnpm build` first after a change, alone (it empties `dist/`). |
 | `pnpm test:storybook <name>` | Story tests in a browser; omit the name to run them all. |
 | `pnpm test:all` | Unit and story tests. |
 | `pnpm test:update` | Update the unit snapshots. |

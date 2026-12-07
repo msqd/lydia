@@ -97,24 +97,27 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
   });
 
   describe("import specifiers", () => {
-    const specifiers = collect(distPath)
-      .filter((file) => file.endsWith(".js"))
-      .flatMap((file) =>
-        [
-          ...readFileSync(file, "utf-8").matchAll(
-            /^(?:import|export)\b[^;"']*?\bfrom\s*["']([^"']+)["']|^import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/gm,
-          ),
-        ].map(([, from, bare, dynamic]) => ({
-          file: file.slice(distPath.length + 1),
-          specifier: from ?? bare ?? dynamic,
-        })),
-      );
+    /** Read in the tests: a skipped suite still runs its body while collecting. */
+    const importSpecifiers = () =>
+      collect(distPath)
+        .filter((file) => file.endsWith(".js"))
+        .flatMap((file) =>
+          [
+            ...readFileSync(file, "utf-8").matchAll(
+              /^(?:import|export)\b[^;"']*?\bfrom\s*["']([^"']+)["']|^import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/gm,
+            ),
+          ].map(([, from, bare, dynamic]) => ({
+            file: file.slice(distPath.length + 1),
+            specifier: from ?? bare ?? dynamic,
+          })),
+        );
     const declared = new Set([
       ...Object.keys(packageJson.dependencies ?? {}),
       ...Object.keys(packageJson.peerDependencies ?? {}),
     ]);
 
     it("has none that leaks a build machine path", () => {
+      const specifiers = importSpecifiers();
       expect(specifiers.length).toBeGreaterThan(0);
       expect(specifiers.filter(({ specifier }) => specifier.startsWith("/") || /node_modules/.test(specifier))).toEqual(
         [],
@@ -122,6 +125,7 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
     });
 
     it("only reaches relative files or declared dependencies", () => {
+      const specifiers = importSpecifiers();
       const undeclared = specifiers.filter(({ specifier }) => {
         if (specifier.startsWith(".") || specifier.startsWith("node:")) return false;
         const [scope, name] = specifier.split("/");
@@ -132,6 +136,7 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
     });
 
     it("gives dependencies without an exports map a subpath Node ESM resolves", () => {
+      const specifiers = importSpecifiers();
       const extensionless = specifiers.filter(({ specifier }) => {
         const [scope, name, ...rest] = specifier.split("/");
         const dependency = scope.startsWith("@") ? `${scope}/${name}` : scope;
