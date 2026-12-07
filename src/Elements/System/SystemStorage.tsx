@@ -5,7 +5,10 @@ import { twMerge } from "tailwind-merge";
 
 export interface SystemStorageProps extends ComponentProps<"div"> {
   backend: string;
-  /** Connection URL of the backend; wraps anywhere so it never widens the page. */
+  /**
+   * Connection URL of the backend; wraps anywhere so it never widens the page. It renders verbatim, with any
+   * password or token it carries: mask secrets (a `DATABASE_URL` password, for one) before passing it.
+   */
   url: string;
   /** Number of stored items by kind, one card per entry. */
   counts: Record<string, number>;
