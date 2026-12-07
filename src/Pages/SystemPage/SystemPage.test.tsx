@@ -301,5 +301,49 @@ describe("SystemPage", () => {
       );
       expect(screen.getByText('"tok-123"')).toBeInTheDocument();
     });
+
+    it("renders the endpoint url, the entrypoint path, the dependency version and the storage counts keys verbatim", async () => {
+      const user = userEvent.setup();
+      const topology = {
+        ...sampleTopology,
+        entrypoints: [{ id: "ep", name: "ep-name-tok", port: 80, path: "/hook/tok-path" }],
+        endpoints: [
+          { id: "svc", name: "svc-name-tok", url: "https://harp:tok-url@api.example.com", health: "healthy" as const },
+        ],
+        connections: [],
+      };
+      const version = "git+https://tok-version@github.com/acme/lib.git";
+      render(
+        <SystemPage
+          topology={topology}
+          storage={{ ...sampleStorage, counts: { "tok-key": 1 } }}
+          dependencies={[{ name: "lib", version }]}
+        />,
+      );
+      expect(screen.getByText("https://harp:tok-url@api.example.com")).toBeInTheDocument();
+      expect(screen.getByText("/hook/tok-path")).toBeInTheDocument();
+      expect(screen.getByText("ep-name-tok")).toBeInTheDocument();
+      expect(screen.getByText("svc-name-tok")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Storage" }));
+      expect(screen.getByText("tok-key")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Dependencies" }));
+      expect(screen.getByText(version)).toBeInTheDocument();
+    });
+
+    it("collapses the settings tree back to its default depth when switching tabs and back", async () => {
+      const user = userEvent.setup();
+      render(<SystemPage topology={sampleTopology} settings={{ server: { host: "h-1" } }} />);
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+      expect(screen.queryByText('"h-1"')).not.toBeInTheDocument();
+      await user.click(screen.getByText("►"));
+      expect(screen.getByText('"h-1"')).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Topology" }));
+      await user.click(screen.getByRole("tab", { name: "Settings" }));
+
+      expect(screen.queryByText('"h-1"')).not.toBeInTheDocument();
+    });
   });
 });

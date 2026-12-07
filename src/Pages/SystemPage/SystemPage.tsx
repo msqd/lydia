@@ -38,9 +38,12 @@ interface TabView {
  * The system page: the topology map, and the settings, storage and dependencies views as tabs.
  *
  * Only the selected view is rendered. Switching tabs unmounts the others, so coming back to the topology drops the
- * circuit breaker edits made in `NetworkMap`, and coming back to the settings drops the rows revealed by "Show more".
+ * circuit breaker edits made in `NetworkMap`, and coming back to the settings drops the rows revealed by "Show more"
+ * and collapses the settings tree back to its default depth.
  *
- * `storage.url` and the `settings` tree render verbatim: mask secrets (passwords, tokens) before passing them.
+ * Every value the page receives renders verbatim. Likely carriers of a secret: an endpoint `url`, an entrypoint `path`,
+ * a dependency `version`, `storage.url` and the `settings` tree. The consumer masks them (passwords, tokens) before
+ * passing them.
  */
 export function SystemPage({
   topology,

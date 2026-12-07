@@ -346,7 +346,7 @@ Add the origin of your `source.url` images to `img-src` (`img-src 'self' data: h
 
 Lydia shows headers and copies `method + url` as captured. `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values appear in clear in the headers display, and query-string tokens in the URL appear in the detail and in the clipboard. There is no redaction prop yet: mask these values in the data you pass in.
 
-The System page does the same: `SystemStorage` (`url`) and `SystemSettings`, which `SystemPage` renders, show their values verbatim, so a password in a `DATABASE_URL` or a token in the settings appears in clear. Mask them before you pass them. The `****` in the samples is that masking, done by the consumer, not by Lydia.
+The System page does the same: `SystemPage` and the System elements render every value they receive verbatim. The likely carriers of a secret are an endpoint `url` (shown on the default Topology tab), an entrypoint `path`, a dependency `version` (a `git+https://<token>@…` line), `storage.url` (a `DATABASE_URL` password) and the `settings` tree; they appear in clear. Mask them before you pass them. The `****` in the samples is that masking, done by the consumer, not by Lydia.
 
 Report a vulnerability through [SECURITY.md](../SECURITY.md).
 
