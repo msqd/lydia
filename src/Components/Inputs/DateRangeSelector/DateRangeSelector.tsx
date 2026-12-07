@@ -122,13 +122,13 @@ export function DateRangeSelector({
   ...props
 }: DateRangeSelectorProps) {
   const labelId = useId();
+  const stored = resolveDateRange({ from: value.from, to: value.to });
+  const storedInputs = stored.from && stored.to ? restoreInputs(precision, stored.from, stored.to) : undefined;
   // A custom range stored as `from` and `to` alone comes back with its inputs filled from them.
-  const restored =
-    value.preset === "custom" && !value.startDate && !value.endDate
-      ? resolveDateRange({ from: value.from, to: value.to })
-      : {};
   const shown =
-    restored.from && restored.to ? { ...value, ...restoreInputs(precision, restored.from, restored.to) } : value;
+    storedInputs && value.preset === "custom" && !value.startDate && !value.endDate
+      ? { ...value, ...storedInputs }
+      : value;
   const errorId = useId();
   const presetKeys = presets ?? (precision === "hour" ? DEFAULT_DATE_PRESETS : []);
   const hasPresets = presetKeys.length > 0;
@@ -150,10 +150,13 @@ export function DateRangeSelector({
 
   const hasBothDates = Boolean(shown.startDate?.trim() && shown.endDate?.trim());
   // The inputs hold local wall-clock strings, which repeat at a DST fall-back and skip at a spring change:
-  // the error follows the instants the range resolves to, not the strings. A value that does not parse resolves
-  // to no bound, so it shows the error too.
-  const { startDate, endDate, from, to } = shown;
-  const resolved = resolveDateRange({ startDate, endDate, from, to });
+  // the error follows the instants the range resolves to, not the strings. Stored bounds count only while the
+  // inputs show them, so a pair the inputs name otherwise is judged on its own. A value that does not parse
+  // resolves to no bound, so it shows the error too.
+  const { startDate, endDate } = shown;
+  const showsStored =
+    storedInputs !== undefined && storedInputs.startDate === startDate && storedInputs.endDate === endDate;
+  const resolved = resolveDateRange(showsStored ? stored : { startDate, endDate });
   const error =
     !(showInputs && hasBothDates) || (resolved.from && resolved.to)
       ? null
@@ -168,7 +171,10 @@ export function DateRangeSelector({
   };
 
   const handleBoundChange = (field: "startDate" | "endDate", typed: string) => {
-    if (precision === "day" && !hasPresets && shown === value) {
+    // Day precision without presets emits as before `preset`, `from` and `to` existed, unless the value carries one
+    // of them: the edit would leave it stale.
+    const { preset, from, to } = value;
+    if (precision === "day" && !hasPresets && preset === undefined && from === undefined && to === undefined) {
       onChange?.({ ...value, [field]: typed });
       return;
     }
