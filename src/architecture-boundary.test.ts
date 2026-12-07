@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { NOT_SHIPPED } from "../scripts/not-shipped";
 
 /**
  * Presentation boundary guard.
@@ -23,19 +24,11 @@ const FORBIDDEN = [
 
 const srcRoot = resolve(__dirname);
 
+/** Only shipped source: skip tests (incl. this guard) and stories (dev-only artifacts). */
 function sourceFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      out.push(...sourceFiles(full));
-      continue;
-    }
-    // Only shipped source: skip tests (incl. this guard) and stories (dev-only artifacts).
-    if (/\.(test|stories)\.[cm]?tsx?$/.test(entry)) continue;
-    if (/\.[cm]?tsx?$/.test(entry)) out.push(full);
-  }
-  return out;
+  return (readdirSync(dir, { recursive: true }) as string[])
+    .filter((file) => /\.[cm]?tsx?$/.test(file) && !NOT_SHIPPED.test(file))
+    .map((file) => join(dir, file));
 }
 
 describe("presentation boundary", () => {
