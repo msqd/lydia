@@ -26,7 +26,7 @@ Push only explicit refs: `git push origin <branch>` for PRs, `git push origin v<
 5. Once merged, tag the merge commit on `main`, not the PR's head: `git tag v<version> <merge-sha>` and `git push origin v<version>`.
 6. Publish the GitHub release for the tag, with the new `CHANGELOG.md` section as notes: `pnpm -s release-notes <version> > notes.md`, then `gh release create v<version> --verify-tag --title v<version> --notes-file notes.md`. `pnpm release-notes` prints the section of one version, whichever heading form it has (`## 0.4.0 - …` or `## [x.y.z] - …`).
 
-Storybook deploys from `main` ([`deploy-storybook.yml`](.github/workflows/deploy-storybook.yml)), not from the tag.
+[`deploy-storybook.yml`](.github/workflows/deploy-storybook.yml) deploys Storybook on every push to `main` and on every `v*` tag. Each run builds two Storybooks into one Pages site: the highest `v*` tag without a prerelease part (npm `latest`) at the root, and `main` under `/next/`. Pushing the tag (Step 5) moves the root to the new release. Each Storybook shows its version and commit in the sidebar title and under the Documentation page title.
 
 ## Publishing to npm
 
@@ -85,7 +85,7 @@ Look at what the registry holds first: `npm view @msqd/lydia time dist-tags`.
 - **Broken but harmless.** Publish a patch through the normal steps. Then `npm deprecate @msqd/lydia@<bad> "<reason>, use <good>"`, and if `latest` still points at the bad version, `npm dist-tag add @msqd/lydia@<good> latest`.
 - **Malicious code or a leaked secret.** `npm unpublish @msqd/lydia@<bad>` works within 72 hours of the publish; after that, contact npm support. The version number is burned: it can never be published again. Rotate the leaked secret, then publish a patch.
 - **Compromised maintainer or publisher.** `npm trust revoke` the publisher (`npm trust list @msqd/lydia` shows it), revoke all tokens (`npm token revoke`), rotate 2FA. Check `npm view @msqd/lydia time` for versions nobody released, and their provenance: a release from this repository shows its workflow run, one published around it shows none. Delete rogue tags (`git push origin :refs/tags/v<version>`; the tag ruleset leaves that to admins) and publish a GitHub security advisory.
-- **Storybook regression.** Re-run [`deploy-storybook.yml`](.github/workflows/deploy-storybook.yml) on a good ref (`gh workflow run deploy-storybook.yml --ref <good-ref>`), or revert the change on `main`.
+- **Storybook regression.** A deploy always rebuilds the root from the highest release tag. Under `/next/`: re-run the deploy of a good `main` commit (`gh run rerun <id>`, from `gh run list --workflow deploy-storybook.yml --branch main`), or revert the change on `main`. At the root: publish a patch release, whose tag redeploys. A dispatch off `main` and `v*` tags builds both and deploys nothing.
 
 ### Published without provenance
 

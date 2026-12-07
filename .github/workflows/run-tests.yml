@@ -1,6 +1,6 @@
 name: Run Tests
 
-# A push to main runs it through deploy-storybook.yml, whose build waits on it
+# A push to main or a `v*` tag runs it through deploy-storybook.yml, whose build waits on it
 on:
   pull_request:
     branches: [ main ]
