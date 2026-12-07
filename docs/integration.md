@@ -117,7 +117,8 @@ export function App() {
 
 You can import from the root (`@msqd/lydia`) or a folder (`@msqd/lydia/Components/Buttons`, `@msqd/lydia/Components/Inputs/Input`).
 There is no subpath for a single file. Props and variants are documented in
-[Storybook](https://msqd.github.io/lydia/); declarations ship with the package.
+[Storybook](https://msqd.github.io/lydia/), for the latest release ([`/next/`](https://msqd.github.io/lydia/next/) for
+unreleased `main`); declarations ship with the package.
 
 `test/consumer/` in the repository is a complete, minimal app doing exactly this. CI builds it from the
 packed tarball on every change, so its files are known to work.
