@@ -14,6 +14,36 @@ export interface CircuitBreakerStatusProps {
   onChange?: (status: CircuitBreakerState) => void;
 }
 
+function StatusMenu({
+  current,
+  onSelect,
+}: {
+  current: CircuitBreakerState;
+  onSelect: (status: CircuitBreakerState) => void;
+}) {
+  return (
+    <div className="absolute top-full mt-1 left-0 z-50 w-36 bg-white border border-gray-200 rounded overflow-hidden">
+      {Object.entries(circuitBreakerStatusMap).map(([status, statusInfo]) => (
+        <button
+          key={status}
+          onClick={() => onSelect(status as CircuitBreakerState)}
+          className={`w-full flex items-center justify-between px-2 py-1.5 text-xs hover:bg-gray-50 transition-colors cursor-pointer ${
+            status === current ? "bg-gray-50" : ""
+          } ${Object.keys(circuitBreakerStatusMap).indexOf(status) > 0 ? "border-t border-gray-100" : ""}`}
+        >
+          <div className="flex items-center space-x-2">
+            <Badge color={statusInfo.color} className="text-xs px-1 py-0">
+              {statusInfo.icon}
+            </Badge>
+            <span className="text-gray-700">{statusInfo.label}</span>
+          </div>
+          {status === current && <CheckIcon className="w-3 h-3 text-gray-600" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function CircuitBreakerStatus({
   circuitBreaker,
   compact = false,
@@ -45,27 +75,7 @@ export function CircuitBreakerStatus({
             <ChevronDownIcon className="w-3 h-3 text-gray-400" />
           </button>
 
-          {isOpen && (
-            <div className="absolute top-full mt-1 left-0 z-50 w-36 bg-white border border-gray-200 rounded overflow-hidden">
-              {Object.entries(circuitBreakerStatusMap).map(([status, statusInfo]) => (
-                <button
-                  key={status}
-                  onClick={() => handleStatusChange(status as CircuitBreakerState)}
-                  className={`w-full flex items-center justify-between px-2 py-1.5 text-xs hover:bg-gray-50 transition-colors cursor-pointer ${
-                    status === circuitBreaker.status ? "bg-gray-50" : ""
-                  } ${Object.keys(circuitBreakerStatusMap).indexOf(status) > 0 ? "border-t border-gray-100" : ""}`}
-                >
-                  <div className="flex items-center space-x-2">
-                    <Badge color={statusInfo.color} className="text-xs px-1 py-0">
-                      {statusInfo.icon}
-                    </Badge>
-                    <span className="text-gray-700">{statusInfo.label}</span>
-                  </div>
-                  {status === circuitBreaker.status && <CheckIcon className="w-3 h-3 text-gray-600" />}
-                </button>
-              ))}
-            </div>
-          )}
+          {isOpen && <StatusMenu current={circuitBreaker.status} onSelect={handleStatusChange} />}
         </div>
       );
     }
@@ -95,27 +105,7 @@ export function CircuitBreakerStatus({
               <ChevronDownIcon className="w-4 h-4 text-gray-400" />
             </button>
 
-            {isOpen && (
-              <div className="absolute top-full mt-1 left-0 z-50 w-36 bg-white border border-gray-200 rounded overflow-hidden">
-                {Object.entries(circuitBreakerStatusMap).map(([status, statusInfo]) => (
-                  <button
-                    key={status}
-                    onClick={() => handleStatusChange(status as CircuitBreakerState)}
-                    className={`w-full flex items-center justify-between px-2 py-1.5 text-xs hover:bg-gray-50 transition-colors cursor-pointer ${
-                      status === circuitBreaker.status ? "bg-gray-50" : ""
-                    } ${Object.keys(circuitBreakerStatusMap).indexOf(status) > 0 ? "border-t border-gray-100" : ""}`}
-                  >
-                    <div className="flex items-center space-x-2">
-                      <Badge color={statusInfo.color} className="text-xs px-1 py-0">
-                        {statusInfo.icon}
-                      </Badge>
-                      <span className="text-gray-700">{statusInfo.label}</span>
-                    </div>
-                    {status === circuitBreaker.status && <CheckIcon className="w-3 h-3 text-gray-600" />}
-                  </button>
-                ))}
-              </div>
-            )}
+            {isOpen && <StatusMenu current={circuitBreaker.status} onSelect={handleStatusChange} />}
           </div>
         ) : (
           <Badge color={config.color}>
