@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
+  globSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -13,8 +14,9 @@ import {
 } from "node:fs";
 import { isBuiltin } from "node:module";
 import { tmpdir } from "node:os";
-import { join, relative, resolve, sep } from "node:path";
+import { join, matchesGlob, relative, resolve, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { NOT_SHIPPED } from "../scripts/not-shipped";
 
 const srcPath = resolve(__dirname, ".");
 
@@ -23,9 +25,6 @@ const publicSurface: { barrels: string[]; internal: Record<string, string> } = J
   readFileSync(resolve(__dirname, "../scripts/public-exports.json"), "utf-8"),
 );
 const CSS_ENTRIES = ["styles", "theme.css", "components.css"];
-
-/** Mirrors tsconfig.build.json's exclude list, plus the test helper the exports map drops. */
-const NOT_SHIPPED = /\.(stories|test|bench|samples)\.tsx?$|[/\\](Testing|App|main)\.tsx?$/;
 
 /**
  * Anchored to the start of a statement and stopped by the first `;`, so a multi-line import is
@@ -44,17 +43,10 @@ function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
-function collectSources(dir: string, found: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    if (entry === "__snapshots__") continue;
-    const fullPath = join(dir, entry);
-    if (statSync(fullPath).isDirectory()) {
-      collectSources(fullPath, found);
-    } else if (/\.tsx?$/.test(entry)) {
-      found.push(fullPath);
-    }
-  }
-  return found;
+function collectSources(): string[] {
+  return (readdirSync(srcPath, { recursive: true }) as string[])
+    .filter((file) => /\.tsx?$/.test(file) && !file.split(sep).includes("__snapshots__"))
+    .map((file) => join(srcPath, file));
 }
 
 /** `@scope/name/deep/path` and `name/deep/path` both resolve to their package. */
@@ -63,29 +55,24 @@ function packageOf(specifier: string): string {
   return specifier.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0];
 }
 
-function collectDocs(dir: string, found: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    if (entry === "node_modules" || entry === "dist" || entry.startsWith(".")) continue;
-    const fullPath = join(dir, entry);
-    if (statSync(fullPath).isDirectory()) {
-      collectDocs(fullPath, found);
-    } else if (entry.endsWith(".md") || entry.endsWith(".mdx")) {
-      found.push(fullPath);
-    }
-  }
-  return found;
+/** Globbed rather than listed: the repository root holds node_modules, dist and worktrees to prune. */
+function collectDocs(dir: string): string[] {
+  return globSync("**/*.{md,mdx}", {
+    cwd: dir,
+    exclude: (name) => name === "node_modules" || name === "dist" || name.startsWith("."),
+  }).map((file) => join(dir, file));
 }
 
-function collectDirectories(dir: string, found: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    if (entry === "node_modules" || entry === "__snapshots__") continue;
-    const fullPath = join(dir, entry);
-    if (statSync(fullPath).isDirectory()) {
-      found.push(fullPath);
-      collectDirectories(fullPath, found);
-    }
-  }
-  return found;
+function collectDirectories(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter(
+      (path) =>
+        !relative(dir, path)
+          .split(sep)
+          .some((part) => part === "node_modules" || part === "__snapshots__"),
+    );
 }
 
 /**
@@ -102,6 +89,26 @@ describe("Source layout", () => {
       .map((dir) => relative(srcPath, dir));
 
     expect(collisions).toEqual([]);
+  });
+
+  /** tsconfig.build.json is JSON and cannot import scripts/not-shipped.ts: the two are held together here. */
+  it("keeps the declaration build's exclude in step with the not-shipped rule", () => {
+    const { exclude } = JSON.parse(readFileSync(resolve(__dirname, "../tsconfig.build.json"), "utf-8")) as {
+      exclude: string[];
+    };
+    const kinds = ["stories", "test", "test-d", "bench", "samples", "test-utils"].flatMap((kind) => [
+      `Components/Probe/Probe.${kind}.ts`,
+      `Components/Probe/Probe.${kind}.tsx`,
+    ]);
+    const files = [...kinds, "Components/Probe/Testing.tsx", "Components/Probe/Probe.tsx", "Components/Probe/index.ts"]
+      .concat(collectSources().map((file) => relative(srcPath, file).split(sep).join("/")))
+      .map((file) => `src/${file}`);
+
+    const disagreeing = files.filter(
+      (file) => exclude.some((pattern) => matchesGlob(file, pattern)) !== NOT_SHIPPED.test(file),
+    );
+
+    expect(disagreeing).toEqual([]);
   });
 
   it("documents only import paths on the public list", () => {
@@ -145,7 +152,9 @@ describe("Public surface", () => {
 /** Every package imported, mapped to the files importing it. Shipped files only unless told otherwise. */
 function importedPackages(includeTestsAndStories = false): Map<string, string[]> {
   const imported = new Map<string, string[]>();
-  for (const file of collectSources(srcPath).filter((file) => includeTestsAndStories || !NOT_SHIPPED.test(file))) {
+  for (const file of collectSources().filter(
+    (file) => includeTestsAndStories || !NOT_SHIPPED.test(relative(srcPath, file)),
+  )) {
     const source = stripComments(readFileSync(file, "utf-8"));
     for (const match of source.matchAll(IMPORT)) {
       const specifier = match[1] ?? match[2];
