@@ -1,0 +1,102 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Layer direction guard.
+ *
+ * The shipped tree is ranked Models (0) < Components (1) < Elements (2) < Pages (3). A file may
+ * import from its own rank or a lower one, never from a higher one: Models holds types and pure,
+ * framework-free functions, Components render from props, Elements compose Components for a
+ * domain, Pages compose Elements.
+ *
+ * The guard scans the whole shipped source tree, by package name (`@msqd/lydia/Pages/...`) and by
+ * relative path (`../../Pages/...`), and fails CI on any upward import. Root files (`Settings.ts`,
+ * `index.ts`, ...) belong to no layer: they are neither checked nor ranked. Same-rank imports pass.
+ */
+
+const LAYERS = ["Models", "Components", "Elements", "Pages"];
+const PACKAGE = "@msqd/lydia";
+
+const srcRoot = resolve(__dirname);
+
+const sourcesIn = (directory: string): string[] =>
+  readdirSync(directory).flatMap((entry) => {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) return sourcesIn(path);
+    return /\.[cm]?tsx?$/.test(entry) && !/\.(test|test-d|stories)\.[cm]?tsx?$/.test(entry) ? [path] : [];
+  });
+
+/** Rank of a path relative to `src/`, or undefined for a root file. */
+const rankOfRelative = (path: string): number | undefined => {
+  const rank = LAYERS.indexOf(path.split(sep).join("/").split("/")[0] ?? "");
+  return rank === -1 ? undefined : rank;
+};
+
+/** Specifiers of static, side-effect, re-export and dynamic imports, in either quote style. */
+const specifiersIn = (source: string): string[] =>
+  [...source.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((match) => match[1] as string);
+
+/** Rank a specifier lands in, from the file at `importer` (relative to `src/`); undefined when unranked. */
+const rankOfSpecifier = (specifier: string, importer: string): number | undefined => {
+  if (specifier === PACKAGE) return LAYERS.length - 1;
+  if (specifier.startsWith(`${PACKAGE}/`)) return rankOfRelative(specifier.slice(PACKAGE.length + 1));
+  if (specifier.startsWith(".")) {
+    return rankOfRelative(relative(srcRoot, resolve(srcRoot, dirname(importer), specifier)));
+  }
+  return undefined;
+};
+
+/** Specifiers `importer` (relative to `src/`) imports from a higher layer than its own. */
+const upwardImports = (importer: string, source: string): string[] => {
+  const own = rankOfRelative(importer);
+  if (own === undefined) return [];
+  return specifiersIn(source).filter((specifier) => {
+    const target = rankOfSpecifier(specifier, importer);
+    return target !== undefined && target > own;
+  });
+};
+
+describe("upwardImports", () => {
+  it.each([
+    ["Models/Http/a.ts", 'import { A } from "@msqd/lydia/Components/Badges";'],
+    ["Models/Http/a.ts", "import { A } from '@msqd/lydia/Elements/Http';"],
+    ["Models/Http/a.ts", 'import "../../Pages/Alerts";'],
+    ["Models/Http/a.ts", 'const m = await import("@msqd/lydia/Components/Badges");'],
+    ["Components/Cards/a.tsx", 'import { A } from "@msqd/lydia/Elements/Http";'],
+    ["Components/Cards/a.tsx", "import { A } from '../../Pages/Alerts';"],
+    ["Components/Cards/a.tsx", 'export * from "@msqd/lydia/Pages/Alerts";'],
+    ["Elements/Http/a.tsx", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
+    ["Elements/Http/a.tsx", 'import { A } from "../../Pages/Alerts";'],
+    ["Elements/Http/a.tsx", 'const m = await import("../../Pages/Alerts");'],
+    ["Elements/Http/a.tsx", 'import { A } from "@msqd/lydia";'],
+  ])("%s catches %s", (importer, source) => {
+    expect(upwardImports(importer, source)).toHaveLength(1);
+  });
+
+  it.each([
+    ["Models/Http/a.ts", 'import type { A } from "@msqd/lydia/Models/Http/body";'],
+    ["Models/Http/a.ts", 'import { A } from "./body";'],
+    ["Components/Cards/a.tsx", 'import { A } from "@msqd/lydia/Models/Http/body";'],
+    ["Components/Cards/a.tsx", 'import { A } from "../Badges";'],
+    ["Components/Charts/a.tsx", 'import { A } from "../../Settings";'],
+    ["Elements/Http/a.tsx", 'import { A } from "@msqd/lydia/Components/Badges";'],
+    ["Elements/Http/a.tsx", 'import { A } from "../System";'],
+    ["Pages/Alerts/a.tsx", 'import { A } from "@msqd/lydia/Elements/Http";'],
+    ["Pages/Alerts/a.tsx", 'import { A } from "../Explorer";'],
+    ["Pages/Alerts/a.tsx", 'import { useState } from "react";'],
+    ["index.ts", 'export * from "./Pages";'],
+    ["Settings.ts", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
+  ])("%s lets through %s", (importer, source) => {
+    expect(upwardImports(importer, source)).toEqual([]);
+  });
+});
+
+describe("layer direction", () => {
+  it.each(sourcesIn(srcRoot).map((path) => relative(srcRoot, path)))(
+    "%s imports nothing from a higher layer",
+    (file) => {
+      expect(upwardImports(file, readFileSync(join(srcRoot, file), "utf8"))).toEqual([]);
+    },
+  );
+});

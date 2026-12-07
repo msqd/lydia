@@ -20,11 +20,15 @@ across consumers, and no hidden coupling to how any one app loads its data.
 | Layer | Home |
 | --- | --- |
 | `Components/`, `Elements/` — presentation, props-driven | **Lydia** |
-| `Models/**/types` — the prop contracts a component renders | **Lydia** (types only, no logic) |
+| `Models/` — the prop contracts a component renders, plus pure, framework-free functions (`resolveDateRange`, `endpointHealth`, `mediaTypeKind`, `diffHeaders`, `safeUrl`); no React hooks | **Lydia** |
 | Data fetching, query/cache, HTTP services, routing, orchestration | **Consumer** |
 
 ## Enforcement
 
-The rule is executable: `src/architecture-boundary.test.ts` scans `Components/` and `Elements/`
-and fails on any forbidden import or HTTP call. It runs in the `unit` test project — a regression
-that pulls logic back into the presentation layer breaks the build.
+Two executable guards run in the `unit` test project, so a regression fails CI:
+
+- `src/architecture-boundary.test.ts` scans the whole shipped source tree and fails on any forbidden
+  import or HTTP call.
+- `src/layers.test.ts` ranks the layers Models 0, Components 1, Elements 2, Pages 3 and fails on any
+  import, by package name or relative path, from a lower rank into a higher one. Same-rank imports
+  pass; root files (`Settings.ts`, `index.ts`) belong to no layer.

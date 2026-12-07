@@ -10,8 +10,10 @@ API observability projects as their frontend base.
 **It is a pure presentation library.** Components render from their props and hold no data fetching,
 no routing and no application logic. The data layer lives in the consuming application: when a
 component needs remote data, it takes it as a prop and the consumer fetches it. That boundary is not
-a convention, it is enforced by `src/architecture-boundary.test.ts`, which fails the build if an
-HTTP call or a data-layer import appears anywhere in the library.
+a convention, it is enforced by `src/architecture-boundary.test.ts`, which fails CI if an
+HTTP call or a data-layer import appears anywhere in the library. The layers only import downward
+(Models, Components, Elements, Pages), enforced by `src/layers.test.ts`. Models holds types and pure,
+framework-free functions, never React hooks.
 
 ## Where the documentation lives
 

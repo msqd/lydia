@@ -12,3 +12,5 @@ export type { Selection, TransactionsExplorerSidebarProps, TreeNode } from "./Tr
 export { buildApiTree, TransactionsExplorerSidebar } from "./TransactionsExplorerSidebar";
 export type { TransactionsFiltersSidebarProps } from "./TransactionsFiltersSidebar";
 export { TransactionsFiltersSidebar } from "./TransactionsFiltersSidebar";
+export type { ClientSideTransactions, ClientSideTransactionsOptions } from "./useClientSideTransactions";
+export { useClientSideTransactions } from "./useClientSideTransactions";

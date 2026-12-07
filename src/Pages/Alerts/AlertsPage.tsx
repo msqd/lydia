@@ -2,8 +2,9 @@ import { ClockIcon, ExclamationTriangleIcon, InformationCircleIcon, XCircleIcon 
 import { Badge, H2, P, Section } from "@msqd/lydia/Components";
 import type { BadgeColor } from "@msqd/lydia/Components/Badges/Badge";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
+import { useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { TransactionsListPage, useClientSideTransactions } from "@msqd/lydia/Pages/Transactions/List";
+import { TransactionsListPage } from "@msqd/lydia/Pages/Transactions/List";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { twMerge } from "tailwind-merge";
