@@ -102,10 +102,6 @@ const defaultWrapperClassName = twMerge(fieldWrapperClassName, "items-center h-[
 const defaultInputClassName =
   "lydia-input w-full border-0 px-1.5 text-gray-900 text-left placeholder:text-gray-400 focus:outline-none sm:text-sm/6 h-full flex items-center leading-[38px]";
 
-/**
- * Input component with cleaner props interface
- * Provides simplified props for common use cases while maintaining flexibility
- */
 /** Decorative: the browser's own picker opens from the input. */
 const DatePickerIcon = ({ disabled }: { disabled?: boolean }) => (
   <div
@@ -128,6 +124,10 @@ const DatePickerIcon = ({ disabled }: { disabled?: boolean }) => (
   </div>
 );
 
+/**
+ * Input component with cleaner props interface
+ * Provides simplified props for common use cases while maintaining flexibility
+ */
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   (
     {
