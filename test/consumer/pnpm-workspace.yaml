@@ -1,6 +1,6 @@
 allowBuilds:
   esbuild: true
-# Same rule as the root pnpm-workspace.yaml: the fixture sits outside the root workspace and resolves unlocked.
+# Same rule as the root pnpm-workspace.yaml: the fixture sits outside the root workspace; its registry, latest and update-lock modes resolve without a lockfile.
 minimumReleaseAge: 10080
 # Our own package, the one the post-publish registry check installs right after release.
 minimumReleaseAgeExclude:
