@@ -96,12 +96,9 @@ export function Toast({
   className,
   ...props
 }: ToastProps) {
-  const [isShowing, setIsShowing] = useState(show);
-
-  // Reset showing state when show prop changes
-  useEffect(() => {
-    setIsShowing(show);
-  }, [show]);
+  // Local dismissal keeps the leave transition playing after a close click or the auto-close timer
+  const [dismissed, setDismissed] = useState(false);
+  const isShowing = show && !dismissed;
 
   // Auto-close the toast after duration
   useEffect(() => {
@@ -118,7 +115,7 @@ export function Toast({
 
   // Handle closing the toast
   const handleClose = () => {
-    setIsShowing(false);
+    setDismissed(true);
   };
 
   return (
