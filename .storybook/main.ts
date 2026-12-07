@@ -1,5 +1,6 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 import remarkGfm from "remark-gfm";
+import { buildEnv } from "./build-env";
 
 const config: StorybookConfig = {
   stories: ["../src/**/*.mdx", "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
@@ -31,6 +32,8 @@ const config: StorybookConfig = {
   devServer: {
     open: false,
   },
+  // The version the build documents, for the manager (sidebar title) and the preview (Documentation page)
+  env: (config) => ({ ...config, ...buildEnv() }),
   viteFinal: async (config) => {
     const { default: tailwindcss } = await import("@tailwindcss/vite");
     config.plugins = config.plugins || [];

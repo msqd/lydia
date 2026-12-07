@@ -1,10 +1,14 @@
 name: Deploy Storybook to GitHub Pages
 
+# The site holds two Storybooks: the highest release at the root, `main` under `/next/`.
+# A Pages deploy replaces the whole site, so every run builds both.
 on:
   push:
     branches:
       - main
-  # Allow manual triggering
+    tags:
+      - "v*"
+  # Allow manual triggering. Off `main` and `v*` tags, the run builds both and deploys nothing.
   workflow_dispatch:
 
 permissions:
@@ -27,41 +31,93 @@ jobs:
     name: Build Storybook
     needs: gates
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      # A tag push documents that tag at the root, and `main` under /next/
+      NEXT_REF: ${{ github.ref_type == 'tag' && 'main' || github.ref_name }}
     steps:
-      - name: Checkout repository
+      # Full history for the release tags
+      - name: Checkout the ref for /next/
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.ref_type == 'tag' && 'main' || github.sha }}
+          path: next
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The highest release: a v<major>.<minor>.<patch> tag on main, as publish.yml's check-tag requires.
+      # A tag off main, which publish.yml refuses, never becomes the root.
+      - name: Find the latest release
+        id: release
+        working-directory: next
+        run: |
+          tag=
+          for candidate in $(git tag --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'); do
+            if git merge-base --is-ancestor "refs/tags/$candidate" origin/main; then
+              tag=$candidate
+              break
+            fi
+            echo "::warning::$candidate is not on main, skipped"
+          done
+          [ -n "$tag" ] || { echo "::error::No release tag v<major>.<minor>.<patch> on main"; exit 1; }
+          echo "Root documents $tag, /next/ documents $NEXT_REF"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the latest release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          path: release
           persist-credentials: false
 
       # Before setup-node: its pnpm cache needs pnpm on PATH
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
-      # Caches only on a push to main, like the gates
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .nvmrc
-          cache: ${{ github.event_name == 'push' && 'pnpm' || '' }}
+          package_json_file: next/package.json
 
-      - name: Install dependencies
-        run: make install
+      # Caches only on a push to main, like the gates: a tag push restores no cache.
+      # zizmor cannot read that expression, and flags the cache because of the tag trigger.
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 # zizmor: ignore[cache-poisoning]
+        with:
+          node-version-file: next/.nvmrc
+          cache: ${{ github.event_name == 'push' && github.ref_type == 'branch' && 'pnpm' || '' }}
+          cache-dependency-path: |
+            next/pnpm-lock.yaml
+            release/pnpm-lock.yaml
 
-      - name: Build Storybook
-        run: make storybook
+      - name: Build the release Storybook
+        working-directory: release
+        run: make install storybook
         env:
           NODE_OPTIONS: --max-old-space-size=4096
+          STORYBOOK_LYDIA_REF: ${{ steps.release.outputs.tag }}
+
+      - name: Build the /next/ Storybook
+        working-directory: next
+        run: make install storybook
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+          STORYBOOK_LYDIA_REF: ${{ env.NEXT_REF }}
+
+      - name: Assemble the site
+        run: |
+          mkdir site
+          cp -R release/storybook-static/. site/
+          cp -R next/storybook-static site/next
+          find site -maxdepth 1 | sort
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: ./storybook-static
+          path: ./site
 
   # Runs no repository code: it only deploys the artifact built above
   deploy:
     name: Deploy to GitHub Pages
     needs: build
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
