@@ -33,6 +33,12 @@ function deprecatedUses(source: string): string[] {
     readDirectory: ts.sys.readDirectory,
   };
   const service = ts.createLanguageService(host);
+  // An unresolved import would flag nothing: the probe must type-check cleanly.
+  expect(
+    service
+      .getSemanticDiagnostics(probe)
+      .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")),
+  ).toEqual([]);
   return service
     .getSuggestionDiagnostics(probe)
     .filter((diagnostic) => diagnostic.reportsDeprecated)
@@ -48,10 +54,10 @@ describe("old path of the client-side transactions hook", { timeout: 30_000 }, (
   it.each([
     ['import { useClientSideTransactions } from "@msqd/lydia/Pages/Transactions/List";\nuseClientSideTransactions;'],
     [
-      'import type { ClientSideTransactions } from "@msqd/lydia/Pages/Transactions/List";\nlet a: ClientSideTransactions;',
+      'import type { ClientSideTransactions } from "@msqd/lydia/Pages/Transactions/List";\nexport let a: ClientSideTransactions;',
     ],
     [
-      'import type { ClientSideTransactionsOptions } from "@msqd/lydia/Pages/Transactions/List";\nlet a: ClientSideTransactionsOptions;',
+      'import type { ClientSideTransactionsOptions } from "@msqd/lydia/Pages/Transactions/List";\nexport let a: ClientSideTransactionsOptions;',
     ],
   ])("is flagged as deprecated by TypeScript: %s", (source) => {
     expect(deprecatedUses(source)).not.toEqual([]);

@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
+import { NOT_SHIPPED } from "../scripts/not-shipped";
 
 /**
  * Layer direction guard.
@@ -22,12 +23,9 @@ const PACKAGE = "@msqd/lydia";
 
 const srcRoot = resolve(__dirname);
 
-const sourcesIn = (directory: string): string[] =>
-  readdirSync(directory).flatMap((entry) => {
-    const path = join(directory, entry);
-    if (statSync(path).isDirectory()) return sourcesIn(path);
-    return /\.[cm]?tsx?$/.test(entry) && !/\.(test|test-d|stories)\.[cm]?tsx?$/.test(entry) ? [path] : [];
-  });
+const sources = (readdirSync(srcRoot, { recursive: true }) as string[]).filter(
+  (file) => /\.[cm]?tsx?$/.test(file) && !NOT_SHIPPED.test(file),
+);
 
 /** Rank of a path relative to `src/`, or undefined for a root file. */
 const rankOfRelative = (path: string): number | undefined => {
@@ -40,8 +38,9 @@ const specifiersIn = (source: string): string[] =>
   [...source.matchAll(/\b(?:from|import)\s*\(?\s*["'`]([^"'`]+)["'`]/g)].map((match) => match[1] as string);
 
 /** Rank of a path relative to `src/` an import lands on: the root and its `index` barrel pull in every layer. */
-const rankOfTarget = (path: string): number | undefined => {
-  if (path === "" || /^index(\.[cm]?[jt]sx?)?$/.test(path)) return LAYERS.length - 1;
+const rankOfTarget = (target: string): number | undefined => {
+  const path = posix.normalize(target).replace(/^\/+/, "");
+  if (path === "" || path === "." || /^index(\.[cm]?[jt]sx?)?$/.test(path)) return LAYERS.length - 1;
   return rankOfRelative(path);
 };
 
@@ -90,6 +89,11 @@ describe("upwardImports", () => {
     ["Models/Http/a.ts", "const m = await import(`../../Pages/Alerts`);"],
     ["Elements/Http/a.tsx", "const m = await import(`@msqd/lydia/Pages/Alerts`);"],
     ["Elements/Http/a.tsx", "import { A } from `@/Pages/Alerts`;"],
+    ["Models/Http/a.ts", 'import { A } from "@/Models/../Pages/Alerts";'],
+    ["Components/Cards/a.tsx", 'import { A } from "@msqd/lydia/./Pages/Explorer";'],
+    ["Models/Http/a.ts", 'import { A } from "@/./Pages/Alerts";'],
+    ["Models/Http/a.ts", 'import { A } from "@//Pages/Alerts";'],
+    ["Models/Http/a.ts", 'import { A } from "@msqd/lydia//Pages/Alerts";'],
   ])("%s catches %s", (importer, source) => {
     expect(upwardImports(importer, source)).toHaveLength(1);
   });
@@ -120,10 +124,7 @@ describe("upwardImports", () => {
 });
 
 describe("layer direction", () => {
-  it.each(sourcesIn(srcRoot).map((path) => relative(srcRoot, path)))(
-    "%s imports nothing from a higher layer",
-    (file) => {
-      expect(upwardImports(file, readFileSync(join(srcRoot, file), "utf8"))).toEqual([]);
-    },
-  );
+  it.each(sources)("%s imports nothing from a higher layer", (file) => {
+    expect(upwardImports(file, readFileSync(join(srcRoot, file), "utf8"))).toEqual([]);
+  });
 });
