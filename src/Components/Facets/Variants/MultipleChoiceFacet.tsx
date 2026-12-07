@@ -1,13 +1,13 @@
 import { ChevronDownIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/16/solid";
 import { Checkbox } from "@msqd/lydia/Components/Inputs";
-import { Foldable, type FoldableProps } from "@msqd/lydia/Components/Utilities/Foldable";
-import { type FilterChangeHandler, type FilterMeta, type Filters, readArray } from "@msqd/lydia/Models/Filters";
-import { type ComponentProps, Fragment, type ReactNode, useId, useState } from "react";
+import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
+import { type FilterMeta, readArray } from "@msqd/lydia/Models/Filters";
+import { Fragment, type ReactNode, useId, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import { FacetCount } from "../FacetCount";
 import { countsCaptionOf, DEFAULT_COUNTS_CAPTION, FacetCountsCaption } from "../FacetCountsCaption";
 import { FacetInnerLightButton } from "../FacetInnerLightButton";
-import { FacetResetLink } from "../FacetResetLink";
+import { emitOrClear, type FacetBaseProps, facetResetAction } from "./facetBase";
 import {
   type FacetOption,
   isCodeTicked,
@@ -22,15 +22,7 @@ import {
 
 export type { FacetOption } from "./nestedValues";
 
-export interface MultipleChoiceFacetProps extends ComponentProps<"div"> {
-  /** Filter name/key in the filters object */
-  name: string;
-  /** Display title for the facet */
-  title: string;
-  /** Current filter values */
-  filters: Filters;
-  /** Unified filter change handler */
-  onFiltersChange: FilterChangeHandler;
+export interface MultipleChoiceFacetProps extends FacetBaseProps {
   /**
    * Values this facet can offer, with their counts. Only the consumer knows what exists in the
    * whole result set, so an absent or empty list renders an empty facet rather than a guess.
@@ -42,8 +34,6 @@ export interface MultipleChoiceFacetProps extends ComponentProps<"div"> {
   options?: FacetOption[];
   /** Fallback name to use when option name is "NULL" or similar */
   fallbackName?: string;
-  /** Whether the facet should be open by default */
-  defaultOpen?: boolean;
   /**
    * Says what the counts are counts of. Counts come from the whole result set, so selecting a value in another facet
    * does not change them, and a number beside a value would otherwise read as "what I would get". The caption
@@ -51,17 +41,6 @@ export interface MultipleChoiceFacetProps extends ComponentProps<"div"> {
    * count.
    */
   countsCaption?: string;
-  /**
-   * Where the facet's title sits in the document outline, if that is not `h5`.
-   *
-   * Forwarded to `Foldable`, which draws the title and cannot know what
-   * precedes it. A rail headed `h2` whose facets are fixed at `h5` skips two
-   * levels, which is WCAG 1.3.1 -- and a consumer had no way to say so, because
-   * this component did not pass the prop on.
-   */
-  headingLevel?: FoldableProps["headingLevel"];
-  /** Additional CSS classes */
-  className?: string;
 }
 
 interface OptionRowProps {
@@ -203,7 +182,7 @@ export function MultipleChoiceFacet({
       options,
       currentValues,
     );
-    onFiltersChange(name, next.length === 0 ? undefined : next);
+    emitOrClear({ name, onFiltersChange }, next);
   };
 
   const tickOption = (index: number) => {
@@ -225,10 +204,6 @@ export function MultipleChoiceFacet({
     document.getElementById(id)?.focus();
   };
 
-  const handleAnyClick = () => {
-    onFiltersChange(name, undefined);
-  };
-
   /**
    * "only" where it saves clicks: not on the value the filter already is.
    * With nothing chosen it would equal ticking the box.
@@ -240,11 +215,7 @@ export function MultipleChoiceFacet({
 
   const hasActiveFilters = currentValues.length > 0;
 
-  const titleAction = hasActiveFilters ? (
-    <FacetResetLink title={title} onReset={handleAnyClick}>
-      reset
-    </FacetResetLink>
-  ) : undefined;
+  const titleAction = facetResetAction({ name, title, onFiltersChange }, hasActiveFilters);
 
   const labelOf = (meta: FilterMeta) => meta.label || (meta.name === "NULL" && fallbackName ? fallbackName : meta.name);
 
