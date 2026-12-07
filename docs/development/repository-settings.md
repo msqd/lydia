@@ -27,6 +27,14 @@ JSON
 
 Run the first block's PUT again when the repository goes public (#21 step 3) to add the reviewer.
 
+## The `github-pages` environment
+
+Storybook deploys from `main` and from `v*` tags ([`deploy-storybook.yml`](../../.github/workflows/deploy-storybook.yml)). GitHub creates the environment with a `main` branch policy; the tag policy is added by hand:
+
+```sh
+gh api -X POST repos/msqd/lydia/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
+```
+
 ## Rulesets
 
 Both are exported, as returned by `gh api repos/msqd/lydia/rulesets/<id>`, in [`.github/rulesets/`](../../.github/rulesets). The exports are a record, not an input: they hold read-only fields (`id`, timestamps, `_links`, `current_user_can_bypass`). Apply the commands below.
@@ -95,6 +103,7 @@ Read-only: every command only reads. Each prints the value in the last column on
 | Environments | `gh api repos/msqd/lydia/environments --jq '[.environments[].name]'` | `["github-pages","npm"]` |
 | `npm` protection | `gh api repos/msqd/lydia/environments/npm --jq '{bypass: .can_admins_bypass, rules: [.protection_rules[].type]}'` | `{"bypass":false,"rules":["required_reviewers","branch_policy"]}`; `["branch_policy"]` only, until the reviewer is added at the flip (#21 step 3) |
 | `npm` deployments | `gh api repos/msqd/lydia/environments/npm/deployment-branch-policies --jq '[.branch_policies[] \| {name, type}]'` | `[{"name":"v*","type":"tag"}]` |
+| `github-pages` deployments | `gh api repos/msqd/lydia/environments/github-pages/deployment-branch-policies --jq '[.branch_policies[] \| {name, type}]'` | `[{"name":"main","type":"branch"},{"name":"v*","type":"tag"}]` |
 | Rulesets | `gh api repos/msqd/lydia/rulesets --jq '[.[] \| {name, target, enforcement}]'` | `main` (`branch`) and `release tags` (`tag`), both `active` |
 | Actions policy | `gh api repos/msqd/lydia/actions/permissions --jq '{enabled, allowed_actions, sha_pinning_required}'` | `{"enabled":true,"allowed_actions":"selected","sha_pinning_required":true}` |
 | Allowed actions | `gh api repos/msqd/lydia/actions/permissions/selected-actions` | `github_owned_allowed` `true`, `verified_allowed` `false`, `patterns_allowed` `["pnpm/action-setup@*","zizmorcore/zizmor-action@*"]` |
