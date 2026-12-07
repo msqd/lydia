@@ -26,7 +26,10 @@ Push only explicit refs: `git push origin <branch>` for PRs, `git push origin v<
 5. Once merged, tag the merge commit on `main`, not the PR's head: `git tag v<version> <merge-sha>` and `git push origin v<version>`.
 6. Publish the GitHub release for the tag, with the new `CHANGELOG.md` section as notes: `pnpm -s release-notes <version> > notes.md`, then `gh release create v<version> --verify-tag --title v<version> --notes-file notes.md`. `pnpm release-notes` prints the section of one version, whichever heading form it has (`## 0.4.0 - …` or `## [x.y.z] - …`).
 
-[`deploy-storybook.yml`](.github/workflows/deploy-storybook.yml) deploys Storybook on every push to `main` and on every `v*` tag. Each run builds two Storybooks into one Pages site: the highest `v*` tag without a prerelease part (npm `latest`) at the root, and `main` under `/next/`. Pushing the tag (Step 5) moves the root to the new release. Each Storybook shows its version and commit in the sidebar title and under the Documentation page title.
+[`deploy-storybook.yml`](.github/workflows/deploy-storybook.yml) deploys Storybook on every push to `main` and on every `v*` tag. Each run builds two Storybooks into one Pages site: the highest release at the root, and `main` under `/next/`. The highest release is the highest `v<major>.<minor>.<patch>` tag on `main`: a prerelease never becomes the root, and neither does a tag off `main`, which `publish.yml` refuses. It is not npm `latest`, which follows the last publish: a backport released after a newer version moves `latest`, not the root. Pushing the tag (Step 5) moves the root to the new release. Each Storybook shows its version and commit in the sidebar title and under the Documentation page title.
+
+- Before the first tag push, add the `v*` tag policy to the `github-pages` environment ([repository settings](docs/development/repository-settings.md#the-github-pages-environment)): until then the environment refuses the tag's deploy, and the root moves only on the next push to `main`.
+- Both builds use `main`'s Node.js (`.nvmrc`) and pnpm. A release that no longer builds with them fails every run, so no `/next/` deploy goes out until the next release.
 
 ## Publishing to npm
 
