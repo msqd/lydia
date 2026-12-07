@@ -8,7 +8,8 @@
  * compile against the declarations with `skipLibCheck` off, under `bundler` and `nodenext` resolution.
  * The declarations import each other by relative `.js` specifiers that resolve inside dist.
  *
- * Needs a built dist/. Run from the repository root: node test/consumer/check.mjs
+ * Needs a built dist/. Run from the repository root: node test/consumer/check.mjs [tarball]. Given a tarball
+ * path, it checks that tarball instead of packing one (the release gates check the tarball they publish).
  *
  * The install is frozen on test/consumer/pnpm-lock.yaml, so only the lockfile's versions are tested; the
  * packed tarball is the one entry that changes, installed from a fixed `file:` path whose integrity line is
@@ -88,6 +89,8 @@ const writeReadmeExamples = (outDir) => {
 
 try {
   const registryVersion = process.env.LYDIA_REGISTRY_VERSION;
+  const givenTarball = process.argv[2];
+  assert.ok(!(registryVersion && givenTarball), "a tarball path and LYDIA_REGISTRY_VERSION exclude each other");
   const updateLock = Boolean(process.env.LYDIA_CONSUMER_UPDATE_LOCK);
   const locked = !registryVersion && !updateLock && !process.env.LYDIA_CONSUMER_LATEST;
   const tarballPath = join(app, tarballName);
@@ -95,6 +98,8 @@ try {
   cpSync(fixture, app, { recursive: true, filter: (path) => !/node_modules|check\.mjs$/.test(path) });
   if (registryVersion) {
     setLydiaSpec(registryVersion);
+  } else if (givenTarball) {
+    copyFileSync(resolve(givenTarball), tarballPath);
   } else {
     run("pnpm", ["pack", "--pack-destination", work], root);
     const tarball = readdirSync(work).find((file) => file.endsWith(".tgz"));
