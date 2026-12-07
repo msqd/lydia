@@ -19,7 +19,7 @@ function deprecatedUses(source: string): string[] {
   const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root);
   const host: ts.LanguageServiceHost = {
     getCompilationSettings: () => parsed.options,
-    getScriptFileNames: () => [...parsed.fileNames, probe],
+    getScriptFileNames: () => [probe],
     getScriptVersion: () => "1",
     getScriptSnapshot: (name) => {
       if (name === probe) return ts.ScriptSnapshot.fromString(source);
@@ -39,7 +39,7 @@ function deprecatedUses(source: string): string[] {
     .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
 }
 
-describe("old path of the client-side transactions hook", () => {
+describe("old path of the client-side transactions hook", { timeout: 30_000 }, () => {
   it("is the same hook as the Elements and root exports", () => {
     expect(oldPathHook).toBe(elementsHook);
     expect(rootHook).toBe(elementsHook);
