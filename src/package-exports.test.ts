@@ -219,7 +219,7 @@ describe("Runtime dependencies", () => {
 });
 
 // Validates the built dist/ and the generated exports map, so it only runs after a build.
-describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Package Exports", () => {
+describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Package Exports (needs `pnpm build`)", () => {
   const packageJsonPath = resolve(__dirname, "../package.json");
   const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf-8"));
   const distPath = resolve(__dirname, "../dist");
@@ -342,7 +342,7 @@ describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Package Exports", (
  * The generator resolves `package.json` and `dist/` from its own location, so a copy of it in a
  * temporary directory works on a copied manifest and never on the checkout's own.
  */
-describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Export generation", () => {
+describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Export generation (needs `pnpm build`)", () => {
   const root = resolve(__dirname, "..");
   let sandbox: string;
   let manifest: string;
@@ -387,14 +387,17 @@ describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Export generation",
 });
 
 /**
- * The suites above, and `styles.test.ts`, skip without a build. That is what `pnpm test:watch`
- * needs, since it has no `pretest` hook to build for it.
+ * The suites above, `package-contents.test.ts` and `styles.test.ts` skip without a build: titles
+ * say `needs pnpm build`. That is what a scoped `pnpm test <name>` gets, since `pnpm test` does not
+ * build.
  *
  * A skipped suite and a passing one look identical in a run summary, so in CI the skip would be
- * indistinguishable from coverage. The build does happen there today, through three indirections
- * that are invisible from the workflow file: CI runs `make test`, `test` is not a Makefile target
- * so the catch-all forwards it to `pnpm test`, and `pretest` builds. If any of those decays, this
- * assertion is what says so, rather than two suites quietly reporting green.
+ * indistinguishable from coverage. Every workflow that runs unit tests (`run-tests.yml`) runs
+ * `make build` first. If that step goes away, this assertion says so, rather than the suites
+ * quietly reporting green.
+ *
+ * These suites read `dist/`, and `pnpm build` empties it first: run `pnpm build` alone, never
+ * concurrently with these tests or another build in the same checkout.
  *
  * Placed at the end of the file deliberately: several open pull requests add blocks near the top.
  */
