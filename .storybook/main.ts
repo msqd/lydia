@@ -29,9 +29,6 @@ const config: StorybookConfig = {
   core: {
     disableTelemetry: true,
   },
-  devServer: {
-    open: false,
-  },
   // The version the build documents, for the manager (sidebar title) and the preview (Documentation page)
   env: (config) => ({ ...config, ...buildEnv() }),
   viteFinal: async (config) => {
