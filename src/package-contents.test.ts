@@ -65,7 +65,8 @@ function collect(dir: string): string[] {
 }
 
 describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)", () => {
-  it("packs no tests, stories, snapshots or source", () => {
+  // The three tests below spawn a synchronous `pnpm pack` (up to 3.1 s under load), close to the default 5 s.
+  it("packs no tests, stories, snapshots or source", { timeout: 30_000 }, () => {
     const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
     const paths: string[] = packed.files.map((file: { path: string }) => file.path);
 
@@ -75,14 +76,14 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
     expect(paths).toContain("dist/css/theme.css");
   });
 
-  it("packs neither the bundler's node_modules nor its _virtual helpers", () => {
+  it("packs neither the bundler's node_modules nor its _virtual helpers", { timeout: 30_000 }, () => {
     const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
     const paths: string[] = packed.files.map((file: { path: string }) => file.path);
 
     expect(paths.filter((path) => /^dist\/(node_modules|_virtual)\//.test(path))).toEqual([]);
   });
 
-  it("ships the notice crediting the vendored third-party material", () => {
+  it("ships the notice crediting the vendored third-party material", { timeout: 30_000 }, () => {
     const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
     const paths: string[] = packed.files.map((file: { path: string }) => file.path);
     expect(paths).toContain("THIRD_PARTY_NOTICES.md");
