@@ -310,7 +310,7 @@ Every transaction field Lydia renders (URL, headers, bodies, tags, names) comes 
 **URLs.** No exported helper returns a URL. `ContentRenderer` renders two kinds from captured data:
 
 - An in-memory image body becomes `<img src="data:image/...">` and a PDF body `<iframe src="data:application/pdf...">`.
-- The `source.url` you give for a body you keep elsewhere becomes `<img src>` (images, SVG included, drawn by `<img>` only) and `<a href download>`. Lydia makes no request: the browser does, on the image or the click. `source.url` is filtered by an internal check that keeps `http`, `https`, `blob` and relative URLs, protocol-relative ones (`//host/path`) included, which can point to any host. `javascript:`, `data:`, `file:` and empty or whitespace-only URLs are never an `href` or an image `src`: a "Download unavailable" notice replaces the link.
+- The `source.url` you give for a body you keep elsewhere becomes `<img src>` (images, SVG included, drawn by `<img>` only) and `<a href download>`. Lydia makes no request: the browser does, on the image or the click. `source.url` is filtered by an internal check that keeps `http`, `https`, `blob` and relative URLs, protocol-relative ones included: once leading and trailing controls and spaces and every tab and newline are removed, a URL whose first two characters are each `/` or `\` points to any host, on `http`, `https` and `file:` pages; `//host/path`, `\\host/path`, `/\host/path`, `\/host/path` and `/<TAB>/host/path` all do. `javascript:`, `data:`, `file:` and empty or whitespace-only URLs are never an `href` or an image `src`: a "Download unavailable" notice replaces the link.
 
 Links elsewhere (`NavBar`, `Tabs`, `SummarySection`) use the `href` or `to` you pass.
 
@@ -325,13 +325,13 @@ A browser ignores the `download` attribute on a cross-origin link, so the name i
 
 ### Content-Security-Policy
 
-Checked in headless Chromium against a built consumer, with `securitypolicyviolation` events collected: the image and PDF previews, a chart tooltip hover and each stylesheet entry. Starting from `default-src 'self'`, Lydia needs:
+Checked in 0.6 ([#86](https://github.com/msqd/lydia/pull/86)) in headless Chromium against a built consumer, with `securitypolicyviolation` events collected: the `data:` image preview, a chart tooltip hover and the fonts of each stylesheet entry. Neither the PDF preview (`frame-src data:`) nor the `img-src` row for `source.url` and `blob:` was checked in a browser. Starting from `default-src 'self'`, Lydia needs:
 
 | Directive | Value | For | Entry |
 | --- | --- | --- | --- |
 | `img-src` | `data:` | Image body preview | Both |
-| `img-src` | origin of your `source.url`, and `blob:` when it may be a `blob:` URL | Image drawn from a `source` | Both |
-| `frame-src` | `data:` | PDF body preview | Both |
+| `img-src` | origin of your `source.url`, and `blob:` when it may be a `blob:` URL | Image drawn from a `source` (not checked in a browser) | Both |
+| `frame-src` | `data:` | PDF body preview (not checked in a browser) | Both |
 | `font-src` | `data:` | Lato, embedded as `data:` URIs | `@msqd/lydia/styles` only |
 
 With `theme.css` and `components.css`, your bundler emits the fonts as files served from your own origin, so `font-src 'self'` is enough. Chart tooltips and inline `style` attributes work under `style-src 'self'`: no `'unsafe-inline'` is needed.
