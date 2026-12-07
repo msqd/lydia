@@ -20,8 +20,11 @@ export function shortCommit(build: DocumentedBuild): string {
   return build.commit.slice(0, 7);
 }
 
+const htmlEntities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+/** Storybook renders the brand title as HTML: the ref and the commit come from the build and are escaped. */
 export function sidebarTitle(build: DocumentedBuild): string {
-  return `Lydia · ${build.ref} · ${shortCommit(build)}`;
+  return `Lydia · ${build.ref} · ${shortCommit(build)}`.replace(/[&<>"']/g, (character) => htmlEntities[character]);
 }
 
 export function sidebarUrl(build: DocumentedBuild): string {

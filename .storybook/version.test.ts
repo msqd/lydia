@@ -16,6 +16,16 @@ describe("documented build", () => {
     expect(sidebarTitle(main)).toBe("Lydia · main · 0469903");
   });
 
+  it("shows a ref holding markup as text, since Storybook renders the title as HTML", () => {
+    const ref = `fix/<img src=x onerror="alert('&')">`;
+    const brand = document.createElement("div");
+
+    brand.innerHTML = sidebarTitle({ ...main, ref });
+
+    expect(brand.textContent).toBe(`Lydia · ${ref} · 0469903`);
+    expect(brand.children).toHaveLength(0);
+  });
+
   it("links a release to its GitHub release and anything else to its commit", () => {
     expect(sidebarUrl(release)).toBe("https://github.com/msqd/lydia/releases/tag/v0.7.0");
     expect(sidebarUrl(main)).toBe(`https://github.com/msqd/lydia/commit/${main.commit}`);
