@@ -1,7 +1,13 @@
 import { formatLocalISO, parseLocalDateTime, parseLocalDay } from "./dates";
 
+/**
+ * The relative ranges a date range can be picked with, each ending now, in display order. Not part of the public
+ * surface: `DatePresetKey` and the component's default presets derive from it.
+ */
+export const DATE_PRESET_KEYS = ["1h", "24h", "7d", "30d"] as const;
+
 /** The relative ranges a date range can be picked with, each ending now. */
-export type DatePresetKey = "1h" | "24h" | "7d" | "30d";
+export type DatePresetKey = (typeof DATE_PRESET_KEYS)[number];
 
 /** `"day"` picks whole days, inclusive; `"hour"` picks a date and time on the hour. */
 export type DatePrecision = "day" | "hour";
@@ -46,7 +52,7 @@ const PRESET_SIZES: Record<DatePresetKey, { unit: "hours" | "days"; amount: numb
 };
 
 const isPresetKey = (preset: string | undefined): preset is DatePresetKey =>
-  preset !== undefined && Object.keys(PRESET_SIZES).includes(preset);
+  preset !== undefined && (DATE_PRESET_KEYS as readonly string[]).includes(preset);
 
 /** Hours are elapsed hours; days are calendar days, so "7 d" keeps its wall-clock time across a DST change. */
 const presetBounds = (key: DatePresetKey, now: Date): { from: Date; to: Date } => {

@@ -7,11 +7,11 @@ import {
   parseLocalDateTime,
   resolveDateRange,
 } from "@msqd/lydia/Models/Filters";
+import { nextHour, startOfHour } from "@msqd/lydia/Models/Filters/hours";
 import { type ComponentProps, useId } from "react";
 import { twMerge } from "tailwind-merge";
 import { Button } from "../../Buttons/Button";
 import { Input } from "../Input/Input";
-import { nextHour, startOfHour } from "./hours";
 import { DATE_PRESET_LABELS, DEFAULT_DATE_PRESETS } from "./presets";
 
 export type { DatePrecision, DatePresetKey, DateRange } from "@msqd/lydia/Models/Filters";
