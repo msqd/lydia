@@ -111,6 +111,24 @@ describe("Toast Component", () => {
     expect(mockOnClose).toHaveBeenCalledWith("test-toast-1");
   });
 
+  it("stays up until its duration has elapsed, then closes", () => {
+    render(
+      <Toast id="test-toast-1" type="success" title="Test Toast" show={true} duration={3000} onClose={mockOnClose} />,
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(2999);
+    });
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(mockOnClose).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
   it("does not show when show is false", () => {
     const { container } = render(
       <Toast id="test-toast-1" type="success" title="Test Toast" show={false} onClose={mockOnClose} />,
