@@ -7,7 +7,7 @@ import { findHeader, type HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { mediaTypeEssence, mediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 import type { ContentType } from "@msqd/lydia/Models/Transactions/types";
 import { useMemo } from "react";
-import { DownloadButton } from "../Components/DownloadButton";
+import { DownloadButton } from "../DownloadButton";
 import { BodyPreview } from "./BodyPreview";
 import { ImageFrame } from "./ImageFrame";
 import { type ContentSource, SourceContent } from "./SourceContent";

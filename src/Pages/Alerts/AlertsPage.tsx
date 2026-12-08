@@ -2,9 +2,13 @@ import { ClockIcon, ExclamationTriangleIcon, InformationCircleIcon, XCircleIcon 
 import { Badge, H2, P, Section } from "@msqd/lydia/Components";
 import type { BadgeColor } from "@msqd/lydia/Components/Badges/Badge";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
-import { useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
+import {
+  TransactionsList,
+  TransactionsListFilters,
+  TransactionsListHeader,
+  useClientSideTransactions,
+} from "@msqd/lydia/Elements/Transactions";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { TransactionsListPage } from "@msqd/lydia/Pages/Transactions/List";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { twMerge } from "tailwind-merge";
@@ -29,8 +33,25 @@ const noTransactions: Transaction[] = [];
 // of the client-side fallback rather than of a server. Keyed by alert at the call site, so search,
 // filters and page start clean for each alert.
 function AlertTransactions({ transactions }: { transactions: Transaction[] }) {
-  const relatedTransactions = useClientSideTransactions(transactions);
-  return <TransactionsListPage {...relatedTransactions} className="h-full" />;
+  const { facets, onFiltersChange, onSearchChange, ...relatedTransactions } = useClientSideTransactions(transactions);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  return (
+    <TransactionsList
+      {...relatedTransactions}
+      searchSlot={<TransactionsListHeader search={relatedTransactions.search} onSearchChange={onSearchChange} />}
+      filtersSlot={
+        <TransactionsListFilters
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          filters={relatedTransactions.filters}
+          onFiltersChange={onFiltersChange}
+          onResetFilters={relatedTransactions.onResetFilters}
+          facets={facets}
+        />
+      }
+      className="h-full"
+    />
+  );
 }
 
 const statusColors: Record<Alert["status"], BadgeColor> = {

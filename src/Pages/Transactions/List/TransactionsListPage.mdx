@@ -11,6 +11,11 @@ the whole dataset lives.
 If you are wiring this page to a server, that is the entire contract: give it a page of rows and the
 totals, take the callbacks, fetch again.
 
+The page is a title, a search field and a filters sidebar around the `TransactionsList` Element
+(`@msqd/lydia/Elements/Transactions`), which is the list on its own: embed that one in a drawer or
+beside a tree, and pass `searchSlot` and `filtersSlot` to put a heading, a search field or a
+sidebar around it. The page's `variant="embedded"` is deprecated in its favour.
+
 ## What comes in, what goes out
 
 | In | Out | Meaning |

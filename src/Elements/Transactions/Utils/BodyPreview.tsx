@@ -4,7 +4,7 @@ import { BodyNotice } from "@msqd/lydia/Components/Formatter/BodyNotice";
 import { PREVIEW_SIZE } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { formatFileSize } from "@msqd/lydia/Components/Formatter/PerformanceMetrics";
 import { useState } from "react";
-import { DownloadButton } from "../Components/DownloadButton";
+import { DownloadButton } from "../DownloadButton";
 
 export interface BodyPreviewProps {
   /** The whole body, too large to be formatted. */

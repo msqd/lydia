@@ -43,6 +43,9 @@ reusable across pages, it would be an Element instead.
 A route. Composes Sections, Elements and Components into a complete view, and receives all its
 data as props (the consuming application fetches and passes it in — see the presentation
 boundary). A Page is the top of the ladder; nothing composes a Page except the router/consumer.
+Two pages never share a folder: a Page that needs what another Page renders takes it from an
+Element (`TransactionsList`, shown by `TransactionsListPage`, `ExplorerPage` and `AlertsPage`).
+`src/layers.test.ts` fails on a file under `Pages/<A>/` that imports `Pages/<B>/`.
 
 ## Where does X live? — the decision
 
@@ -77,9 +80,10 @@ The current tree does not yet fully follow the above. These are being aligned in
 
 - **`Sections/` is only formalized in `Overview`.** Other pages compose their regions inline. As
   pages are cleaned up, recurring regions become named Sections under their Page.
-- **Page-local `Components/` folders exist** (`Overview/Sections/Components/`,
-  `Transactions/Detail/Components/`). These are being flattened (co-located files) or promoted to
-  real `Elements`/`Components` when reusable.
+- **A page-local `Components/` folder exists** (`Overview/Sections/Components/`). It is being
+  flattened (co-located files) or promoted to real `Elements`/`Components` when reusable.
+  `Transactions/Detail/Components/` is gone: its parts live in `Elements/Transactions`, and the
+  folder only re-exports them, marked `@deprecated`, until a major.
 - **Some domain presentation still lives under `Pages/…/Components/`** (e.g. transaction request/
   response views) while equivalent domain blocks live in `Elements/`. Domain-aware, reusable
   blocks belong in `Elements/`.

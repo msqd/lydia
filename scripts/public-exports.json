@@ -57,6 +57,6 @@
     "Components/Charts/Components": "re-exported by Components/Charts, public through it and the root",
     "Components/Charts/Hooks": "re-exported by Components/Charts, public through it and the root",
     "Components/Charts/Utils": "re-exported by Components/Charts, public through it and the root",
-    "Pages/Transactions/Detail/Utils": "helpers of the detail page, not part of the surface"
+    "Elements/Transactions/Utils": "helpers of the transaction detail, not part of the surface"
   }
 }

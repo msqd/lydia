@@ -5,7 +5,7 @@ import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
-import { ContentRenderer, isPreviewedBody } from "../Utils/ContentRenderer";
+import { ContentRenderer, isPreviewedBody } from "./Utils/ContentRenderer";
 
 export interface TransactionMessageProps extends ComponentProps<"div"> {
   /** Section title, e.g. "Request" or "Response". */

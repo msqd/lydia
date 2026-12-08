@@ -1,28 +1,31 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { AlertsPage } from "./AlertsPage";
 import { sampleAlerts } from "./AlertsPage.samples";
 
-// Only the embedded page is mocked, so this test stays about the alerts. The client-side fallback
-// hook it drives that page with is the real one: mocking it would hide whether this page wires it
-// up at all. See Testing.mdx, What to mock.
-vi.mock("@msqd/lydia/Pages/Transactions/List", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@msqd/lydia/Pages/Transactions/List")>()),
-  TransactionsListPage: ({
+// Only the list is mocked, so this test stays about the alerts. The client-side fallback hook it
+// drives that list with is the real one, and so are the search field and the filters it puts in
+// the list's slots: mocking them would hide whether this page wires them up at all. See
+// Testing.mdx, What to mock.
+vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@msqd/lydia/Elements/Transactions")>()),
+  TransactionsList: ({
     transactions,
     total,
-    search,
-    onSearchChange,
+    searchSlot,
+    filtersSlot,
     className,
   }: {
     transactions: any[];
     total?: number;
-    search?: string;
-    onSearchChange?: (search: string) => void;
+    searchSlot?: ReactNode;
+    filtersSlot?: ReactNode;
     className?: string;
   }) => (
     <div data-testid="transactions-list" className={className}>
-      <input aria-label="Search" value={search} onChange={(event) => onSearchChange?.(event.target.value)} />
+      {searchSlot}
+      {filtersSlot}
       <div>
         Transactions: {transactions.length} of {total}
       </div>
@@ -34,6 +37,8 @@ vi.mock("@msqd/lydia/Pages/Transactions/List", async (importOriginal) => ({
     </div>
   ),
 }));
+
+const searchField = () => screen.getByPlaceholderText("Search by endpoint, method, status...");
 
 describe("AlertsPage", () => {
   it("renders the AlertsPage component", () => {
@@ -158,11 +163,11 @@ describe("AlertsPage", () => {
   it("starts each alert with a clean list state", () => {
     render(<AlertsPage alerts={sampleAlerts} />);
     fireEvent.click(screen.getByText(sampleAlerts[0].name));
-    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "payments" } });
-    expect(screen.getByLabelText("Search")).toHaveValue("payments");
+    fireEvent.change(searchField(), { target: { value: "payments" } });
+    expect(searchField()).toHaveValue("payments");
 
     // Selected while the drawer is still open, so the list stays mounted across the switch.
     fireEvent.click(screen.getByText(sampleAlerts[1].name));
-    expect(screen.getByLabelText("Search")).toHaveValue("");
+    expect(searchField()).toHaveValue("");
   });
 });

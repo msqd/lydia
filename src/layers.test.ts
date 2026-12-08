@@ -16,6 +16,9 @@ import { NOT_SHIPPED } from "../scripts/not-shipped";
  * import. A specifier resolving to the src root or its `index` barrel counts as Pages, as it pulls
  * in every layer. Root files (`Settings.ts`, `index.ts`, ...) belong to no layer: they are neither
  * checked nor ranked. Same-rank imports pass.
+ *
+ * A second rule keeps pages apart: a shipped file under one page's folder never imports another's
+ * (see `pageOf`).
  */
 
 const LAYERS = ["Models", "Components", "Elements", "Pages"];
@@ -64,6 +67,90 @@ const upwardImports = (importer: string, source: string): string[] => {
     return target !== undefined && target > own;
   });
 };
+
+/**
+ * Page folders: `Pages/<Page>`, except under `GROUPED_PAGES`, where each child folder is a page of
+ * its own (`Pages/Transactions/List` and `Pages/Transactions/Detail` are two pages). A file that
+ * sits directly in `Pages/` or in a group (`Pages/index.ts`, `Pages/Transactions/index.ts`) is no
+ * page's: those barrels may import every page.
+ */
+const GROUPED_PAGES = ["Transactions"];
+
+/** The page folder a path relative to `src/` belongs to, `"*"` for the barrels that reach every page, else undefined. */
+const pageOf = (path: string): string | undefined => {
+  const [layer, first, second] = posix.normalize(path).replace(/^\/+/, "").split("/");
+  if (layer !== "Pages") return undefined;
+  const isFile = (segment: string | undefined) => segment !== undefined && /\.[cm]?[jt]sx?$/.test(segment);
+  if (first === undefined || /^index(\.|$)/.test(first)) return "*";
+  if (isFile(first)) return undefined;
+  if (!GROUPED_PAGES.includes(first)) return first;
+  if (second === undefined || second === "index") return first;
+  return isFile(second) ? undefined : `${first}/${second}`;
+};
+
+/** Page folder an import specifier lands in, from the file at `importer` (relative to `src/`). */
+const pageOfSpecifier = (specifier: string, importer: string): string | undefined => {
+  const target = (path: string) => pageOf(posix.normalize(path).replace(/^\/+/, ""));
+  if (specifier === PACKAGE) return "*";
+  if (specifier.startsWith(`${PACKAGE}/`)) return target(specifier.slice(PACKAGE.length + 1));
+  if (specifier.startsWith("@/")) return target(specifier.slice(2));
+  if (specifier.startsWith(".")) {
+    const path = relative(srcRoot, resolve(srcRoot, dirname(importer), specifier))
+      .split(sep)
+      .join("/");
+    return path === "" || path === "." || /^index(\.[cm]?[jt]sx?)?$/.test(path) ? "*" : target(path);
+  }
+  return undefined;
+};
+
+/** Specifiers `importer` (relative to `src/`) imports from the folder of a page other than its own. */
+const crossPageImports = (importer: string, source: string): string[] => {
+  const own = pageOf(importer.split(sep).join("/"));
+  if (own === undefined || own === "*") return [];
+  return specifiersIn(source).filter((specifier) => {
+    const target = pageOfSpecifier(specifier, importer);
+    return target !== undefined && target !== own;
+  });
+};
+
+describe("crossPageImports", () => {
+  it.each([
+    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions/List";'],
+    ["Pages/Explorer/a.tsx", "import { A } from '../Transactions/Detail';"],
+    ["Pages/Alerts/a.tsx", 'import { A } from "@/Pages/Transactions/List/TransactionsListPage";'],
+    ["Pages/Alerts/Sections/a.tsx", 'import { A } from "../../Explorer";'],
+    ["Pages/Transactions/Detail/a.tsx", 'import { A } from "../List";'],
+    ["Pages/Transactions/List/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions/Detail/Components";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "../..";'],
+    ["Pages/Explorer/a.tsx", 'const m = await import("../Alerts");'],
+    ["Pages/Explorer/a.tsx", 'export * from "@/Pages/Alerts/AlertsPage";'],
+    ["Pages/Transactions/Detail/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions";'],
+  ])("%s catches %s", (importer, source) => {
+    expect(crossPageImports(importer, source)).toHaveLength(1);
+  });
+
+  it.each([
+    ["Pages/Explorer/a.tsx", 'import { A } from "./b";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages/Explorer/b";'],
+    ["Pages/Alerts/Sections/a.tsx", 'import { A } from "../AlertsPage";'],
+    ["Pages/Transactions/List/a.tsx", 'import { A } from "./b";'],
+    ["Pages/Transactions/List/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions/List/b";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Elements/Transactions";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Components/Dialog";'],
+    ["Pages/Explorer/a.tsx", 'import { useState } from "react";'],
+    ["Pages/index.ts", 'export * from "./Alerts";'],
+    ["Pages/Transactions/index.ts", 'export { A } from "./List";'],
+    ["Pages/Transactions/index.ts", 'export { A } from "./Detail";'],
+    ["Pages/Transactions/Detail/index.ts", 'export { A } from "./TransactionsDetailPage";'],
+    ["Elements/Transactions/a.tsx", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
+    ["Settings.ts", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
+  ])("%s lets through %s", (importer, source) => {
+    expect(crossPageImports(importer, source)).toEqual([]);
+  });
+});
 
 describe("upwardImports", () => {
   it.each([
@@ -126,5 +213,11 @@ describe("upwardImports", () => {
 describe("layer direction", () => {
   it.each(sources)("%s imports nothing from a higher layer", (file) => {
     expect(upwardImports(file, readFileSync(join(srcRoot, file), "utf8"))).toEqual([]);
+  });
+});
+
+describe("page boundary", () => {
+  it.each(sources)("%s imports no other page's folder", (file) => {
+    expect(crossPageImports(file, readFileSync(join(srcRoot, file), "utf8"))).toEqual([]);
   });
 });

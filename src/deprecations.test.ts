@@ -1,9 +1,13 @@
 import { resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { useClientSideTransactions as elementsHook } from "./Elements/Transactions";
+import * as elements from "./Elements/Transactions";
 import { useClientSideTransactions as rootHook } from "./index";
+import * as oldDetail from "./Pages/Transactions/Detail";
+import * as oldDetailComponents from "./Pages/Transactions/Detail/Components";
 import { useClientSideTransactions as oldPathHook } from "./Pages/Transactions/List";
+
+const elementsHook = elements.useClientSideTransactions;
 
 /**
  * Deprecated import paths stay importable until a major, and TypeScript flags each use: the
@@ -69,5 +73,54 @@ describe("old path of the client-side transactions hook", { timeout: 30_000 }, (
     ['import { TransactionsListPage } from "@msqd/lydia/Pages/Transactions/List";\nTransactionsListPage;'],
   ])("leaves the new paths unflagged: %s", (source) => {
     expect(deprecatedUses(source)).toEqual([]);
+  });
+});
+
+describe("old paths of the transaction detail components", { timeout: 30_000 }, () => {
+  it("are the same components as the Elements exports", () => {
+    expect(oldDetailComponents.DownloadButton).toBe(elements.DownloadButton);
+    expect(oldDetailComponents.DownloadLink).toBe(elements.DownloadLink);
+    expect(oldDetailComponents.TransactionMessage).toBe(elements.TransactionMessage);
+    expect(oldDetailComponents.TransactionMetadata).toBe(elements.TransactionMetadata);
+    expect(oldDetail.BodyPreview).toBe(elements.BodyPreview);
+    expect(oldDetail.ContentRenderer).toBe(elements.ContentRenderer);
+  });
+
+  const components = "@msqd/lydia/Pages/Transactions/Detail/Components";
+  const detail = "@msqd/lydia/Pages/Transactions/Detail";
+
+  it.each([
+    ...["DownloadButton", "DownloadLink", "TransactionMessage", "TransactionMetadata"].map(
+      (name) => `import { ${name} } from "${components}";\n${name};`,
+    ),
+    ...["DownloadButtonProps", "DownloadLinkProps", "TransactionMessageProps", "TransactionMetadataProps"].map(
+      (name) => `import type { ${name} } from "${components}";\nexport let a: ${name};`,
+    ),
+    ...["BodyPreview", "ContentRenderer"].map((name) => `import { ${name} } from "${detail}";\n${name};`),
+    ...["BodyPreviewProps", "ContentRendererProps", "ContentSource"].map(
+      (name) => `import type { ${name} } from "${detail}";\nexport let a: ${name};`,
+    ),
+  ])("are flagged as deprecated by TypeScript: %s", (source) => {
+    expect(deprecatedUses(source)).not.toEqual([]);
+  });
+
+  it.each([
+    'import { TransactionMetadata, ContentRenderer } from "@msqd/lydia/Elements/Transactions";\nTransactionMetadata;\nContentRenderer;',
+    'import { TransactionDetail, TransactionsList } from "@msqd/lydia/Elements/Transactions";\nTransactionDetail;\nTransactionsList;',
+    `import { TransactionsDetailPage } from "${detail}";\nTransactionsDetailPage;`,
+  ])("leaves the new paths unflagged: %s", (source) => {
+    expect(deprecatedUses(source)).toEqual([]);
+  });
+});
+
+describe("the variant of the transactions list page", { timeout: 30_000 }, () => {
+  const props = 'import type { TransactionsListPageProps } from "@msqd/lydia/Pages/Transactions/List";\n';
+
+  it("is flagged as deprecated by TypeScript", () => {
+    expect(deprecatedUses(`${props}declare const page: TransactionsListPageProps;\npage.variant;`)).not.toEqual([]);
+  });
+
+  it("leaves the other props of the page unflagged", () => {
+    expect(deprecatedUses(`${props}declare const page: TransactionsListPageProps;\npage.transactions;`)).toEqual([]);
   });
 });

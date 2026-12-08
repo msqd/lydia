@@ -3,7 +3,7 @@ import { formatFileSize } from "@msqd/lydia/Components/Formatter/PerformanceMetr
 import type { MediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 import { mediaTypeEssence } from "@msqd/lydia/Models/Http/mediaType";
 import { safeUrl } from "@msqd/lydia/Models/Http/safeUrl";
-import { DownloadLink } from "../Components/DownloadLink";
+import { DownloadLink } from "../DownloadLink";
 import { ImageFrame } from "./ImageFrame";
 
 /** A body kept by the consumer, which lydia links to and never fetches. */
