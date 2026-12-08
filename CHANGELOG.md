@@ -11,6 +11,10 @@ Versions 0.1.0 to 0.4.0 were internal releases consumed from git as `lydia`, nev
 
 ## [0.8.0] - 2026-12-08
 
+### Breaking
+
+- `ToastProvider` now renders its toasts through `ToastContainer`: its wrapper carries `data-testid="toast-container"` (a bare `<div aria-live="polite">` before), so DOM snapshots taken under a `ToastProvider` change, and an app that also renders its own `ToastContainer` now finds two `toast-container` test ids, to be told apart by scope. The provider's context value is memoised, so consumers of `useToast` no longer re-render when the provider re-renders with unchanged toasts. ([#14](https://github.com/msqd/lydia/issues/14))
+
 ### Added
 
 - Add an `info-50` to `info-900` colour scale to the theme (a copy of Tailwind blue), used by the `Toast` info type, the info alerts, `PerformanceMetrics`, the `RateBadge` ring of the overview summary and the transactions explorer sidebar, in place of raw `blue-*`. The `Colors` component shows it as a fifth ramp. ([#19](https://github.com/msqd/lydia/issues/19))
@@ -18,7 +22,6 @@ Versions 0.1.0 to 0.4.0 were internal releases consumed from git as `lydia`, nev
 
 ### Changed
 
-- `ToastProvider` now renders its toasts through `ToastContainer`: its wrapper carries `data-testid="toast-container"` (a bare `<div aria-live="polite">` before), so DOM snapshots taken under a `ToastProvider` change, and an app that also renders its own `ToastContainer` now finds two `toast-container` test ids, to be told apart by scope. The provider's context value is memoised, so consumers of `useToast` no longer re-render when the provider re-renders with unchanged toasts. ([#14](https://github.com/msqd/lydia/issues/14))
 - The info surfaces (`Toast` info, the info alerts, `PerformanceMetrics`, the overview `RateBadge` ring, the transactions explorer sidebar) no longer follow `--color-blue-*`: override `--color-info-*` to re-theme them. ([#19](https://github.com/msqd/lydia/issues/19))
 - The current button of a `ButtonGroup` is painted with `primary-*` instead of Tailwind `blue-*`: by default it turns from bright blue to the theme's navy, and a re-defined `--color-primary-*` moves it. ([#19](https://github.com/msqd/lydia/issues/19))
 - The [Storybook](https://msqd.github.io/lydia/) root documents the latest release, and `main` moves to [`/next/`](https://msqd.github.io/lydia/next/). Each says which version and commit it documents, in the sidebar title and under the Documentation page title. ([#47](https://github.com/msqd/lydia/issues/47))
