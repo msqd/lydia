@@ -120,6 +120,16 @@ describe("old paths of the domain charts and the performance facet", { timeout: 
       'import type { TransactionsChartProps } from "@msqd/lydia/Components/Charts";\nexport let a: TransactionsChartProps;',
     ],
     ['import type { TooltipData } from "@msqd/lydia/Components/Charts";\nexport let a: TooltipData;'],
+    ['import type { SplitTooltipParams } from "@msqd/lydia/Components/Charts";\nexport let a: SplitTooltipParams;'],
+    [
+      'import type { SummaryPerformancesChartProps } from "@msqd/lydia/Components/Charts";\nexport let a: SummaryPerformancesChartProps;',
+    ],
+    ['import type { ThinBarChartProps } from "@msqd/lydia/Components/Charts";\nexport let a: ThinBarChartProps;'],
+    ['import type { WideBarChartProps } from "@msqd/lydia/Components/Charts";\nexport let a: WideBarChartProps;'],
+    [
+      'import type { ChartTooltipFormatter } from "@msqd/lydia/Components/Charts";\nexport let a: ChartTooltipFormatter;',
+    ],
+    ['import type { ChartTooltipFormatter } from "@msqd/lydia/Components";\nexport let a: ChartTooltipFormatter;'],
     ['import { PerformanceFacet } from "@msqd/lydia/Components/Facets";\nPerformanceFacet;'],
     ['import { PerformanceFacet } from "@msqd/lydia/Components/Facets/Variants";\nPerformanceFacet;'],
     [
@@ -140,5 +150,19 @@ describe("old paths of the domain charts and the performance facet", { timeout: 
     ],
   ])("leaves the new paths and the staying exports unflagged: %s", (source) => {
     expect(deprecatedUses(source)).toEqual([]);
+  });
+
+  it("keeps the old interfaces mergeable: an augmentation from the old path compiles", () => {
+    const source = [
+      'import type { ThinBarChartProps } from "@msqd/lydia/Components/Charts";',
+      'declare module "@msqd/lydia/Components/Charts" {',
+      "  interface ThinBarChartProps {",
+      "    extra?: string;",
+      "  }",
+      "}",
+      'export let a: ThinBarChartProps["extra"];',
+    ].join("\n");
+    // deprecatedUses asserts there is no semantic diagnostic: the merged `extra` member resolves.
+    expect(deprecatedUses(source)).not.toEqual([]);
   });
 });

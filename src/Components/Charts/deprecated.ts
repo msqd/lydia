@@ -1,4 +1,5 @@
 import type {
+  ChartTooltipFormatter as ElementsChartTooltipFormatterType,
   SplitTooltipParams as ElementsSplitTooltipParams,
   SummaryPerformancesChartProps as ElementsSummaryPerformancesChartProps,
   ThinBarChartProps as ElementsThinBarChartProps,
@@ -22,22 +23,28 @@ import {
 /** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
 export const TransactionsChart = ElementsTransactionsChart;
 /** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
-export type TransactionsChartProps = ElementsTransactionsChartProps;
-/** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
 export const SummaryPerformancesChart = ElementsSummaryPerformancesChart;
-/** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
-export type SummaryPerformancesChartProps = ElementsSummaryPerformancesChartProps;
 /** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
 export const createThinBarSeries = elementsCreateThinBarSeries;
 /** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
-export type ThinBarChartProps = ElementsThinBarChartProps;
-/** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
 export const createWideBarSeries = elementsCreateWideBarSeries;
-/** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
-export type WideBarChartProps = ElementsWideBarChartProps;
 /** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
 export const ChartTooltipFormatter = ElementsChartTooltipFormatter;
 /** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
-export type SplitTooltipParams = ElementsSplitTooltipParams;
+export type ChartTooltipFormatter = ElementsChartTooltipFormatterType;
+
+// Interfaces stay interfaces, so a consumer's declaration merging keeps merging. A type-only re-export
+// (`export type { X } from`) would resolve to the original declaration and lose the `@deprecated` tag,
+// hence an empty extending interface.
 /** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
-export type TooltipData = ElementsTooltipData;
+export interface TransactionsChartProps extends ElementsTransactionsChartProps {}
+/** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
+export interface SummaryPerformancesChartProps extends ElementsSummaryPerformancesChartProps {}
+/** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
+export interface ThinBarChartProps extends ElementsThinBarChartProps {}
+/** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
+export interface WideBarChartProps extends ElementsWideBarChartProps {}
+/** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
+export interface SplitTooltipParams extends ElementsSplitTooltipParams {}
+/** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
+export interface TooltipData extends ElementsTooltipData {}
