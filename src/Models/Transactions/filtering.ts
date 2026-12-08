@@ -64,6 +64,9 @@ const isWritten = (bound: string | undefined) => bound !== undefined && bound !=
  * cannot honour (an unknown preset, a bound it dropped as not a date, a reversed range) is reported with
  * `console.error` and matches nothing: ignoring it would show every transaction under a filter that looks active.
  */
+// Not `instanceof Date`: a Date from another realm (an iframe) fails it.
+const isDate = (value: unknown): value is Date => Object.prototype.toString.call(value) === "[object Date]";
+
 const timeMatcher = (range: DateRangeFilter, now: Date | undefined): ((transaction: Transaction) => boolean) => {
   const { preset } = range;
   const hasPreset = isWritten(preset) && preset !== "custom";
@@ -75,7 +78,7 @@ const timeMatcher = (range: DateRangeFilter, now: Date | undefined): ((transacti
       return matchesNothing;
     }
 
-    if (now !== undefined && !(now instanceof Date && Number.isFinite(now.getTime()))) {
+    if (now !== undefined && !(isDate(now) && Number.isFinite(now.getTime()))) {
       console.error("Invalid `now` in the criteria: expected a valid Date, the time preset cannot be resolved.");
       return matchesNothing;
     }
@@ -98,8 +101,18 @@ const timeMatcher = (range: DateRangeFilter, now: Date | undefined): ((transacti
   const start = from ? new Date(from).getTime() : undefined;
   const end = to ? new Date(to).getTime() : undefined;
 
+  // The resolver formats years outside 1000-9999 into strings that parse to NaN, which no comparison rejects.
+  if ((start !== undefined && !Number.isFinite(start)) || (end !== undefined && !Number.isFinite(end))) {
+    console.error(`Unusable time range ${JSON.stringify(range)}: a resolved bound is not a finite time.`);
+    return matchesNothing;
+  }
+
   return (transaction) => {
     const timestamp = new Date(transaction.timestamp).getTime();
+
+    if (!Number.isFinite(timestamp)) {
+      return start === undefined && end === undefined;
+    }
 
     return !((start !== undefined && timestamp < start) || (end !== undefined && timestamp >= end));
   };

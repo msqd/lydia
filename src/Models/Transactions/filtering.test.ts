@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import type { Filters } from "@msqd/lydia/Models/Filters";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { filterTransactions } from "./filtering";
@@ -256,6 +257,41 @@ describe("filterTransactions", () => {
       expect(matching(time)).toEqual([]);
       expect(report).toHaveBeenCalledTimes(1);
       expect(report).toHaveBeenCalledWith(expect.stringContaining("Unusable time range"));
+    });
+
+    it.each([
+      ["a year below 1000", { startDate: "0500-01-01" }, undefined],
+      ["an hour in a year below 1000", { startDate: "0999-01-01T10:00" }, undefined],
+      ["a year above 9999", { preset: "24h" }, new Date(10000, 0, 2)],
+    ])("reports %s as an unusable range and matches nothing", (_name, time, at) => {
+      expect(matching(time, { now: at })).toEqual([]);
+      expect(report).toHaveBeenCalledTimes(1);
+      expect(report).toHaveBeenCalledWith(expect.stringContaining("Unusable time range"));
+    });
+
+    it.each([
+      ["a start", { startDate: "2025-05-01" }],
+      ["an end", { endDate: "2025-05-30" }],
+    ])("matches nothing for a transaction whose timestamp does not parse, with %s set", (_name, time) => {
+      const broken = transaction({ id: "broken", timestamp: "garbage" });
+
+      expect(ids(filterTransactions([broken, ...transactions], { filters: { time } as Filters }))).not.toContain(
+        "broken",
+      );
+    });
+
+    it("keeps a transaction whose timestamp does not parse when no bound is set", () => {
+      const broken = transaction({ id: "broken", timestamp: "garbage" });
+
+      expect(ids(filterTransactions([broken], { filters: { time: {} } as Filters }))).toEqual(["broken"]);
+    });
+
+    it("accepts a now from another realm", () => {
+      const foreign = runInNewContext("new Date(2025, 4, 20, 12, 0, 0)") as Date;
+
+      expect(foreign instanceof Date).toBe(false);
+      expect(matching({ preset: "1h" }, { now: foreign })).toEqual(["eleven"]);
+      expect(report).not.toHaveBeenCalled();
     });
 
     it("reports an unknown preset by name and matches nothing", () => {

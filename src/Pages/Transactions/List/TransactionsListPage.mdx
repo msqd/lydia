@@ -106,6 +106,16 @@ It is built on `filterTransactions(transactions, { filters, search })` and
 the rules without the state. They share their encodings on purpose, so the vocabulary and the
 filter cannot drift apart.
 
+## The `time` criterion
+
+The `time` criterion filters on `[from, to)`: a transaction at the end bound is out. Day bounds cover whole local
+days, hour bounds are exact, and a stored `{ preset: "custom", from, to }` reads the same way. A preset
+such as `"24h"` counts back from `now`, which you may pass in the criteria (default: the current time).
+A range the filter cannot use, such as a bound that is not a date or lies outside the years 1000 to 9999,
+a reversed range or an unknown preset, is reported with `console.error` and matches nothing, so a bad
+date from a URL empties the list rather than being ignored. A transaction whose `timestamp` does not
+parse matches no bounded range.
+
 ## Three empty states, not one
 
 An empty table is ambiguous, so the page distinguishes. `DataTable` draws the loading state
