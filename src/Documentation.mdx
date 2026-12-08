@@ -16,7 +16,8 @@ no routing and no application logic. The data layer lives in the consuming appli
 component needs remote data, it takes it as a prop and the consumer fetches it. That boundary is not
 a convention, it is enforced by `src/architecture-boundary.test.ts`, which fails CI if an
 HTTP call or a data-layer import appears anywhere in the library. The layers only import downward
-(Models, Components, Elements, Pages), enforced by `src/layers.test.ts`. Models holds types and pure,
+(Models, Components, Elements, Pages), enforced by `src/layers.test.ts`, bar two deprecated re-export files removed at 1.0.
+Models holds types and pure,
 framework-free functions, never React hooks.
 
 ## Where the documentation lives

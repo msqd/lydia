@@ -29,8 +29,8 @@ Two executable guards run in the `unit` test project, so a regression fails CI:
 
 - `src/architecture-boundary.test.ts` scans the whole shipped source tree and fails on any forbidden
   import or HTTP call.
-- `src/layers.test.ts` ranks the layers Models 0, Components 1, Elements 2, Pages 3 and fails on any
-  import, by package name, `@/` alias or relative path, from a lower rank into a higher one. Same-rank
+- `src/layers.test.ts` ranks the layers Models 0, Components 1, Elements 2, Pages 3 and, bar the two files below,
+  fails on any import, by package name, `@/` alias or relative path, from a lower rank into a higher one. Same-rank
   imports pass; a file under `Pages/<Page>/` that imports another page's folder (`Pages/Transactions/List`
   and `Pages/Transactions/Detail` are two pages) fails too; root files (`Settings.ts`, `index.ts`) belong to no layer. An import of the root barrel
   (`@msqd/lydia`, `@/index`, `../..`) counts as Pages, as it pulls in every layer.

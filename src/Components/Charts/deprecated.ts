@@ -33,8 +33,9 @@ export const ChartTooltipFormatter = ElementsChartTooltipFormatter;
 /** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
 export type ChartTooltipFormatter = ElementsChartTooltipFormatterType;
 
-// Interfaces stay interfaces, so the old names stay importable as types and flagged `@deprecated`: an empty
-// extending interface keeps the tag, which a type-only re-export (`export type { X } from`) would lose.
+// Interfaces stay interfaces, so a consumer's augmentation through the old path still compiles (an alias would not
+// merge) and stays flagged: an empty extending interface keeps the `@deprecated` tag, which a type-only
+// re-export (`export type { X } from`) would lose.
 // An augmentation through this old path merges into the deprecated subinterface only. It does not reach the
 // props the component reads: augment `@msqd/lydia/Elements/Charts` for that.
 /** @deprecated Import from `@msqd/lydia/Elements/Charts` (or the package root) instead. */
