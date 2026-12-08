@@ -1,8 +1,8 @@
+import { emitOrClear, type FacetBaseProps, facetResetAction } from "@msqd/lydia/Components/Facets/Variants/facetBase";
 import { RangeSlider } from "@msqd/lydia/Components/Inputs";
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import { type RangeFilterMeta, readRange } from "@msqd/lydia/Models/Filters";
 import { tpdexScale } from "@msqd/lydia/Models/Tpdex";
-import { emitOrClear, type FacetBaseProps, facetResetAction } from "./facetBase";
 
 const MARK_STEP = 10;
 

@@ -1,15 +1,14 @@
+import { ChartBarCalculator } from "@msqd/lydia/Components/Charts/Utils/ChartBarCalculator";
+import { TimeFormatter } from "@msqd/lydia/Components/Charts/Utils/TimeFormatter";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BarChart } from "echarts/charts";
 import { DatasetComponent, GridComponent, TitleComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
-
-import { defaultEchartOptions } from "../../../Settings";
-import { ChartBarCalculator } from "../Utils/ChartBarCalculator";
-import { ChartTooltipFormatter } from "../Utils/ChartTooltipFormatter";
-import { TimeFormatter } from "../Utils/TimeFormatter";
-import { createWideBarSeries } from "./WideBarChart";
+import { defaultEchartOptions } from "../../Settings";
+import { ChartTooltipFormatter } from "./ChartTooltipFormatter";
+import { createThinBarSeries } from "./ThinBarChart";
 
 // Register the required components
 echarts.use([BarChart, CanvasRenderer, GridComponent, TooltipComponent, TitleComponent, DatasetComponent]);
@@ -23,28 +22,15 @@ const sampleData = [
   { datetime: "2024-01-01T04:00:00Z", count: 90, errors: 3, cached: 25 },
 ];
 
-const labelOption = {
-  show: true,
-  rotate: 90,
-  formatter: "{c}",
-  fontSize: 12,
-  color: "#065f9f",
-  rich: {
-    name: {},
-  },
-};
-
 // Chart wrapper component for stories
-const WideBarChartStory = ({
+const ThinBarChartStory = ({
   data = sampleData,
   timeRange = "24h",
-  containerWidth = 800,
-  showLabels = true,
+  containerWidth = 600,
 }: {
   data?: typeof sampleData;
   timeRange?: string;
   containerWidth?: number;
-  showLabels?: boolean;
 }) => {
   const chartAreaWidth = containerWidth - 80;
 
@@ -52,23 +38,14 @@ const WideBarChartStory = ({
     dataLength: data.length,
     chartAreaWidth,
     containerWidth,
-    // Force wide bars for this story
-    minBarWidth: 20,
-    maxBarWidth: 60,
+    // Force thin bars for this story
+    wideBarGapWidth: 4,
+    thinBarGapWidth: 2,
+    minBarWidth: 3,
+    maxBarWidth: 20, // Lower max to force thin bars
   });
 
-  // Force wide bars for stories
-  const wideBarConfig = {
-    ...barConfig,
-    useSplitBars: true,
-    showLabels: showLabels && barConfig.showLabels,
-  };
-
-  const series = createWideBarSeries({
-    data,
-    barConfig: wideBarConfig,
-    labelOption: showLabels ? labelOption : undefined,
-  });
+  const series = createThinBarSeries({ data, barConfig });
 
   const options = {
     ...defaultEchartOptions,
@@ -82,7 +59,7 @@ const WideBarChartStory = ({
     },
     tooltip: {
       ...defaultEchartOptions.tooltip,
-      formatter: ChartTooltipFormatter.formatSplitBarsTooltip,
+      formatter: (params: any[]) => ChartTooltipFormatter.formatUnifiedBarsTooltip(params, data),
     },
     series,
   };
@@ -100,32 +77,28 @@ const WideBarChartStory = ({
   );
 };
 
-const meta: Meta<typeof WideBarChartStory> = {
-  title: "Components/Charts/WideBarChart",
-  component: WideBarChartStory,
+const meta: Meta<typeof ThinBarChartStory> = {
+  title: "Elements/Charts/ThinBarChart",
+  component: ThinBarChartStory,
   parameters: {
     layout: "centered",
     docs: {
       description: {
         component:
-          "Wide bar chart component that displays transaction data with separate bars for main transactions and detail bars for errors/cached data. Used when container width allows for detailed visualization.",
+          "Thin bar chart component that displays transaction data in a compact stacked format. Used when container width is limited or data density is high.",
       },
     },
   },
   tags: ["autodocs"],
   argTypes: {
     containerWidth: {
-      control: { type: "range", min: 400, max: 1200, step: 50 },
+      control: { type: "range", min: 200, max: 1000, step: 50 },
       description: "Container width for the chart",
     },
     timeRange: {
       control: "select",
       options: ["1h", "24h", "7d", "1m", "1y"],
       description: "Time range for formatting x-axis labels",
-    },
-    showLabels: {
-      control: "boolean",
-      description: "Whether to show value labels on bars",
     },
   },
 };
@@ -135,53 +108,40 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
-    containerWidth: 800,
+    containerWidth: 400,
     timeRange: "24h",
-    showLabels: true,
   },
 };
 
-export const WithoutLabels: Story = {
+export const Narrow: Story = {
   args: {
-    containerWidth: 800,
+    containerWidth: 250,
     timeRange: "24h",
-    showLabels: false,
   },
   parameters: {
     docs: {
       description: {
-        story: "Wide bars without value labels for cleaner appearance.",
+        story: "Thin bars in a very narrow container, showing how the component adapts to limited space.",
       },
     },
   },
 };
 
-export const Wide: Story = {
+export const HighDensity: Story = {
   args: {
-    containerWidth: 1000,
-    timeRange: "24h",
-    showLabels: true,
-  },
-  parameters: {
-    docs: {
-      description: {
-        story: "Wide bars in a large container with plenty of space for detailed visualization.",
-      },
-    },
-  },
-};
-
-export const FewDataPoints: Story = {
-  args: {
-    data: sampleData.slice(0, 3),
+    data: Array.from({ length: 24 }, (_, i) => ({
+      datetime: `2024-01-01T${i.toString().padStart(2, "0")}:00:00Z`,
+      count: Math.floor(Math.random() * 200) + 50,
+      errors: Math.floor(Math.random() * 10),
+      cached: Math.floor(Math.random() * 50) + 10,
+    })),
     containerWidth: 600,
     timeRange: "24h",
-    showLabels: true,
   },
   parameters: {
     docs: {
       description: {
-        story: "Wide bars with few data points, showing how bars expand to fill available space.",
+        story: "High density data (24 data points) showing how thin bars handle many data points efficiently.",
       },
     },
   },
@@ -195,14 +155,28 @@ export const WeeklyData: Story = {
       errors: Math.floor(Math.random() * 15),
       cached: Math.floor(Math.random() * 80) + 20,
     })),
-    containerWidth: 800,
+    containerWidth: 500,
     timeRange: "7d",
-    showLabels: true,
   },
   parameters: {
     docs: {
       description: {
-        story: "Weekly data with 7d time range formatting and wide bar display.",
+        story: "Weekly data with 7d time range formatting.",
+      },
+    },
+  },
+};
+
+export const NoErrors: Story = {
+  args: {
+    data: sampleData.map((d) => ({ ...d, errors: 0 })),
+    containerWidth: 400,
+    timeRange: "24h",
+  },
+  parameters: {
+    docs: {
+      description: {
+        story: "Data with no errors, showing only cached and successful transactions.",
       },
     },
   },
@@ -210,41 +184,14 @@ export const WeeklyData: Story = {
 
 export const HighErrorRate: Story = {
   args: {
-    data: sampleData.map((d) => ({
-      ...d,
-      errors: Math.floor(d.count * 0.25),
-      cached: Math.floor(d.count * 0.4),
-    })),
-    containerWidth: 800,
+    data: sampleData.map((d) => ({ ...d, errors: Math.floor(d.count * 0.3) })),
+    containerWidth: 400,
     timeRange: "24h",
-    showLabels: true,
   },
   parameters: {
     docs: {
       description: {
-        story: "Data with high error and cache rates to demonstrate the split bar visualization clearly.",
-      },
-    },
-  },
-};
-
-export const VaryingLoad: Story = {
-  args: {
-    data: [
-      { datetime: "2024-01-01T00:00:00Z", count: 50, errors: 1, cached: 10 },
-      { datetime: "2024-01-01T01:00:00Z", count: 300, errors: 20, cached: 100 },
-      { datetime: "2024-01-01T02:00:00Z", count: 25, errors: 0, cached: 5 },
-      { datetime: "2024-01-01T03:00:00Z", count: 450, errors: 35, cached: 150 },
-      { datetime: "2024-01-01T04:00:00Z", count: 150, errors: 8, cached: 45 },
-    ],
-    containerWidth: 800,
-    timeRange: "24h",
-    showLabels: true,
-  },
-  parameters: {
-    docs: {
-      description: {
-        story: "Data with varying load levels to show how wide bars handle different scales.",
+        story: "Data with high error rate (30%) to show error visualization in thin bars.",
       },
     },
   },

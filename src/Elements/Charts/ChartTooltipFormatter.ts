@@ -1,5 +1,5 @@
-import type { OverviewTransaction } from "../../../Models";
-import { escapeTooltipHtml } from "./escapeTooltipHtml";
+import { escapeTooltipHtml } from "@msqd/lydia/Components/Charts/Utils/escapeTooltipHtml";
+import type { OverviewTransaction } from "@msqd/lydia/Models";
 
 export interface TooltipData {
   count: number;

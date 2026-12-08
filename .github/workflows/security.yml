@@ -36,6 +36,10 @@ jobs:
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level high
 
+      # The release gates install this lockfile: the full tree, not only production. Works without the tarball.
+      - name: Audit the consumer fixture dependencies (test/consumer)
+        run: pnpm audit --dir test/consumer --audit-level high
+
   workflows:
     name: Workflow lint
     runs-on: ubuntu-latest

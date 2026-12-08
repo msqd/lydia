@@ -15,10 +15,16 @@ export interface MinMaxFilter {
 /** Single value filter for radio buttons */
 export type SingleFilter = string | undefined;
 
-/** Date range filter */
+/**
+ * Date range filter, what a date range input emits (`DateRange`) once read. `preset` is a string, not
+ * `DatePresetKey`, as a stored or parsed value may name a preset that does not exist.
+ */
 export interface DateRangeFilter {
   startDate?: string;
   endDate?: string;
+  preset?: string;
+  from?: string;
+  to?: string;
 }
 
 /** The value one facet holds. Read it through `readArray`, `readRange`, `readDates` or `readSingle`. */

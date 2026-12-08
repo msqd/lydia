@@ -2,8 +2,9 @@ import { HeadingLevel } from "@msqd/lydia/Components/Typography/HeadingLevel";
 import type { FilterMeta, Filters } from "@msqd/lydia/Models/Filters";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
+import { PerformanceFacet } from "../../Elements/Facets";
 import { FacetListCard, useFacetState } from "./index";
-import { MultipleChoiceFacet, PerformanceFacet, SingleChoiceFacet } from "./Variants";
+import { MultipleChoiceFacet, SingleChoiceFacet } from "./Variants";
 
 const meta: Meta<typeof FacetListCard> = {
   title: "Components/Facets/FacetListCard",

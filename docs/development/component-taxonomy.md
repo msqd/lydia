@@ -14,7 +14,7 @@ below it, never a sibling or a tier above.
 
 | Tier | Lives in | Knows about the product? | Is a whole screen? | Example |
 | --- | --- | --- | --- | --- |
-| **Component** | `Components/` | No — domain-agnostic | No | `Button`, `Badge`, `DataTable`, `Dialog`, `TransactionsChart` |
+| **Component** | `Components/` | No — domain-agnostic | No | `Button`, `Badge`, `DataTable`, `Dialog`, `SummaryRateChart` |
 | **Element** | `Elements/` | Yes — domain-aware | No | `NetworkMap`, `TransactionsFiltersSidebar`, `CircuitBreakerStatus` |
 | **Section** | `Pages/<Page>/Sections/` | Yes | No — a region of one screen | `SummarySection`, `HistorySection` |
 | **Page** | `Pages/` | Yes | Yes — a route | `OverviewPage`, `AlertsPage`, `TransactionsListPage` |

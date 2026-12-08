@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { restoreThemeTokens, stubThemeTokens } from "../../Utilities/Testing";
 import { useThemeColor, useThemeColors } from "./useThemeColors";
@@ -9,6 +9,7 @@ describe("useThemeColors", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    cleanup();
     document.documentElement.removeAttribute("style");
     document.documentElement.removeAttribute("data-theme");
   });
@@ -62,6 +63,7 @@ describe("useThemeColors", () => {
     });
 
     await waitFor(() => expect(result.current.danger).toBe("rgb(0, 0, 0)"));
+    cleanup();
     link.remove();
   });
 
@@ -76,6 +78,7 @@ describe("useThemeColors", () => {
     });
 
     await waitFor(() => expect(result.current.danger).toBe("rgb(0, 0, 0)"));
+    cleanup();
     style.remove();
   });
 
