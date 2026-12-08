@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SummaryPerformancesChart } from "./SummaryPerformancesChart";
 
 const meta: Meta<typeof SummaryPerformancesChart> = {
-  title: "Components/Charts/SummaryPerformancesChart",
+  title: "Elements/Charts/SummaryPerformancesChart",
   component: SummaryPerformancesChart,
   tags: ["autodocs"],
   parameters: {

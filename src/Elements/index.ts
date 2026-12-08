@@ -9,10 +9,14 @@
  * Elements are organized by domain:
  * - Transactions: Components for working with transaction data
  * - System: Components for system architecture visualization
+ * - Charts: Charts typed on the domain models
+ * - Facets: Facets typed on the domain models
  * - Http: Badges for HTTP method / status / cache
  * - Tpdex: The TPDEX performance badge
  */
 
+export * from "./Charts";
+export * from "./Facets";
 export * from "./Http";
 export * from "./System";
 export * from "./Tpdex";

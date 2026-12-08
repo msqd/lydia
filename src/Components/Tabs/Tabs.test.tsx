@@ -1,4 +1,4 @@
-import { fireEvent, within } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { LinkComponentType } from "../Navigation";
@@ -290,7 +290,7 @@ describe("Tabs link component", () => {
     const onChange = vi.fn();
     renderTabsComponent({ onChange, selectedIndex: 0, linkComponent: RoutedLink });
 
-    tabsOf()[0].focus();
+    act(() => tabsOf()[0].focus());
     await user.keyboard("{ArrowRight}");
 
     expect(tabsOf()[1]).toHaveFocus();
@@ -334,7 +334,7 @@ describe("Tabs link component", () => {
     ])("navigates once through the link on %s", async (_name, key) => {
       const { user, onChange, navigate } = setup();
 
-      tabsOf()[0].focus();
+      act(() => tabsOf()[0].focus());
       await user.keyboard("{ArrowRight}");
       expect(navigate).not.toHaveBeenCalled();
       await user.keyboard(key);
@@ -366,7 +366,7 @@ describe("Tabs link component", () => {
       );
       renderTabsComponent({ linkComponent: Spy, selectedIndex: 0 });
 
-      tabsOf()[1].focus();
+      act(() => tabsOf()[1].focus());
       await user.keyboard("{Control>}{Enter}{/Control}");
       await user.keyboard("{Meta>}{Enter}{/Meta}");
       await user.keyboard("{Shift>}{Enter}{/Shift}");
@@ -388,7 +388,7 @@ describe("Tabs link component", () => {
     ])("navigates once when %s is held down", (_name, key) => {
       const { navigate, onChange } = setup();
       const tab = tabsOf()[1];
-      tab.focus();
+      act(() => tab.focus());
 
       fireEvent.keyDown(tab, { key });
       const repeats = [1, 2].map(() => fireEvent.keyDown(tab, { key, repeat: true }));
@@ -418,7 +418,7 @@ describe("Tabs link component", () => {
     it("lets arrow keys select without navigating with manual={false}", async () => {
       const { user, navigate, onChange } = setup({ manual: false });
 
-      tabsOf()[0].focus();
+      act(() => tabsOf()[0].focus());
       await user.keyboard("{ArrowRight}");
 
       expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
@@ -429,7 +429,7 @@ describe("Tabs link component", () => {
     it("does not navigate on Enter when the tab is disabled", async () => {
       const { user, navigate } = setup();
 
-      tabsOf()[3].focus();
+      act(() => tabsOf()[3].focus());
       await user.keyboard("{Enter}");
 
       expect(navigate).not.toHaveBeenCalled();
@@ -441,7 +441,7 @@ describe("Tabs link component", () => {
     const onChange = vi.fn();
     renderTabsComponent({ onChange });
 
-    tabsOf()[0].focus();
+    act(() => tabsOf()[0].focus());
     await user.keyboard("{ArrowRight}");
 
     expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
@@ -455,7 +455,7 @@ describe("Tabs link component", () => {
     const tab = tabsOf()[0];
     tab.addEventListener("click", onClick);
 
-    tab.focus();
+    act(() => tab.focus());
     await user.keyboard("{Enter}");
 
     expect(onClick).not.toHaveBeenCalled();
@@ -465,7 +465,7 @@ describe("Tabs link component", () => {
     const user = userEvent.setup();
     renderTabsComponent({ tabs: mockTabs.slice(0, 3), selectedIndex: 0 });
 
-    tabsOf()[1].focus();
+    act(() => tabsOf()[1].focus());
     await user.keyboard("{End}");
     expect(tabsOf()[2]).toHaveFocus();
     await user.keyboard("{Home}");
@@ -477,7 +477,7 @@ describe("Tabs link component", () => {
     const onChange = vi.fn();
     renderTabsComponent({ tabs: tabsWithoutHref, onChange });
 
-    tabsOf()[0].focus();
+    act(() => tabsOf()[0].focus());
     await user.keyboard("{ArrowRight}");
 
     expect(tabsOf()[1]).toHaveFocus();
@@ -490,7 +490,7 @@ describe("Tabs link component", () => {
     const onChange = vi.fn();
     renderTabsComponent({ tabs: tabsWithoutHref.slice(0, 3), onChange });
 
-    tabsOf()[1].focus();
+    act(() => tabsOf()[1].focus());
     await user.keyboard("{End}");
     expect(tabsOf()[2]).toHaveFocus();
     expect(onChange).toHaveBeenLastCalledWith(2, { via: "tab" });

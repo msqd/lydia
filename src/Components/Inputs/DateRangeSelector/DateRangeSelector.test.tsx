@@ -1105,16 +1105,137 @@ describe("DateRangeSelector presets and hour precision", () => {
     });
   });
 
-  describe("values with a bound that is not a string", () => {
+  describe("values that are not strings", () => {
     const from = "2026-12-01T10:00:00+00:00";
     const to = "2026-12-02T10:00:00+00:00";
-    const values = [
-      ["hour", { preset: "24h", from, to, endDate: { a: "1" } }],
-      ["day", { startDate: "", endDate: true, preset: "24h", from, to }],
-    ] as unknown as ["day" | "hour", DateRange][];
+    const shapes = [
+      ["a number", 3],
+      ["a boolean", true],
+      ["null", null],
+      ["an array", ["2026-12-05", "2026-12-06"]],
+      ["an object", { a: "1" }],
+    ] as const;
+    const fields = ["startDate", "endDate", "preset", "from", "to"] as const;
+    const cases = fields.flatMap((field) => shapes.map(([name, shape]) => [field, name, shape] as const));
+    const renderings = (["day", "hour"] as const).flatMap((precision) => [
+      [precision, ["24h"]] as const,
+      [precision, []] as const,
+    ]);
 
-    it.each(values)("renders %s precision with presets shown", (precision, value) => {
-      expect(() => render(<DateRangeSelector value={value} precision={precision} presets={["24h"]} />)).not.toThrow();
+    it.each(cases)("renders with %s as %s", (field, _name, shape) => {
+      const value = { startDate: "2026-12-01", endDate: "2026-12-02", preset: "custom", from, to, [field]: shape };
+
+      for (const [precision, presets] of renderings) {
+        const { unmount } = render(
+          <DateRangeSelector value={value as unknown as DateRange} precision={precision} presets={[...presets]} />,
+        );
+        unmount();
+      }
+    });
+
+    it.each(shapes)("shows %s as a start and an end bound as empty inputs", (_name, shape) => {
+      const value = { startDate: shape, endDate: shape } as unknown as DateRange;
+
+      render(<DateRangeSelector value={value} startDatePlaceholder="From" endDatePlaceholder="To" />);
+
+      expect(screen.getByLabelText("From")).toHaveValue("");
+      expect(screen.getByLabelText("To")).toHaveValue("");
+    });
+
+    it.each([
+      ["null", null],
+      ["a string", "2026-12-05"],
+      ["a number", 3],
+      ["an array", []],
+    ])("renders with %s as the whole value", (_name, value) => {
+      render(<DateRangeSelector value={value as unknown as DateRange} startDatePlaceholder="From" />);
+
+      expect(screen.getByLabelText("From")).toHaveValue("");
+    });
+
+    it("keeps the other bound when one is not a string", () => {
+      const value = { startDate: "2026-12-01", endDate: ["2026-12-05"] } as unknown as DateRange;
+
+      render(<DateRangeSelector value={value} startDatePlaceholder="From" endDatePlaceholder="To" />);
+
+      expect(screen.getByLabelText("From")).toHaveValue("2026-12-01");
+      expect(screen.getByLabelText("To")).toHaveValue("");
+    });
+
+    it("does not emit a field that is not a string back", () => {
+      const onChange = vi.fn();
+      const value = { startDate: "", endDate: "", preset: 3, from: true, to: {} } as unknown as DateRange;
+      render(<DateRangeSelector value={value} onChange={onChange} startDatePlaceholder="From" />);
+
+      fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+
+      expect(onChange).toHaveBeenCalledWith({ startDate: "2026-12-01", endDate: "" });
+    });
+
+    it("reads a non-empty array as the whole value as {}, without its index keys", () => {
+      const onChange = vi.fn();
+      const value = ["2026-12-05", "2026-12-06"] as unknown as DateRange;
+      render(<DateRangeSelector value={value} onChange={onChange} startDatePlaceholder="From" />);
+
+      fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+
+      expect(onChange).toHaveBeenCalledWith({ startDate: "2026-12-01", endDate: "" });
+    });
+
+    it("reads each of the five fields once", () => {
+      const reads: string[] = [];
+      const value = {};
+      for (const field of ["startDate", "endDate", "preset", "from", "to"]) {
+        Object.defineProperty(value, field, {
+          enumerable: true,
+          get: () => {
+            reads.push(field);
+            return reads.filter((read) => read === field).length === 1 ? "2026-12-01" : 3;
+          },
+        });
+      }
+
+      expect(() => renderToStaticMarkup(<DateRangeSelector value={value as DateRange} />)).not.toThrow();
+
+      expect([...reads].sort()).toStrictEqual(["endDate", "from", "preset", "startDate", "to"]);
+    });
+  });
+
+  describe("keys other than the five fields", () => {
+    const changeFrom = (value: unknown) => {
+      const onChange = vi.fn();
+      render(<DateRangeSelector value={value as DateRange} onChange={onChange} startDatePlaceholder="From" />);
+      fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+      return onChange;
+    };
+
+    it("passes them through to onChange", () => {
+      expect(changeFrom({ startDate: "", endDate: "", extra: "kept" })).toHaveBeenCalledWith({
+        startDate: "2026-12-01",
+        endDate: "",
+        extra: "kept",
+      });
+    });
+
+    it("drops an own __proto__ key and leaves the prototype alone", () => {
+      const emitted = changeFrom(JSON.parse('{"startDate":"","endDate":"","__proto__":{"polluted":true},"extra":1}'))
+        .mock.calls[0][0];
+
+      expect(Object.prototype.hasOwnProperty.call(emitted, "__proto__")).toBe(false);
+      expect(Object.getPrototypeOf(emitted)).toBe(Object.prototype);
+      expect(emitted).toStrictEqual({ startDate: "2026-12-01", endDate: "", extra: 1 });
+    });
+
+    it("reads an object without a prototype", () => {
+      const value = Object.assign(Object.create(null), { startDate: "", endDate: "", extra: 1 });
+
+      expect(changeFrom(value)).toHaveBeenCalledWith({ startDate: "2026-12-01", endDate: "", extra: 1 });
+    });
+
+    it("reads a frozen object", () => {
+      const value = Object.freeze({ startDate: "", endDate: "", extra: 1 });
+
+      expect(changeFrom(value)).toHaveBeenCalledWith({ startDate: "2026-12-01", endDate: "", extra: 1 });
     });
   });
 });

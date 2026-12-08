@@ -23,6 +23,12 @@ const PACKAGE = "@msqd/lydia";
 
 const srcRoot = resolve(__dirname);
 
+/**
+ * Deprecated re-exports of modules that moved up a layer. Each file imports from a higher layer on
+ * purpose and is removed at 1.0, with its entry here. Any other upward import still fails.
+ */
+const DEPRECATED_REEXPORTS = ["Components/Charts/deprecated.ts", "Components/Facets/Variants/deprecated.ts"];
+
 const sources = (readdirSync(srcRoot, { recursive: true }) as string[]).filter(
   (file) => /\.[cm]?tsx?$/.test(file) && !NOT_SHIPPED.test(file),
 );
@@ -125,6 +131,11 @@ describe("upwardImports", () => {
 
 describe("layer direction", () => {
   it.each(sources)("%s imports nothing from a higher layer", (file) => {
+    if (DEPRECATED_REEXPORTS.includes(file.split(sep).join("/"))) return;
     expect(upwardImports(file, readFileSync(join(srcRoot, file), "utf8"))).toEqual([]);
+  });
+
+  it.each(DEPRECATED_REEXPORTS)("%s is a deprecated re-export that exists and still imports upward", (file) => {
+    expect(upwardImports(file, readFileSync(join(srcRoot, file), "utf8"))).not.toEqual([]);
   });
 });

@@ -1,10 +1,10 @@
+import { useFacetState } from "@msqd/lydia/Components/Facets";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { useFacetState } from "../FacetList";
 import { PerformanceFacet } from "./PerformanceFacet";
 
 const meta: Meta<typeof PerformanceFacet> = {
-  title: "Components/Facets/Variants/PerformanceFacet",
+  title: "Elements/Facets/PerformanceFacet",
   component: PerformanceFacet,
   parameters: {
     layout: "centered",

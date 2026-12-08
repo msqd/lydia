@@ -8,10 +8,10 @@ import type { DateRangeFilter, Filters, MinMaxFilter } from "./types";
 
 const raw = (filters: Filters | undefined, name: string): unknown => filters?.[name];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const asString = (value: unknown) => (typeof value === "string" ? value : undefined);
+export const asString = (value: unknown) => (typeof value === "string" ? value : undefined);
 
 const asNumber = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
 
@@ -31,10 +31,18 @@ export function readRange(filters: Filters | undefined, name: string): MinMaxFil
   return isRecord(value) ? defined({ min: asNumber(value.min), max: asNumber(value.max) }) : {};
 }
 
-/** The dates of a date range facet; a date that is not a string is absent. */
+/** The dates and preset of a date range facet; a field that is not a string is absent. */
 export function readDates(filters: Filters | undefined, name: string): DateRangeFilter {
   const value = raw(filters, name);
-  return isRecord(value) ? defined({ startDate: asString(value.startDate), endDate: asString(value.endDate) }) : {};
+  return isRecord(value)
+    ? defined({
+        startDate: asString(value.startDate),
+        endDate: asString(value.endDate),
+        preset: asString(value.preset),
+        from: asString(value.from),
+        to: asString(value.to),
+      })
+    : {};
 }
 
 /** The chosen value of a single choice facet; undefined unless the filter is a string. */

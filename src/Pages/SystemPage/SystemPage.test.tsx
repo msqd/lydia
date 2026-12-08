@@ -1,6 +1,6 @@
 import { sampleTopology } from "@msqd/lydia/Elements/System/NetworkMap.samples";
 import { sampleDependencies, sampleSettings, sampleStorage } from "@msqd/lydia/Elements/System/System.samples";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SystemPage } from "./SystemPage";
@@ -218,7 +218,7 @@ describe("SystemPage", () => {
         const user = userEvent.setup();
         const onSelectTab = renderFallback();
 
-        screen.getByRole("tab", { name: "Topology" }).focus();
+        act(() => screen.getByRole("tab", { name: "Topology" }).focus());
         await user.keyboard("{Enter}");
 
         expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("topology");
