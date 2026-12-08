@@ -461,6 +461,133 @@ describe("DataTable", () => {
   });
 
   /**
+   * A control inside a clickable row (a link, a button, a field) owns the keys
+   * and clicks aimed at it; the row only answers what is aimed at itself.
+   */
+  describe("controls inside a clickable row", () => {
+    type Row = (typeof rows)[number];
+    const withControls: Record<string, Column<Row, unknown>> = {
+      ...types,
+      firstName: {
+        label: "First name",
+        get: (row) => row.firstName,
+        format: (name) => (
+          <>
+            <a href="#profile">{`Profile of ${name}`}</a>
+            <button type="button">{`Star ${name}`}</button>
+            <input aria-label={`Note on ${name}`} defaultValue="abc" />
+            <span role="switch" aria-checked="false" tabIndex={0}>{`Switch ${name}`}</span>
+            <button type="button">
+              <b>{`Inner ${name}`}</b>
+            </button>
+          </>
+        ),
+      } as Column<Row, unknown>,
+    };
+
+    const setup = () => {
+      const onRowClick = vi.fn();
+      const onButtonClick = vi.fn();
+      const onLinkClick = vi.fn((event: Event) => event.preventDefault());
+      render(<DataTable types={withControls} columns={columns} rows={rows} onRowClick={onRowClick} />);
+      const link = screen.getByRole("link", { name: "Profile of John" });
+      const button = screen.getByRole("button", { name: "Star John" });
+      button.addEventListener("click", onButtonClick);
+      link.addEventListener("click", onLinkClick);
+      return { onRowClick, onButtonClick, onLinkClick, link, button, input: screen.getByLabelText<HTMLInputElement>("Note on John") };
+    };
+
+    it("activates a button on Enter and Space, not the row", async () => {
+      const { onRowClick, onButtonClick, button } = setup();
+
+      button.focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.keyboard("{ }");
+
+      expect(onButtonClick).toHaveBeenCalledTimes(2);
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("follows a link on Enter, not the row", async () => {
+      const { onRowClick, onLinkClick, link } = setup();
+
+      link.focus();
+      await userEvent.keyboard("{Enter}");
+
+      expect(onLinkClick).toHaveBeenCalledTimes(1);
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("types Space in an input instead of opening the row", async () => {
+      const { onRowClick, input } = setup();
+
+      await userEvent.type(input, " x{Enter}");
+
+      expect(input).toHaveValue("abc x");
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("leaves Enter and Space on a role=switch to the control", async () => {
+      const { onRowClick } = setup();
+
+      screen.getByRole("switch", { name: "Switch John" }).focus();
+      await userEvent.keyboard("{Enter}{ }");
+
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("moves the caret with arrows, Home and End in an input, not the row focus", async () => {
+      const { input } = setup();
+
+      input.focus();
+      input.setSelectionRange(1, 1);
+      await userEvent.keyboard("{ArrowRight}");
+      expect(input.selectionStart).toBe(2);
+      await userEvent.keyboard("{Home}");
+      expect(input.selectionStart).toBe(0);
+      await userEvent.keyboard("{End}");
+      expect(input.selectionStart).toBe(3);
+      await userEvent.keyboard("{ArrowDown}{ArrowUp}");
+
+      expect(input).toHaveFocus();
+    });
+
+    it("acts on a clicked link, button or input, not the row", async () => {
+      const { onRowClick, onButtonClick, onLinkClick, link, button, input } = setup();
+
+      await userEvent.click(link);
+      await userEvent.click(button);
+      await userEvent.click(input);
+
+      expect(onLinkClick).toHaveBeenCalledTimes(1);
+      expect(onButtonClick).toHaveBeenCalledTimes(1);
+      expect(input).toHaveFocus();
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("acts on the control when the click lands on an element inside it", async () => {
+      const { onRowClick } = setup();
+
+      await userEvent.click(screen.getByText("Inner John"));
+
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("still answers the row's own keys and clicks", async () => {
+      const { onRowClick } = setup();
+
+      screen.getAllByRole("row")[1].focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.keyboard("{ }");
+      await userEvent.click(screen.getByText("Coltrane"));
+      await userEvent.keyboard("{ArrowDown}");
+
+      expect(onRowClick).toHaveBeenCalledTimes(3);
+      expect(screen.getAllByRole("row")[2]).toHaveFocus();
+    });
+  });
+
+  /**
    * A column whose cells explain themselves (a star, a checkbox) still owes its
    * header a name: an empty `th` tells a screen reader nothing about the cells
    * under it (axe `empty-table-header`). `labelHidden` keeps the name and hides

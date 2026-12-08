@@ -1,5 +1,5 @@
 import { InboxIcon } from "@heroicons/react/24/outline";
-import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
+import type { ComponentProps, KeyboardEvent, ReactNode, SyntheticEvent } from "react";
 import { isValidElement, useEffect, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -124,6 +124,26 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
    */
   isLoading?: boolean;
 }
+
+const CONTROL_SELECTOR = [
+  "a[href]",
+  "button",
+  "input",
+  "select",
+  "textarea",
+  '[contenteditable]:not([contenteditable="false"])',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="checkbox"]',
+  '[role="switch"]',
+  '[role="menuitem"]',
+].join(",");
+
+/** Whether an event was aimed at a control inside the row, which then owns it. */
+const isAimedAtControl = (event: SyntheticEvent<HTMLTableRowElement>) => {
+  const control = event.target instanceof Element ? event.target.closest(CONTROL_SELECTOR) : null;
+  return control !== null && event.currentTarget.contains(control);
+};
 
 const tableClasses = "min-w-full divide-y divide-gray-300 text-left";
 const thClasses = "whitespace-nowrap px-2 py-3.5 text-left text-sm font-semibold text-gray-900";
@@ -276,7 +296,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   };
 
   const onRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: TRow, index: number) => {
-    if (!onRowClick) return;
+    if (!onRowClick || isAimedAtControl(event)) return;
 
     switch (event.key) {
       case "Enter":
@@ -359,6 +379,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
                 onClick={
                   onRowClick
                     ? (e) => {
+                        if (isAimedAtControl(e)) return;
                         e.preventDefault();
                         e.stopPropagation();
                         onRowClick(row);
