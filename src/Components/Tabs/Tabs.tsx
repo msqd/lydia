@@ -72,7 +72,7 @@ export interface TabsProps
 }
 
 // Whitespace and `%` become their percent escape: ids stay distinct (the encoding is injective) and hold no whitespace.
-const encodeIdPart = (value: string) => value.replace(/[\s%]/g, (char) => encodeURIComponent(char));
+const encodeIdPart = (value: string) => String(value).replace(/[\s%]/g, (char) => encodeURIComponent(char));
 
 const joinId = (kind: "tab" | "panel", idPrefix: string, id: string) =>
   `${encodeIdPart(idPrefix)}-${kind}-${encodeIdPart(id)}`;
@@ -122,8 +122,8 @@ export const Tabs: FC<TabsProps> = ({
   ...otherProps
 }) => {
   const generatedPrefix = useId();
-  const prefix = idPrefix ?? generatedPrefix;
-  const hasPrefix = idPrefix !== undefined;
+  const prefix = idPrefix || generatedPrefix;
+  const hasPrefix = Boolean(idPrefix);
   const [internalIndex, setInternalIndex] = useState(defaultIndex);
   const isControlled = selectedIndex !== undefined;
   const currentIndex = isControlled ? selectedIndex : internalIndex;

@@ -599,10 +599,23 @@ describe("Tabs panel wiring", () => {
   });
 
   it("renders with an empty or spaced prefix", () => {
-    customRender(<Tabs tabs={items} idPrefix="" />);
-    expect(screen.getByRole("tab", { name: "One" })).toBeInTheDocument();
     customRender(<Tabs tabs={items} idPrefix="a b" />);
-    expect(screen.getAllByRole("tab", { name: "One" })[1].id).toBe("a%20b-tab-one");
+    expect(screen.getByRole("tab", { name: "One" }).id).toBe("a%20b-tab-one");
+  });
+
+  it("treats an empty idPrefix like none: generated prefix, no aria-controls", () => {
+    customRender(<Tabs tabs={items} idPrefix="" />);
+
+    const tab = screen.getByRole("tab", { name: "One" });
+    expect(tab.id).toMatch(/^[^-].*-tab-one$/);
+    expect(tab).not.toHaveAttribute("aria-controls");
+  });
+
+  it("renders a numeric id", () => {
+    // untyped JSON can hand a number where the type says string
+    customRender(<Tabs tabs={[{ id: 1 as unknown as string, name: "Num" }]} />);
+
+    expect(screen.getByRole("tab", { name: "Num" }).id).toMatch(/-tab-1$/);
   });
 
   it("sets no aria-controls on navigation-only tabs, without idPrefix", () => {
