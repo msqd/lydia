@@ -141,9 +141,12 @@ const CONTROL_SELECTOR = [
   '[role="menuitem"]',
 ].join(",");
 
-/** Whether an event was aimed at a control inside the row, which then owns it. */
+/** Whether an event was aimed at a control inside the row, which then owns it. A label counts only when it labels one. */
 const isAimedAtControl = (event: SyntheticEvent<HTMLTableRowElement>) => {
-  const control = event.target instanceof Element ? event.target.closest(CONTROL_SELECTOR) : null;
+  let control = event.target instanceof Element ? event.target.closest(CONTROL_SELECTOR) : null;
+  while (control instanceof HTMLLabelElement && control.control === null) {
+    control = control.parentElement?.closest(CONTROL_SELECTOR) ?? null;
+  }
   return control !== null && event.currentTarget.contains(control);
 };
 

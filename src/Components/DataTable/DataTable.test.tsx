@@ -734,6 +734,29 @@ describe("DataTable", () => {
         expect(screen.getByRole("radio", { name: "Large" })).toBeChecked();
         expect(onRowClick).not.toHaveBeenCalled();
       });
+
+      it("opens the row from a label that labels nothing", async () => {
+        const onRowClick = renderChoice(
+          // biome-ignore lint/a11y/noLabelWithoutControl: a label with no control is the case under test
+          <label data-testid="caption">Caption</label>,
+        );
+
+        await userEvent.click(screen.getByTestId("caption"));
+
+        expect(onRowClick).toHaveBeenCalledTimes(1);
+      });
+
+      it("opens the row from a label whose htmlFor names no element", async () => {
+        const onRowClick = renderChoice(
+          <label data-testid="caption" htmlFor="missing">
+            Caption
+          </label>,
+        );
+
+        await userEvent.click(screen.getByTestId("caption"));
+
+        expect(onRowClick).toHaveBeenCalledTimes(1);
+      });
     });
   });
 
