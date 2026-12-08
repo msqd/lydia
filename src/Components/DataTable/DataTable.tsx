@@ -92,6 +92,7 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
   rows: TRow[];
   types: Record<string, Column<TRow, unknown>>;
   columns?: Array<keyof (TRow & TComputed)>;
+  /** Keys and clicks aimed at a control inside the row act on the control, not the row. */
   onRowClick?: (row: TRow) => unknown;
   selected?: TRow;
   rowKey?: keyof TRow;
@@ -131,7 +132,8 @@ const CONTROL_SELECTOR = [
   "input",
   "select",
   "textarea",
-  '[contenteditable]:not([contenteditable="false"])',
+  "label",
+  '[contenteditable]:not([contenteditable="false" i])',
   '[role="button"]',
   '[role="link"]',
   '[role="checkbox"]',
