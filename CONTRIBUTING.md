@@ -36,6 +36,8 @@ Prefer scoped runs (`pnpm test Button`) so that you do not touch unrelated work.
 
 The one standing exception is `@msqd/lydia` in `test/consumer/pnpm-workspace.yaml`: it is our own package, and the post-publish registry check installs it right after release.
 
+The Security workflow also audits the consumer fixture's lockfile (`pnpm audit --dir test/consumer --audit-level high`, full tree), the one the release gates install; Dependabot cannot update it. A failure in the "Audit the consumer fixture dependencies" step is fixed by regenerating the lockfile with `LYDIA_CONSUMER_UPDATE_LOCK=1 node test/consumer/check.mjs`, or, when no fixed version resolves, by an override in `test/consumer/pnpm-workspace.yaml`.
+
 `packageManager` in `test/consumer/package.json` copies the root's and moves with it.
 
 ## Language
