@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { Checkbox } from "../Inputs/Checkbox";
+import { Radio } from "../Inputs/Radio";
 import type { Column, TypedColumn } from "./DataTable";
 import { columnsFor, DataTable } from "./DataTable";
 
@@ -457,6 +460,303 @@ describe("DataTable", () => {
       expect(body().getAllByRole("row", { selected: true })).toHaveLength(1);
       expect(bodyRows()[1]).toHaveAttribute("aria-selected", "true");
       expect(bodyRows()[0]).toHaveAttribute("aria-selected", "false");
+    });
+  });
+
+  /**
+   * A control inside a clickable row (a link, a button, a field) owns the keys
+   * and clicks aimed at it; the row only answers what is aimed at itself.
+   */
+  describe("controls inside a clickable row", () => {
+    type Row = (typeof rows)[number];
+    const withControls: Record<string, Column<Row, unknown>> = {
+      ...types,
+      firstName: {
+        label: "First name",
+        get: (row) => row.firstName,
+        format: (name) => (
+          <>
+            <a href="#profile">{`Profile of ${name}`}</a>
+            <button type="button">{`Star ${name}`}</button>
+            <input aria-label={`Note on ${name}`} defaultValue="abc" />
+            <span role="switch" aria-checked="false" tabIndex={0}>{`Switch ${name}`}</span>
+            <button type="button">
+              <b>{`Inner ${name}`}</b>
+            </button>
+          </>
+        ),
+      } as Column<Row, unknown>,
+    };
+
+    const setup = () => {
+      const onRowClick = vi.fn();
+      const onButtonClick = vi.fn();
+      const onLinkClick = vi.fn((event: Event) => event.preventDefault());
+      render(<DataTable types={withControls} columns={columns} rows={rows} onRowClick={onRowClick} />);
+      const link = screen.getByRole("link", { name: "Profile of John" });
+      const button = screen.getByRole("button", { name: "Star John" });
+      button.addEventListener("click", onButtonClick);
+      link.addEventListener("click", onLinkClick);
+      return {
+        onRowClick,
+        onButtonClick,
+        onLinkClick,
+        link,
+        button,
+        input: screen.getByLabelText<HTMLInputElement>("Note on John"),
+      };
+    };
+
+    it("activates a button on Enter and Space, not the row", async () => {
+      const { onRowClick, onButtonClick, button } = setup();
+
+      button.focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.keyboard("{ }");
+
+      expect(onButtonClick).toHaveBeenCalledTimes(2);
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("follows a link on Enter, not the row", async () => {
+      const { onRowClick, onLinkClick, link } = setup();
+
+      link.focus();
+      await userEvent.keyboard("{Enter}");
+
+      expect(onLinkClick).toHaveBeenCalledTimes(1);
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("types Space in an input instead of opening the row", async () => {
+      const { onRowClick, input } = setup();
+
+      await userEvent.type(input, " x{Enter}");
+
+      expect(input).toHaveValue("abc x");
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("leaves Enter and Space on a role=switch to the control", async () => {
+      const { onRowClick } = setup();
+
+      screen.getByRole("switch", { name: "Switch John" }).focus();
+      await userEvent.keyboard("{Enter}{ }");
+
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("moves the caret with arrows, Home and End in an input, not the row focus", async () => {
+      const { input } = setup();
+
+      input.focus();
+      input.setSelectionRange(1, 1);
+      await userEvent.keyboard("{ArrowRight}");
+      expect(input.selectionStart).toBe(2);
+      await userEvent.keyboard("{Home}");
+      expect(input.selectionStart).toBe(0);
+      await userEvent.keyboard("{End}");
+      expect(input.selectionStart).toBe(3);
+      await userEvent.keyboard("{ArrowDown}{ArrowUp}");
+
+      expect(input).toHaveFocus();
+    });
+
+    it("acts on a clicked link, button or input, not the row", async () => {
+      const { onRowClick, onButtonClick, onLinkClick, link, button, input } = setup();
+
+      await userEvent.click(link);
+      await userEvent.click(button);
+      await userEvent.click(input);
+
+      expect(onLinkClick).toHaveBeenCalledTimes(1);
+      expect(onButtonClick).toHaveBeenCalledTimes(1);
+      expect(input).toHaveFocus();
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("acts on the control when the click lands on an element inside it", async () => {
+      const { onRowClick } = setup();
+
+      await userEvent.click(screen.getByText("Inner John"));
+
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("still answers the row's own keys and clicks", async () => {
+      const { onRowClick } = setup();
+
+      screen.getAllByRole("row")[1].focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.keyboard("{ }");
+      await userEvent.click(screen.getByText("Coltrane"));
+      await userEvent.keyboard("{ArrowDown}");
+
+      expect(onRowClick).toHaveBeenCalledTimes(3);
+      expect(screen.getAllByRole("row")[2]).toHaveFocus();
+    });
+
+    describe("every kind of control", () => {
+      const controls: Array<[string, () => ReactElement]> = [
+        [
+          "a[href]",
+          () => (
+            <a data-testid="target" href="#x">
+              Profile
+            </a>
+          ),
+        ],
+        ["button", () => <button data-testid="target" type="button" />],
+        ["input", () => <input data-testid="target" aria-label="Field" />],
+        [
+          "select",
+          () => (
+            <select data-testid="target" aria-label="Choice">
+              <option>One</option>
+            </select>
+          ),
+        ],
+        ["textarea", () => <textarea data-testid="target" aria-label="Notes" />],
+        [
+          "[contenteditable]",
+          () => <div data-testid="target" contentEditable suppressContentEditableWarning tabIndex={0} />,
+        ],
+        ['role="button"', () => <div data-testid="target" role="button" tabIndex={0} />],
+        ['role="link"', () => <div data-testid="target" role="link" tabIndex={0} />],
+        ['role="checkbox"', () => <div data-testid="target" role="checkbox" aria-checked="false" tabIndex={0} />],
+        ['role="switch"', () => <div data-testid="target" role="switch" aria-checked="false" tabIndex={0} />],
+        ['role="menuitem"', () => <div data-testid="target" role="menuitem" tabIndex={0} />],
+      ];
+      const nonControls: Array<[string, () => ReactElement]> = [
+        [
+          "an a without href",
+          () => (
+            <a data-testid="target" tabIndex={0}>
+              Anchor
+            </a>
+          ),
+        ],
+        [
+          'contenteditable="false"',
+          () => <div data-testid="target" contentEditable={false} suppressContentEditableWarning tabIndex={0} />,
+        ],
+        [
+          'contenteditable="False"',
+          // React types accept only booleans and "inherit"; HTML accepts any case.
+          () => (
+            <div
+              data-testid="target"
+              {...({ contentEditable: "False" } as object)}
+              suppressContentEditableWarning
+              tabIndex={0}
+            />
+          ),
+        ],
+      ];
+
+      const renderIn = (element: () => ReactElement) => {
+        const onRowClick = vi.fn();
+        const withElement: Record<string, Column<Row, unknown>> = {
+          firstName: {
+            label: "First name",
+            get: (row) => row.firstName,
+            format: element,
+          } as Column<Row, unknown>,
+        };
+        render(<DataTable types={withElement} columns={["firstName"]} rows={rows} onRowClick={onRowClick} />);
+        return { onRowClick, target: screen.getAllByTestId("target")[0] };
+      };
+
+      it.each(controls)("leaves Enter, Space and a click on %s to the control", async (_name, element) => {
+        const { onRowClick, target } = renderIn(element);
+
+        await userEvent.click(target);
+        target.focus();
+        await userEvent.keyboard("{Enter}");
+        await userEvent.keyboard("{ }");
+
+        expect(onRowClick).not.toHaveBeenCalled();
+      });
+
+      it.each(nonControls)("still opens the row on Enter, Space and a click on %s", async (_name, element) => {
+        const { onRowClick, target } = renderIn(element);
+
+        await userEvent.click(target);
+        target.focus();
+        await userEvent.keyboard("{Enter}");
+        await userEvent.keyboard("{ }");
+
+        expect(onRowClick).toHaveBeenCalledTimes(3);
+      });
+
+      it("still opens the row of a table inside a link", async () => {
+        const onRowClick = vi.fn();
+        render(
+          <a href="#around" onClick={(event) => event.preventDefault()}>
+            <DataTable types={types} columns={columns} rows={rows} onRowClick={onRowClick} />
+          </a>,
+        );
+
+        await userEvent.click(screen.getByText("Coltrane"));
+        screen.getAllByRole("row")[1].focus();
+        await userEvent.keyboard("{Enter}");
+
+        expect(onRowClick).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    describe("the label of a control", () => {
+      const renderChoice = (choice: ReactElement) => {
+        const onRowClick = vi.fn();
+        const withChoice: Record<string, Column<Row, unknown>> = {
+          firstName: { label: "First name", get: (row) => row.firstName, format: () => choice } as Column<Row, unknown>,
+        };
+        render(
+          <DataTable types={withChoice} columns={["firstName"]} rows={rows.slice(0, 1)} onRowClick={onRowClick} />,
+        );
+        return onRowClick;
+      };
+
+      it("ticks a Checkbox from its label text, not opening the row", async () => {
+        const onRowClick = renderChoice(<Checkbox name="done" label="Done" />);
+
+        await userEvent.click(screen.getByText("Done"));
+
+        expect(screen.getByRole("checkbox", { name: "Done" })).toBeChecked();
+        expect(onRowClick).not.toHaveBeenCalled();
+      });
+
+      it("selects a Radio from its label text, not opening the row", async () => {
+        const onRowClick = renderChoice(<Radio name="size" label="Large" />);
+
+        await userEvent.click(screen.getByText("Large"));
+
+        expect(screen.getByRole("radio", { name: "Large" })).toBeChecked();
+        expect(onRowClick).not.toHaveBeenCalled();
+      });
+
+      it("opens the row from a label that labels nothing", async () => {
+        const onRowClick = renderChoice(
+          // biome-ignore lint/a11y/noLabelWithoutControl: a label with no control is the case under test
+          <label data-testid="caption">Caption</label>,
+        );
+
+        await userEvent.click(screen.getByTestId("caption"));
+
+        expect(onRowClick).toHaveBeenCalledTimes(1);
+      });
+
+      it("opens the row from a label whose htmlFor names no element", async () => {
+        const onRowClick = renderChoice(
+          <label data-testid="caption" htmlFor="missing">
+            Caption
+          </label>,
+        );
+
+        await userEvent.click(screen.getByTestId("caption"));
+
+        expect(onRowClick).toHaveBeenCalledTimes(1);
+      });
     });
   });
 

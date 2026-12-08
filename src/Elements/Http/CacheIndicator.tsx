@@ -1,11 +1,13 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { CircleStackIcon } from "@heroicons/react/24/outline";
+import { effectiveCacheStatus } from "@msqd/lydia/Models/Transactions/encoding";
+import type { CacheStatus } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface CacheIndicatorProps extends ComponentProps<"span"> {
   /** Cache status from the server */
-  cacheStatus?: "hit" | "miss" | "stale" | "bypass";
+  cacheStatus?: CacheStatus;
   /** Whether the request was cached (legacy support) */
   cached?: boolean;
   /** Size of the indicator */
@@ -20,19 +22,10 @@ export interface CacheIndicatorProps extends ComponentProps<"span"> {
  * - Yellow database icon for stale cache
  */
 export function CacheIndicator({ cacheStatus, cached, size = "xs", className, ...props }: CacheIndicatorProps) {
-  // Determine the cache status
-  let effectiveStatus: "hit" | "miss" | "stale" | "bypass" | null = null;
+  const status = effectiveCacheStatus({ cacheStatus, cached });
 
-  if (cacheStatus) {
-    effectiveStatus = cacheStatus;
-  } else if (cached === true) {
-    effectiveStatus = "hit";
-  } else if (cached === false) {
-    effectiveStatus = "miss";
-  }
-
-  // Don't show icon for cache miss (default behavior)
-  if (!effectiveStatus || effectiveStatus === "miss") {
+  // Don't show icon for cache miss (default behavior) nor for an unknown status
+  if (status === "miss" || status === "unknown") {
     return null;
   }
 
@@ -41,7 +34,7 @@ export function CacheIndicator({ cacheStatus, cached, size = "xs", className, ..
   let title: string;
   let showCrossOut = false;
 
-  switch (effectiveStatus) {
+  switch (status) {
     case "hit":
       colorClass = "text-success-600";
       title = "Cache HIT - Response served from cache";
@@ -55,8 +48,6 @@ export function CacheIndicator({ cacheStatus, cached, size = "xs", className, ..
       title = "Cache BYPASS - Cache was intentionally bypassed";
       showCrossOut = true;
       break;
-    default:
-      return null;
   }
 
   // Map size to appropriate icon size classes (smaller overall)

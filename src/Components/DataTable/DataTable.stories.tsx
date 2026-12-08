@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import React from "react";
 import { expect } from "storybook/test";
+import { Checkbox } from "../Inputs/Checkbox";
 import type { BaseRow, Column } from "./DataTable";
 import { columnsFor, DataTable } from "./DataTable";
 
@@ -156,6 +157,46 @@ export const KeyboardSelection: Story = {
         />
       </div>
     );
+  },
+};
+
+export const ControlsInRows: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A control, and the label of one, acts on its own, while a click elsewhere in the row, the caption included, opens the row.",
+      },
+    },
+  },
+  args: {
+    "aria-label": "Musicians",
+    onRowClick: (row: unknown) => console.log("Row clicked:", row),
+    columns: ["firstName", "lastName", "instrument", "country"],
+    types: {
+      ...musicianTypes,
+      country: musicianColumn({
+        label: "Controls",
+        get: (row) => row,
+        format: (musician) => (
+          <div className="flex items-center gap-x-4">
+            <a href="#" className="text-blue-600 underline">
+              Profile
+            </a>
+            <button type="button" className="rounded border border-gray-300 px-2 py-1 text-sm">
+              Follow
+            </button>
+            <Checkbox
+              name={`favourite-${musician.firstName}`}
+              label="Favourite"
+              containerProps={{ className: "w-auto" }}
+            />
+            {/* biome-ignore lint/a11y/noLabelWithoutControl: a caption with no control is the case shown: the row opens */}
+            <label className="text-sm text-gray-600">Caption</label>
+          </div>
+        ),
+      }),
+    },
   },
 };
 

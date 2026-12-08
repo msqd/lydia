@@ -34,8 +34,8 @@ cannot state: **what it means when a field is absent**, and which fields are del
 | `apiName` | `string` | Not attributed to a named API |
 | `tags` | `Record<string, string>` | No annotations. **Both halves carry meaning**: HARP fills these from `x-harp-*` request headers, and facets offer them as `key=value` pairs, because a bare `production` would conflate two keys that share a value |
 | `userAgent`, `remoteAddress` | `string` | Not captured |
-| `cached` | `boolean` | Legacy. Prefer `cacheStatus`. `cached: true` reads as a `hit`, an explicit `cached: false` as a `miss` |
-| `cacheStatus` | `"hit" \| "miss" \| "stale" \| "bypass"` | Falls back to `cached`, then to `unknown`, which facets offer as **Not reported** |
+| `cached` | `boolean` | Legacy. Prefer `cacheStatus`. `cached: true` reads as a `hit`, an explicit `cached: false` as a `miss`; any non-boolean value (`null`, for one) reads as absent |
+| `cacheStatus` | `CacheStatus` (`hit`, `miss`, `stale` or `bypass`) | Falls back to `cached`, then to `unknown`, which facets offer as **Not reported**. A status outside those four is `unknown` too |
 | `tpdex` | `number` | **The transaction has not finished**, so nothing has been scored yet |
 
 ## Three rules worth knowing before you populate it

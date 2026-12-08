@@ -1,6 +1,6 @@
 import { TabPanel as HeadlessTabPanel, Tab, TabGroup, TabList, TabPanels } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
-import { type ComponentProps, type FC, Fragment, type KeyboardEvent, type ReactNode, useState } from "react";
+import { type ComponentProps, type FC, Fragment, type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import { DefaultLink, type LinkComponentType } from "../Navigation";
 
@@ -12,8 +12,14 @@ export interface TabItem {
   id: string;
 }
 
+/**
+ * Where a tab change comes from:
+ * - `"tab"`: a tab was clicked or activated by keyboard.
+ * - `"select"`: the small-screen `<select>` changed.
+ */
 export type TabChangeVia = "tab" | "select";
 
+/** What `Tabs` reports about a change, next to the new index. */
 export interface TabChangeDetails {
   via: TabChangeVia;
 }
@@ -26,10 +32,9 @@ export interface TabsProps
   defaultIndex?: number;
   selectedIndex?: number;
   /**
-   * Called with the new index and where the change comes from: `"tab"` for a tab (click or key), `"select"` for
-   * the small-screen `<select>`. The second argument is additive: handlers taking only the index keep working.
-   * With a `linkComponent`, a tab already routes through its link, so route in `onChange` only when `via` is
-   * `"select"`.
+   * Called with the new index and a {@link TabChangeDetails}. The second argument is additive: handlers taking
+   * only the index keep working. With a `linkComponent`, a tab already routes through its link, so route in
+   * `onChange` only when `via` is `"select"`.
    */
   onChange?: (index: number, details?: TabChangeDetails) => void;
   className?: string;
@@ -38,6 +43,7 @@ export interface TabsProps
   /**
    * Component rendering the tabs that have an `href`, typically a router link. Tabs without an `href`
    * render a `<button>`. With links, arrow keys only move focus; Enter, Space or a click activates the tab.
+   * The link must forward `aria-controls` to the element it renders, as it must `href` and `className`.
    * The link must call its `onClick` before navigating, as router links do, so that `onChange` fires.
    * A Ctrl or Cmd click opens the link elsewhere but still selects the tab in the current window; a middle click
    * fires no `click`, so it does not select. Enter and Space carry their Ctrl, Cmd, Shift and Alt modifiers into
@@ -48,7 +54,43 @@ export interface TabsProps
    * treat a dispatched click as a plain one).
    */
   linkComponent?: LinkComponentType;
+  /**
+   * Prefix of the ids of the tabs, `${idPrefix}-tab-${TabItem.id}`, and, for panels you render yourself,
+   * `${idPrefix}-panel-${TabItem.id}`. Defaults to a generated value. Pass it to render the panels yourself, outside
+   * `Tabs`: spread {@link getTabPanelProps} on each panel, and every tab then carries the `aria-controls` that points
+   * at it. Without it, a tab has no `aria-controls` unless `Tabs` renders its panels. The prefix must be unique on
+   * the page, since it namespaces the DOM ids. Whitespace and `%` in the prefix or in a `TabItem.id` are
+   * percent-encoded in the DOM ids.
+   */
+  idPrefix?: string;
+  /** Accessible name of the tab list; `aria-labelledby` takes precedence over it. */
+  "aria-label"?: string;
+  /** Id of the element naming the tab list. */
+  "aria-labelledby"?: string;
+  /** Accessible name of the `<select>` that replaces the tab list below 640 px. */
+  selectLabel?: string;
 }
+
+// Whitespace and `%` become their percent escape: ids stay distinct (the encoding is injective) and hold no whitespace.
+const encodeIdPart = (value: string) => String(value).replace(/[\s%]/g, (char) => encodeURIComponent(char));
+
+const joinId = (kind: "tab" | "panel", idPrefix: string, id: string) =>
+  `${encodeIdPart(idPrefix)}-${kind}-${encodeIdPart(id)}`;
+
+/**
+ * Props of a tab panel rendered outside `Tabs`, linked to the tab of the same `id` under `idPrefix`: spread them on
+ * the panel element. Throws when `idPrefix` is empty. Whitespace and `%` in either value are percent-encoded, as
+ * `Tabs` does, so the same `(idPrefix, id)` gives the same DOM id on both sides.
+ */
+export const getTabPanelProps = (idPrefix: string, id: string) => {
+  if (!idPrefix) throw new Error("Tabs: idPrefix must be a non-empty string.");
+  return {
+    id: joinId("panel", idPrefix, id),
+    role: "tabpanel" as const,
+    "aria-labelledby": joinId("tab", idPrefix, id),
+    tabIndex: 0,
+  };
+};
 
 // Headless UI swallows Enter and Space to select the tab, so the browser never clicks the link: click it instead,
 // with the key event's modifiers, as a modified click would.
@@ -73,8 +115,15 @@ export const Tabs: FC<TabsProps> = ({
   tabListClassName,
   tabClassName,
   linkComponent,
+  idPrefix,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledby,
+  selectLabel = "Select a tab",
   ...otherProps
 }) => {
+  const generatedPrefix = useId();
+  const prefix = idPrefix || generatedPrefix;
+  const hasPrefix = Boolean(idPrefix);
   const [internalIndex, setInternalIndex] = useState(defaultIndex);
   const isControlled = selectedIndex !== undefined;
   const currentIndex = isControlled ? selectedIndex : internalIndex;
@@ -97,7 +146,7 @@ export const Tabs: FC<TabsProps> = ({
         <div className="grid grid-cols-1 sm:hidden">
           <div className="relative">
             <select
-              aria-label="Select a tab"
+              aria-label={selectLabel}
               className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 focus-visible:outline-primary-600 focus:outline-none"
               value={currentIndex}
               onChange={(e) => handleChange(Number(e.target.value), "select")}
@@ -118,13 +167,16 @@ export const Tabs: FC<TabsProps> = ({
         {/* Desktop view with tabs */}
         <div className="hidden sm:block">
           <TabList
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledby}
             className={twMerge(
               "border-b border-gray-200 -mb-px flex space-x-8 w-full justify-center",
               tabListClassName,
             )}
           >
             {tabs.map((tab) => (
-              <Tab key={tab.id} disabled={tab.disabled} as={Fragment}>
+              // Headless UI reads `id` but its types leave it out when rendering as a `Fragment`.
+              <Tab key={tab.id} {...{ id: joinId("tab", prefix, tab.id) }} disabled={tab.disabled} as={Fragment}>
                 {({ selected }) => {
                   const className = twMerge(
                     selected
@@ -134,17 +186,21 @@ export const Tabs: FC<TabsProps> = ({
                     "border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600",
                     tabClassName,
                   );
+                  // Headless UI sets `aria-controls` only for the panels it renders: for panels rendered apart, point at them
+                  // when the consumer gave the prefix, the only way to know their ids.
+                  const controls = children || !hasPrefix ? undefined : joinId("panel", prefix, tab.id);
                   return tab.href ? (
                     <LinkComponent
                       href={tab.href}
                       className={className}
                       aria-disabled={tab.disabled}
+                      aria-controls={controls}
                       onKeyDown={linkComponent ? activateLink : undefined}
                     >
                       {tab.name}
                     </LinkComponent>
                   ) : (
-                    <button type="button" className={className} aria-disabled={tab.disabled}>
+                    <button type="button" className={className} aria-disabled={tab.disabled} aria-controls={controls}>
                       {tab.name}
                     </button>
                   );
