@@ -269,6 +269,16 @@ describe("filterTransactions", () => {
       ]);
     });
 
+    it("matches an unrecognised status with the unknown filter only", () => {
+      const transactions = [
+        transaction({ id: "odd", cacheStatus: "revalidated" as never }),
+        transaction({ id: "hit", cacheStatus: "hit" }),
+      ];
+
+      expect(ids(filterTransactions(transactions, { filters: { cacheStatus: ["unknown"] } }))).toEqual(["odd"]);
+      expect(ids(filterTransactions(transactions, { filters: { cacheStatus: ["hit"] } }))).toEqual(["hit"]);
+    });
+
     it("uses the explicit status when there is one", () => {
       const transactions = [
         transaction({ id: "hit", cacheStatus: "hit" }),
