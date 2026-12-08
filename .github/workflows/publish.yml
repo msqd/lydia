@@ -206,6 +206,7 @@ jobs:
           TARBALL_NAME: ${{ needs.gates.outputs.tarball }}
           TARBALL_SHA256: ${{ needs.gates.outputs.sha256 }}
         run: |
+          [ -n "$TARBALL_NAME" ] && [ -n "$TARBALL_SHA256" ] || { echo "::error::The gates did not output the tarball name or its sha256"; exit 1; }
           tarball="$RUNNER_TEMP/pack/$TARBALL_NAME"
           [ "$(ls "$RUNNER_TEMP"/pack | wc -l)" -eq 1 ] || { echo "::error::Expected exactly one file in the package artifact"; exit 1; }
           [ "$(sha256sum "$tarball" | cut -d ' ' -f 1)" = "$TARBALL_SHA256" ] || { echo "::error::Tarball sha256 does not match the one the gates computed"; exit 1; }

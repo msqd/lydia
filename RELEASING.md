@@ -99,9 +99,18 @@ The `verify` job failed at "Verify the registry holds the provenance": the versi
 2. If it is there, run the skipped consumer check: `gh workflow run consumer-registry.yml -f version=<version>`.
 3. If it never appears, the version is a bad publish: take the first case above. Publish a patch, deprecate the bad version pointing to it, then move `latest` if it still points at the bad version.
 
-"Re-run failed jobs" redoes the check and nothing else; "Re-run all jobs" neither redoes it nor publishes.
+"Re-run failed jobs" redoes the check and the registry consumer check, nothing else; "Re-run all jobs" neither redoes them nor publishes.
 
 - "Re-run failed jobs" (`gh run rerun <id> --failed`) re-runs `verify` and `consumer-registry` only: `gates`, `build` and `publish` succeeded, do not run again and [keep their outputs from the first attempt](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). `verify` downloads the `package` artifact that attempt uploaded. `npm publish` does not run again, nor the `npm` environment approval.
 - "Re-run all jobs" (`gh run rerun <id>`) runs every job again, the whole gates included: they build, pack, test and upload a new `package` artifact. GitHub does not document whether the first attempt's `package` blocks that upload, and [`upload-artifact`](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/README.md#inputs) fails when an artifact of that name already exists: if it does, `build`, `publish` and `verify` do not run. Otherwise `build` finds the version on npm, so `publish` is skipped, and so are `verify` and `consumer-registry`: the version is not verified again.
 
 Whichever artifact a re-run downloads, `build`, `publish` and `verify` check it against the sha256 in the `gates` outputs they receive, and stop when it differs (before `npm publish`, for the first two).
+
+### Publish failed after the upload
+
+`npm publish` can upload and still exit non-zero (a lost response, a step timeout). `publish` is then `failure`, so `verify` and `consumer-registry` are skipped, and neither re-run helps: "Re-run failed jobs" runs `npm publish` again, which fails on the existing version, and "Re-run all jobs" skips `publish` and so `verify`. Check by hand what `verify` would have, then run the consumer check.
+
+1. Check the version is on the registry: `npm view @msqd/lydia@<version> version` prints it; an unknown version fails with `E404`. If it is not there, the upload failed: re-run the failed jobs.
+2. Download the tarball the run built: `gh run download <id> -n package -D <dir>`. Compare the integrity: `echo "sha512-$(openssl dgst -sha512 -binary <dir>/msqd-lydia-<version>.tgz | base64 -w 0)"` and `npm view @msqd/lydia@<version> dist.integrity` must print the same value. If they differ, the version is a bad publish: see above.
+3. Check the provenance: `npm view @msqd/lydia@<version> dist.attestations.provenance.predicateType` prints `https://slsa.dev/provenance/v1`. Nothing yet may only be lag: wait a few minutes. If it never appears, see [Published without provenance](#published-without-provenance).
+4. Run the skipped consumer check: `gh workflow run consumer-registry.yml -f version=<version>`.
