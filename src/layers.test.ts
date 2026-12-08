@@ -13,9 +13,9 @@ import { NOT_SHIPPED } from "../scripts/not-shipped";
  *
  * The guard scans the whole shipped source tree, by package name (`@msqd/lydia/Pages/...`), by `@/`
  * alias and by relative path (`../../Pages/...`), in any quote style, and fails CI on any upward
- * import. A specifier resolving to the src root or its `index` barrel counts as Pages, as it pulls
- * in every layer. Root files (`Settings.ts`, `index.ts`, ...) belong to no layer: they are neither
- * checked nor ranked. Same-rank imports pass.
+ * import outside `DEPRECATED_REEXPORTS`. A specifier resolving to the src root or its `index` barrel
+ * counts as Pages, as it pulls in every layer. Root files (`Settings.ts`, `index.ts`, ...) belong to
+ * no layer: they are neither checked nor ranked. Same-rank imports pass.
  *
  * A second rule keeps pages apart: a shipped file under one page's folder never imports another's
  * (see `pageOf`).
