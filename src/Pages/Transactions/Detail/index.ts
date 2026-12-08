@@ -11,13 +11,16 @@ import {
 export type { TransactionsDetailPageProps } from "./TransactionsDetailPage";
 export { TransactionsDetailPage } from "./TransactionsDetailPage";
 
+// Interfaces stay interfaces, so a consumer's declaration merging keeps merging. A type-only re-export
+// (`export type { X } from`) would resolve to the original declaration and lose the `@deprecated` tag,
+// hence an empty extending interface.
 /** @deprecated Import from `@msqd/lydia/Elements/Transactions` instead. */
-export type BodyPreviewProps = ElementsBodyPreviewProps;
+export interface BodyPreviewProps extends ElementsBodyPreviewProps {}
 /** @deprecated Import from `@msqd/lydia/Elements/Transactions` instead. */
 export const BodyPreview = ElementsBodyPreview;
 /** @deprecated Import from `@msqd/lydia/Elements/Transactions` instead. */
-export type ContentRendererProps = ElementsContentRendererProps;
+export interface ContentRendererProps extends ElementsContentRendererProps {}
 /** @deprecated Import from `@msqd/lydia/Elements/Transactions` instead. */
-export type ContentSource = ElementsContentSource;
+export interface ContentSource extends ElementsContentSource {}
 /** @deprecated Import from `@msqd/lydia/Elements/Transactions` instead. */
 export const ContentRenderer = ElementsContentRenderer;

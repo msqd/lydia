@@ -1,6 +1,6 @@
 import { TransactionDetail, type TransactionDetailProps } from "@msqd/lydia/Elements/Transactions";
 
-export type TransactionsDetailPageProps = TransactionDetailProps;
+export interface TransactionsDetailPageProps extends TransactionDetailProps {}
 
 export function TransactionsDetailPage(props: TransactionsDetailPageProps) {
   return <TransactionDetail {...props} />;

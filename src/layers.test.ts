@@ -90,7 +90,13 @@ const pageOf = (path: string): string | undefined => {
 
 /** Page folder an import specifier lands in, from the file at `importer` (relative to `src/`). */
 const pageOfSpecifier = (specifier: string, importer: string): string | undefined => {
-  const target = (path: string) => pageOf(posix.normalize(path).replace(/^\/+/, ""));
+  const target = (path: string) =>
+    pageOf(
+      posix
+        .normalize(path)
+        .replace(/^\/+/, "")
+        .replace(/\.[cm]?[jt]sx?$/, ""),
+    );
   if (specifier === PACKAGE) return "*";
   if (specifier.startsWith(`${PACKAGE}/`)) return target(specifier.slice(PACKAGE.length + 1));
   if (specifier.startsWith("@/")) return target(specifier.slice(2));
@@ -128,6 +134,28 @@ describe("crossPageImports", () => {
     ["Pages/Explorer/a.tsx", 'const m = await import("../Alerts");'],
     ["Pages/Explorer/a.tsx", 'export * from "@/Pages/Alerts/AlertsPage";'],
     ["Pages/Transactions/Detail/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions";'],
+  ])("%s catches %s", (importer, source) => {
+    expect(crossPageImports(importer, source)).toHaveLength(1);
+  });
+
+  // A file extension in the specifier changes nothing: handled like the same import without it.
+  it.each([
+    ["Pages/Explorer/a.tsx", '"@msqd/lydia/Pages/Transactions/index"', '"@msqd/lydia/Pages/Transactions/index.js"'],
+    ["Pages/Explorer/a.tsx", '"../Transactions/index"', '"../Transactions/index.ts"'],
+    ["Pages/Explorer/a.tsx", '"@msqd/lydia/Pages/index"', '"@msqd/lydia/Pages/index.mjs"'],
+    ["Pages/Transactions/Detail/a.tsx", '"../List/index"', '"../List/index.tsx"'],
+    ["Pages/Transactions/Detail/a.tsx", '"../index"', '"../index.jsx"'],
+    ["Pages/Transactions/Detail/a.tsx", '"./index"', '"./index.ts"'],
+  ])("%s handles %s and %s alike", (importer, bare, withExtension) => {
+    const [without, withExt] = [bare, withExtension].map(
+      (specifier) => crossPageImports(importer, `import { A } from ${specifier};`).length,
+    );
+    expect(withExt).toBe(without);
+  });
+
+  it.each([
+    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions/index.js";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "../Transactions/index.ts";'],
   ])("%s catches %s", (importer, source) => {
     expect(crossPageImports(importer, source)).toHaveLength(1);
   });
