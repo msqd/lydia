@@ -304,6 +304,16 @@ describe("filterTransactions", () => {
       expect(report).toHaveBeenCalledWith(expect.stringContaining("`now`"));
     });
 
+    it.each([
+      ["no getTime", {}],
+      ["a getTime returning a finite number", { getTime: () => now.getTime() }],
+    ])("reports a forged now with %s and matches nothing", (_name, extra) => {
+      const forged = Object.assign({ [Symbol.toStringTag]: "Date" }, extra) as unknown as Date;
+
+      expect(matching({ preset: "24h" }, { now: forged })).toEqual([]);
+      expect(report).toHaveBeenCalledWith(expect.stringContaining("`now`"));
+    });
+
     it("reports a bad criterion once, even with nothing to filter", () => {
       filterTransactions([], { filters: { time: { preset: "2h" } } });
 

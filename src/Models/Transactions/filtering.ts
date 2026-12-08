@@ -59,14 +59,23 @@ const matchesNothing = () => false;
 const isWritten = (bound: string | undefined) => bound !== undefined && bound !== "";
 
 /**
+ * The time of a `Date`, from any realm, or `NaN`. The brand check of `Date.prototype.getTime` throws on anything
+ * else, a `Symbol.toStringTag` forgery included.
+ */
+const timeOf = (value: unknown): number => {
+  try {
+    return Date.prototype.getTime.call(value);
+  } catch {
+    return Number.NaN;
+  }
+};
+
+/**
  * The `time` criterion as a matcher, resolved once through `resolveDateRange`: day, hour, preset and stored
  * `from`/`to` ranges follow one rule, `[from, to)`. A criterion with no bound filters nothing. One the resolver
  * cannot honour (an unknown preset, a bound it dropped as not a date, a reversed range) is reported with
  * `console.error` and matches nothing: ignoring it would show every transaction under a filter that looks active.
  */
-// Not `instanceof Date`: a Date from another realm (an iframe) fails it.
-const isDate = (value: unknown): value is Date => Object.prototype.toString.call(value) === "[object Date]";
-
 const timeMatcher = (range: DateRangeFilter, now: Date | undefined): ((transaction: Transaction) => boolean) => {
   const { preset } = range;
   const hasPreset = isWritten(preset) && preset !== "custom";
@@ -78,13 +87,14 @@ const timeMatcher = (range: DateRangeFilter, now: Date | undefined): ((transacti
       return matchesNothing;
     }
 
-    if (now !== undefined && !(isDate(now) && Number.isFinite(now.getTime()))) {
+    if (now !== undefined && !Number.isFinite(timeOf(now))) {
       console.error("Invalid `now` in the criteria: expected a valid Date, the time preset cannot be resolved.");
       return matchesNothing;
     }
   }
 
-  const { from, to } = resolveDateRange(range, now);
+  // Rebuilt in this realm: the resolver reads local date fields, which a Date of another realm may not offer.
+  const { from, to } = resolveDateRange(range, now === undefined ? undefined : new Date(timeOf(now)));
   // A bound the criterion writes that the resolver dropped is unusable, so is a reversed range (both dropped).
   const dropped =
     !hasPreset &&
