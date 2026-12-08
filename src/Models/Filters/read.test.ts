@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as barrel from "./index";
 import { readArray, readDates, readRange, readSingle } from "./read";
 import type { Filters } from "./types";
 
@@ -72,6 +73,24 @@ describe("readDates", () => {
         ],
         [{ startDate: "2025-01-01" }, { startDate: "2025-01-01" }],
         [{ startDate: 3, endDate: "2025-02-01" }, { endDate: "2025-02-01" }],
+        [
+          {
+            startDate: "",
+            endDate: "",
+            preset: "custom",
+            from: "2025-01-01T00:00:00+01:00",
+            to: "2025-02-01T00:00:00Z",
+          },
+          {
+            startDate: "",
+            endDate: "",
+            preset: "custom",
+            from: "2025-01-01T00:00:00+01:00",
+            to: "2025-02-01T00:00:00Z",
+          },
+        ],
+        [{ preset: "24h" }, { preset: "24h" }],
+        [{ preset: 24, from: 1, to: null, startDate: ["a"] }, {}],
         [undefined, {}],
       ],
       [null, 42, true, "text", ["a"], { min: 1 }],
@@ -103,5 +122,16 @@ describe("readSingle", () => {
 
   it("reads an absent filters object as empty", () => {
     expect(readSingle(undefined, "f")).toBeUndefined();
+  });
+});
+
+describe("Filters barrel", () => {
+  it("exports the four readers and keeps the internal helpers out", () => {
+    expect(barrel.readArray).toBe(readArray);
+    expect(barrel.readDates).toBe(readDates);
+    expect(barrel.readRange).toBe(readRange);
+    expect(barrel.readSingle).toBe(readSingle);
+    expect(barrel).not.toHaveProperty("asString");
+    expect(barrel).not.toHaveProperty("isRecord");
   });
 });

@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
+import { SummaryPerformancesChart } from "../../Elements/Charts/SummaryPerformancesChart";
+import { TransactionsChart } from "../../Elements/Charts/TransactionsChart";
 import { TpdexBadge } from "../../Elements/Tpdex/TpdexBadge";
 import type { OverviewTransaction } from "../../Models";
 import { tpdexScale } from "../../Models/Tpdex";
-import { SummaryPerformancesChart } from "./SummaryPerformancesChart";
 import { SummaryRateChart } from "./SummaryRateChart";
-import { TransactionsChart } from "./TransactionsChart";
 
 /** Hand-picked so that a retheme is unmistakable: every overridden token turns violet or orange. */
 const RETHEME: Record<string, string> = {

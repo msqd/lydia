@@ -1,7 +1,7 @@
-import type { OverviewTransaction } from "../../../Models";
-import type { BarConfiguration } from "../Utils/ChartBarCalculator";
-import { type ChartColors, chartColorTokens } from "../Utils/ChartColors";
-import { resolveThemeColors } from "../Utils/ThemeColor";
+import type { BarConfiguration } from "@msqd/lydia/Components/Charts/Utils/ChartBarCalculator";
+import { type ChartColors, chartColorTokens } from "@msqd/lydia/Components/Charts/Utils/ChartColors";
+import { resolveThemeColors } from "@msqd/lydia/Components/Charts/Utils/ThemeColor";
+import type { OverviewTransaction } from "@msqd/lydia/Models";
 
 export interface WideBarChartProps {
   data: OverviewTransaction[];
