@@ -494,7 +494,14 @@ describe("DataTable", () => {
       const button = screen.getByRole("button", { name: "Star John" });
       button.addEventListener("click", onButtonClick);
       link.addEventListener("click", onLinkClick);
-      return { onRowClick, onButtonClick, onLinkClick, link, button, input: screen.getByLabelText<HTMLInputElement>("Note on John") };
+      return {
+        onRowClick,
+        onButtonClick,
+        onLinkClick,
+        link,
+        button,
+        input: screen.getByLabelText<HTMLInputElement>("Note on John"),
+      };
     };
 
     it("activates a button on Enter and Space, not the row", async () => {
