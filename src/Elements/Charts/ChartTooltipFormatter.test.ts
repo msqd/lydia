@@ -1,5 +1,5 @@
+import type { OverviewTransaction } from "@msqd/lydia/Models";
 import { describe, expect, it } from "vitest";
-import type { OverviewTransaction } from "../../../Models";
 import { ChartTooltipFormatter } from "./ChartTooltipFormatter";
 
 describe("ChartTooltipFormatter", () => {

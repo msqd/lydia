@@ -216,6 +216,16 @@
       "import": "./dist/Elements/index.js",
       "default": "./dist/Elements/index.js"
     },
+    "./Elements/Charts": {
+      "types": "./dist/Elements/Charts/index.d.ts",
+      "import": "./dist/Elements/Charts/index.js",
+      "default": "./dist/Elements/Charts/index.js"
+    },
+    "./Elements/Facets": {
+      "types": "./dist/Elements/Facets/index.d.ts",
+      "import": "./dist/Elements/Facets/index.js",
+      "default": "./dist/Elements/Facets/index.js"
+    },
     "./Elements/Http": {
       "types": "./dist/Elements/Http/index.d.ts",
       "import": "./dist/Elements/Http/index.js",
