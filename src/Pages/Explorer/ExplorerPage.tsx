@@ -1,11 +1,14 @@
 import { FolderIcon } from "@heroicons/react/24/outline";
 import { H2, P, Section } from "@msqd/lydia/Components";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
-import { TransactionsExplorerSidebar, useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
+import {
+  TransactionDetail,
+  TransactionsExplorerSidebar,
+  TransactionsList,
+  useClientSideTransactions,
+} from "@msqd/lydia/Elements/Transactions";
 import { isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { TransactionsDetailPage } from "@msqd/lydia/Pages/Transactions/Detail";
-import { TransactionsListPage } from "@msqd/lydia/Pages/Transactions/List";
 import { useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -26,9 +29,11 @@ export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   }, [selected, transactions]);
 
-  // The tree selection is the only filtering here, and it happens above: the embedded list still
-  // paginates, so it is driven by the client-side fallback.
-  const listedTransactions = useClientSideTransactions(filteredTransactions);
+  // The tree selection is the only filtering here, and it happens above: the list still paginates,
+  // so it is driven by the client-side fallback. It shows neither search nor filters, so their
+  // handlers stay out of it.
+  const { facets, onFiltersChange, onSearchChange, ...listedTransactions } =
+    useClientSideTransactions(filteredTransactions);
 
   const handleTransactionSelect = (transaction: Transaction) => {
     // Resolve the full detailed transaction from the data we were given.
@@ -60,12 +65,10 @@ export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
         {/* Right panel - Transaction list */}
         <div className="flex-1 bg-white rounded-lg shadow overflow-hidden">
           {selected ? (
-            <TransactionsListPage
+            <TransactionsList
               {...listedTransactions}
-              variant="embedded"
               onTransactionSelect={handleTransactionSelect}
               selectedId={selectedTransaction?.id ?? null}
-              isDrawerOpen={isDrawerOpen}
               className="h-full"
             />
           ) : (
@@ -81,7 +84,7 @@ export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
 
       {/* Transaction Detail Drawer */}
       <Drawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} title="Transaction Details">
-        {selectedTransaction && <TransactionsDetailPage transaction={selectedTransaction} />}
+        {selectedTransaction && <TransactionDetail transaction={selectedTransaction} />}
       </Drawer>
     </div>
   );

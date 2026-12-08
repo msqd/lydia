@@ -5,9 +5,12 @@ import * as oldCharts from "./Components/Charts";
 import * as oldVariants from "./Components/Facets/Variants";
 import * as elementsCharts from "./Elements/Charts";
 import * as elementsFacets from "./Elements/Facets";
+import * as transactionElements from "./Elements/Transactions";
 import { useClientSideTransactions as elementsHook } from "./Elements/Transactions";
 import * as rootExports from "./index";
 import { useClientSideTransactions as rootHook } from "./index";
+import * as oldDetail from "./Pages/Transactions/Detail";
+import * as oldDetailComponents from "./Pages/Transactions/Detail/Components";
 import { useClientSideTransactions as oldPathHook } from "./Pages/Transactions/List";
 
 /**
@@ -74,6 +77,88 @@ describe("old path of the client-side transactions hook", { timeout: 30_000 }, (
     ['import { TransactionsListPage } from "@msqd/lydia/Pages/Transactions/List";\nTransactionsListPage;'],
   ])("leaves the new paths unflagged: %s", (source) => {
     expect(deprecatedUses(source)).toEqual([]);
+  });
+});
+
+describe("old paths of the transaction detail components", { timeout: 30_000 }, () => {
+  it("are the same components as the Elements exports", () => {
+    expect(oldDetailComponents.DownloadButton).toBe(transactionElements.DownloadButton);
+    expect(oldDetailComponents.TransactionMessage).toBe(transactionElements.TransactionMessage);
+    expect(oldDetailComponents.TransactionMetadata).toBe(transactionElements.TransactionMetadata);
+    expect(oldDetail.BodyPreview).toBe(transactionElements.BodyPreview);
+    expect(oldDetail.ContentRenderer).toBe(transactionElements.ContentRenderer);
+  });
+
+  it("do not re-export DownloadLink, which was never exported at the old path", () => {
+    expect("DownloadLink" in oldDetailComponents).toBe(false);
+    expect(typeof transactionElements.DownloadLink).toBe("function");
+  });
+
+  const components = "@msqd/lydia/Pages/Transactions/Detail/Components";
+  const detail = "@msqd/lydia/Pages/Transactions/Detail";
+
+  it.each([
+    ...["DownloadButton", "TransactionMessage", "TransactionMetadata"].map(
+      (name) => `import { ${name} } from "${components}";\n${name};`,
+    ),
+    ...["DownloadButtonProps", "TransactionMessageProps", "TransactionMetadataProps"].map(
+      (name) => `import type { ${name} } from "${components}";\nexport let a: ${name};`,
+    ),
+    ...["BodyPreview", "ContentRenderer"].map((name) => `import { ${name} } from "${detail}";\n${name};`),
+    ...["BodyPreviewProps", "ContentRendererProps", "ContentSource"].map(
+      (name) => `import type { ${name} } from "${detail}";\nexport let a: ${name};`,
+    ),
+  ])("are flagged as deprecated by TypeScript: %s", (source) => {
+    expect(deprecatedUses(source)).not.toEqual([]);
+  });
+
+  it.each([
+    'import { TransactionMetadata, ContentRenderer } from "@msqd/lydia/Elements/Transactions";\nTransactionMetadata;\nContentRenderer;',
+    'import { TransactionDetail, TransactionsList } from "@msqd/lydia/Elements/Transactions";\nTransactionDetail;\nTransactionsList;',
+    `import { TransactionsDetailPage } from "${detail}";\nTransactionsDetailPage;`,
+  ])("leaves the new paths unflagged: %s", (source) => {
+    expect(deprecatedUses(source)).toEqual([]);
+  });
+});
+
+describe("old interfaces of the transaction detail", { timeout: 30_000 }, () => {
+  it("stay mergeable: an augmentation from the old path compiles", () => {
+    const source = [
+      'import type { ContentRendererProps } from "@msqd/lydia/Pages/Transactions/Detail";',
+      'declare module "@msqd/lydia/Pages/Transactions/Detail" {',
+      "  interface ContentRendererProps {",
+      "    extra?: string;",
+      "  }",
+      "}",
+      'export let a: ContentRendererProps["extra"];',
+    ].join("\n");
+    // deprecatedUses asserts there is no semantic diagnostic: the merged `extra` member resolves.
+    expect(deprecatedUses(source)).not.toEqual([]);
+  });
+
+  it("keeps TransactionsDetailPageProps mergeable and unflagged", () => {
+    const source = [
+      'import type { TransactionsDetailPageProps } from "@msqd/lydia/Pages/Transactions/Detail";',
+      'declare module "@msqd/lydia/Pages/Transactions/Detail" {',
+      "  interface TransactionsDetailPageProps {",
+      "    extra?: string;",
+      "  }",
+      "}",
+      'export let a: TransactionsDetailPageProps["extra"];',
+    ].join("\n");
+    expect(deprecatedUses(source)).toEqual([]);
+  });
+});
+
+describe("the variant of the transactions list page", { timeout: 30_000 }, () => {
+  const props = 'import type { TransactionsListPageProps } from "@msqd/lydia/Pages/Transactions/List";\n';
+
+  it("is flagged as deprecated by TypeScript", () => {
+    expect(deprecatedUses(`${props}declare const page: TransactionsListPageProps;\npage.variant;`)).not.toEqual([]);
+  });
+
+  it("leaves the other props of the page unflagged", () => {
+    expect(deprecatedUses(`${props}declare const page: TransactionsListPageProps;\npage.transactions;`)).toEqual([]);
   });
 });
 

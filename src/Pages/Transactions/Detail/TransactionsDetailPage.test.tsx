@@ -1,9 +1,9 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
+import { sampleDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsDetailPage } from "./TransactionsDetailPage";
-import { sampleDetailedTransaction } from "./TransactionsDetailPage.samples";
 
 // Test wrapper component
 const TestWrapper = ({ children }: { children: React.ReactNode }) => <ToastProvider>{children}</ToastProvider>;

@@ -1,7 +1,8 @@
+import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { toDetailedTransaction } from "@msqd/lydia/Pages/Transactions/Detail/TransactionsDetailPage.samples";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ExplorerPage } from "./ExplorerPage";
 
@@ -9,30 +10,29 @@ import { ExplorerPage } from "./ExplorerPage";
 // the unit boundary without hiding how a shared component behaves here. Mocking Dialog made this
 // test assert on a drawer the mock invented. See Testing.mdx, What to mock.
 //
-// Only the embedded page is mocked, so this test stays about the explorer. The client-side
-// fallback hook it drives that page with is the real one: mocking it would hide whether this page
-// wires it up at all. See Testing.mdx, What to mock.
-vi.mock("@msqd/lydia/Pages/Transactions/List", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@msqd/lydia/Pages/Transactions/List")>()),
-  TransactionsListPage: ({
+// Only the list is mocked, so this test stays about the explorer. The client-side fallback hook it
+// drives that list with is the real one: mocking it would hide whether this page wires it up at
+// all. See Testing.mdx, What to mock.
+vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@msqd/lydia/Elements/Transactions")>()),
+  TransactionsList: ({
     transactions,
-    variant,
+    searchSlot,
+    filtersSlot,
     className,
     onTransactionSelect,
-    isDrawerOpen,
     selectedId,
   }: {
     transactions: any[];
-    variant?: "page" | "embedded";
+    searchSlot?: ReactNode;
+    filtersSlot?: ReactNode;
     className?: string;
     onTransactionSelect?: (transaction: any) => void;
-    isDrawerOpen?: boolean;
     selectedId?: string | null;
   }) => (
     <div data-testid="transactions-list" className={className}>
-      <div>hideTitle: {variant === "embedded" ? "true" : "false"}</div>
-      <div>hideFilters: {variant === "embedded" ? "true" : "false"}</div>
-      <div>isDrawerOpen: {isDrawerOpen ? "true" : "false"}</div>
+      <div>hideTitle: {searchSlot ? "false" : "true"}</div>
+      <div>hideFilters: {filtersSlot ? "false" : "true"}</div>
       <div>selectedId: {selectedId ?? "none"}</div>
       <div>Transactions: {transactions.length}</div>
       {transactions.slice(0, 3).map((tx, i) => (
@@ -40,19 +40,14 @@ vi.mock("@msqd/lydia/Pages/Transactions/List", async (importOriginal) => ({
           {tx.url} - {tx.apiName}
         </div>
       ))}
-      {/* The real page reports a selection through this callback; the explorer opens its drawer on
+      {/* The real list reports a selection through this callback; the explorer opens its drawer on
           it, so a test needs a way to fire it. */}
       <button type="button" onClick={() => onTransactionSelect?.(transactions[0])}>
         select first transaction
       </button>
     </div>
   ),
-}));
-
-// Another page is mocked, which keeps the unit boundary: this file is about the explorer, not
-// about the detail page's rendering. Design-system components render for real. See Testing.mdx, What to mock.
-vi.mock("@msqd/lydia/Pages/Transactions/Detail", () => ({
-  TransactionsDetailPage: ({ transaction }: { transaction?: { id?: string } }) => (
+  TransactionDetail: ({ transaction }: { transaction?: { id?: string } }) => (
     <div data-testid="transaction-detail">
       <div>Transaction ID: {transaction?.id}</div>
     </div>
@@ -175,7 +170,6 @@ describe("ExplorerPage", () => {
     expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
     expect(screen.getByText("hideTitle: true")).toBeInTheDocument();
     expect(screen.getByText("hideFilters: true")).toBeInTheDocument();
-    expect(screen.getByText("isDrawerOpen: false")).toBeInTheDocument();
   });
 
   it("selects endpoint and shows filtered transactions", () => {

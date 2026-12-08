@@ -1,13 +1,13 @@
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { LYDIAN_PNG_DATA_URL } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.images.samples";
 import { decodeDataUrl } from "@msqd/lydia/Models/Http/dataUrl";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect, within } from "storybook/test";
-import { LYDIAN_PNG_DATA_URL } from "../TransactionsDetailPage.images.samples";
 import { ContentRenderer, type ContentRendererProps } from "./ContentRenderer";
 
 const meta = {
-  title: "Pages/Transactions/Detail/ContentRenderer",
+  title: "Elements/Transactions/ContentRenderer",
   component: ContentRenderer,
   tags: ["autodocs"],
   decorators: [

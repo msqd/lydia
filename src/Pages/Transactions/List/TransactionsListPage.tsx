@@ -1,46 +1,25 @@
-import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from "@heroicons/react/16/solid";
-import { StarIcon } from "@heroicons/react/24/outline";
-import { DataTable, Paginator, type TypedColumn } from "@msqd/lydia/Components/DataTable";
-import { SearchInput } from "@msqd/lydia/Components/Inputs/SearchInput";
-import { P } from "@msqd/lydia/Components/Typography/Paragraphs";
-import { Section } from "@msqd/lydia/Components/Typography/Section";
-import { H2 } from "@msqd/lydia/Components/Typography/Titles";
-import { ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
-import { TransactionsFiltersSidebar } from "@msqd/lydia/Elements/Transactions";
-import { DurationDisplay } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
-import { RequestSummary } from "@msqd/lydia/Elements/Transactions/RequestSummary";
-import { type FilterChangeHandler, type Filters, hasActiveFilters } from "@msqd/lydia/Models/Filters";
+import {
+  TransactionsList,
+  TransactionsListFilters,
+  TransactionsListHeader,
+  type TransactionsListProps,
+} from "@msqd/lydia/Elements/Transactions";
+import type { FilterChangeHandler } from "@msqd/lydia/Models/Filters";
 import type { TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
-import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { formatDistanceToNow } from "date-fns";
-import { type ComponentProps, useState } from "react";
-import { twMerge } from "tailwind-merge";
+import { useState } from "react";
 
-interface TransactionsListPageBaseProps extends ComponentProps<"div"> {
-  className?: string;
-  onRowClick?: (id: string) => void;
-  /** Called when the user chooses a row. */
-  onTransactionSelect?: (transaction: Transaction) => void;
-  /**
-   * Id of the highlighted row, `null` for none. The page then holds no selection of its own and
-   * never clears one: whoever shows the selected transaction (a drawer, say) clears it when it
-   * closes. Leave it out and the page keeps its own, which nothing but another row click changes.
-   */
-  selectedId?: string | null;
+interface TransactionsListPageBaseProps extends Omit<TransactionsListProps, "searchSlot" | "filtersSlot"> {
+  /** True while a drawer shows the selected transaction: the filters sidebar then steps aside. */
   isDrawerOpen?: boolean;
-  /**
-   * The transactions to render, exactly as given. This page does not filter, search or paginate
-   * them: the consumer does, wherever the whole dataset lives.
-   */
-  transactions: Transaction[];
   /**
    * Layout variant. "embedded" hides the title, the search and the filters (for use inside
    * another component).
+   *
+   * @deprecated Render `TransactionsList` from `@msqd/lydia/Elements/Transactions`, which is the
+   * embedded form.
    */
   variant?: "page" | "embedded";
 
-  /** Current facet selections. Displayed and reported, never applied here. */
-  filters?: Filters;
   /** Called when a facet changes. The filters sidebar renders only when this is provided. */
   onFiltersChange?: FilterChangeHandler;
   /**
@@ -48,38 +27,9 @@ interface TransactionsListPageBaseProps extends ComponentProps<"div"> {
    * whole result set, so a facet with no entry offers nothing rather than something invented.
    */
   facets?: TransactionFacets;
-  /**
-   * Called when the user asks to start over. Expected to clear the facets **and** the search
-   * term, since the control that triggers it is labelled as resetting everything.
-   */
-  onResetFilters?: () => void;
 
-  /** Current search term. */
-  search?: string;
   /** Called when the search term changes. The search field renders only when this is provided. */
   onSearchChange?: (search: string) => void;
-
-  /** Current page, 1-based. */
-  page?: number;
-  /** Total matching transactions. Only the consumer knows this; a page of results cannot infer it. */
-  total?: number;
-  /** Number of pages. Derived from `total` and `itemsPerPage` when omitted. */
-  pageCount?: number;
-  /** Page size, used for the pagination summary. This page never slices the list itself. */
-  itemsPerPage?: number;
-  /** Called when the user asks for another page. */
-  onPageChange?: (page: number) => void;
-
-  /**
-   * Ids of the favourite transactions. Favourites are per-user state only the consumer holds; the
-   * page shows them and never keeps any.
-   */
-  favorites?: ReadonlySet<string>;
-  /** Called when the user toggles a star. The star column renders only when this is provided. */
-  onFavoriteChange?: (id: string, favorite: boolean) => void;
-
-  /** True while the consumer is fetching, so an empty list reads as "not yet" rather than "none". */
-  isLoading?: boolean;
 }
 
 /**
@@ -94,153 +44,18 @@ type FiltersOpenProps =
 
 export type TransactionsListPageProps = TransactionsListPageBaseProps & FiltersOpenProps;
 
-const formatDate = (timestamp: string) => {
-  const date = new Date(timestamp);
-  const now = new Date();
-  const diffInHours = Math.abs(now.getTime() - date.getTime()) / (1000 * 60 * 60);
-
-  if (diffInHours < 1) {
-    return formatDistanceToNow(date, { addSuffix: true });
-  } else {
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
-};
-
-// Star/favorite component
-/**
- * A toggle button, named by the transaction it marks. It was an `svg` with a
- * click handler, which a keyboard could not reach and a screen reader did not
- * announce. Its keys stop at the button, since the row's own Enter and Space
- * choose the row.
- */
-const FavoriteAction = ({
-  transaction,
-  isFavorite,
-  onChange,
-}: {
-  transaction: Transaction;
-  isFavorite: boolean;
-  onChange: (id: string, favorite: boolean) => void;
-}) => {
-  return (
-    <button
-      type="button"
-      aria-pressed={isFavorite}
-      aria-label={`Favourite ${transaction.method} ${transaction.url}`}
-      onClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onChange(transaction.id, !isFavorite);
-      }}
-      onKeyDown={(event) => event.stopPropagation()}
-      className="rounded cursor-pointer focus-visible:outline-2 focus-visible:outline-primary-600"
-    >
-      {/* gray-500 rather than gray-300: the outline is the control's only
-          visible edge, and gray-300 is 1.47:1 on white, gray-500 4.84:1 (WCAG 1.4.11). */}
-      <StarIcon
-        className={isFavorite ? "h-5 w-5 fill-current text-yellow-500" : "h-5 w-5 text-gray-500 hover:text-yellow-500"}
-        aria-hidden="true"
-      />
-    </button>
-  );
-};
-
-// DataTable configuration
-const columns = ["request", "response", "duration", "date"];
-const favoriteColumn = (
-  favorites: ReadonlySet<string>,
-  onChange: (id: string, favorite: boolean) => void,
-): TypedColumn<Transaction, Transaction> => ({
-  label: "Favourite",
-  labelHidden: true,
-  get: (transaction: Transaction) => transaction,
-  format: (transaction: Transaction) => (
-    <FavoriteAction transaction={transaction} isFavorite={favorites.has(transaction.id)} onChange={onChange} />
-  ),
-  headerClassName: "w-1",
-  className: "w-8",
-});
-const types = {
-  request: {
-    label: "Request",
-    get: (transaction: Transaction) => transaction,
-    format: (transaction: Transaction) => <RequestSummary transaction={transaction} />,
-    className: "truncate max-w-0 w-full",
-  } satisfies TypedColumn<Transaction, Transaction>,
-  response: {
-    label: "Response",
-    get: (transaction: Transaction) => transaction,
-    format: (transaction: Transaction) => (
-      <span className="font-normal">
-        <ResponseStatusBadge statusCode={transaction.statusCode} />
-      </span>
-    ),
-  } satisfies TypedColumn<Transaction, Transaction>,
-  duration: {
-    label: "Duration",
-    get: (transaction: Transaction) => transaction,
-    format: (transaction: Transaction) => <DurationDisplay transaction={transaction} />,
-  } satisfies TypedColumn<Transaction, Transaction>,
-  date: {
-    label: "Date",
-    get: (transaction: Transaction) => transaction,
-    format: (transaction: Transaction) => (
-      <div title={new Date(transaction.timestamp).toLocaleString()}>{formatDate(transaction.timestamp)}</div>
-    ),
-  } satisfies TypedColumn<Transaction, Transaction>,
-};
-
-/**
- * Landmark names must be unique in a document, and two pages can share one: the page's own name
- * leads. A named page reads "Errors, pagination above the list"; an unnamed one keeps "Pagination,
- * above the list". With `aria-labelledby` only, the Paginator prefixes the referenced text itself.
- */
-const paginatorLabel = (where: string, ariaLabel?: string, ariaLabelledby?: string) => {
-  if (ariaLabel) return `${ariaLabel}, pagination ${where} the list`;
-  if (ariaLabelledby) return `pagination ${where} the list`;
-  return `Pagination, ${where} the list`;
-};
-
-const EMPTY_FAVORITES: ReadonlySet<string> = new Set();
-
 export function TransactionsListPage({
-  className,
-  onRowClick,
-  onTransactionSelect,
-  selectedId,
   isDrawerOpen = false,
   filtersOpen: filtersOpenProp,
   onFiltersOpenChange,
-  itemsPerPage = 20,
-  transactions,
   variant = "page",
-  filters,
   onFiltersChange,
-  onResetFilters,
   facets,
-  search = "",
   onSearchChange,
-  page = 1,
-  total,
-  pageCount,
-  onPageChange,
-  isLoading = false,
-  favorites = EMPTY_FAVORITES,
-  onFavoriteChange,
-  ...props
+  ...list
 }: TransactionsListPageProps) {
   const isEmbedded = variant === "embedded";
-  const showSearch = !isEmbedded && Boolean(onSearchChange);
   const showFilters = !isEmbedded && !isDrawerOpen && Boolean(onFiltersChange);
-
-  const [ownSelectedId, setOwnSelectedId] = useState<string | null>(null);
-  const currentSelectedId = selectedId === undefined ? ownSelectedId : selectedId;
-  const selectedTransaction = transactions.find((transaction) => transaction.id === currentSelectedId);
 
   const [ownFiltersOpen, setOwnFiltersOpen] = useState(false);
   const filtersOpen = filtersOpenProp ?? ownFiltersOpen;
@@ -249,134 +64,23 @@ export function TransactionsListPage({
     onFiltersOpenChange?.(open);
   };
 
-  const totalTransactions = total ?? transactions.length;
-  const pages = pageCount ?? Math.max(1, Math.ceil(totalTransactions / itemsPerPage));
-  const isNarrowed = hasActiveFilters(filters, search);
-
-  const emptyState = isNarrowed ? (
-    <>
-      <p>No transactions match these filters.</p>
-      {onResetFilters && (
-        <button
-          type="button"
-          onClick={onResetFilters}
-          className="mt-2 text-sm text-primary-600 hover:text-primary-500 cursor-pointer"
-        >
-          Reset filters
-        </button>
-      )}
-    </>
-  ) : (
-    "No transactions yet."
-  );
-
-  const emptyAnnouncement = isNarrowed ? "No transactions match these filters." : "No transactions yet.";
-
-  const paginator = (where: string) => (
-    <Paginator
-      current={page}
-      pages={pages}
-      perPage={itemsPerPage}
-      total={totalTransactions}
-      setPage={onPageChange}
-      label={paginatorLabel(where, props["aria-label"], props["aria-labelledby"])}
-      labelledBy={props["aria-label"] ? undefined : props["aria-labelledby"]}
-    />
-  );
-
   return (
-    <div className={twMerge("space-y-6", className)} {...props}>
-      {/* Compact header with title, description and wide search */}
-      {!isEmbedded && (
-        <Section>
-          <div className="flex items-start justify-between gap-6">
-            <div className="flex-1">
-              <H2>Transactions</H2>
-              <P className="text-gray-500 mt-1">View and manage transaction history across all API endpoints.</P>
-            </div>
-
-            {showSearch && onSearchChange && (
-              <div className="flex-1 max-w-md">
-                <SearchInput
-                  label=""
-                  placeHolder="Search by endpoint, method, status..."
-                  setSearch={onSearchChange}
-                  search={search}
-                />
-              </div>
-            )}
-          </div>
-        </Section>
-      )}
-
-      {/* Filters and content layout */}
-      <div className="flex gap-6">
-        {showFilters &&
-          onFiltersChange &&
-          (filtersOpen ? (
-            <div className="w-64 flex-shrink-0">
-              <div className="text-right mb-4">
-                <button
-                  onClick={() => setFiltersOpen(false)}
-                  className="text-gray-500 mx-1 font-normal text-xs hover:text-gray-600 transition-colors cursor-pointer"
-                  aria-label="Hide filters sidebar"
-                  type="button"
-                >
-                  <ChevronDoubleLeftIcon className="h-3 w-3 inline-block mr-1" />
-                  hide
-                </button>
-              </div>
-              <TransactionsFiltersSidebar
-                filters={filters ?? {}}
-                onFiltersChange={onFiltersChange}
-                onResetFilters={onResetFilters ?? (() => undefined)}
-                facets={facets}
-              />
-            </div>
-          ) : (
-            <div className="flex-shrink-0">
-              <button
-                onClick={() => setFiltersOpen(true)}
-                className="text-gray-500 mx-1 font-normal text-xs hover:text-gray-600 transition-colors flex flex-col items-center cursor-pointer"
-                aria-label="Show filters sidebar"
-                type="button"
-              >
-                <ChevronDoubleRightIcon className="h-3 w-3" />
-                <div className="w-4">
-                  <div className="rotate-90 whitespace-nowrap">filters</div>
-                </div>
-              </button>
-            </div>
-          ))}
-
-        {/* Main area */}
-        <div className="flex-1 min-w-0">
-          {/* Transactions table with pagination above and below */}
-          <div className="rounded-none border-0 overflow-hidden bg-white">
-            <div className="border-b border-gray-200">{paginator("above")}</div>
-
-            <div className="overflow-x-auto">
-              <DataTable<Transaction>
-                types={onFavoriteChange ? { flags: favoriteColumn(favorites, onFavoriteChange), ...types } : types}
-                columns={onFavoriteChange ? ["flags", ...columns] : columns}
-                rows={transactions}
-                onRowClick={(row) => {
-                  setOwnSelectedId(row.id);
-                  onTransactionSelect?.(row);
-                  onRowClick?.(row.id);
-                }}
-                selected={selectedTransaction}
-                rowKey="id"
-                isLoading={isLoading}
-                emptyState={emptyState}
-                emptyAnnouncement={emptyAnnouncement}
-              />
-            </div>
-
-            <div className="border-t border-gray-200">{paginator("below")}</div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <TransactionsList
+      {...list}
+      searchSlot={!isEmbedded && <TransactionsListHeader search={list.search} onSearchChange={onSearchChange} />}
+      filtersSlot={
+        showFilters &&
+        onFiltersChange && (
+          <TransactionsListFilters
+            open={filtersOpen}
+            onOpenChange={setFiltersOpen}
+            filters={list.filters}
+            onFiltersChange={onFiltersChange}
+            onResetFilters={list.onResetFilters}
+            facets={facets}
+          />
+        )
+      }
+    />
   );
 }
