@@ -274,5 +274,23 @@ describe("resolveDateRange", () => {
       expect(resolve({ startDate: "2026-12-05", endDate: bound })).toStrictEqual({ from: "2026-12-05T00:00:00+00:00" });
       expect(resolve({ startDate: bound, endDate: "2026-12-05" })).toStrictEqual({ to: "2026-12-06T00:00:00+00:00" });
     });
+
+    it.each([
+      ["a number", 3],
+      ["a boolean", true],
+      ["null", null],
+      ["an array", ["2026-12-05T10:00:00Z"]],
+      ["an object", { a: "1" }],
+    ])("returns without throwing for %s as preset, from or to", (_name, value) => {
+      const resolve = (range: object) => resolveDateRange(range as Parameters<typeof resolveDateRange>[0]);
+
+      for (const field of ["preset", "from", "to"]) {
+        expect(() => resolve({ startDate: "2026-12-05", endDate: "2026-12-06", [field]: value })).not.toThrow();
+      }
+      expect(resolve({ preset: value, startDate: "2026-12-05", endDate: "2026-12-06" })).toStrictEqual({
+        from: "2026-12-05T00:00:00+00:00",
+        to: "2026-12-07T00:00:00+00:00",
+      });
+    });
   });
 });

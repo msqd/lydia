@@ -14,7 +14,7 @@ interface BoundaryState {
  * need no dependency on it.
  */
 export class SampleErrorBoundary extends Component<BoundaryProps, BoundaryState> {
-  state: BoundaryState = { caught: null };
+  override state: BoundaryState = { caught: null };
 
   static getDerivedStateFromError(error: unknown): BoundaryState {
     return { caught: { error } };
@@ -22,7 +22,7 @@ export class SampleErrorBoundary extends Component<BoundaryProps, BoundaryState>
 
   resetErrorBoundary = () => this.setState({ caught: null });
 
-  render() {
+  override render() {
     const { FallbackComponent, children } = this.props;
     return this.state.caught ? (
       <FallbackComponent error={this.state.caught.error} resetErrorBoundary={this.resetErrorBoundary} />

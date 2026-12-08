@@ -141,7 +141,7 @@ const typedBounds = (startDate: unknown, endDate: unknown): { from?: Date; to?: 
  * input's `disableFutureDates` bound.
  */
 export function resolveDateRange(
-  range: Partial<Pick<DateRange, "preset" | "startDate" | "endDate" | "from" | "to">>,
+  range: Partial<Pick<DateRange, "startDate" | "endDate" | "from" | "to">> & { preset?: string },
   now: Date = new Date(),
 ): Partial<Pick<DateRange, "from" | "to">> {
   const stored = storedBounds(range.from, range.to);
