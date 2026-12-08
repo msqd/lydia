@@ -119,6 +119,7 @@ export function SystemPage({
               tabs={views.map(({ value, name }) => ({ id: value, name }))}
               idPrefix={idPrefix}
               aria-label="System views"
+              selectLabel="System views"
               selectedIndex={selectedIndex}
               onChange={select}
               onClick={reportFallback}

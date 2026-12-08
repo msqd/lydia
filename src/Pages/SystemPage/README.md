@@ -9,7 +9,7 @@ The SystemPage presents a network diagram showing traffic flow from ingresses th
 ## Architecture
 
 ### SystemPage
-The page component in `src/Pages/SystemPage/SystemPage.tsx`. It takes a required `topology` prop and renders it in a `NetworkMap`. The optional `settings`, `storage` and `dependencies` props add a tab each (`SystemSettings`, `SystemStorage`, `SystemDependencies`); a tab whose data is absent is not rendered, and with none of them the page has no tabs. `selectedTab` / `onSelectTab` (`"topology" | "settings" | "storage" | "dependencies"`) control the selection, which is uncontrolled when omitted. The tabs sit in the header row, right of the title; on narrow screens the tabs become a dropdown (a `<select>`) under it.
+The page component in `src/Pages/SystemPage/SystemPage.tsx`. It takes a required `topology` prop and renders it in a `NetworkMap`. The optional `settings`, `storage` and `dependencies` props add a tab each (`SystemSettings`, `SystemStorage`, `SystemDependencies`); a tab whose data is absent is not rendered, and with none of them the page has no tabs. `selectedTab` / `onSelectTab` (`"topology" | "settings" | "storage" | "dependencies"`) control the selection, which is uncontrolled when omitted. The tabs sit in the header row, right of the title; on narrow screens the tabs become a dropdown (a `<select>`) under it. The tab list and the dropdown are named "System views", and the panel is named after its tab.
 
 ### Elements/System Components
 Network visualization components are organized in the `src/Elements/System/` namespace:

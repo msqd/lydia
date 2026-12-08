@@ -558,13 +558,64 @@ describe("Tabs panel wiring", () => {
     });
   });
 
+  it("refuses an empty prefix in getTabPanelProps", () => {
+    expect(() => getTabPanelProps("", "one")).toThrow(/Tabs:/);
+  });
+
   it.each([
-    ["", "one"],
-    ["pfx", ""],
-    ["a b", "one"],
-    ["pfx", "o ne"],
-  ])("refuses the prefix %j with the id %j", (idPrefix, id) => {
-    expect(() => getTabPanelProps(idPrefix, id)).toThrow(/Tabs:/);
+    ["with a spaced id", "My tab", "pfx-panel-My%20tab", "pfx-tab-My%20tab"],
+    ["with an empty id", "", "pfx-panel-", "pfx-tab-"],
+    ["with a percent sign", "a%20b", "pfx-panel-a%2520b", "pfx-tab-a%2520b"],
+  ])("never throws and encodes the id, %s", (_label, id, panelId, tabId) => {
+    customRender(
+      <>
+        <Tabs tabs={[{ id, name: "Odd" }]} idPrefix="pfx" />
+        <div {...getTabPanelProps("pfx", id)}>Body</div>
+      </>,
+    );
+
+    const tab = screen.getByRole("tab", { name: "Odd" });
+    expect(tab).toHaveAttribute("id", tabId);
+    expect(tab).toHaveAttribute("aria-controls", panelId);
+    expect(screen.getByRole("tabpanel", { name: "Odd" })).toHaveAttribute("id", panelId);
+  });
+
+  it("keeps distinct ids distinct once encoded", () => {
+    expect(getTabPanelProps("pfx", "a b").id).not.toBe(getTabPanelProps("pfx", "a%20b").id);
+  });
+
+  it("renders with the default prefix and a spaced or empty id", () => {
+    customRender(
+      <Tabs
+        tabs={[
+          { id: "My tab", name: "Spaced" },
+          { id: "", name: "Empty" },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("tab", { name: "Spaced" }).id).not.toMatch(/\s/);
+    expect(screen.getByRole("tab", { name: "Empty" })).toBeInTheDocument();
+  });
+
+  it("renders with an empty or spaced prefix", () => {
+    customRender(<Tabs tabs={items} idPrefix="" />);
+    expect(screen.getByRole("tab", { name: "One" })).toBeInTheDocument();
+    customRender(<Tabs tabs={items} idPrefix="a b" />);
+    expect(screen.getAllByRole("tab", { name: "One" })[1].id).toBe("a%20b-tab-one");
+  });
+
+  it("sets no aria-controls on navigation-only tabs, without idPrefix", () => {
+    customRender(<Tabs tabs={items} />);
+
+    expect(screen.getByRole("tab", { name: "One" })).not.toHaveAttribute("aria-controls");
+    expect(screen.getByRole("tab", { name: "Two" })).not.toHaveAttribute("aria-controls");
+  });
+
+  it("sets no aria-controls on link tabs, without idPrefix", () => {
+    customRender(<Tabs tabs={[{ id: "one", name: "One", href: "/one" }]} />);
+
+    expect(screen.getByRole("tab", { name: "One" })).not.toHaveAttribute("aria-controls");
   });
 
   it("generates a different prefix per instance when none is given", () => {

@@ -112,6 +112,20 @@ describe("SystemPage", () => {
       expect(tabNames()).toEqual(["Topology", "Dependencies"]);
     });
 
+    it('names the tab list and the small-screen select "System views"', () => {
+      render(<SystemPage topology={sampleTopology} {...allViews} />);
+
+      expect(screen.getByRole("tablist", { name: "System views" })).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "System views" })).toBeInTheDocument();
+    });
+
+    it("points the selected tab at the panel", () => {
+      render(<SystemPage topology={sampleTopology} {...allViews} />);
+
+      const panel = screen.getByRole("tabpanel", { name: "Topology" });
+      expect(screen.getByRole("tab", { name: "Topology" })).toHaveAttribute("aria-controls", panel.id);
+    });
+
     it("shows the topology first", () => {
       render(<SystemPage topology={sampleTopology} {...allViews} />);
 
@@ -156,7 +170,7 @@ describe("SystemPage", () => {
       const onSelectTab = vi.fn();
       render(<SystemPage topology={sampleTopology} {...allViews} onSelectTab={onSelectTab} />);
 
-      await user.selectOptions(screen.getByRole("combobox", { name: "Select a tab" }), "Storage");
+      await user.selectOptions(screen.getByRole("combobox", { name: "System views" }), "Storage");
 
       expect(onSelectTab).toHaveBeenCalledExactlyOnceWith("storage");
       expect(screen.getByRole("tabpanel", { name: "Storage" })).toBeInTheDocument();

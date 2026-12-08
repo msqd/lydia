@@ -43,6 +43,7 @@ export interface TabsProps
   /**
    * Component rendering the tabs that have an `href`, typically a router link. Tabs without an `href`
    * render a `<button>`. With links, arrow keys only move focus; Enter, Space or a click activates the tab.
+   * The link must forward `aria-controls` to the element it renders, as it must `href` and `className`.
    * The link must call its `onClick` before navigating, as router links do, so that `onChange` fires.
    * A Ctrl or Cmd click opens the link elsewhere but still selects the tab in the current window; a middle click
    * fires no `click`, so it does not select. Enter and Space carry their Ctrl, Cmd, Shift and Alt modifiers into
@@ -54,10 +55,12 @@ export interface TabsProps
    */
   linkComponent?: LinkComponentType;
   /**
-   * Prefix of the ids of the tabs, `${idPrefix}-tab-${TabItem.id}`, and, for panels you render yourself, `${idPrefix}-panel-${TabItem.id}`.
-   * Defaults to a generated value. Pass it to render the panels yourself, outside `Tabs`: spread
-   * {@link getTabPanelProps} on each panel, and every tab then carries the `aria-controls` that points at it.
-   * Neither the prefix nor a `TabItem.id` may be empty or contain whitespace.
+   * Prefix of the ids of the tabs, `${idPrefix}-tab-${TabItem.id}`, and, for panels you render yourself,
+   * `${idPrefix}-panel-${TabItem.id}`. Defaults to a generated value. Pass it to render the panels yourself, outside
+   * `Tabs`: spread {@link getTabPanelProps} on each panel, and every tab then carries the `aria-controls` that points
+   * at it. Without it, a tab has no `aria-controls` unless `Tabs` renders its panels. The prefix must be unique on
+   * the page, since it namespaces the DOM ids. Whitespace and `%` in the prefix or in a `TabItem.id` are
+   * percent-encoded in the DOM ids.
    */
   idPrefix?: string;
   /** Accessible name of the tab list; `aria-labelledby` takes precedence over it. */
@@ -68,26 +71,26 @@ export interface TabsProps
   selectLabel?: string;
 }
 
-const assertId = (name: string, value: string) => {
-  if (!value || /\s/.test(value)) throw new Error(`Tabs: ${name} must be a non-empty string without whitespace.`);
-};
+// Whitespace and `%` become their percent escape: ids stay distinct (the encoding is injective) and hold no whitespace.
+const encodeIdPart = (value: string) => value.replace(/[\s%]/g, (char) => encodeURIComponent(char));
 
-const joinId = (kind: "tab" | "panel", idPrefix: string, id: string) => {
-  assertId("idPrefix", idPrefix);
-  assertId("a tab id", id);
-  return `${idPrefix}-${kind}-${id}`;
-};
+const joinId = (kind: "tab" | "panel", idPrefix: string, id: string) =>
+  `${encodeIdPart(idPrefix)}-${kind}-${encodeIdPart(id)}`;
 
 /**
  * Props of a tab panel rendered outside `Tabs`, linked to the tab of the same `id` under `idPrefix`: spread them on
- * the panel element. Throws when `idPrefix` or `id` is empty or contains whitespace.
+ * the panel element. Throws when `idPrefix` is empty. Whitespace and `%` in either value are percent-encoded, as
+ * `Tabs` does, so the same `(idPrefix, id)` gives the same DOM id on both sides.
  */
-export const getTabPanelProps = (idPrefix: string, id: string) => ({
-  id: joinId("panel", idPrefix, id),
-  role: "tabpanel" as const,
-  "aria-labelledby": joinId("tab", idPrefix, id),
-  tabIndex: 0,
-});
+export const getTabPanelProps = (idPrefix: string, id: string) => {
+  if (!idPrefix) throw new Error("Tabs: idPrefix must be a non-empty string.");
+  return {
+    id: joinId("panel", idPrefix, id),
+    role: "tabpanel" as const,
+    "aria-labelledby": joinId("tab", idPrefix, id),
+    tabIndex: 0,
+  };
+};
 
 // Headless UI swallows Enter and Space to select the tab, so the browser never clicks the link: click it instead,
 // with the key event's modifiers, as a modified click would.
@@ -120,6 +123,7 @@ export const Tabs: FC<TabsProps> = ({
 }) => {
   const generatedPrefix = useId();
   const prefix = idPrefix ?? generatedPrefix;
+  const hasPrefix = idPrefix !== undefined;
   const [internalIndex, setInternalIndex] = useState(defaultIndex);
   const isControlled = selectedIndex !== undefined;
   const currentIndex = isControlled ? selectedIndex : internalIndex;
@@ -182,8 +186,9 @@ export const Tabs: FC<TabsProps> = ({
                     "border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600",
                     tabClassName,
                   );
-                  // Headless UI sets `aria-controls` only for the panels it renders: set it from the id for the others.
-                  const controls = children ? undefined : joinId("panel", prefix, tab.id);
+                  // Headless UI sets `aria-controls` only for the panels it renders: for panels rendered apart, point at them
+                  // when the consumer gave the prefix, the only way to know their ids.
+                  const controls = children || !hasPrefix ? undefined : joinId("panel", prefix, tab.id);
                   return tab.href ? (
                     <LinkComponent
                       href={tab.href}
