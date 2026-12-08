@@ -1,4 +1,4 @@
-import { Tabs } from "@msqd/lydia/Components/Tabs";
+import { getTabPanelProps, Tabs } from "@msqd/lydia/Components/Tabs";
 import { H2, HeadingLevel, P, Section } from "@msqd/lydia/Components/Typography";
 import {
   NetworkMap,
@@ -9,7 +9,7 @@ import {
   SystemStorage,
   type SystemStorageProps,
 } from "@msqd/lydia/Elements/System";
-import { type ComponentProps, type KeyboardEvent, type MouseEvent, type ReactNode, useState } from "react";
+import { type ComponentProps, type KeyboardEvent, type MouseEvent, type ReactNode, useId, useState } from "react";
 
 export type SystemTab = "topology" | "settings" | "storage" | "dependencies";
 
@@ -59,6 +59,7 @@ export function SystemPage({
   className = "",
   ...props
 }: SystemPageProps) {
+  const idPrefix = useId();
   const [internalTab, setInternalTab] = useState<SystemTab>("topology");
 
   const views: TabView[] = [
@@ -116,6 +117,8 @@ export function SystemPage({
             <H2 className="sm:pb-4">System Architecture</H2>
             <Tabs
               tabs={views.map(({ value, name }) => ({ id: value, name }))}
+              idPrefix={idPrefix}
+              aria-label="System views"
               selectedIndex={selectedIndex}
               onChange={select}
               onClick={reportFallback}
@@ -130,9 +133,7 @@ export function SystemPage({
           <H2>System Architecture</H2>
         )}
         {tabbed ? (
-          <div role="tabpanel" aria-label={selectedView.name} tabIndex={0}>
-            {selectedView.content}
-          </div>
+          <div {...getTabPanelProps(idPrefix, selectedView.value)}>{selectedView.content}</div>
         ) : (
           selectedView.content
         )}

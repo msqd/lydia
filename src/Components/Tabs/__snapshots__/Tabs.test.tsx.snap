@@ -63,47 +63,47 @@ exports[`Tabs > passes the onChange callback prop > tabs-with-on-change 1`] = `
           role="tablist"
         >
           <a
-            aria-controls="headlessui-tabs-panel-_r_28_"
+            aria-controls="headlessui-tabs-panel-_r_2d_"
             aria-disabled="false"
             aria-selected="true"
             class="border-primary-500 text-primary-600 cursor-pointer border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
             data-headlessui-state="selected"
             data-selected=""
             href="#account"
-            id="headlessui-tabs-tab-_r_20_"
+            id="_r_24_-tab-account"
             role="tab"
             tabindex="0"
           >
             My Account
           </a>
           <a
-            aria-controls="headlessui-tabs-panel-_r_2a_"
+            aria-controls="headlessui-tabs-panel-_r_2f_"
             aria-disabled="false"
             aria-selected="false"
             class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 cursor-pointer border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
             data-headlessui-state=""
             href="#company"
-            id="headlessui-tabs-tab-_r_22_"
+            id="_r_24_-tab-company"
             role="tab"
             tabindex="-1"
           >
             Company
           </a>
           <a
-            aria-controls="headlessui-tabs-panel-_r_2c_"
+            aria-controls="headlessui-tabs-panel-_r_2h_"
             aria-disabled="false"
             aria-selected="false"
             class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 cursor-pointer border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
             data-headlessui-state=""
             href="#team"
-            id="headlessui-tabs-tab-_r_24_"
+            id="_r_24_-tab-team"
             role="tab"
             tabindex="-1"
           >
             Team Members
           </a>
           <a
-            aria-controls="headlessui-tabs-panel-_r_2e_"
+            aria-controls="headlessui-tabs-panel-_r_2j_"
             aria-disabled="true"
             aria-selected="false"
             class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 cursor-not-allowed opacity-50 border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
@@ -111,7 +111,7 @@ exports[`Tabs > passes the onChange callback prop > tabs-with-on-change 1`] = `
             data-headlessui-state="disabled"
             disabled=""
             href="#billing"
-            id="headlessui-tabs-tab-_r_26_"
+            id="_r_24_-tab-billing"
             role="tab"
             tabindex="-1"
           >
@@ -123,10 +123,10 @@ exports[`Tabs > passes the onChange callback prop > tabs-with-on-change 1`] = `
         class="mt-4"
       >
         <div
-          aria-labelledby="headlessui-tabs-tab-_r_20_"
+          aria-labelledby="_r_24_-tab-account"
           data-headlessui-state="selected"
           data-selected=""
-          id="headlessui-tabs-panel-_r_28_"
+          id="headlessui-tabs-panel-_r_2d_"
           role="tabpanel"
           tabindex="0"
         >
@@ -134,24 +134,24 @@ exports[`Tabs > passes the onChange callback prop > tabs-with-on-change 1`] = `
         </div>
         <span
           aria-hidden="true"
-          aria-labelledby="headlessui-tabs-tab-_r_22_"
-          id="headlessui-tabs-panel-_r_2a_"
+          aria-labelledby="_r_24_-tab-company"
+          id="headlessui-tabs-panel-_r_2f_"
           role="tabpanel"
           style="position: fixed; top: 1px; left: 1px; width: 1px; height: 0px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; border-width: 0px;"
           tabindex="-1"
         />
         <span
           aria-hidden="true"
-          aria-labelledby="headlessui-tabs-tab-_r_24_"
-          id="headlessui-tabs-panel-_r_2c_"
+          aria-labelledby="_r_24_-tab-team"
+          id="headlessui-tabs-panel-_r_2h_"
           role="tabpanel"
           style="position: fixed; top: 1px; left: 1px; width: 1px; height: 0px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; border-width: 0px;"
           tabindex="-1"
         />
         <span
           aria-hidden="true"
-          aria-labelledby="headlessui-tabs-tab-_r_26_"
-          id="headlessui-tabs-panel-_r_2e_"
+          aria-labelledby="_r_24_-tab-billing"
+          id="headlessui-tabs-panel-_r_2j_"
           role="tabpanel"
           style="position: fixed; top: 1px; left: 1px; width: 1px; height: 0px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; border-width: 0px;"
           tabindex="-1"
@@ -225,47 +225,47 @@ exports[`Tabs > renders tabs correctly 1`] = `
           role="tablist"
         >
           <a
-            aria-controls="headlessui-tabs-panel-_r_8_"
+            aria-controls="headlessui-tabs-panel-_r_9_"
             aria-disabled="false"
             aria-selected="true"
             class="border-primary-500 text-primary-600 cursor-pointer border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
             data-headlessui-state="selected"
             data-selected=""
             href="#account"
-            id="headlessui-tabs-tab-_r_0_"
+            id="_r_0_-tab-account"
             role="tab"
             tabindex="0"
           >
             My Account
           </a>
           <a
-            aria-controls="headlessui-tabs-panel-_r_a_"
+            aria-controls="headlessui-tabs-panel-_r_b_"
             aria-disabled="false"
             aria-selected="false"
             class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 cursor-pointer border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
             data-headlessui-state=""
             href="#company"
-            id="headlessui-tabs-tab-_r_2_"
+            id="_r_0_-tab-company"
             role="tab"
             tabindex="-1"
           >
             Company
           </a>
           <a
-            aria-controls="headlessui-tabs-panel-_r_c_"
+            aria-controls="headlessui-tabs-panel-_r_d_"
             aria-disabled="false"
             aria-selected="false"
             class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 cursor-pointer border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
             data-headlessui-state=""
             href="#team"
-            id="headlessui-tabs-tab-_r_4_"
+            id="_r_0_-tab-team"
             role="tab"
             tabindex="-1"
           >
             Team Members
           </a>
           <a
-            aria-controls="headlessui-tabs-panel-_r_e_"
+            aria-controls="headlessui-tabs-panel-_r_f_"
             aria-disabled="true"
             aria-selected="false"
             class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 cursor-not-allowed opacity-50 border-b-2 px-4 py-4 text-sm font-medium whitespace-nowrap min-w-[100px] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
@@ -273,7 +273,7 @@ exports[`Tabs > renders tabs correctly 1`] = `
             data-headlessui-state="disabled"
             disabled=""
             href="#billing"
-            id="headlessui-tabs-tab-_r_6_"
+            id="_r_0_-tab-billing"
             role="tab"
             tabindex="-1"
           >
@@ -285,10 +285,10 @@ exports[`Tabs > renders tabs correctly 1`] = `
         class="mt-4"
       >
         <div
-          aria-labelledby="headlessui-tabs-tab-_r_0_"
+          aria-labelledby="_r_0_-tab-account"
           data-headlessui-state="selected"
           data-selected=""
-          id="headlessui-tabs-panel-_r_8_"
+          id="headlessui-tabs-panel-_r_9_"
           role="tabpanel"
           tabindex="0"
         >
@@ -296,24 +296,24 @@ exports[`Tabs > renders tabs correctly 1`] = `
         </div>
         <span
           aria-hidden="true"
-          aria-labelledby="headlessui-tabs-tab-_r_2_"
-          id="headlessui-tabs-panel-_r_a_"
+          aria-labelledby="_r_0_-tab-company"
+          id="headlessui-tabs-panel-_r_b_"
           role="tabpanel"
           style="position: fixed; top: 1px; left: 1px; width: 1px; height: 0px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; border-width: 0px;"
           tabindex="-1"
         />
         <span
           aria-hidden="true"
-          aria-labelledby="headlessui-tabs-tab-_r_4_"
-          id="headlessui-tabs-panel-_r_c_"
+          aria-labelledby="_r_0_-tab-team"
+          id="headlessui-tabs-panel-_r_d_"
           role="tabpanel"
           style="position: fixed; top: 1px; left: 1px; width: 1px; height: 0px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; border-width: 0px;"
           tabindex="-1"
         />
         <span
           aria-hidden="true"
-          aria-labelledby="headlessui-tabs-tab-_r_6_"
-          id="headlessui-tabs-panel-_r_e_"
+          aria-labelledby="_r_0_-tab-billing"
+          id="headlessui-tabs-panel-_r_f_"
           role="tabpanel"
           style="position: fixed; top: 1px; left: 1px; width: 1px; height: 0px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; border-width: 0px;"
           tabindex="-1"
