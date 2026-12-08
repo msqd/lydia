@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Drawer, DrawerDescription, DrawerTitle } from "./Drawer";
 
@@ -8,9 +9,24 @@ const defaultProps = {
   backdrop: true,
 };
 
+// Headless UI's transitioning panel updates its state after mounting: wait for it inside act().
+async function renderSettled(ui: ReactElement) {
+  let result!: ReturnType<typeof render>;
+  await act(async () => {
+    result = render(ui);
+  });
+  return {
+    ...result,
+    rerender: (next: ReactElement) =>
+      act(async () => {
+        result.rerender(next);
+      }),
+  };
+}
+
 describe("Drawer", () => {
-  it("renders when open", () => {
-    render(
+  it("renders when open", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} title="Test Drawer">
         <div>Drawer content</div>
       </Drawer>,
@@ -20,8 +36,8 @@ describe("Drawer", () => {
     expect(screen.getByText("Drawer content")).toBeInTheDocument();
   });
 
-  it("does not render when closed", () => {
-    render(
+  it("does not render when closed", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} isOpen={false} title="Test Drawer">
         <div>Drawer content</div>
       </Drawer>,
@@ -31,9 +47,9 @@ describe("Drawer", () => {
     expect(screen.queryByText("Drawer content")).not.toBeInTheDocument();
   });
 
-  it("calls onClose when close button is clicked", () => {
+  it("calls onClose when close button is clicked", async () => {
     const onClose = vi.fn();
-    render(
+    await renderSettled(
       <Drawer {...defaultProps} onClose={onClose} title="Test Drawer">
         <div>Content</div>
       </Drawer>,
@@ -45,8 +61,8 @@ describe("Drawer", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("renders title and description when provided", () => {
-    render(
+  it("renders title and description when provided", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} title="Test Title" description="Test Description">
         <div>Content</div>
       </Drawer>,
@@ -56,8 +72,8 @@ describe("Drawer", () => {
     expect(screen.getByText("Test Description")).toBeInTheDocument();
   });
 
-  it("hides close button when showCloseButton is false", () => {
-    render(
+  it("hides close button when showCloseButton is false", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} showCloseButton={false} title="Test Drawer">
         <div>Content</div>
       </Drawer>,
@@ -66,8 +82,8 @@ describe("Drawer", () => {
     expect(screen.queryByLabelText("Close drawer")).not.toBeInTheDocument();
   });
 
-  it("applies custom className", () => {
-    render(
+  it("applies custom className", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} className="custom-class" title="Test">
         <div>Content</div>
       </Drawer>,
@@ -77,8 +93,8 @@ describe("Drawer", () => {
     expect(dialog).toHaveClass("custom-class");
   });
 
-  it("applies custom contentClassName", () => {
-    render(
+  it("applies custom contentClassName", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} contentClassName="custom-content" title="Test">
         <div>Content</div>
       </Drawer>,
@@ -88,8 +104,8 @@ describe("Drawer", () => {
     expect(panel).toHaveClass("custom-content");
   });
 
-  it("applies custom titleClassName", () => {
-    render(
+  it("applies custom titleClassName", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} title="Test Title" titleClassName="custom-title">
         <div>Content</div>
       </Drawer>,
@@ -99,8 +115,8 @@ describe("Drawer", () => {
     expect(title).toHaveClass("custom-title");
   });
 
-  it("applies custom descriptionClassName", () => {
-    render(
+  it("applies custom descriptionClassName", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} description="Test Description" descriptionClassName="custom-description">
         <div>Content</div>
       </Drawer>,
@@ -110,11 +126,11 @@ describe("Drawer", () => {
     expect(description).toHaveClass("custom-description");
   });
 
-  it("renders with different sizes", () => {
+  it("renders with different sizes", async () => {
     const sizes = ["sm", "md", "lg"] as const;
 
-    sizes.forEach((size) => {
-      const { rerender } = render(
+    for (const size of sizes) {
+      const { rerender } = await renderSettled(
         <Drawer {...defaultProps} size={size} title="Test">
           <div>Content</div>
         </Drawer>,
@@ -123,12 +139,12 @@ describe("Drawer", () => {
       // Check that the component renders without errors
       expect(screen.getByText("Test")).toBeInTheDocument();
 
-      rerender(<div />); // Clean up for next iteration
-    });
+      await rerender(<div />); // Clean up for next iteration
+    }
   });
 
-  it("renders with different positions", () => {
-    const { rerender } = render(
+  it("renders with different positions", async () => {
+    const { rerender } = await renderSettled(
       <Drawer {...defaultProps} position="right" title="Right Drawer">
         <div>Content</div>
       </Drawer>,
@@ -136,7 +152,7 @@ describe("Drawer", () => {
 
     expect(screen.getByText("Right Drawer")).toBeInTheDocument();
 
-    rerender(
+    await rerender(
       <Drawer {...defaultProps} position="left" title="Left Drawer">
         <div>Content</div>
       </Drawer>,
@@ -145,8 +161,8 @@ describe("Drawer", () => {
     expect(screen.getByText("Left Drawer")).toBeInTheDocument();
   });
 
-  it("matches snapshot when open", () => {
-    const { container } = render(
+  it("matches snapshot when open", async () => {
+    const { container } = await renderSettled(
       <Drawer {...defaultProps} title="Test Drawer" description="Test Description">
         <div>Drawer content</div>
       </Drawer>,
@@ -154,8 +170,8 @@ describe("Drawer", () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
-  it("matches snapshot when closed", () => {
-    const { container } = render(
+  it("matches snapshot when closed", async () => {
+    const { container } = await renderSettled(
       <Drawer {...defaultProps} isOpen={false} title="Test Drawer">
         <div>Drawer content</div>
       </Drawer>,
@@ -163,8 +179,8 @@ describe("Drawer", () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
-  it("matches snapshot with left position", () => {
-    const { container } = render(
+  it("matches snapshot with left position", async () => {
+    const { container } = await renderSettled(
       <Drawer {...defaultProps} position="left" title="Left Drawer">
         <div>Content</div>
       </Drawer>,
@@ -172,8 +188,8 @@ describe("Drawer", () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
-  it("renders backdrop overlay when backdrop is true", () => {
-    render(
+  it("renders backdrop overlay when backdrop is true", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} backdrop={true} title="Test">
         <div>Content</div>
       </Drawer>,
@@ -184,8 +200,8 @@ describe("Drawer", () => {
     expect(backdrop).toBeInTheDocument();
   });
 
-  it("does not render backdrop overlay when backdrop is false", () => {
-    render(
+  it("does not render backdrop overlay when backdrop is false", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} backdrop={false} title="Test">
         <div>Content</div>
       </Drawer>,
@@ -196,19 +212,19 @@ describe("Drawer", () => {
     expect(backdrop).not.toBeInTheDocument();
   });
 
-  it("locks page scroll while open and gives it back, in place, on close", () => {
+  it("locks page scroll while open and gives it back, in place, on close", async () => {
     Object.defineProperty(window, "scrollY", { value: 100, writable: true });
     const scrollTo = vi.fn();
     Object.defineProperty(window, "scrollTo", { value: scrollTo, writable: true });
 
-    const { rerender } = render(
+    const { rerender } = await renderSettled(
       <Drawer {...defaultProps} isOpen={true} backdrop={true} title="Test">
         <div>Content</div>
       </Drawer>,
     );
     expect(document.documentElement.style.overflow).toBe("hidden");
 
-    rerender(
+    await rerender(
       <Drawer {...defaultProps} isOpen={false} backdrop={true} title="Test">
         <div>Content</div>
       </Drawer>,
@@ -219,8 +235,8 @@ describe("Drawer", () => {
     expect(scrollTo).not.toHaveBeenCalledWith(0, 0);
   });
 
-  it("does not lock page scroll when backdrop is false", () => {
-    render(
+  it("does not lock page scroll when backdrop is false", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} isOpen={true} backdrop={false} title="Test">
         <div>Content</div>
       </Drawer>,
@@ -229,8 +245,8 @@ describe("Drawer", () => {
     expect(document.documentElement.style.overflow).toBe("");
   });
 
-  it("heads the panel with a plain h3 and p without backdrop", () => {
-    render(
+  it("heads the panel with a plain h3 and p without backdrop", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} backdrop={false} title="Test Title" description="Test Description">
         <div>Content</div>
       </Drawer>,
@@ -240,8 +256,8 @@ describe("Drawer", () => {
     expect(screen.getByText("Test Description").tagName).toBe("P");
   });
 
-  it("heads the panel with the dialog's h2 title and description with backdrop", () => {
-    render(
+  it("heads the panel with the dialog's h2 title and description with backdrop", async () => {
+    await renderSettled(
       <Drawer {...defaultProps} backdrop={true} title="Test Title" description="Test Description">
         <div>Content</div>
       </Drawer>,
@@ -253,8 +269,8 @@ describe("Drawer", () => {
 });
 
 describe("DrawerTitle", () => {
-  it("renders with default styles within Drawer", () => {
-    render(
+  it("renders with default styles within Drawer", async () => {
+    await renderSettled(
       <Drawer {...defaultProps}>
         <DrawerTitle>Test Title</DrawerTitle>
       </Drawer>,
@@ -265,8 +281,8 @@ describe("DrawerTitle", () => {
     expect(title).toHaveClass("text-base", "font-semibold", "text-gray-900");
   });
 
-  it("applies custom className within Drawer", () => {
-    render(
+  it("applies custom className within Drawer", async () => {
+    await renderSettled(
       <Drawer {...defaultProps}>
         <DrawerTitle className="custom-title">Test Title</DrawerTitle>
       </Drawer>,
@@ -278,8 +294,8 @@ describe("DrawerTitle", () => {
 });
 
 describe("DrawerDescription", () => {
-  it("renders with default styles within Drawer", () => {
-    render(
+  it("renders with default styles within Drawer", async () => {
+    await renderSettled(
       <Drawer {...defaultProps}>
         <DrawerDescription>Test Description</DrawerDescription>
       </Drawer>,
@@ -290,8 +306,8 @@ describe("DrawerDescription", () => {
     expect(description).toHaveClass("mt-1", "text-sm", "text-gray-500");
   });
 
-  it("applies custom className within Drawer", () => {
-    render(
+  it("applies custom className within Drawer", async () => {
+    await renderSettled(
       <Drawer {...defaultProps}>
         <DrawerDescription className="custom-desc">Test Description</DrawerDescription>
       </Drawer>,

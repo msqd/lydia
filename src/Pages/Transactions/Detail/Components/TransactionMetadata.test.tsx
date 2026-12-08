@@ -121,7 +121,7 @@ describe("TransactionMetadata", () => {
     expect(screen.getByText("Users API")).toBeInTheDocument();
   });
 
-  it("handles copy to clipboard", () => {
+  it("handles copy to clipboard", async () => {
     const mockWriteText = vi.fn().mockResolvedValue(undefined);
 
     // Mock navigator.clipboard
@@ -140,7 +140,9 @@ describe("TransactionMetadata", () => {
 
     // Find the copy button by text content
     const copyButton = screen.getByText("Copy");
-    fireEvent.click(copyButton);
+    await act(async () => {
+      fireEvent.click(copyButton);
+    });
 
     expect(mockWriteText).toHaveBeenCalledWith("GET /api/users/123");
 
