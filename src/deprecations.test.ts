@@ -1,7 +1,12 @@
 import { resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import * as oldCharts from "./Components/Charts";
+import * as oldVariants from "./Components/Facets/Variants";
+import * as elementsCharts from "./Elements/Charts";
+import * as elementsFacets from "./Elements/Facets";
 import { useClientSideTransactions as elementsHook } from "./Elements/Transactions";
+import * as rootExports from "./index";
 import { useClientSideTransactions as rootHook } from "./index";
 import { useClientSideTransactions as oldPathHook } from "./Pages/Transactions/List";
 
@@ -69,5 +74,95 @@ describe("old path of the client-side transactions hook", { timeout: 30_000 }, (
     ['import { TransactionsListPage } from "@msqd/lydia/Pages/Transactions/List";\nTransactionsListPage;'],
   ])("leaves the new paths unflagged: %s", (source) => {
     expect(deprecatedUses(source)).toEqual([]);
+  });
+});
+
+describe("old paths of the domain charts and the performance facet", { timeout: 30_000 }, () => {
+  it.each([
+    ["TransactionsChart", oldCharts.TransactionsChart, elementsCharts.TransactionsChart, rootExports.TransactionsChart],
+    [
+      "SummaryPerformancesChart",
+      oldCharts.SummaryPerformancesChart,
+      elementsCharts.SummaryPerformancesChart,
+      rootExports.SummaryPerformancesChart,
+    ],
+    [
+      "createThinBarSeries",
+      oldCharts.createThinBarSeries,
+      elementsCharts.createThinBarSeries,
+      rootExports.createThinBarSeries,
+    ],
+    [
+      "createWideBarSeries",
+      oldCharts.createWideBarSeries,
+      elementsCharts.createWideBarSeries,
+      rootExports.createWideBarSeries,
+    ],
+    [
+      "ChartTooltipFormatter",
+      oldCharts.ChartTooltipFormatter,
+      elementsCharts.ChartTooltipFormatter,
+      rootExports.ChartTooltipFormatter,
+    ],
+    ["PerformanceFacet", oldVariants.PerformanceFacet, elementsFacets.PerformanceFacet, rootExports.PerformanceFacet],
+  ])("%s is the same value at the old path, the Elements path and the root", (_name, old, elements, atRoot) => {
+    expect(old).toBe(elements);
+    expect(atRoot).toBe(elements);
+  });
+
+  it.each([
+    ['import { TransactionsChart } from "@msqd/lydia/Components/Charts";\nTransactionsChart;'],
+    ['import { SummaryPerformancesChart } from "@msqd/lydia/Components/Charts";\nSummaryPerformancesChart;'],
+    ['import { createThinBarSeries } from "@msqd/lydia/Components/Charts";\ncreateThinBarSeries;'],
+    ['import { createWideBarSeries } from "@msqd/lydia/Components/Charts";\ncreateWideBarSeries;'],
+    ['import { ChartTooltipFormatter } from "@msqd/lydia/Components/Charts";\nChartTooltipFormatter;'],
+    [
+      'import type { TransactionsChartProps } from "@msqd/lydia/Components/Charts";\nexport let a: TransactionsChartProps;',
+    ],
+    ['import type { TooltipData } from "@msqd/lydia/Components/Charts";\nexport let a: TooltipData;'],
+    ['import type { SplitTooltipParams } from "@msqd/lydia/Components/Charts";\nexport let a: SplitTooltipParams;'],
+    [
+      'import type { SummaryPerformancesChartProps } from "@msqd/lydia/Components/Charts";\nexport let a: SummaryPerformancesChartProps;',
+    ],
+    ['import type { ThinBarChartProps } from "@msqd/lydia/Components/Charts";\nexport let a: ThinBarChartProps;'],
+    ['import type { WideBarChartProps } from "@msqd/lydia/Components/Charts";\nexport let a: WideBarChartProps;'],
+    [
+      'import type { ChartTooltipFormatter } from "@msqd/lydia/Components/Charts";\nexport let a: ChartTooltipFormatter;',
+    ],
+    ['import type { ChartTooltipFormatter } from "@msqd/lydia/Components";\nexport let a: ChartTooltipFormatter;'],
+    ['import { PerformanceFacet } from "@msqd/lydia/Components/Facets";\nPerformanceFacet;'],
+    ['import { PerformanceFacet } from "@msqd/lydia/Components/Facets/Variants";\nPerformanceFacet;'],
+    [
+      'import type { PerformanceFacetProps } from "@msqd/lydia/Components/Facets/Variants";\nexport let a: PerformanceFacetProps;',
+    ],
+  ])("is flagged as deprecated by TypeScript: %s", (source) => {
+    expect(deprecatedUses(source)).not.toEqual([]);
+  });
+
+  it.each([
+    [
+      'import { TransactionsChart, SummaryPerformancesChart } from "@msqd/lydia/Elements/Charts";\nTransactionsChart;\nSummaryPerformancesChart;',
+    ],
+    ['import { PerformanceFacet } from "@msqd/lydia/Elements/Facets";\nPerformanceFacet;'],
+    ['import { TransactionsChart, PerformanceFacet } from "@msqd/lydia";\nTransactionsChart;\nPerformanceFacet;'],
+    [
+      'import { SummaryRateChart, ChartBarCalculator } from "@msqd/lydia/Components/Charts";\nSummaryRateChart;\nChartBarCalculator;',
+    ],
+  ])("leaves the new paths and the staying exports unflagged: %s", (source) => {
+    expect(deprecatedUses(source)).toEqual([]);
+  });
+
+  it("keeps the old interfaces mergeable: an augmentation from the old path compiles", () => {
+    const source = [
+      'import type { ThinBarChartProps } from "@msqd/lydia/Components/Charts";',
+      'declare module "@msqd/lydia/Components/Charts" {',
+      "  interface ThinBarChartProps {",
+      "    extra?: string;",
+      "  }",
+      "}",
+      'export let a: ThinBarChartProps["extra"];',
+    ].join("\n");
+    // deprecatedUses asserts there is no semantic diagnostic: the merged `extra` member resolves.
+    expect(deprecatedUses(source)).not.toEqual([]);
   });
 });
