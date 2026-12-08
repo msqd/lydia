@@ -6,9 +6,10 @@ import { deriveTransactionFacets } from "@msqd/lydia/Models/Transactions/facets"
 import { filterTransactions } from "@msqd/lydia/Models/Transactions/filtering";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { TransactionsDetailPage } from "@msqd/lydia/Pages/Transactions/Detail";
+import { toDetailedTransaction } from "@msqd/lydia/Pages/Transactions/Detail/TransactionsDetailPage.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { TransactionsListPage, type TransactionsListPageProps } from "./TransactionsListPage";
 
 // Layout wrapper for consistent page presentation
@@ -271,9 +272,9 @@ export const WithCustomBackground: Story = {
 
 // Interactive story with drawer functionality
 const TransactionsListWithDrawer = () => {
-  const [selectedTransaction, setSelectedTransaction] = useState<any | null>(null);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
 
-  const handleTransactionSelect = (transaction: any) => {
+  const handleTransactionSelect = (transaction: Transaction) => {
     setSelectedTransaction(transaction);
   };
 
@@ -286,6 +287,7 @@ const TransactionsListWithDrawer = () => {
       <TransactionsListPage
         onTransactionSelect={handleTransactionSelect}
         isDrawerOpen={!!selectedTransaction}
+        selectedId={selectedTransaction?.id ?? null}
         transactions={generateExtendedTransactions(95)} // Rich data for interactive demo
       />
 
@@ -298,7 +300,7 @@ const TransactionsListWithDrawer = () => {
         position="right"
         backdrop={false}
       >
-        <TransactionsDetailPage transaction={selectedTransaction} />
+        {selectedTransaction && <TransactionsDetailPage transaction={toDetailedTransaction(selectedTransaction)} />}
       </Drawer>
     </>
   );
@@ -307,6 +309,22 @@ const TransactionsListWithDrawer = () => {
 export const WithDrawerDetail: Story = {
   args: { transactions: [] },
   render: () => <TransactionsListWithDrawer />,
+  play: async ({ canvas, userEvent }) => {
+    for (const url of ["/api/users/profile", "/api/reports/heavy"]) {
+      const row = (await canvas.findAllByText(url))[0].closest("tr");
+      if (!row) throw new Error(`No row for ${url}`);
+      const duration = within(row).getByText(/^\d+(\.\d)?(ms|s)$/).textContent ?? "";
+
+      await userEvent.click(row);
+      const drawer = (await canvas.findByRole("heading", { name: "Transaction Details" })).closest(
+        "[data-drawer-content]",
+      ) as HTMLElement;
+      await userEvent.click(within(drawer).getAllByRole("button")[1]);
+      const field = (await within(drawer).findByText("Duration")).nextElementSibling;
+      await expect(field).toHaveTextContent(duration);
+      await userEvent.click(within(drawer).getByRole("button", { name: "Close drawer" }));
+    }
+  },
   parameters: {
     docs: {
       description: {
