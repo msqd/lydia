@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { LinkComponentType } from "../Navigation";
 import { customRender, screen } from "../Utilities/Testing";
-import { TabPanel, Tabs } from "./Tabs";
+import { getTabPanelProps, TabPanel, Tabs } from "./Tabs";
 
 const mockTabs = [
   { id: "account", name: "My Account", href: "#account", disabled: false },
@@ -515,5 +515,180 @@ describe("Tabs link component", () => {
       </Tabs>,
     );
     expect(tabsOf()[2]).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+describe("Tabs panel wiring", () => {
+  const items = [
+    { id: "one", name: "One" },
+    { id: "two", name: "Two" },
+  ];
+
+  const renderExternal = (props = {}) =>
+    customRender(
+      <>
+        <Tabs tabs={items} idPrefix="pfx" {...props} />
+        <div {...getTabPanelProps("pfx", "one")}>First</div>
+      </>,
+    );
+
+  it("gives each tab a stable id built from idPrefix and its item id", () => {
+    renderExternal();
+
+    expect(screen.getByRole("tab", { name: "One" })).toHaveAttribute("id", "pfx-tab-one");
+    expect(screen.getByRole("tab", { name: "Two" })).toHaveAttribute("id", "pfx-tab-two");
+  });
+
+  it("points the tabs at external panels and names the panel after its tab", () => {
+    renderExternal();
+
+    expect(screen.getByRole("tab", { name: "One" })).toHaveAttribute("aria-controls", "pfx-panel-one");
+    expect(screen.getByRole("tab", { name: "Two" })).toHaveAttribute("aria-controls", "pfx-panel-two");
+    const panel = screen.getByRole("tabpanel", { name: "One" });
+    expect(panel).toHaveAttribute("id", "pfx-panel-one");
+    expect(panel).toHaveAttribute("tabindex", "0");
+  });
+
+  it("returns the panel props for a prefix and an id", () => {
+    expect(getTabPanelProps("pfx", "one")).toEqual({
+      id: "pfx-panel-one",
+      role: "tabpanel",
+      "aria-labelledby": "pfx-tab-one",
+      tabIndex: 0,
+    });
+  });
+
+  it("refuses an empty prefix in getTabPanelProps", () => {
+    expect(() => getTabPanelProps("", "one")).toThrow(/Tabs:/);
+  });
+
+  it.each([
+    ["with a spaced id", "My tab", "pfx-panel-My%20tab", "pfx-tab-My%20tab"],
+    ["with an empty id", "", "pfx-panel-", "pfx-tab-"],
+    ["with a percent sign", "a%20b", "pfx-panel-a%2520b", "pfx-tab-a%2520b"],
+  ])("never throws and encodes the id, %s", (_label, id, panelId, tabId) => {
+    customRender(
+      <>
+        <Tabs tabs={[{ id, name: "Odd" }]} idPrefix="pfx" />
+        <div {...getTabPanelProps("pfx", id)}>Body</div>
+      </>,
+    );
+
+    const tab = screen.getByRole("tab", { name: "Odd" });
+    expect(tab).toHaveAttribute("id", tabId);
+    expect(tab).toHaveAttribute("aria-controls", panelId);
+    expect(screen.getByRole("tabpanel", { name: "Odd" })).toHaveAttribute("id", panelId);
+  });
+
+  it("keeps distinct ids distinct once encoded", () => {
+    expect(getTabPanelProps("pfx", "a b").id).not.toBe(getTabPanelProps("pfx", "a%20b").id);
+  });
+
+  it("renders with the default prefix and a spaced or empty id", () => {
+    customRender(
+      <Tabs
+        tabs={[
+          { id: "My tab", name: "Spaced" },
+          { id: "", name: "Empty" },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("tab", { name: "Spaced" }).id).not.toMatch(/\s/);
+    expect(screen.getByRole("tab", { name: "Empty" })).toBeInTheDocument();
+  });
+
+  it("renders with an empty or spaced prefix", () => {
+    customRender(<Tabs tabs={items} idPrefix="a b" />);
+    expect(screen.getByRole("tab", { name: "One" }).id).toBe("a%20b-tab-one");
+  });
+
+  it("treats an empty idPrefix like none: generated prefix, no aria-controls", () => {
+    customRender(<Tabs tabs={items} idPrefix="" />);
+
+    const tab = screen.getByRole("tab", { name: "One" });
+    expect(tab.id).toMatch(/^[^-].*-tab-one$/);
+    expect(tab).not.toHaveAttribute("aria-controls");
+  });
+
+  it("renders a numeric id", () => {
+    // untyped JSON can hand a number where the type says string
+    customRender(<Tabs tabs={[{ id: 1 as unknown as string, name: "Num" }]} />);
+
+    expect(screen.getByRole("tab", { name: "Num" }).id).toMatch(/-tab-1$/);
+  });
+
+  it("sets no aria-controls on navigation-only tabs, without idPrefix", () => {
+    customRender(<Tabs tabs={items} />);
+
+    expect(screen.getByRole("tab", { name: "One" })).not.toHaveAttribute("aria-controls");
+    expect(screen.getByRole("tab", { name: "Two" })).not.toHaveAttribute("aria-controls");
+  });
+
+  it("sets no aria-controls on link tabs, without idPrefix", () => {
+    customRender(<Tabs tabs={[{ id: "one", name: "One", href: "/one" }]} />);
+
+    expect(screen.getByRole("tab", { name: "One" })).not.toHaveAttribute("aria-controls");
+  });
+
+  it("generates a different prefix per instance when none is given", () => {
+    customRender(
+      <>
+        <Tabs tabs={items} />
+        <Tabs tabs={items} />
+      </>,
+    );
+
+    const ids = screen.getAllByRole("tab", { name: "One" }).map((tab) => tab.id);
+    expect(ids[0]).toMatch(/-tab-one$/);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it("links the tab to the panel Tabs renders itself", () => {
+    renderTabsComponent({ idPrefix: "own" });
+
+    const tab = screen.getByRole("tab", { name: "My Account" });
+    const panel = screen.getByRole("tabpanel", { name: "My Account" });
+    expect(tab).toHaveAttribute("id", "own-tab-account");
+    expect(tab).toHaveAttribute("aria-controls", panel.id);
+  });
+
+  it("names the tab list from aria-label or aria-labelledby", () => {
+    const { unmount } = renderExternal({ "aria-label": "Sections" });
+    expect(screen.getByRole("tablist", { name: "Sections" })).toBeInTheDocument();
+    unmount();
+
+    customRender(
+      <>
+        <h2 id="heading">Views</h2>
+        <Tabs tabs={items} aria-labelledby="heading" />
+      </>,
+    );
+    expect(screen.getByRole("tablist", { name: "Views" })).toBeInTheDocument();
+  });
+
+  it("labels the small-screen select, with a default", () => {
+    const { unmount } = renderExternal();
+    expect(screen.getByRole("combobox", { name: "Select a tab" })).toBeInTheDocument();
+    unmount();
+
+    renderExternal({ selectLabel: "Choose a view" });
+    expect(screen.getByRole("combobox", { name: "Choose a view" })).toBeInTheDocument();
+  });
+
+  it("still names the panel when the tab list is hidden, below 640 px", () => {
+    // jsdom has no media queries: the `hidden` class alone is what Tailwind applies below `sm`.
+    const style = document.createElement("style");
+    style.textContent = ".hidden { display: none; }";
+    document.head.append(style);
+    try {
+      renderExternal();
+
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "Select a tab" })).toBeVisible();
+      expect(screen.getByRole("tabpanel", { name: "One" })).toBeInTheDocument();
+    } finally {
+      style.remove();
+    }
   });
 });

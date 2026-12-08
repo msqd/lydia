@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { createContext, useContext, useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 import type { LinkComponentType } from "../Navigation";
-import { TabPanel, Tabs } from "./Tabs";
+import { getTabPanelProps, TabPanel, Tabs } from "./Tabs";
 
 const meta = {
   title: "Components/Tabs",
@@ -414,5 +414,34 @@ export const FocusedButtonTab: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab();
     await expectVisibleFocusRing(canvas.getByRole("tab", { name: "Overview" }));
+  },
+};
+
+const ExternalPanels = () => {
+  const [index, setIndex] = useState(0);
+  const idPrefix = "external";
+  const tab = buttonTabs[index];
+  return (
+    <div>
+      <Tabs tabs={buttonTabs} idPrefix={idPrefix} aria-label="System views" selectedIndex={index} onChange={setIndex} />
+      <div {...getTabPanelProps(idPrefix, tab.id)} className="mt-4 rounded-lg bg-gray-50 p-4">
+        {tab.name} content, rendered outside Tabs.
+      </div>
+    </div>
+  );
+};
+
+/** Panels rendered by the page: `idPrefix` and `getTabPanelProps` link each panel to its tab. */
+export const ExternalPanel: Story = {
+  args: { tabs: buttonTabs },
+  render: () => <ExternalPanels />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole("tablist", { name: "System views" })).toBeVisible();
+    await expect(canvas.getByRole("tabpanel", { name: "Overview" })).toBeVisible();
+
+    const network = canvas.getByRole("tab", { name: "Network" });
+    await expect(network).toHaveAttribute("aria-controls", "external-panel-network");
+    await userEvent.click(network);
+    await expect(canvas.getByRole("tabpanel", { name: "Network" })).toHaveAttribute("id", "external-panel-network");
   },
 };
