@@ -7,6 +7,7 @@ import {
   readRange,
   resolveDateRange,
 } from "@msqd/lydia/Models/Filters";
+import { DATE_PRESET_KEYS, isPresetKey } from "@msqd/lydia/Models/Filters/dateRange";
 import { effectiveCacheStatus, parseStatusSelection, statusClassOf, tagPairsOf } from "./encoding";
 import type { Transaction } from "./types";
 
@@ -53,6 +54,11 @@ const statusMatcher = (selected: string[]): ((transaction: Transaction) => boole
   };
 };
 
+const expectedPresets = [...DATE_PRESET_KEYS, "custom"]
+  .map((key) => `"${key}"`)
+  .join(", ")
+  .replace(/, ([^,]*)$/, " or $1");
+
 const matchesNothing = () => false;
 
 /** A bound as the criterion writes it: a non-empty string. */
@@ -81,9 +87,9 @@ const timeMatcher = (range: DateRangeFilter, now: Date | undefined): ((transacti
   const hasPreset = isWritten(preset) && preset !== "custom";
 
   if (hasPreset) {
-    // A preset key resolves to a range whatever the other fields hold; any other name resolves to nothing alone.
-    if (!resolveDateRange({ preset }).from) {
-      console.error(`Unknown time preset "${preset}": expected "1h", "24h", "7d", "30d" or "custom".`);
+    // A preset key resolves to a range whatever the other fields hold; any other name is unknown.
+    if (!isPresetKey(preset)) {
+      console.error(`Unknown time preset "${preset}": expected ${expectedPresets}.`);
       return matchesNothing;
     }
 

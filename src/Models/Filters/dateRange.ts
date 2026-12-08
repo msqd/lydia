@@ -51,7 +51,7 @@ const PRESET_SIZES: Record<DatePresetKey, { unit: "hours" | "days"; amount: numb
   "30d": { unit: "days", amount: 30 },
 };
 
-const isPresetKey = (preset: string | undefined): preset is DatePresetKey =>
+export const isPresetKey = (preset: string | undefined): preset is DatePresetKey =>
   preset !== undefined && (DATE_PRESET_KEYS as readonly string[]).includes(preset);
 
 /** Hours are elapsed hours; days are calendar days, so "7 d" keeps its wall-clock time across a DST change. */
