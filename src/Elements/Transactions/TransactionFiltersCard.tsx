@@ -1,5 +1,6 @@
 import { FacetListCard } from "@msqd/lydia/Components/Facets";
-import { DateRangeFacet, MultipleChoiceFacet, PerformanceFacet } from "@msqd/lydia/Components/Facets/Variants";
+import { DateRangeFacet, MultipleChoiceFacet } from "@msqd/lydia/Components/Facets/Variants";
+import { PerformanceFacet } from "@msqd/lydia/Elements/Facets";
 import type { FilterChangeHandler, Filters } from "@msqd/lydia/Models/Filters";
 import { canonicalStatusToken } from "@msqd/lydia/Models/Transactions/encoding";
 import type { TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";

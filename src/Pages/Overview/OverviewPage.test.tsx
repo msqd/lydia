@@ -17,14 +17,16 @@ const sampleHistory = { timeRange: "7d", onTimeRangeChange: () => {}, ...sampleH
 // instance ids make snapshots unstable. That is an environment boundary, not a design-system
 // component this page hands props to. Everything else here renders for real. See Testing.mdx, What to mock.
 vi.mock("@msqd/lydia/Components/Charts", () => ({
-  SummaryPerformancesChart: () => (
-    <div data-testid="summary-performances-chart" data-chart-type="performances">
-      Mocked SummaryPerformancesChart
-    </div>
-  ),
   SummaryRateChart: () => (
     <div data-testid="summary-rate-chart" data-chart-type="rate">
       Mocked SummaryRateChart
+    </div>
+  ),
+}));
+vi.mock("@msqd/lydia/Elements/Charts", () => ({
+  SummaryPerformancesChart: () => (
+    <div data-testid="summary-performances-chart" data-chart-type="performances">
+      Mocked SummaryPerformancesChart
     </div>
   ),
   TransactionsChart: () => (

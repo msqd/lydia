@@ -34,6 +34,8 @@
     "Components/Typography",
     "Components/Utilities",
     "Elements",
+    "Elements/Charts",
+    "Elements/Facets",
     "Elements/Http",
     "Elements/System",
     "Elements/Tpdex",
@@ -54,7 +56,6 @@
     "Pages/Transactions/List"
   ],
   "internal": {
-    "Components/Charts/Components": "re-exported by Components/Charts, public through it and the root",
     "Components/Charts/Hooks": "re-exported by Components/Charts, public through it and the root",
     "Components/Charts/Utils": "re-exported by Components/Charts, public through it and the root",
     "Elements/Transactions/Utils": "helpers of the transaction detail, not part of the surface"

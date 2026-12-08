@@ -205,7 +205,12 @@ try {
   const { html, chartHtml } = await import(pathToFileURL(join(app, "dist-ssr", "ssr.js")).href);
   assert.match(html, /Healthy/);
   assert.match(html, /bg-success-50/);
-  for (const name of ["TransactionsChart", "SummaryRateChart", "SummaryPerformancesChart"]) {
+  for (const name of [
+    "TransactionsChart",
+    "DeprecatedTransactionsChart",
+    "SummaryRateChart",
+    "SummaryPerformancesChart",
+  ]) {
     assert.match(chartHtml[name], /<div/, `${name} renders under Node ESM`);
   }
 

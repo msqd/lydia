@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as barrel from "./index";
 import { readArray, readDates, readRange, readSingle } from "./read";
 import type { Filters } from "./types";
 
@@ -121,5 +122,16 @@ describe("readSingle", () => {
 
   it("reads an absent filters object as empty", () => {
     expect(readSingle(undefined, "f")).toBeUndefined();
+  });
+});
+
+describe("Filters barrel", () => {
+  it("exports the four readers and keeps the internal helpers out", () => {
+    expect(barrel.readArray).toBe(readArray);
+    expect(barrel.readDates).toBe(readDates);
+    expect(barrel.readRange).toBe(readRange);
+    expect(barrel.readSingle).toBe(readSingle);
+    expect(barrel).not.toHaveProperty("asString");
+    expect(barrel).not.toHaveProperty("isRecord");
   });
 });

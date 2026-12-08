@@ -8,10 +8,10 @@ import type { DateRangeFilter, Filters, MinMaxFilter } from "./types";
 
 const raw = (filters: Filters | undefined, name: string): unknown => filters?.[name];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const asString = (value: unknown) => (typeof value === "string" ? value : undefined);
+export const asString = (value: unknown) => (typeof value === "string" ? value : undefined);
 
 const asNumber = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
 

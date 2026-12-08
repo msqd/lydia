@@ -1,9 +1,9 @@
+import type { OverviewTransaction } from "@msqd/lydia/Models";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { OverviewTransaction } from "../../Models";
 import { TransactionsChart } from "./TransactionsChart";
 
 const meta: Meta<typeof TransactionsChart> = {
-  title: "Components/Charts/TransactionsChart",
+  title: "Elements/Charts/TransactionsChart",
   component: TransactionsChart,
   tags: ["autodocs"],
   parameters: {

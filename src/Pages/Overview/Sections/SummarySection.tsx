@@ -1,8 +1,9 @@
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import { Card } from "@msqd/lydia/Components/Cards";
-import { SummaryPerformancesChart, SummaryRateChart } from "@msqd/lydia/Components/Charts";
+import { SummaryRateChart } from "@msqd/lydia/Components/Charts";
 import { DefaultLink, type LinkComponentType } from "@msqd/lydia/Components/Navigation";
 import { H2, H3 } from "@msqd/lydia/Components/Typography/Titles";
+import { SummaryPerformancesChart } from "@msqd/lydia/Elements/Charts";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
