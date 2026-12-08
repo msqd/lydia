@@ -7,6 +7,9 @@ import type { MediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
  */
 export type ContentType = MediaTypeKind;
 
+/** How the cache answered a request. */
+export type CacheStatus = "hit" | "miss" | "stale" | "bypass";
+
 /**
  * Base transaction model representing an HTTP API transaction
  */
@@ -28,7 +31,7 @@ export interface Transaction {
   userAgent?: string;
   remoteAddress?: string;
   cached?: boolean;
-  cacheStatus?: "hit" | "miss" | "stale" | "bypass";
+  cacheStatus?: CacheStatus;
   /**
    * TPDEX performance score, 0-100. Absent while a transaction is still running,
    * since there is nothing to score yet. Never substitute a value for absence: a
