@@ -106,9 +106,29 @@ const floorInputToHour = (value: string): string => {
   return parsed ? floorToHour(parsed) : "";
 };
 
+const STRING_FIELDS = ["startDate", "endDate", "preset", "from", "to"] as const;
+
+/**
+ * A value as the component reads it. It may come from a parsed URL, so any JSON value is accepted: a field that
+ * is not a string is read as empty, as `resolveDateRange` does, and other keys are kept.
+ */
+const normaliseValue = (raw: unknown): DateRange => {
+  const record: Record<string, unknown> =
+    typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const value: Record<string, unknown> = { ...record, startDate: "", endDate: "" };
+  for (const field of STRING_FIELDS) {
+    if (typeof record[field] === "string") {
+      value[field] = record[field];
+    } else if (field !== "startDate" && field !== "endDate") {
+      delete value[field];
+    }
+  }
+  return value as unknown as DateRange;
+};
+
 export function DateRangeSelector({
   label,
-  value = { startDate: "", endDate: "" },
+  value: rawValue,
   precision = "day",
   presets,
   startDatePlaceholder = precision === "hour" ? "Start date and time" : "Start date",
@@ -122,6 +142,7 @@ export function DateRangeSelector({
   ...props
 }: DateRangeSelectorProps) {
   const labelId = useId();
+  const value = normaliseValue(rawValue);
   const stored = resolveDateRange({ from: value.from, to: value.to });
   const storedInputs = stored.from && stored.to ? restoreInputs(precision, stored.from, stored.to) : undefined;
   // A custom range stored as `from` and `to` alone comes back with its inputs filled from them.
