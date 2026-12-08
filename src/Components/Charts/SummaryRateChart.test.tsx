@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { restoreThemeTokens, stubThemeTokens } from "../Utilities/Testing";
@@ -221,6 +221,7 @@ describe("SummaryRateChart", () => {
 
     afterEach(() => {
       restoreThemeTokens();
+      cleanup();
       document.documentElement.removeAttribute("data-theme");
     });
 
