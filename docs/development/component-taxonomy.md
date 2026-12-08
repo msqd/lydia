@@ -70,6 +70,8 @@ the [presentation boundary](./presentation-boundary.md), not choosing a tier.
   along.
 - **Composition flows down only.** Page → Section → Element → Component. A Component never imports
   an Element; an Element never imports a Section or Page.
+  The one exception is two deprecated re-export files, `Components/Charts/deprecated.ts` and
+  `Components/Facets/Variants/deprecated.ts`, exempt by exact path in `src/layers.test.ts` and removed at 1.0.
 - **Sample/mock data is not part of a tier.** It lives in a co-located `*.samples.ts(x)` (no module
   is built from it and the package ships none, [ADR 3](../adr/0003-npm-distribution.md)), consumed
   by stories and tests — never baked into the component. See `AlertsPage.samples.ts`.
@@ -82,8 +84,5 @@ The current tree does not yet fully follow the above. These are being aligned in
   pages are cleaned up, recurring regions become named Sections under their Page.
 - **A page-local `Components/` folder exists** (`Overview/Sections/Components/`). It is being
   flattened (co-located files) or promoted to real `Elements`/`Components` when reusable.
-  `Transactions/Detail/Components/` is gone: its parts live in `Elements/Transactions`, and the
-  folder only re-exports them, marked `@deprecated`, until a major.
-- **Some domain presentation still lives under `Pages/…/Components/`** (e.g. transaction request/
-  response views) while equivalent domain blocks live in `Elements/`. Domain-aware, reusable
-  blocks belong in `Elements/`.
+  `Pages/Transactions/Detail/Components/` holds only `@deprecated` re-exports of parts that now live in
+  `Elements/Transactions`, kept until a major.

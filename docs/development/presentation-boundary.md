@@ -34,3 +34,5 @@ Two executable guards run in the `unit` test project, so a regression fails CI:
   imports pass; a file under `Pages/<Page>/` that imports another page's folder (`Pages/Transactions/List`
   and `Pages/Transactions/Detail` are two pages) fails too; root files (`Settings.ts`, `index.ts`) belong to no layer. An import of the root barrel
   (`@msqd/lydia`, `@/index`, `../..`) counts as Pages, as it pulls in every layer.
+  Two files are exempt by exact path, `Components/Charts/deprecated.ts` and `Components/Facets/Variants/deprecated.ts`: deprecated re-exports of modules that moved up to `Elements/`, they import upward on purpose.
+  Both go at 1.0, with their `DEPRECATED_REEXPORTS` entry in the test; any other upward import still fails.

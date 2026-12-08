@@ -122,7 +122,7 @@ describe("old paths of the transaction detail components", { timeout: 30_000 }, 
 });
 
 describe("old interfaces of the transaction detail", { timeout: 30_000 }, () => {
-  it("stay mergeable: an augmentation from the old path compiles", () => {
+  it("merge an augmentation from the old path into the deprecated subinterface, which still compiles", () => {
     const source = [
       'import type { ContentRendererProps } from "@msqd/lydia/Pages/Transactions/Detail";',
       'declare module "@msqd/lydia/Pages/Transactions/Detail" {',
@@ -237,7 +237,7 @@ describe("old paths of the domain charts and the performance facet", { timeout: 
     expect(deprecatedUses(source)).toEqual([]);
   });
 
-  it("keeps the old interfaces mergeable: an augmentation from the old path compiles", () => {
+  it("merges an augmentation from the old path into the deprecated subinterface, which still compiles", () => {
     const source = [
       'import type { ThinBarChartProps } from "@msqd/lydia/Components/Charts";',
       'declare module "@msqd/lydia/Components/Charts" {',
