@@ -1,5 +1,5 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
-import { sampleDetailedTransaction } from "@msqd/lydia/Pages/Transactions/Detail/TransactionsDetailPage.samples";
+import { sampleDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { TransactionDetail } from "./TransactionDetail";

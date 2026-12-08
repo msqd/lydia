@@ -1,5 +1,5 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
-import { sampleDetailedTransaction } from "@msqd/lydia/Pages/Transactions/Detail/TransactionsDetailPage.samples";
+import { sampleDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TransactionDetail } from "./TransactionDetail";

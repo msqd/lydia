@@ -1,10 +1,13 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
+import {
+  LYDIAN_JPEG_DATA_URL,
+  LYDIAN_PNG_DATA_URL,
+} from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.images.samples";
+import { sampleDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
 import type { ContentType, DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { TransactionsDetailPage } from "./TransactionsDetailPage";
-import { LYDIAN_JPEG_DATA_URL, LYDIAN_PNG_DATA_URL } from "./TransactionsDetailPage.images.samples";
-import { sampleDetailedTransaction } from "./TransactionsDetailPage.samples";
 
 // Toast wrapper for proper functionality
 const ToastWrapper = (Story: React.ComponentType) => (

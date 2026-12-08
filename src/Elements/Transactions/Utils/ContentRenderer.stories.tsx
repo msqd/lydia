@@ -1,6 +1,6 @@
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { LYDIAN_PNG_DATA_URL } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.images.samples";
 import { decodeDataUrl } from "@msqd/lydia/Models/Http/dataUrl";
-import { LYDIAN_PNG_DATA_URL } from "@msqd/lydia/Pages/Transactions/Detail/TransactionsDetailPage.images.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect, within } from "storybook/test";
