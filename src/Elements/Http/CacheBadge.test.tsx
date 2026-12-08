@@ -35,34 +35,26 @@ describe("CacheBadge", () => {
     expect(badge).toHaveClass("bg-blue-50", "text-blue-700", "ring-blue-600/20");
   });
 
-  it("renders for legacy cached=true", () => {
-    render(<CacheBadge cached={true} />);
-    const badge = screen.getByTitle("Cached");
-    expect(badge).toBeInTheDocument();
-    expect(badge).toHaveTextContent("HIT");
-    expect(badge).toHaveClass("bg-success-50", "text-success-700", "ring-success-600/20");
+  it.each([
+    ["cached=true", { cached: true }, "HIT", "bg-success-50"],
+    ["cached=false", { cached: false }, "MISS", "bg-gray-50"],
+  ])("renders for legacy %s", (_label, props, text, colour) => {
+    render(<CacheBadge {...props} />);
+    const badge = screen.getByText(text);
+    expect(badge).toHaveAttribute("title", `Cache ${text}`);
+    expect(badge).toHaveClass(colour);
   });
 
-  // Each "returns null" case renders a hit alongside it: an assertion that something is absent
-  // also passes when the component stopped rendering anything at all. Nothing reported is not a
-  // miss, and neither is drawn, so the two are told apart by the filter rather than here.
-  it("returns null when no cache information", () => {
+  // Each "renders nothing" case renders a hit alongside it: an assertion that something is absent
+  // also passes when the component stopped rendering anything at all.
+  it.each([
+    ["no cache information", {}],
+    ["an unrecognised status", { cacheStatus: "revalidated" as never }],
+  ])("renders nothing for %s", (_label, props) => {
     render(
       <>
         <CacheBadge cacheStatus="hit" />
-        <CacheBadge />
-      </>,
-    );
-
-    expect(screen.getAllByText(/^(HIT|MISS|STALE|BYPASS)$/)).toHaveLength(1);
-    expect(screen.getByText("HIT")).toBeInTheDocument();
-  });
-
-  it("returns null when cached=false", () => {
-    render(
-      <>
-        <CacheBadge cacheStatus="hit" />
-        <CacheBadge cached={false} />
+        <CacheBadge {...props} />
       </>,
     );
 

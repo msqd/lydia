@@ -55,6 +55,20 @@ export const LegacyCached: Story = {
   },
 };
 
+export const LegacyNotCached: Story = {
+  name: "Legacy Not Cached (false)",
+  args: {
+    cached: false,
+  },
+};
+
+export const UnrecognisedStatus: Story = {
+  name: "Unrecognised Status (hidden)",
+  args: {
+    cacheStatus: "revalidated" as never,
+  },
+};
+
 export const NoCacheInfo: Story = {
   name: "No Cache Info (hidden)",
   args: {},

@@ -8,6 +8,7 @@ import { CacheBadge, RequestMethodBadge, ResponseStatusBadge } from "@msqd/lydia
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import { DurationDisplay, formatDuration } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
 import { RequestSummary } from "@msqd/lydia/Elements/Transactions/RequestSummary";
+import { effectiveCacheStatus } from "@msqd/lydia/Models/Transactions/encoding";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
@@ -98,7 +99,7 @@ export function TransactionMetadata({
                 <TpdexBadge score={transaction.tpdex} responseTime={transaction.responseTime} showScore={true} />
               </div>
             </div>
-            {(transaction.cacheStatus || transaction.cached) && (
+            {effectiveCacheStatus(transaction) !== "unknown" && (
               <div>
                 <div className="text-sm font-medium text-gray-500">Cache Status</div>
                 <div className="mt-1">

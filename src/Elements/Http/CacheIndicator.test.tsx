@@ -11,39 +11,20 @@ const iconsOf = (indicator: HTMLElement) => Array.from(indicator.querySelectorAl
 describe("CacheIndicator", () => {
   // Each "renders nothing" case renders a hit alongside it: an assertion that something is absent
   // also passes when the component stopped rendering anything at all.
-  it("renders nothing when no cache information is provided", () => {
+  it.each([
+    ["no cache information", {}],
+    ["cached false", { cached: false }],
+    ["a miss", { cacheStatus: "miss" as const }],
+    ["an unrecognised status", { cacheStatus: "revalidated" as never }],
+  ])("renders nothing for %s", (_label, props) => {
     render(
       <>
         <CacheIndicator cacheStatus="hit" />
-        <CacheIndicator />
+        <CacheIndicator {...props} />
       </>,
     );
 
-    expect(screen.getAllByLabelText(/^Cache /)).toHaveLength(1);
-    expect(screen.getByLabelText("Cache HIT - Response served from cache")).toBeInTheDocument();
-  });
-
-  it("renders nothing when cached is false (cache miss)", () => {
-    render(
-      <>
-        <CacheIndicator cacheStatus="hit" />
-        <CacheIndicator cached={false} />
-      </>,
-    );
-
-    expect(screen.getAllByLabelText(/^Cache /)).toHaveLength(1);
-    expect(screen.getByLabelText("Cache HIT - Response served from cache")).toBeInTheDocument();
-  });
-
-  it("renders nothing for cache miss", () => {
-    render(
-      <>
-        <CacheIndicator cacheStatus="hit" />
-        <CacheIndicator cacheStatus="miss" />
-      </>,
-    );
-
-    expect(screen.getAllByLabelText(/^Cache /)).toHaveLength(1);
+    expect(screen.getAllByRole("img")).toHaveLength(1);
     expect(screen.getByLabelText("Cache HIT - Response served from cache")).toBeInTheDocument();
   });
 

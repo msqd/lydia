@@ -161,6 +161,19 @@ describe("deriveTransactionFacets", () => {
       ]);
     });
 
+    it("counts an unrecognised status under Not reported", () => {
+      const transactions = [
+        transaction({ cacheStatus: "hit" }),
+        transaction({ cacheStatus: "revalidated" as never }),
+        transaction({}),
+      ];
+
+      expect(deriveTransactionFacets(transactions).cacheStatus).toEqual([
+        { name: "hit", label: "Cache Hit", count: 1 },
+        { name: "unknown", label: "Not reported", count: 2 },
+      ]);
+    });
+
     it("partitions the transactions, so the counts sum to the whole", () => {
       // Cache status is single-valued per transaction, so once "unknown" exists every transaction
       // lands in exactly one bucket. A reader can check the sidebar adds up.

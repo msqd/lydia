@@ -85,6 +85,39 @@ describe("TransactionMetadata", () => {
     expect(screen.getByText("192.168.1.100")).toBeInTheDocument();
   });
 
+  it.each([
+    ["a hit", { cacheStatus: "hit" as const }, "Cache HIT"],
+    ["a miss", { cacheStatus: "miss" as const }, "Cache MISS"],
+    ["a stale", { cacheStatus: "stale" as const }, "Cache STALE"],
+    ["a bypass", { cacheStatus: "bypass" as const }, "Cache BYPASS"],
+    ["cached true", { cached: true }, "Cache HIT"],
+    ["cached false", { cached: false }, "Cache MISS"],
+  ])("shows the cache status field for %s", (_label, cache, title) => {
+    customRender(
+      <ToastProvider>
+        <TransactionMetadata transaction={{ ...mockTransaction, ...cache }} defaultOpen={true} />
+      </ToastProvider>,
+    );
+
+    expect(screen.getByText("Cache Status")).toBeInTheDocument();
+    expect(screen.getByTitle(title)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["no cache information", {}],
+    ["an unrecognised status", { cacheStatus: "revalidated" as never }],
+  ])("hides the cache status field for %s", (_label, cache) => {
+    customRender(
+      <ToastProvider>
+        <TransactionMetadata transaction={{ ...mockTransaction, ...cache }} defaultOpen={true} />
+      </ToastProvider>,
+    );
+
+    // The client field proves the details grid rendered, so the absence is not an empty page.
+    expect(screen.getByText("Test Client")).toBeInTheDocument();
+    expect(screen.queryByText("Cache Status")).not.toBeInTheDocument();
+  });
+
   it("displays tags when provided", () => {
     const tags = { env: "production", severity: "critical" };
 

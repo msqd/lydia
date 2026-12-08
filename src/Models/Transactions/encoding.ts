@@ -1,4 +1,4 @@
-import type { Transaction } from "./types";
+import type { CacheStatus, Transaction } from "./types";
 
 /**
  * How a transaction is encoded into the values its facets offer.
@@ -69,20 +69,30 @@ export function parseStatusSelection(values: string[]): StatusSelection {
   };
 }
 
+const cacheStatuses = ["hit", "miss", "stale", "bypass"] as const satisfies readonly CacheStatus[];
+
+// Compile-time exhaustiveness: fails if a status is added to `CacheStatus` and not listed above.
+type MissingCacheStatus = Exclude<CacheStatus, (typeof cacheStatuses)[number]>;
+const allCacheStatusesListed: MissingCacheStatus extends never ? true : false = true;
+void allCacheStatusesListed;
+
 /**
  * Cache status, folding the legacy `cached` boolean into the status it stands for.
  *
  * A transaction that reported nothing resolves to `unknown`, not to `miss`. "Nothing is known" and
  * "the cache was consulted and did not have it" are different facts, and only the second is a miss;
  * calling absence a miss makes a claim the transaction never made. An explicit `cached: false` is
- * a claim, and stays a miss.
+ * a claim, and stays a miss; any non-boolean `cached` (`null`, `0`, `""`) reads as absent. A status
+ * outside the four known ones is `unknown` too.
  */
-export const effectiveCacheStatus = (transaction: Transaction): string => {
+export const effectiveCacheStatus = (
+  transaction: Pick<Transaction, "cacheStatus" | "cached">,
+): CacheStatus | "unknown" => {
   if (transaction.cacheStatus) {
-    return transaction.cacheStatus;
+    return (cacheStatuses as readonly string[]).includes(transaction.cacheStatus) ? transaction.cacheStatus : "unknown";
   }
 
-  if (transaction.cached === undefined) {
+  if (typeof transaction.cached !== "boolean") {
     return "unknown";
   }
 
