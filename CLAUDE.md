@@ -15,3 +15,10 @@ enough.
 
 Never include references to Claude, Anthropic or any AI assistant in commit messages, pull request titles or
 descriptions, code comments or documentation.
+
+## Kickoff questions
+
+- Does an issue change a workflow or a deploy that needs a repository setting or an environment rule (a `github-pages`
+  deployment policy, a ruleset, a secret)? List each as a user-only prerequisite.
+- Do the stories of the components the sprint touches render without error on `/next/`? A story that fails is a
+  defect issue before the GO.
