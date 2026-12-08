@@ -82,7 +82,8 @@ void allCacheStatusesListed;
  * A transaction that reported nothing resolves to `unknown`, not to `miss`. "Nothing is known" and
  * "the cache was consulted and did not have it" are different facts, and only the second is a miss;
  * calling absence a miss makes a claim the transaction never made. An explicit `cached: false` is
- * a claim, and stays a miss; any non-boolean `cached` (`null`, `0`, `""`) reads as absent. A status outside the four known ones is `unknown` too.
+ * a claim, and stays a miss; any non-boolean `cached` (`null`, `0`, `""`) reads as absent. A status
+ * outside the four known ones is `unknown` too.
  */
 export const effectiveCacheStatus = (
   transaction: Pick<Transaction, "cacheStatus" | "cached">,
