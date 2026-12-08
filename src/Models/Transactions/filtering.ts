@@ -2,10 +2,10 @@ import {
   type DateRangeFilter,
   type Filters,
   type MinMaxFilter,
-  parseLocalDay,
   readArray,
   readDates,
   readRange,
+  resolveDateRange,
 } from "@msqd/lydia/Models/Filters";
 import { effectiveCacheStatus, parseStatusSelection, statusClassOf, tagPairsOf } from "./encoding";
 import type { Transaction } from "./types";
@@ -15,6 +15,8 @@ export interface TransactionCriteria {
   filters?: Filters;
   /** Free text term, matched against the fields the search placeholder promises. */
   search?: string;
+  /** The instant a relative `time` preset (`"24h"`) ends at. Defaults to the current time. */
+  now?: Date;
 }
 
 /**
@@ -51,21 +53,56 @@ const statusMatcher = (selected: string[]): ((transaction: Transaction) => boole
   };
 };
 
-const matchesTimeRange = (transaction: Transaction, range: DateRangeFilter) => {
-  const timestamp = new Date(transaction.timestamp);
-  const start = parseLocalDay(range.startDate ?? "");
-  const end = parseLocalDay(range.endDate ?? "");
+const matchesNothing = () => false;
 
-  if (start && timestamp < start) {
-    return false;
+/** A bound as the criterion writes it: a non-empty string. */
+const isWritten = (bound: string | undefined) => bound !== undefined && bound !== "";
+
+/**
+ * The `time` criterion as a matcher, resolved once through `resolveDateRange`: day, hour, preset and stored
+ * `from`/`to` ranges follow one rule, `[from, to)`. A criterion with no bound filters nothing. One the resolver
+ * cannot honour (an unknown preset, a bound it dropped as not a date, a reversed range) is reported with
+ * `console.error` and matches nothing: ignoring it would show every transaction under a filter that looks active.
+ */
+const timeMatcher = (range: DateRangeFilter, now: Date | undefined): ((transaction: Transaction) => boolean) => {
+  const { preset } = range;
+  const hasPreset = isWritten(preset) && preset !== "custom";
+
+  if (hasPreset) {
+    // A preset key resolves to a range whatever the other fields hold; any other name resolves to nothing alone.
+    if (!resolveDateRange({ preset }).from) {
+      console.error(`Unknown time preset "${preset}": expected "1h", "24h", "7d", "30d" or "custom".`);
+      return matchesNothing;
+    }
+
+    if (now !== undefined && !(now instanceof Date && Number.isFinite(now.getTime()))) {
+      console.error("Invalid `now` in the criteria: expected a valid Date, the time preset cannot be resolved.");
+      return matchesNothing;
+    }
   }
 
-  if (end) {
-    const nextDay = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
-    return timestamp < nextDay;
+  const { from, to } = resolveDateRange(range, now);
+  // A bound the criterion writes that the resolver dropped is unusable, so is a reversed range (both dropped).
+  const dropped =
+    !hasPreset &&
+    ((!from && (isWritten(range.startDate) || isWritten(range.from))) ||
+      (!to && (isWritten(range.endDate) || isWritten(range.to))));
+
+  if (dropped) {
+    console.error(
+      `Unusable time range ${JSON.stringify(range)}: a bound is not a valid date or the range is reversed.`,
+    );
+    return matchesNothing;
   }
 
-  return true;
+  const start = from ? new Date(from).getTime() : undefined;
+  const end = to ? new Date(to).getTime() : undefined;
+
+  return (transaction) => {
+    const timestamp = new Date(transaction.timestamp).getTime();
+
+    return !((start !== undefined && timestamp < start) || (end !== undefined && timestamp >= end));
+  };
 };
 
 /**
@@ -102,7 +139,7 @@ const matchesTags = (transaction: Transaction, selected: string[]) => {
  * can answer them and the facet is ignored here.
  */
 export function filterTransactions(transactions: Transaction[], criteria: TransactionCriteria): Transaction[] {
-  const { filters = {}, search = "" } = criteria;
+  const { filters = {}, search = "", now } = criteria;
   const term = search.trim().toLowerCase();
 
   const endpoints = readArray(filters, "endpoint");
@@ -110,7 +147,7 @@ export function filterTransactions(transactions: Transaction[], criteria: Transa
   const matchesStatus = statusMatcher(readArray(filters, "status"));
   const cacheStatuses = readArray(filters, "cacheStatus");
   const tags = readArray(filters, "tags");
-  const time = readDates(filters, "time");
+  const matchesTime = timeMatcher(readDates(filters, "time"), now);
   const tpdex = readRange(filters, "tpdex");
   const boundedTpdex = tpdex.min !== undefined || tpdex.max !== undefined;
 
@@ -139,7 +176,7 @@ export function filterTransactions(transactions: Transaction[], criteria: Transa
       return false;
     }
 
-    if (!matchesTimeRange(transaction, time)) {
+    if (!matchesTime(transaction)) {
       return false;
     }
 

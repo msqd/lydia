@@ -182,6 +182,99 @@ describe("filterTransactions", () => {
     });
   });
 
+  describe("time range precision, presets and stored ranges", () => {
+    const now = new Date("2025-05-20T12:00:00");
+    const transactions = [
+      transaction({ id: "ten", timestamp: "2025-05-20T10:00:00" }),
+      transaction({ id: "eleven", timestamp: "2025-05-20T11:59:59" }),
+      transaction({ id: "twelve", timestamp: "2025-05-20T12:00:00" }),
+      transaction({ id: "nine", timestamp: "2025-05-20T09:59:59" }),
+      transaction({ id: "day-before", timestamp: "2025-05-19T11:00:00" }),
+      transaction({ id: "week-before", timestamp: "2025-05-10T11:00:00" }),
+    ];
+    const matching = (time: unknown, criteria: { now?: Date } = {}) =>
+      ids(filterTransactions(transactions, { filters: { time } as Filters, ...criteria }));
+    let report: MockInstance;
+
+    beforeEach(() => {
+      report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      report.mockRestore();
+    });
+
+    it("keeps an hour range as [start, end)", () => {
+      expect(matching({ startDate: "2025-05-20T10:00", endDate: "2025-05-20T12:00" })).toEqual(["ten", "eleven"]);
+    });
+
+    it("keeps the last 24 hours before the given now", () => {
+      expect(matching({ preset: "24h" }, { now })).toEqual(["ten", "eleven", "nine"]);
+      expect(matching({ preset: "1h" }, { now })).toEqual(["eleven"]);
+      expect(matching({ preset: "7d" }, { now })).toEqual(["ten", "eleven", "nine", "day-before"]);
+    });
+
+    it("lets a preset win over the typed dates, as the resolver does", () => {
+      const time = { preset: "1h", startDate: "2025-05-01", endDate: "2025-05-30" };
+
+      expect(matching(time, { now })).toEqual(["eleven"]);
+    });
+
+    it("resolves a preset against the current time by default", () => {
+      const recent = transaction({ id: "recent", timestamp: new Date(Date.now() - 60_000).toISOString() });
+
+      expect(ids(filterTransactions([recent, ...transactions], { filters: { time: { preset: "1h" } } }))).toEqual([
+        "recent",
+      ]);
+    });
+
+    it("keeps a stored custom range as [from, to)", () => {
+      const time = { preset: "custom", from: "2025-05-20T10:00:00+00:00", to: "2025-05-20T12:00:00+00:00" };
+      const zone = process.env.TZ;
+      process.env.TZ = "UTC";
+      try {
+        expect(matching(time)).toEqual(["ten", "eleven"]);
+      } finally {
+        process.env.TZ = zone;
+      }
+    });
+
+    it("ignores an empty range", () => {
+      expect(matching({})).toHaveLength(transactions.length);
+      expect(matching({ startDate: "", endDate: "" })).toHaveLength(transactions.length);
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["an unparseable start", { startDate: "garbage", endDate: "2025-05-20" }],
+      ["an unparseable end", { startDate: "2025-05-20", endDate: "garbage" }],
+      ["an unparseable hour", { startDate: "2025-05-20T10:00", endDate: "2025-05-20T25:00" }],
+      ["a reversed day range", { startDate: "2025-05-21", endDate: "2025-05-20" }],
+      ["a reversed hour range", { startDate: "2025-05-20T12:00", endDate: "2025-05-20T10:00" }],
+      ["an unparseable stored range", { preset: "custom", from: "garbage", to: "garbage" }],
+    ])("reports %s and matches nothing", (_name, time) => {
+      expect(matching(time)).toEqual([]);
+      expect(report).toHaveBeenCalledTimes(1);
+      expect(report).toHaveBeenCalledWith(expect.stringContaining("Unusable time range"));
+    });
+
+    it("reports an unknown preset by name and matches nothing", () => {
+      expect(matching({ preset: "2h" }, { now })).toEqual([]);
+      expect(report).toHaveBeenCalledWith(expect.stringContaining('"2h"'));
+    });
+
+    it.each([new Date("garbage"), "2025-05-20", 3])("reports an invalid now %j and matches nothing", (invalid) => {
+      expect(matching({ preset: "24h" }, { now: invalid as Date })).toEqual([]);
+      expect(report).toHaveBeenCalledWith(expect.stringContaining("`now`"));
+    });
+
+    it("reports a bad criterion once, even with nothing to filter", () => {
+      filterTransactions([], { filters: { time: { preset: "2h" } } });
+
+      expect(report).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe.each(["America/New_York", "Pacific/Kiritimati"])("time range day bounds in %s", (zone) => {
     const originalTimeZone = process.env.TZ;
 
@@ -203,12 +296,6 @@ describe("filterTransactions", () => {
 
     it("keeps the whole local end day and drops the day after", () => {
       expect(ids(filterTransactions(transactions, { filters: { time: day } }))).toEqual(["start-day", "end-day"]);
-    });
-
-    it("treats an invalid date as no bound", () => {
-      const filters = { time: { startDate: "garbage", endDate: "2025-05-05" } };
-
-      expect(ids(filterTransactions(transactions, { filters }))).toEqual(["before", "start-day", "end-day"]);
     });
   });
 
