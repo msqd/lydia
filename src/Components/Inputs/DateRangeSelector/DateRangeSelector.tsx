@@ -8,6 +8,7 @@ import {
   resolveDateRange,
 } from "@msqd/lydia/Models/Filters";
 import { nextHour, startOfHour } from "@msqd/lydia/Models/Filters/hours";
+import { asString, isRecord } from "@msqd/lydia/Models/Filters/read";
 import { type ComponentProps, useId } from "react";
 import { twMerge } from "tailwind-merge";
 import { Button } from "../../Buttons/Button";
@@ -106,21 +107,31 @@ const floorInputToHour = (value: string): string => {
   return parsed ? floorToHour(parsed) : "";
 };
 
-const STRING_FIELDS = ["startDate", "endDate", "preset", "from", "to"] as const;
+const OPTIONAL_FIELDS = ["preset", "from", "to"] as const;
+const READ_FIELDS: readonly string[] = ["startDate", "endDate", ...OPTIONAL_FIELDS];
 
 /**
  * A value as the component reads it. It may come from a parsed URL, so any JSON value is accepted: a field that
- * is not a string is read as empty, as `resolveDateRange` does, and other keys are kept.
+ * is not a string is read as empty, as `resolveDateRange` does, and a value that is not an object is read as `{}`.
+ * Other keys are kept, except an own `__proto__`, so a consumer merging the emitted range cannot have its
+ * prototype replaced.
  */
 const normaliseValue = (raw: unknown): DateRange => {
-  const record: Record<string, unknown> =
-    typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-  const value: Record<string, unknown> = { ...record, startDate: "", endDate: "" };
-  for (const field of STRING_FIELDS) {
-    if (typeof record[field] === "string") {
-      value[field] = record[field];
-    } else if (field !== "startDate" && field !== "endDate") {
+  const record = isRecord(raw) ? raw : {};
+  // The five fields are left out here: each is read once below.
+  const others = Object.keys(record).filter((key) => key !== "__proto__" && !READ_FIELDS.includes(key));
+  const value: Record<string, unknown> = {
+    ...Object.fromEntries(others.map((key) => [key, record[key]])),
+    startDate: asString(record.startDate) ?? "",
+    endDate: asString(record.endDate) ?? "",
+  };
+  for (const field of OPTIONAL_FIELDS) {
+    // Read once: a getter could answer a string to the check and something else to the copy.
+    const read = asString(record[field]);
+    if (read === undefined) {
       delete value[field];
+    } else {
+      value[field] = read;
     }
   }
   return value as unknown as DateRange;

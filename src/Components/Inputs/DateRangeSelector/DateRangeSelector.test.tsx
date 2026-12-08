@@ -1171,5 +1171,71 @@ describe("DateRangeSelector presets and hour precision", () => {
 
       expect(onChange).toHaveBeenCalledWith({ startDate: "2026-12-01", endDate: "" });
     });
+
+    it("reads a non-empty array as the whole value as {}, without its index keys", () => {
+      const onChange = vi.fn();
+      const value = ["2026-12-05", "2026-12-06"] as unknown as DateRange;
+      render(<DateRangeSelector value={value} onChange={onChange} startDatePlaceholder="From" />);
+
+      fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+
+      expect(onChange).toHaveBeenCalledWith({ startDate: "2026-12-01", endDate: "" });
+    });
+
+    it("reads each of the five fields once", () => {
+      const reads: string[] = [];
+      const value = {};
+      for (const field of ["startDate", "endDate", "preset", "from", "to"]) {
+        Object.defineProperty(value, field, {
+          enumerable: true,
+          get: () => {
+            reads.push(field);
+            return reads.filter((read) => read === field).length === 1 ? "2026-12-01" : 3;
+          },
+        });
+      }
+
+      expect(() => renderToStaticMarkup(<DateRangeSelector value={value as DateRange} />)).not.toThrow();
+
+      expect([...reads].sort()).toStrictEqual(["endDate", "from", "preset", "startDate", "to"]);
+    });
+  });
+
+  describe("keys other than the five fields", () => {
+    const changeFrom = (value: unknown) => {
+      const onChange = vi.fn();
+      render(<DateRangeSelector value={value as DateRange} onChange={onChange} startDatePlaceholder="From" />);
+      fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+      return onChange;
+    };
+
+    it("passes them through to onChange", () => {
+      expect(changeFrom({ startDate: "", endDate: "", extra: "kept" })).toHaveBeenCalledWith({
+        startDate: "2026-12-01",
+        endDate: "",
+        extra: "kept",
+      });
+    });
+
+    it("drops an own __proto__ key and leaves the prototype alone", () => {
+      const emitted = changeFrom(JSON.parse('{"startDate":"","endDate":"","__proto__":{"polluted":true},"extra":1}'))
+        .mock.calls[0][0];
+
+      expect(Object.prototype.hasOwnProperty.call(emitted, "__proto__")).toBe(false);
+      expect(Object.getPrototypeOf(emitted)).toBe(Object.prototype);
+      expect(emitted).toStrictEqual({ startDate: "2026-12-01", endDate: "", extra: 1 });
+    });
+
+    it("reads an object without a prototype", () => {
+      const value = Object.assign(Object.create(null), { startDate: "", endDate: "", extra: 1 });
+
+      expect(changeFrom(value)).toHaveBeenCalledWith({ startDate: "2026-12-01", endDate: "", extra: 1 });
+    });
+
+    it("reads a frozen object", () => {
+      const value = Object.freeze({ startDate: "", endDate: "", extra: 1 });
+
+      expect(changeFrom(value)).toHaveBeenCalledWith({ startDate: "2026-12-01", endDate: "", extra: 1 });
+    });
   });
 });
