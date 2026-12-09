@@ -9,6 +9,26 @@ Versions 0.1.0 to 0.4.0 were internal releases consumed from git as `lydia`, nev
 
 <!-- towncrier release notes start -->
 
+## [0.9.0] - 2026-12-09
+
+### Added
+
+- `Tabs` takes an optional `idPrefix` (default: a generated value) that gives each tab a stable id and an `aria-controls`, and the exported `getTabPanelProps(idPrefix, id)` returns the `id`, `role`, `aria-labelledby` and `tabIndex` of a panel rendered outside `Tabs`, so that its accessible name is its tab. The tab list takes an `aria-label` or `aria-labelledby`, which now land on the tab list and no longer on the group `div`, and the small-screen `<select>` a `selectLabel` ("Select a tab" by default). `SystemPage` uses them: its panel is named after its tab and its tab list is named "System views". `TabChangeVia` and `TabChangeDetails` are documented. ([#172](https://github.com/msqd/lydia/issues/172))
+
+### Changed
+
+- CacheBadge now shows MISS for `cached: false`; a cache status it does not recognise shows nothing. The detail page shows the cache field for a legacy `cached: false` (a `cacheStatus: "miss"` already showed it) and hides it for an unrecognised status (it showed an UNKNOWN badge). The legacy `cached: true` title reads "Cache HIT". A non-boolean `cached` (such as `null` or `1`) used to count as a hit or a miss by its truthiness; it now reads as absent, under "Not reported". An unrecognised status counts as "Not reported" in the facet and the filter. ([#215](https://github.com/msqd/lydia/issues/215))
+- The transactions list and the transaction detail are Elements, `TransactionsList` and `TransactionDetail` in `@msqd/lydia/Elements/Transactions`, which `TransactionsListPage`, `TransactionsDetailPage`, `ExplorerPage` and `AlertsPage` render; `TransactionsList` is the embedded list, with `searchSlot` and `filtersSlot` for a heading, a search field and a filters sidebar. `TransactionMetadata`, `TransactionMessage`, `DownloadButton`, `DownloadLink`, `BodyPreview` and `ContentRenderer` moved there too, with the new `TransactionsListHeader` and `TransactionsListFilters` that wrap its heading, search field and filters sidebar: the old `Pages/Transactions/Detail` and `Pages/Transactions/Detail/Components` paths still work and are marked `@deprecated`, as is the `variant` prop of `TransactionsListPage`. The layer guard now also fails on a page importing another page's folder.
+  The package root `@msqd/lydia` now also exports `TransactionsList`, `TransactionDetail`, `TransactionsListHeader`, `TransactionsListFilters`, `TransactionMetadata`, `TransactionMessage`, `DownloadButton`, `DownloadLink`, `BodyPreview`, `ContentRenderer` and `ContentSource`, with their `…Props` types, through `Elements`.
+  Augmenting a prop interface through an old deprecated path extends only its deprecated subinterface, not the props the component reads: augment `@msqd/lydia/Elements/...` instead. ([#226](https://github.com/msqd/lydia/issues/226))
+- The domain-typed charts (`TransactionsChart`, `SummaryPerformancesChart`, `createThinBarSeries`, `createWideBarSeries`, `ChartTooltipFormatter`) move to `@msqd/lydia/Elements/Charts` and `PerformanceFacet` to `@msqd/lydia/Elements/Facets`, since they are typed on the domain models. The old subpaths `@msqd/lydia/Components/Charts`, `@msqd/lydia/Components/Facets` and `@msqd/lydia/Components/Facets/Variants` re-export them as deprecated until 1.0, and the package root is unchanged. Augmenting a prop interface through `@msqd/lydia/Components/Charts` extends only its deprecated subinterface, not the props the component reads: augment `@msqd/lydia/Elements/Charts` instead. ([#229](https://github.com/msqd/lydia/issues/229))
+
+### Fixed
+
+- The in-memory `time` filter now reads hour ranges, presets (`"24h"`, with an optional `now` in the criteria) and stored `from`/`to` like `resolveDateRange`, and `readDates` keeps `preset`, `from` and `to`. A bound that is not a date, a reversed range or an unknown preset is reported with `console.error` and matches nothing, where it used to match everything. ([#190](https://github.com/msqd/lydia/issues/190))
+- A link, button, field or switch inside a clickable `DataTable` row now acts on its own keys and clicks: Enter and Space no longer open the row, arrows, Home and End move the caret in an input instead of the row focus, and a mouse click no longer opens the row. The label of a control counts as the control. A click on a control inside a row now also reaches the handlers above the table: the row no longer stops it. ([#192](https://github.com/msqd/lydia/issues/192))
+- The date range selector renders any value it is given, such as one parsed from a tampered URL: a field that is not a string reads as empty, and a value that is not an object reads as `{}`. ([#205](https://github.com/msqd/lydia/issues/205))
+
 ## [0.8.0] - 2026-12-08
 
 ### Breaking
@@ -341,3 +361,4 @@ First release.
 [0.6.1]: https://github.com/msqd/lydia/releases/tag/v0.6.1
 [0.7.0]: https://github.com/msqd/lydia/releases/tag/v0.7.0
 [0.8.0]: https://github.com/msqd/lydia/releases/tag/v0.8.0
+[0.9.0]: https://github.com/msqd/lydia/releases/tag/v0.9.0
