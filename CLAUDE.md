@@ -22,3 +22,5 @@ descriptions, code comments or documentation.
   deployment policy, a ruleset, a secret)? List each as a user-only prerequisite.
 - Do the stories of the components the sprint touches render without error on `/next/`? A story that fails is a
   defect issue before the GO.
+- Does an issue need a package version that `minimumReleaseAge` (`pnpm-workspace.yaml`) still refuses on the first
+  day of WORK? Install refuses it until then: the issue waits for a later sprint.
