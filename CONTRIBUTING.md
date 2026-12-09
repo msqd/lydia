@@ -58,6 +58,8 @@ Everything is in English: code, comments, documentation, commits, issues and pul
 
 Every added or changed component updates its tests and its stories. Each component has its own story file with examples. Write unit tests with Vitest and React Testing Library, and snapshot tests when testing rendering (update them with `pnpm test:update`).
 
+A story's `play` function acts only on what shows at every width: a part hidden below a breakpoint (`hidden sm:block`) cannot be reached on a narrow screen. The story tests run at the test browser's default width only, so such a test passes there and fails in a narrow viewport.
+
 ## Commits and pull requests
 
 - Commits are atomic and follow [Conventional Commits](https://www.conventionalcommits.org).
