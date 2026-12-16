@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { formatCount, formatDateTime, formatDuration, formatFileSize, formatPercent } from "./Formatting";
+
+// Intl writes some spaces as U+202F or U+00A0, depending on the ICU version.
+const plain = (text: string): string => text.replace(/[  ]/g, " ");
+
+describe("formatDuration", () => {
+  it.each([
+    [0.4, "0.4 ms", "0,4 ms"],
+    [12.345, "12 ms", "12 ms"],
+    [999.4, "999 ms", "999 ms"],
+    [999.5, "1.0 sec", "1,0 s"],
+    [999.96, "1.0 sec", "1,0 s"],
+    [1234, "1.2 sec", "1,2 s"],
+    [59_949, "59.9 sec", "59,9 s"],
+    [59_950, "1 min 0 sec", "1 min 0 s"],
+    [65_000, "1 min 5 sec", "1 min 5 s"],
+    [3_599_700, "1 hr 0 min", "1 h 0 min"],
+    [3_720_000, "1 hr 2 min", "1 h 2 min"],
+  ])("writes %d ms for en-US and fr-FR", (milliseconds, english, french) => {
+    expect(plain(formatDuration(milliseconds, "en-US"))).toBe(english);
+    expect(plain(formatDuration(milliseconds, "fr-FR"))).toBe(french);
+  });
+
+  it.each([
+    ["NaN", Number.NaN],
+    ["undefined", undefined],
+    ["negative", -5],
+    ["infinite", Number.POSITIVE_INFINITY],
+  ])("writes a dash for %s", (_name, value) => {
+    expect(formatDuration(value, "en-US")).toBe("—");
+    expect(formatDuration(value, "fr-FR")).toBe("—");
+  });
+});
+
+describe("formatPercent", () => {
+  it("takes a ratio and shows one decimal", () => {
+    expect(plain(formatPercent(0.1234, "en-US"))).toBe("12.3%");
+    expect(plain(formatPercent(0.1234, "fr-FR"))).toBe("12,3 %");
+    expect(plain(formatPercent(0.5, "en-US"))).toBe("50.0%");
+  });
+
+  it("writes a dash for an invalid ratio", () => {
+    expect(formatPercent(Number.NaN, "en-US")).toBe("—");
+    expect(formatPercent(undefined, "en-US")).toBe("—");
+  });
+});
+
+describe("formatCount", () => {
+  it("groups digits by locale", () => {
+    expect(plain(formatCount(1_234_567, "en-US"))).toBe("1,234,567");
+    expect(plain(formatCount(1_234_567, "fr-FR"))).toBe("1 234 567");
+  });
+
+  it("writes a dash for an invalid count", () => {
+    expect(formatCount(Number.NaN, "en-US")).toBe("—");
+    expect(formatCount(undefined, "en-US")).toBe("—");
+  });
+});
+
+describe("formatFileSize", () => {
+  it.each([
+    [0, "0 byte", "0 o"],
+    [1023, "1,023 byte", "1 023 o"],
+    [1536, "1.5 kB", "1,5 ko"],
+    [1024 ** 3, "1 GB", "1 Go"],
+    [1.5 * 1024 ** 4, "1.5 TB", "1,5 To"],
+    [1024 ** 5, "1,024 TB", "1 024 To"],
+  ])("writes %d bytes for en-US and fr-FR", (bytes, english, french) => {
+    expect(plain(formatFileSize(bytes, "en-US"))).toBe(english);
+    expect(plain(formatFileSize(bytes, "fr-FR"))).toBe(french);
+  });
+
+  it("writes a dash for an invalid size", () => {
+    expect(formatFileSize(-1, "en-US")).toBe("—");
+    expect(formatFileSize(Number.NaN, "en-US")).toBe("—");
+    expect(formatFileSize(undefined, "en-US")).toBe("—");
+  });
+});
+
+describe("formatDateTime", () => {
+  const timestamp = "2024-03-20T14:05:09Z";
+
+  it("writes a medium date and time, 12 h or 24 h by locale, in the viewer's time zone", () => {
+    expect(plain(formatDateTime(timestamp, "en-US"))).toBe("Mar 20, 2024, 2:05:09 PM");
+    expect(plain(formatDateTime(timestamp, "fr-FR"))).toBe("20 mars 2024, 14:05:09");
+  });
+
+  it("takes a Date or a number as well", () => {
+    expect(formatDateTime(new Date(timestamp), "en-US")).toBe(formatDateTime(timestamp, "en-US"));
+    expect(formatDateTime(Date.parse(timestamp), "en-US")).toBe(formatDateTime(timestamp, "en-US"));
+  });
+
+  it("takes options in place of the medium style", () => {
+    expect(formatDateTime(timestamp, "en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })).toBe("14:05");
+  });
+
+  it("writes a dash for an unparsable date", () => {
+    expect(formatDateTime("not a date", "en-US")).toBe("—");
+  });
+});

@@ -1,3 +1,4 @@
+import { formatPercent } from "@msqd/lydia/Models/Formatting";
 import type { ComponentProps, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -40,7 +41,7 @@ export function StatCard({ title, value, unit, icon, trend, className, ...props 
         <div className="mt-2">
           <span className={`text-sm ${trendColor} flex items-center`}>
             <span className="mr-1">{trendIcon}</span>
-            <span className={`font-medium ${trendColor}`}>{trend.value}%</span>
+            <span className={`font-medium ${trendColor}`}>{formatPercent(trend.value / 100)}</span>
             {trend.label && <span className="ml-1 text-gray-500">{trend.label}</span>}
           </span>
         </div>

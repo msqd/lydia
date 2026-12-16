@@ -20,7 +20,7 @@ across consumers, and no hidden coupling to how any one app loads its data.
 | Layer | Home |
 | --- | --- |
 | `Components/`, `Elements/` — presentation, props-driven | **Lydia** |
-| `Models/` — the prop contracts a component renders, plus pure, framework-free functions (`resolveDateRange`, `endpointHealth`, `mediaTypeKind`, `diffHeaders`, `safeUrl`); no React hooks | **Lydia** |
+| `Models/` — the prop contracts a component renders, plus pure, framework-free functions (`resolveDateRange`, `endpointHealth`, `mediaTypeKind`, `diffHeaders`, `safeUrl`, the internal `Formatting` module); no React hooks | **Lydia** |
 | Data fetching, query/cache, HTTP services, routing, orchestration | **Consumer** |
 
 ## Enforcement

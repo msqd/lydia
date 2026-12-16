@@ -2,6 +2,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CircuitBreakerStatus } from "./CircuitBreakerStatus";
 
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.testing");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
+
 describe("CircuitBreakerStatus", () => {
   it("displays closed circuit breaker status", () => {
     render(<CircuitBreakerStatus circuitBreaker={{ status: "closed", failureRate: 2.1 }} />);

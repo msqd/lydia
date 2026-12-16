@@ -1,10 +1,17 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
+import { formatDuration } from "@msqd/lydia/Models/Formatting";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import { act, fireEvent } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import { TransactionMetadata } from "./TransactionMetadata";
+
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.testing");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
 
 // Headless UI's Transition is replaced so a toast that closes itself is gone at once: the leave animation never
 // completes under the fake timers used below, so it would otherwise stay in the DOM. Everything else stays real.
@@ -62,7 +69,7 @@ describe("TransactionMetadata", () => {
     expect(screen.getByTestId("status-badge-200")).toBeInTheDocument();
 
     // Check for response time
-    expect(screen.getByText(/120ms/)).toBeInTheDocument();
+    expect(screen.getByText(formatDuration(120))).toBeInTheDocument();
   });
 
   it("renders expanded details when open", () => {
@@ -271,7 +278,7 @@ describe("TransactionMetadata", () => {
     );
 
     // Should show excellent TPDEX badge
-    expect(screen.getByText("50ms")).toBeInTheDocument();
+    expect(screen.getByText(formatDuration(50))).toBeInTheDocument();
 
     // Test tolerable response time (100-500ms)
     const moderateTransaction = { ...mockTransaction, responseTime: 300 };
@@ -280,7 +287,7 @@ describe("TransactionMetadata", () => {
         <TransactionMetadata transaction={moderateTransaction} />
       </ToastProvider>,
     );
-    expect(screen.getByText("300ms")).toBeInTheDocument();
+    expect(screen.getByText(formatDuration(300))).toBeInTheDocument();
 
     // Test frustrating response time (>500ms)
     const slowTransaction = { ...mockTransaction, responseTime: 1000 };
@@ -289,7 +296,7 @@ describe("TransactionMetadata", () => {
         <TransactionMetadata transaction={slowTransaction} />
       </ToastProvider>,
     );
-    expect(screen.getByText("1.0s")).toBeInTheDocument();
+    expect(screen.getByText(formatDuration(1000))).toBeInTheDocument();
   });
 
   it("shows the duration in the list's format in the header and the Duration field", () => {
@@ -299,8 +306,8 @@ describe("TransactionMetadata", () => {
       </ToastProvider>,
     );
 
-    expect(screen.getAllByText("1.2s")).toHaveLength(2);
-    expect(screen.queryByText(/1234ms/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(formatDuration(1234))).toHaveLength(2);
+    expect(screen.queryByText(/1234/)).not.toBeInTheDocument();
   });
 
   it("keeps the summary nodes across rerenders", () => {
@@ -312,7 +319,7 @@ describe("TransactionMetadata", () => {
     const method = screen.getByText("GET");
     const path = screen.getByText("/api/users/123");
     const status = screen.getByTestId("status-badge-200");
-    const duration = screen.getByText("120ms");
+    const duration = screen.getByText(formatDuration(120));
 
     rerender(
       <ToastProvider>
@@ -323,7 +330,7 @@ describe("TransactionMetadata", () => {
     expect(screen.getByText("GET")).toBe(method);
     expect(screen.getByText("/api/users/123")).toBe(path);
     expect(screen.getByTestId("status-badge-200")).toBe(status);
-    expect(screen.getByText("130ms")).toBe(duration);
+    expect(screen.getByText(formatDuration(130))).toBe(duration);
   });
 
   it("applies custom className", () => {

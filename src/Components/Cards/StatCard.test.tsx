@@ -1,6 +1,13 @@
+import { formatPercent } from "@msqd/lydia/Models/Formatting";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { StatCard } from "./StatCard";
+
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.testing");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
 
 describe("StatCard", () => {
   it("renders with required props", () => {
@@ -27,7 +34,7 @@ describe("StatCard", () => {
   it("renders with positive trend", () => {
     render(<StatCard title="Test Title" value="100" trend={{ value: 10, direction: "up", label: "vs last week" }} />);
 
-    const trendValue = screen.getByText("10%");
+    const trendValue = screen.getByText(formatPercent(0.1));
     const trendLabel = screen.getByText("vs last week");
 
     expect(trendValue).toBeInTheDocument();
@@ -38,7 +45,7 @@ describe("StatCard", () => {
   it("renders with negative trend", () => {
     render(<StatCard title="Test Title" value="100" trend={{ value: 5, direction: "down" }} />);
 
-    const trendValue = screen.getByText("5%");
+    const trendValue = screen.getByText(formatPercent(0.05));
 
     expect(trendValue).toBeInTheDocument();
     expect(trendValue.closest("span")).toHaveClass("text-danger-700");
@@ -47,7 +54,7 @@ describe("StatCard", () => {
   it("renders with neutral trend", () => {
     render(<StatCard title="Test Title" value="100" trend={{ value: 0, direction: "neutral" }} />);
 
-    const trendValue = screen.getByText("0%");
+    const trendValue = screen.getByText(formatPercent(0));
 
     expect(trendValue).toBeInTheDocument();
     expect(trendValue.closest("span")).toHaveClass("text-gray-500");
