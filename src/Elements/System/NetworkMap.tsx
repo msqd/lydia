@@ -1,31 +1,10 @@
 import { Card } from "@msqd/lydia/Components/Cards";
-import type { CircuitBreakerState } from "@msqd/lydia/Models/System";
+import type { CircuitBreakerState, NetworkConnection, NetworkTopology } from "@msqd/lydia/Models/System";
 import { useMemo, useState } from "react";
-import { EndpointNode, type EndpointNodeProps } from "./EndpointNode";
-import { EntrypointNode, type EntrypointNodeProps } from "./EntrypointNode";
+import { EndpointNode } from "./EndpointNode";
+import { EntrypointNode } from "./EntrypointNode";
 import { NetworkEdges } from "./NetworkEdges";
-import { ProxyNode, type ProxyNodeProps } from "./ProxyNode";
-
-export type NetworkEntrypoint = EntrypointNodeProps["entrypoint"];
-export type NetworkProxy = ProxyNodeProps["proxy"];
-export type NetworkEndpoint = EndpointNodeProps["endpoint"];
-
-export type NetworkConnection =
-  | { from: string; to: string; type: "entrypoint-proxy" }
-  | {
-      from: string;
-      to: string;
-      type: "proxy-endpoint";
-      circuitBreaker: { status: CircuitBreakerState; failureRate: number };
-    };
-
-/** Network topology: the nodes and connections rendered by the map. */
-export interface NetworkTopology {
-  entrypoints: NetworkEntrypoint[];
-  proxies: NetworkProxy[];
-  endpoints: NetworkEndpoint[];
-  connections: NetworkConnection[];
-}
+import { ProxyNode } from "./ProxyNode";
 
 export interface NetworkMapProps {
   /**

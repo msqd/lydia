@@ -1,5 +1,4 @@
-import type { CircuitBreakerState, HealthStatus } from "@msqd/lydia/Models/System";
-import type { NetworkTopology } from "./NetworkMap";
+import type { CircuitBreakerState, HealthStatus, NetworkTopology } from "@msqd/lydia/Models/System";
 
 /**
  * Sample network topology for stories, tests and the demo app. Presentation components take

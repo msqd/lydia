@@ -1,4 +1,4 @@
-import type { SystemDependency } from "./SystemDependencies";
+import type { SystemDependency } from "@msqd/lydia/Models/System";
 
 /** Sample data for the system Elements' stories and tests, kept out of the components. */
 const longUrl =
