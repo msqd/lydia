@@ -1,10 +1,14 @@
+import {
+  sampleAggregate,
+  sampleEndpointHealth,
+  sampleEndpointsByHealth,
+} from "@msqd/lydia/Pages/Overview/Sections/HistorySection.samples";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { sampleAggregate, sampleEndpointHealth, sampleEndpointsByHealth } from "../HistorySection.samples";
 import { TransactionsHistoryView } from "./TransactionsHistoryView";
 
 // ECharts renders to a canvas jsdom does not provide. See Testing.mdx, What to mock.
-vi.mock("@msqd/lydia/Elements/Charts", () => ({ TransactionsChart: () => <div data-testid="transactions-chart" /> }));
+vi.mock("./TransactionsChart", () => ({ TransactionsChart: () => <div data-testid="transactions-chart" /> }));
 
 const renderCard = (errorRate: number, { count = 10000, tpdex = 85 } = {}) => {
   const { name, data } = sampleEndpointHealth("api", { count, errorRate, tpdex });

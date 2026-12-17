@@ -1,8 +1,8 @@
 import { ButtonGroup } from "@msqd/lydia/Components/Buttons/ButtonGroup";
 import { Card } from "@msqd/lydia/Components/Cards";
 import { H2 } from "@msqd/lydia/Components/Typography/Titles";
+import { TransactionsHistoryView } from "@msqd/lydia/Elements/Charts";
 import type { OverviewData } from "@msqd/lydia/Models";
-import { TransactionsHistoryView } from "./Components";
 
 const buttonProps = [
   { key: "1h", title: "1 hour" },
