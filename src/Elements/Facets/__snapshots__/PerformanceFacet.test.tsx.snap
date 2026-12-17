@@ -13,12 +13,12 @@ exports[`PerformanceFacet > matches snapshot 1`] = `
       class="pt-0 text-sm text-gray-900 flex min-w-0 grow whitespace-nowrap font-normal"
     >
       <button
-        aria-controls="headlessui-disclosure-panel-_r_j_"
+        aria-controls="headlessui-disclosure-panel-[id-1]"
         aria-expanded="true"
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-_r_i_"
+        id="headlessui-disclosure-button-[id-1]"
         type="button"
       >
         <span
@@ -49,7 +49,7 @@ exports[`PerformanceFacet > matches snapshot 1`] = `
     class="mt-2 space-y-2"
     data-headlessui-state="open"
     data-open=""
-    id="headlessui-disclosure-panel-_r_j_"
+    id="headlessui-disclosure-panel-[id-1]"
   >
     <div
       class="range-slider relative flex items-center mt-4"
@@ -229,12 +229,12 @@ exports[`PerformanceFacet > matches snapshot with range selected 1`] = `
       class="pt-0 text-sm text-gray-900 flex min-w-0 grow whitespace-nowrap font-normal"
     >
       <button
-        aria-controls="headlessui-disclosure-panel-_r_l_"
+        aria-controls="headlessui-disclosure-panel-[id-1]"
         aria-expanded="true"
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-_r_k_"
+        id="headlessui-disclosure-button-[id-1]"
         type="button"
       >
         <span
@@ -290,7 +290,7 @@ exports[`PerformanceFacet > matches snapshot with range selected 1`] = `
     class="mt-2 space-y-2"
     data-headlessui-state="open"
     data-open=""
-    id="headlessui-disclosure-panel-_r_l_"
+    id="headlessui-disclosure-panel-[id-1]"
   >
     <div
       class="range-slider relative flex items-center mt-4"
