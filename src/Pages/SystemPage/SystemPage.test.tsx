@@ -5,6 +5,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SystemPage } from "./SystemPage";
 
+// The snapshot holds formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
+
 describe("SystemPage", () => {
   it("renders the system page title and content", () => {
     render(<SystemPage topology={sampleTopology} />);

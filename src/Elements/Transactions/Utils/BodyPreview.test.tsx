@@ -1,9 +1,16 @@
 import { FORMAT_CAP, PREVIEW_SIZE } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import { fireEvent } from "@testing-library/react";
 import { refractor } from "refractor/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import { ContentRenderer, isPreviewedBody } from "./ContentRenderer";
+
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
 
 const hostile = `<script>alert(1)</script><img src=x onerror="alert(1)">`;
 const bigHtml = `${hostile}${"y".repeat(FORMAT_CAP)}`;
@@ -17,7 +24,9 @@ describe("body too large to format", () => {
 
     const preview = screen.getByLabelText("Body preview");
     expect(preview.textContent).toBe(bigHtml.slice(0, PREVIEW_SIZE));
-    expect(screen.getByRole("status")).toHaveTextContent(/^Showing the first 64 KB of 2 MB\.$/);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `Showing the first ${formatFileSize(PREVIEW_SIZE)} of ${formatFileSize(bigHtml.length)}.`,
+    );
     expect(container.querySelector("script, img")).toBeNull();
     expect(highlight).not.toHaveBeenCalled();
   });
@@ -28,7 +37,9 @@ describe("body too large to format", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Show all" }));
     expect(screen.queryByLabelText("Body preview")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Showing all 2 MB as plain text, not reformatted.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `Showing all ${formatFileSize(bigHtml.length)} as plain text, not reformatted.`,
+    );
     expect(container.querySelector("script, img")).toBeNull();
     expect(highlight).not.toHaveBeenCalled();
 
