@@ -9,7 +9,7 @@ export interface WideBarChartProps {
   labelOption?: {
     show: boolean;
     rotate: number;
-    formatter: string;
+    formatter: string | ((params: { value?: unknown }) => string);
     fontSize: number;
     color?: string;
     rich: Record<string, any>;

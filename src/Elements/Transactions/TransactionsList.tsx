@@ -2,6 +2,7 @@ import { StarIcon } from "@heroicons/react/24/outline";
 import { DataTable, Paginator, type TypedColumn } from "@msqd/lydia/Components/DataTable";
 import { ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
 import { type Filters, hasActiveFilters } from "@msqd/lydia/Models/Filters";
+import { formatDateTime } from "@msqd/lydia/Models/Formatting";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { formatDistanceToNow } from "date-fns";
 import { type ComponentProps, type ReactNode, useState } from "react";
@@ -76,12 +77,7 @@ const formatDate = (timestamp: string) => {
   if (diffInHours < 1) {
     return formatDistanceToNow(date, { addSuffix: true });
   } else {
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return formatDateTime(date);
   }
 };
 
@@ -164,7 +160,7 @@ const types = {
     label: "Date",
     get: (transaction: Transaction) => transaction,
     format: (transaction: Transaction) => (
-      <div title={new Date(transaction.timestamp).toLocaleString()}>{formatDate(transaction.timestamp)}</div>
+      <div title={formatDateTime(transaction.timestamp)}>{formatDate(transaction.timestamp)}</div>
     ),
   } satisfies TypedColumn<Transaction, Transaction>,
 };

@@ -1,3 +1,4 @@
+import { formatCount } from "@msqd/lydia/Models/Formatting";
 import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import { Button } from "../Buttons";
@@ -277,8 +278,6 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
     </div>
   );
 }
-
-const formatCount = (count: number) => count.toLocaleString("en-US");
 
 // Helper function to determine the type of a JSON value
 function getNodeType(value: unknown): NodeType {

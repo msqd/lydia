@@ -5,6 +5,7 @@ import { chartColorTokens } from "@msqd/lydia/Components/Charts/Utils/ChartColor
 import { ReactEChartsCore } from "@msqd/lydia/Components/Charts/Utils/ReactEChartsCore";
 import { TimeFormatter } from "@msqd/lydia/Components/Charts/Utils/TimeFormatter";
 import type { OverviewTransaction } from "@msqd/lydia/Models";
+import { formatCount } from "@msqd/lydia/Models/Formatting";
 import { BarChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
@@ -26,7 +27,7 @@ export interface TransactionsChartProps {
 const labelOption = {
   show: true,
   rotate: 90,
-  formatter: "{c}",
+  formatter: ({ value }: { value?: unknown }) => formatCount(typeof value === "number" ? value : undefined),
   fontSize: 12,
   rich: {
     name: {},

@@ -4,6 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsListPage } from "./TransactionsListPage";
 
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
+
 // Design-system children render for real in this file. Mocking Badge, TpdexBadge or the Http
 // elements would make the snapshot record the page's skeleton against itself: a change to badge
 // sizing on this page and moved no snapshot, because the badges were mocked away. Mock only what

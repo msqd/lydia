@@ -1,6 +1,7 @@
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/20/solid";
 import { Badge } from "@msqd/lydia/Components/Badges";
 import { useClickOutside } from "@msqd/lydia/Components/Utilities/useClickOutside";
+import { formatPercent } from "@msqd/lydia/Models/Formatting";
 import { type CircuitBreakerState, circuitBreakerStatusMap } from "@msqd/lydia/Models/System";
 import { useState } from "react";
 
@@ -71,7 +72,7 @@ export function CircuitBreakerStatus({
             <Badge color={config.color} className="text-xs px-1 py-0">
               {config.icon}
             </Badge>
-            <span className="text-xs text-gray-600">{circuitBreaker.failureRate.toFixed(1)}%</span>
+            <span className="text-xs text-gray-600">{formatPercent(circuitBreaker.failureRate / 100)}</span>
             <ChevronDownIcon className="w-3 h-3 text-gray-400" />
           </button>
 
@@ -86,7 +87,7 @@ export function CircuitBreakerStatus({
         <Badge color={config.color} className="text-xs px-1 py-0">
           {config.icon}
         </Badge>
-        <span className="text-xs text-gray-600">{circuitBreaker.failureRate.toFixed(1)}%</span>
+        <span className="text-xs text-gray-600">{formatPercent(circuitBreaker.failureRate / 100)}</span>
       </div>
     );
   }
@@ -116,7 +117,7 @@ export function CircuitBreakerStatus({
 
       <div className="text-xs text-gray-500">
         <div>{config.description}</div>
-        <div>Failure rate: {circuitBreaker.failureRate.toFixed(1)}%</div>
+        <div>Failure rate: {formatPercent(circuitBreaker.failureRate / 100)}</div>
       </div>
     </div>
   );
