@@ -21,6 +21,7 @@ Install with `pnpm install --frozen-lockfile`.
 | `pnpm test:storybook <name>` | Story tests in a browser; omit the name to run them all. |
 | `pnpm test:all` | Unit and story tests. |
 | `pnpm test:update` | Update the unit snapshots. |
+| `pnpm bench` | Run the benches. CPU-heavy: it runs on one worker. |
 | `pnpm storybook` | Build Storybook. Check that it builds; the development server is `pnpm dev`. |
 | `pnpm build` | Build the library. |
 | `pnpm check` | Lint and format the JS, TS and JSON files in the scope of `files.includes` in `biome.jsonc`, **rewriting files** (`biome check --write`), then type-check. |
