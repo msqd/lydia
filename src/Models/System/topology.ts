@@ -1,24 +1,24 @@
 import type { CircuitBreakerState, HealthStatus } from "./types";
 
-export interface NetworkEntrypoint {
+export type NetworkEntrypoint = {
   id: string;
   name: string;
   port: number;
   path: string;
-}
+};
 
-export interface NetworkProxy {
+export type NetworkProxy = {
   id: string;
   name: string;
   implementation: string;
-}
+};
 
-export interface NetworkEndpoint {
+export type NetworkEndpoint = {
   id: string;
   name: string;
   url: string;
   health: HealthStatus;
-}
+};
 
 export type NetworkConnection =
   | { from: string; to: string; type: "entrypoint-proxy" }
