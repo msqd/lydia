@@ -29,6 +29,7 @@ export default defineConfig({
           include: ["src/**/*.test.{ts,tsx}", ".storybook/**/*.test.{ts,tsx}"],
           exclude: ["**/*.stories.{ts,tsx}"],
           setupFiles: ["./vitest.setup.ts"],
+          benchmark: { include: ["src/**/*.bench.ts"] },
         },
       },
       {
