@@ -8,7 +8,8 @@ export interface BodyInput {
   content?: HttpBody | undefined;
   /** @deprecated Give a `mediaType`. */
   contentType?: ContentType | undefined;
-  mediaType?: string | undefined;
+  /** `null` (a JSON backend's absent value) counts as absent. */
+  mediaType?: string | null | undefined;
   source?: ContentSource | undefined;
   headers?: HttpHeader[] | undefined;
 }
@@ -34,7 +35,7 @@ export interface ResolvedBody {
  * content, falls back on the `Content-Type` header, then on binary.
  */
 export function resolveBody({ content, contentType, mediaType, source, headers }: BodyInput): ResolvedBody {
-  const kind = mediaType === undefined ? contentType : mediaTypeKind(mediaType);
+  const kind = mediaType == null ? contentType : mediaTypeKind(mediaType);
 
   if (source !== undefined && (content === undefined || content === "")) {
     const effectiveMediaType = mediaType ?? findHeader(headers, "Content-Type");

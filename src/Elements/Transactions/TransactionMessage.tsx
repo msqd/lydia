@@ -30,7 +30,17 @@ export function TransactionMessage({
   className,
   ...props
 }: TransactionMessageProps) {
-  const { previewed } = useMemo(() => resolveBody({ ...message, content: message.body }), [message]);
+  const { previewed } = useMemo(
+    () =>
+      resolveBody({
+        content: message.body,
+        contentType: message.contentType,
+        mediaType: message.mediaType,
+        source: message.source,
+        headers: message.headers,
+      }),
+    [message],
+  );
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>

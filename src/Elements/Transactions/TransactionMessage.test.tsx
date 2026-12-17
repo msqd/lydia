@@ -86,6 +86,25 @@ describe("TransactionMessage body kind and source", () => {
     expect(screen.getByText(/application\/pdf/)).toBeInTheDocument();
   });
 
+  it("renders a null mediaType like an absent one", () => {
+    const body = "y".repeat(FORMAT_CAP + 1);
+    const raw = { headers: [], body, mediaType: null, contentType: "html" } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("renders a message with a throwing getter on a field it ignores", () => {
+    const hostile = { headers: [], body: "{}" };
+    Object.defineProperty(hostile, "internal", {
+      enumerable: true,
+      get() {
+        throw new Error("unrelated getter read");
+      },
+    });
+    render(<TransactionMessage title="Response" message={hostile} defaultOpen={true} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+  });
+
   it("shows no body section without a body or a source", () => {
     render(<TransactionMessage title="Response" message={{ headers: [] }} />);
     expect(screen.queryByText("Body")).not.toBeInTheDocument();

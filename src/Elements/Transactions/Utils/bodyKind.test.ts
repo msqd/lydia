@@ -13,6 +13,12 @@ describe("resolveBody", () => {
     expect(resolveBody({ content: "x", contentType: "html" }).kind).toBe("html");
   });
 
+  it("treats a null mediaType as absent", () => {
+    expect(resolveBody({ content: "x", mediaType: null, contentType: "html" }).kind).toBe("html");
+    expect(resolveBody({ content: "x", mediaType: null }).kind).toBeUndefined();
+    expect(resolveBody({ source: { url: "https://x.test/a" }, mediaType: null }).kind).toBe("binary");
+  });
+
   it("leaves the kind open for in-memory content with no type", () => {
     expect(resolveBody({ content: "x" }).kind).toBeUndefined();
   });
