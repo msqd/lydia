@@ -5,9 +5,8 @@ import {
   FolderIcon,
   FolderOpenIcon,
 } from "@heroicons/react/24/outline";
-import { apiOf, type EndpointNodeType, type Selection, segmentsOf } from "@msqd/lydia/Models/Transactions/endpoints";
+import type { EndpointCount, EndpointNodeType, Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import { MAX_TREE_DEPTH } from "@msqd/lydia/Models/Transactions/treeDepth";
-import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { type ComponentProps, useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -24,8 +23,12 @@ export interface TreeNode {
 }
 
 export interface TransactionsExplorerSidebarProps extends Omit<ComponentProps<"div">, "onSelect"> {
-  /** Transaction data to build the tree from */
-  transactions: Transaction[];
+  /**
+   * The tree's data: how many transactions each API holds at each path. The tree sums them up the
+   * levels, so a path that is a folder counts the transactions below it. A consumer backed by a
+   * server returns these counts; `endpointsOf` derives them from transactions already in memory.
+   */
+  endpoints: EndpointCount[];
   /** Currently selected node */
   selected?: Selection | null;
   /** Expanded node ids. When omitted the sidebar keeps its own, and `onToggleExpand` only reports. */
@@ -52,19 +55,17 @@ interface Trie {
   children: Map<string, Trie>;
 }
 
-/** One pass over the transactions: a trie per API, each node counting the transactions at or below it. */
-function buildApiTree(transactions: Transaction[]): TreeNode[] {
+/** One pass over the endpoints: a trie per API, each node counting the transactions at or below it. */
+function buildApiTree(endpoints: EndpointCount[]): TreeNode[] {
   const tries = new Map<string, Trie>();
-  for (const transaction of transactions) {
-    const apiName = apiOf(transaction);
+  for (const { apiName, segments: all, count } of endpoints) {
     let root = tries.get(apiName);
     if (!root) {
       root = { count: 0, children: new Map() };
       tries.set(apiName, root);
     }
-    root.count++;
+    root.count += count;
     let node: Trie = root;
-    const all = segmentsOf(transaction);
     // Past the depth cap the rest of the path folds into one leaf, so depth, and recursion, stay bounded.
     const path =
       all.length > MAX_TREE_DEPTH ? [...all.slice(0, MAX_TREE_DEPTH), all.slice(MAX_TREE_DEPTH).join("/")] : all;
@@ -74,7 +75,7 @@ function buildApiTree(transactions: Transaction[]): TreeNode[] {
         child = { count: 0, children: new Map(), folded: index === MAX_TREE_DEPTH ? all : undefined };
         node.children.set(segment, child);
       }
-      child.count++;
+      child.count += count;
       node = child;
     });
   }
@@ -224,7 +225,7 @@ function TreeNodeComponent({
  * Features the same clean design as other sidebar components in the Elements namespace.
  */
 export function TransactionsExplorerSidebar({
-  transactions,
+  endpoints,
   selected = null,
   expandedNodes: controlledExpandedNodes,
   onSelect = () => {},
@@ -247,7 +248,7 @@ export function TransactionsExplorerSidebar({
     onToggleExpand?.(nodeId);
   };
 
-  const apiTree = useMemo(() => buildApiTree(transactions), [transactions]);
+  const apiTree = useMemo(() => buildApiTree(endpoints), [endpoints]);
 
   return (
     <div className={twMerge("bg-white rounded-lg shadow overflow-hidden flex flex-col", className)} {...props}>
@@ -279,6 +280,6 @@ export function TransactionsExplorerSidebar({
   );
 }
 
-export type { Selection };
+export type { EndpointCount, Selection };
 // Export utility functions for external use
 export { buildApiTree };

@@ -10,6 +10,24 @@ import { twMerge } from "tailwind-merge";
 import { DurationDisplay } from "./DurationDisplay";
 import { RequestSummary } from "./RequestSummary";
 
+/** The props that describe the list's data and its controls, as a page passes them through to the list. */
+export type TransactionsListDataProps = Pick<
+  TransactionsListProps,
+  | "searchSlot"
+  | "filtersSlot"
+  | "filters"
+  | "onResetFilters"
+  | "search"
+  | "page"
+  | "total"
+  | "pageCount"
+  | "itemsPerPage"
+  | "onPageChange"
+  | "favorites"
+  | "onFavoriteChange"
+  | "isLoading"
+>;
+
 export interface TransactionsListProps extends ComponentProps<"div"> {
   className?: string;
   onRowClick?: (id: string) => void;

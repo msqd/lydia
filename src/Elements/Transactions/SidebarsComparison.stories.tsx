@@ -1,5 +1,6 @@
 import { useFacetState } from "@msqd/lydia/Components/Facets";
 import type { Filters } from "@msqd/lydia/Models/Filters";
+import { endpointsOf } from "@msqd/lydia/Models/Transactions/endpoints";
 import { deriveTransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -135,7 +136,7 @@ export const SideBySide: Story = {
             <h2 className="text-lg font-semibold text-gray-800 mb-3">Explorer Sidebar</h2>
             <div className="w-80">
               <TransactionsExplorerSidebar
-                transactions={sampleTransactions}
+                endpoints={endpointsOf(sampleTransactions)}
                 selected={selected}
                 onSelect={setSelected}
                 title="API Endpoints"
@@ -185,12 +186,7 @@ export const EmptyStates: Story = {
           <div className="flex-shrink-0">
             <h2 className="text-lg font-semibold text-gray-800 mb-3">Explorer (No Data)</h2>
             <div className="w-80">
-              <TransactionsExplorerSidebar
-                transactions={[]}
-                onSelect={fn()}
-                onToggleExpand={fn()}
-                title="API Endpoints"
-              />
+              <TransactionsExplorerSidebar endpoints={[]} onSelect={fn()} onToggleExpand={fn()} title="API Endpoints" />
             </div>
           </div>
         </div>
@@ -238,7 +234,7 @@ export const HeaderStyling: Story = {
             <h2 className="text-lg font-semibold text-gray-800 mb-3">Explorer Header</h2>
             <div className="w-80">
               <TransactionsExplorerSidebar
-                transactions={sampleTransactions.slice(0, 15)}
+                endpoints={endpointsOf(sampleTransactions.slice(0, 15))}
                 selected={usersApi}
                 expandedNodes={new Set(["users-api"])}
                 onSelect={fn()}

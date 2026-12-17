@@ -1,3 +1,4 @@
+import { endpointsOf } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -25,8 +26,8 @@ const meta: Meta<typeof TransactionsExplorerSidebar> = {
   },
   tags: ["autodocs"],
   argTypes: {
-    transactions: {
-      description: "Array of transactions to build the tree from",
+    endpoints: {
+      description: "How many transactions each API holds at each path, which the tree sums up the levels",
     },
     selected: {
       control: "object",
@@ -123,7 +124,7 @@ const sampleTransactions = generateSampleTransactions();
 
 export const Default: Story = {
   args: {
-    transactions: sampleTransactions,
+    endpoints: endpointsOf(sampleTransactions),
     onSelect: fn(),
     onToggleExpand: fn(),
   },
@@ -148,7 +149,7 @@ export const Default: Story = {
 
 export const WithSelection: Story = {
   args: {
-    transactions: sampleTransactions,
+    endpoints: endpointsOf(sampleTransactions),
     selected: { type: "api", apiName: "users-api", segments: [] },
     expandedNodes: new Set(["users-api"]),
     onSelect: fn(),
@@ -166,7 +167,7 @@ export const WithSelection: Story = {
 
 export const WithDeepNesting: Story = {
   args: {
-    transactions: [
+    endpoints: endpointsOf([
       {
         id: "tx001",
         url: "/api/v1/resources/users/profiles/settings/privacy",
@@ -206,7 +207,7 @@ export const WithDeepNesting: Story = {
         userAgent: "AdminPanel/1.0",
         remoteAddress: "192.168.1.3",
       },
-    ],
+    ]),
     expandedNodes: new Set(["api-v1", "api-v1/api", "api-v1/api/v1"]),
     onSelect: fn(),
     onToggleExpand: fn(),
@@ -223,14 +224,14 @@ export const WithDeepNesting: Story = {
 
 export const EmptyState: Story = {
   args: {
-    transactions: [],
+    endpoints: [],
     onSelect: fn(),
     onToggleExpand: fn(),
   },
   parameters: {
     docs: {
       description: {
-        story: "Empty state when no transactions are provided. Shows a helpful message to guide users.",
+        story: "Empty state when no endpoints are provided. Shows a helpful message to guide users.",
       },
     },
   },
@@ -238,7 +239,7 @@ export const EmptyState: Story = {
 
 export const CustomTitle: Story = {
   args: {
-    transactions: sampleTransactions.slice(0, 10), // Smaller dataset
+    endpoints: endpointsOf(sampleTransactions.slice(0, 10)), // Smaller dataset
     title: "Service Registry",
     onSelect: fn(),
     onToggleExpand: fn(),
@@ -269,7 +270,7 @@ export const Interactive: Story = {
     );
   },
   args: {
-    transactions: sampleTransactions,
+    endpoints: endpointsOf(sampleTransactions),
   },
   parameters: {
     docs: {

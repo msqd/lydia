@@ -5,44 +5,60 @@ import {
   TransactionDetail,
   TransactionsExplorerSidebar,
   TransactionsList,
-  useClientSideTransactions,
+  type TransactionsListDataProps,
 } from "@msqd/lydia/Elements/Transactions";
-import { isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
+import type { EndpointCount, Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { twMerge } from "tailwind-merge";
 
-export interface ExplorerPageProps {
-  transactions: DetailedTransaction[];
+export interface ExplorerPageProps extends TransactionsListDataProps {
+  /**
+   * The tree's data: how many transactions each API holds at each path. The page never counts them
+   * itself; `endpointsOf` derives them from transactions already in memory.
+   */
+  endpoints: EndpointCount[];
+  /**
+   * The transactions for `selectedPath`, exactly as the list shows them: the page does not filter,
+   * sort or paginate them. The list props (`page`, `total`, `onPageChange`, ...) describe them.
+   */
+  transactions: Transaction[];
   /** The selected tree node. Omit it and the page keeps the selection itself; `null` is no selection. */
   selectedPath?: Selection | null;
   /** Called with the node the user selects. */
   onSelectPath?: (path: Selection) => void;
   /**
-   * The id of the transaction shown in the drawer. Omit it and the page keeps the selection itself;
-   * `null`, or an id unknown to `transactions`, leaves the drawer closed.
+   * The id of the highlighted transaction. Omit it and the page keeps the selection itself; `null` is
+   * none. The highlight follows `selectedTransaction` when no id says otherwise.
    */
   selectedTransactionId?: string | null;
   /** Called with the id of the transaction the user opens, or `null` when the drawer closes. */
   onSelectTransaction?: (transactionId: string | null) => void;
+  /**
+   * The full transaction shown in the drawer, which opens while it is set. The list holds summaries
+   * only: fetch the detail when `onSelectTransaction` reports an id, then pass it here.
+   */
+  selectedTransaction?: DetailedTransaction | null;
   className?: string;
 }
 
 export function ExplorerPage({
+  endpoints,
   transactions,
   selectedPath,
   onSelectPath,
   selectedTransactionId,
   onSelectTransaction,
+  selectedTransaction = null,
   className,
+  ...list
 }: ExplorerPageProps) {
   const [ownPath, setOwnPath] = useState<Selection | null>(null);
   const [ownTransactionId, setOwnTransactionId] = useState<string | null>(null);
   const selected = selectedPath === undefined ? ownPath : selectedPath;
-  const transactionId = selectedTransactionId === undefined ? ownTransactionId : selectedTransactionId;
-  // Resolve the full detailed transaction from the data we were given.
-  const selectedTransaction =
-    transactionId === null ? null : (transactions.find((t) => t.id === transactionId) ?? null);
+  const transactionId =
+    (selectedTransactionId === undefined ? ownTransactionId : selectedTransactionId) ?? selectedTransaction?.id ?? null;
+  const isDrawerOpen = selectedTransaction !== null;
 
   const handleSelectPath = (path: Selection) => {
     setOwnPath(path);
@@ -53,20 +69,6 @@ export function ExplorerPage({
     setOwnTransactionId(id);
     onSelectTransaction?.(id);
   };
-  const isDrawerOpen = selectedTransaction !== null;
-
-  const filteredTransactions = useMemo(() => {
-    if (!selected) return [];
-    return transactions
-      .filter((t) => isUnder(t, selected))
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-  }, [selected, transactions]);
-
-  // The tree selection is the only filtering here, and it happens above: the list still paginates,
-  // so it is driven by the client-side fallback. It shows neither search nor filters, so their
-  // handlers stay out of it.
-  const { facets, onFiltersChange, onSearchChange, ...listedTransactions } =
-    useClientSideTransactions(filteredTransactions);
 
   const handleTransactionSelect = (transaction: Transaction) => selectTransaction(transaction.id);
 
@@ -85,7 +87,7 @@ export function ExplorerPage({
         {/* Left panel - Tree view */}
         <TransactionsExplorerSidebar
           className="w-80"
-          transactions={transactions}
+          endpoints={endpoints}
           selected={selected}
           onSelect={handleSelectPath}
         />
@@ -94,9 +96,10 @@ export function ExplorerPage({
         <div className="flex-1 bg-white rounded-lg shadow overflow-hidden">
           {selected ? (
             <TransactionsList
-              {...listedTransactions}
+              {...list}
+              transactions={transactions}
               onTransactionSelect={handleTransactionSelect}
-              selectedId={selectedTransaction?.id ?? null}
+              selectedId={transactionId}
               className="h-full"
             />
           ) : (

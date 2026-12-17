@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiOf, isUnder, segmentsOf, UNKNOWN_API } from "./endpoints";
+import { apiOf, endpointsOf, isUnder, segmentsOf, UNKNOWN_API } from "./endpoints";
 import { MAX_TREE_DEPTH } from "./treeDepth";
 import type { Transaction } from "./types";
 
@@ -67,5 +67,34 @@ describe("isUnder", () => {
     const sel = selection("users-api", segmentsOf(folded));
     expect(isUnder(folded, sel)).toBe(true);
     expect(isUnder(deeper, sel)).toBe(false);
+  });
+});
+
+describe("endpointsOf", () => {
+  it("counts transactions per API and exact path, query and host aside", () => {
+    expect(
+      endpointsOf([
+        transaction({ id: "1", url: "/api/users" }),
+        transaction({ id: "2", url: "/api/users?page=2" }),
+        transaction({ id: "3", url: "/api/users/profile" }),
+        transaction({ id: "4", url: "/api/users", apiName: undefined }),
+        transaction({ id: "5", url: "/" }),
+      ]),
+    ).toEqual([
+      { apiName: "users-api", segments: ["api", "users"], count: 2 },
+      { apiName: "users-api", segments: ["api", "users", "profile"], count: 1 },
+      { apiName: UNKNOWN_API, segments: ["api", "users"], count: 1 },
+      { apiName: "users-api", segments: [], count: 1 },
+    ]);
+  });
+
+  it("does not merge an API whose name looks like another's path", () => {
+    expect(
+      endpointsOf([transaction({ apiName: "a", url: "/b" }), transaction({ apiName: "a/b", url: "/" })]),
+    ).toHaveLength(2);
+  });
+
+  it("is empty without transactions", () => {
+    expect(endpointsOf([])).toEqual([]);
   });
 });

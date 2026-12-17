@@ -4,7 +4,7 @@ import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/Transac
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
-import { ExplorerPage } from "./ExplorerPage";
+import { ClientSideExplorerPage } from "./ExplorerPage.samples";
 
 const navigation = ["Overview", "Journal", "Explorer", "Alerts"].map((name) => ({
   name,
@@ -23,19 +23,19 @@ const LayoutWrapper = (Story: React.ComponentType) => (
 
 const meta = {
   title: "Pages/ExplorerPage",
-  component: ExplorerPage,
+  component: ClientSideExplorerPage,
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
     docs: {
       description: {
         component:
-          "**ExplorerPage** provides a Windows Explorer-like interface for browsing API endpoints hierarchically. Features include:\n\n- **Tree View Navigation**: APIs at the top level with path segments as nested folders\n- **Minimal Transaction List**: Completely filter-free view for focused exploration\n- **Transaction Details**: Click any transaction to view details in a right drawer\n- **Smart Grouping**: Automatic endpoint discovery from transaction data\n- **Real-time Counts**: See transaction counts for each endpoint\n- **Responsive Design**: Split-pane layout optimized for exploration",
+          "**ExplorerPage** takes the tree's counts (`endpoints`), the transactions of the selected node (`transactions`, with the list props `page`, `total`, `onPageChange`, ...) and the full transaction of the drawer (`selectedTransaction`); it filters, sorts and paginates nothing itself. These stories drive it from memory with `ClientSideExplorerPage`, which stands in for a paginated API through `endpointsOf` and `useClientSideTransactions`.\n\n**ExplorerPage** provides a Windows Explorer-like interface for browsing API endpoints hierarchically. Features include:\n\n- **Tree View Navigation**: APIs at the top level with path segments as nested folders\n- **Minimal Transaction List**: Completely filter-free view for focused exploration\n- **Transaction Details**: Click any transaction to view details in a right drawer\n- **Smart Grouping**: Automatic endpoint discovery from transaction data\n- **Real-time Counts**: See transaction counts for each endpoint\n- **Responsive Design**: Split-pane layout optimized for exploration",
       },
     },
   },
   decorators: [LayoutWrapper],
-} satisfies Meta<typeof ExplorerPage>;
+} satisfies Meta<typeof ClientSideExplorerPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -256,7 +256,7 @@ export const WithSimpleStructure: Story = {
 export const DeepLinkedTransaction: Story = {
   args: {
     ...WithSimpleStructure.args,
-    selectedTransactionId: "tx002",
+    initialTransactionId: "tx002",
   },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
@@ -266,7 +266,7 @@ export const DeepLinkedTransaction: Story = {
     docs: {
       description: {
         story:
-          "**Deep link to a transaction**: `selectedTransactionId` opens the drawer on that transaction at first render, the way a consumer would from a URL; `selectedPath` selects a tree node the same way. Pair them with `onSelectTransaction` and `onSelectPath` to keep both in the URL; an id unknown to `transactions` leaves the drawer closed.",
+          "**Deep link to a transaction**: a consumer reading the id from a URL fetches that transaction and passes it as `selectedTransaction`, which opens the drawer; `selectedPath` selects a tree node the same way. Pair them with `onSelectTransaction` and `onSelectPath` to keep both in the URL.",
       },
     },
   },
