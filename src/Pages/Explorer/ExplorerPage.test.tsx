@@ -1,4 +1,5 @@
 import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
+import type { Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -328,5 +329,84 @@ describe("ExplorerPage", () => {
 
     // Verify that filters are hidden in the embedded list
     expect(screen.getByText("hideFilters: true")).toBeInTheDocument();
+  });
+
+  describe("controlled selection", () => {
+    const usersApi: Selection = { type: "api", apiName: "users-api", segments: [] };
+
+    it("lists the transactions of the path given", () => {
+      render(<ExplorerPage transactions={mockTransactions} selectedPath={usersApi} />);
+      expect(screen.getByText("Transactions: 2")).toBeInTheDocument();
+    });
+
+    it("shows the empty state for a null path", () => {
+      render(<ExplorerPage transactions={mockTransactions} selectedPath={null} />);
+      expect(screen.getByText("Select an API or endpoint to view transactions")).toBeInTheDocument();
+    });
+
+    it("reports the clicked node and leaves the selection to the caller", () => {
+      const onSelectPath = vi.fn();
+      render(<ExplorerPage transactions={mockTransactions} selectedPath={null} onSelectPath={onSelectPath} />);
+
+      fireEvent.click(screen.getByText("users-api"));
+
+      expect(onSelectPath).toHaveBeenCalledWith(expect.objectContaining({ apiName: "users-api" }));
+      expect(screen.queryByTestId("transactions-list")).not.toBeInTheDocument();
+    });
+
+    it("opens the drawer on the transaction whose id is given", async () => {
+      render(<ExplorerPage transactions={mockTransactions} selectedTransactionId="tx003" />);
+      expect(within(await screen.findByRole("dialog")).getByText("Transaction ID: tx003")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["an unknown id", "nope"],
+      ["null", null],
+    ])("leaves the drawer closed for %s", (_label, id) => {
+      render(<ExplorerPage transactions={mockTransactions} selectedTransactionId={id} />);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("reports the opened transaction id and leaves the selection to the caller", () => {
+      const onSelectTransaction = vi.fn();
+      render(
+        <ExplorerPage
+          transactions={mockTransactions}
+          selectedPath={usersApi}
+          selectedTransactionId={null}
+          onSelectTransaction={onSelectTransaction}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
+
+      expect(onSelectTransaction).toHaveBeenCalledWith("tx002");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("reports null when the drawer closes", async () => {
+      const onSelectTransaction = vi.fn();
+      render(
+        <ExplorerPage
+          transactions={mockTransactions}
+          selectedTransactionId="tx003"
+          onSelectTransaction={onSelectTransaction}
+        />,
+      );
+
+      fireEvent.click(await screen.findByRole("button", { name: "Close drawer" }));
+
+      expect(onSelectTransaction).toHaveBeenCalledWith(null);
+    });
+
+    it("stays uncontrolled, and still reports, when only the handlers are given", () => {
+      const onSelectPath = vi.fn();
+      render(<ExplorerPage transactions={mockTransactions} onSelectPath={onSelectPath} />);
+
+      fireEvent.click(screen.getByText("users-api"));
+
+      expect(onSelectPath).toHaveBeenCalled();
+      expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
+    });
   });
 });

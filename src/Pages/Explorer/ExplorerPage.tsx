@@ -1,5 +1,5 @@
 import { FolderIcon } from "@heroicons/react/24/outline";
-import { H2, P, Section } from "@msqd/lydia/Components";
+import { H2, HeadingLevel, P, Section } from "@msqd/lydia/Components";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
 import {
   TransactionDetail,
@@ -14,12 +14,45 @@ import { twMerge } from "tailwind-merge";
 
 export interface ExplorerPageProps {
   transactions: DetailedTransaction[];
+  /** The selected tree node. Omit it and the page keeps the selection itself; `null` is no selection. */
+  selectedPath?: Selection | null;
+  /** Called with the node the user selects. */
+  onSelectPath?: (path: Selection) => void;
+  /**
+   * The id of the transaction shown in the drawer. Omit it and the page keeps the selection itself;
+   * `null`, or an id unknown to `transactions`, leaves the drawer closed.
+   */
+  selectedTransactionId?: string | null;
+  /** Called with the id of the transaction the user opens, or `null` when the drawer closes. */
+  onSelectTransaction?: (transactionId: string | null) => void;
   className?: string;
 }
 
-export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
-  const [selected, setSelected] = useState<Selection | null>(null);
-  const [selectedTransaction, setSelectedTransaction] = useState<DetailedTransaction | null>(null);
+export function ExplorerPage({
+  transactions,
+  selectedPath,
+  onSelectPath,
+  selectedTransactionId,
+  onSelectTransaction,
+  className,
+}: ExplorerPageProps) {
+  const [ownPath, setOwnPath] = useState<Selection | null>(null);
+  const [ownTransactionId, setOwnTransactionId] = useState<string | null>(null);
+  const selected = selectedPath === undefined ? ownPath : selectedPath;
+  const transactionId = selectedTransactionId === undefined ? ownTransactionId : selectedTransactionId;
+  // Resolve the full detailed transaction from the data we were given.
+  const selectedTransaction =
+    transactionId === null ? null : (transactions.find((t) => t.id === transactionId) ?? null);
+
+  const handleSelectPath = (path: Selection) => {
+    if (selectedPath === undefined) setOwnPath(path);
+    onSelectPath?.(path);
+  };
+
+  const selectTransaction = (id: string | null) => {
+    if (selectedTransactionId === undefined) setOwnTransactionId(id);
+    onSelectTransaction?.(id);
+  };
   const isDrawerOpen = selectedTransaction !== null;
 
   const filteredTransactions = useMemo(() => {
@@ -35,14 +68,9 @@ export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
   const { facets, onFiltersChange, onSearchChange, ...listedTransactions } =
     useClientSideTransactions(filteredTransactions);
 
-  const handleTransactionSelect = (transaction: Transaction) => {
-    // Resolve the full detailed transaction from the data we were given.
-    setSelectedTransaction(transactions.find((t) => t.id === transaction.id) ?? null);
-  };
+  const handleTransactionSelect = (transaction: Transaction) => selectTransaction(transaction.id);
 
-  const handleCloseDrawer = () => {
-    setSelectedTransaction(null);
-  };
+  const handleCloseDrawer = () => selectTransaction(null);
 
   return (
     <div className={twMerge("h-full", className)}>
@@ -59,7 +87,7 @@ export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
           className="w-80"
           transactions={transactions}
           selected={selected}
-          onSelect={setSelected}
+          onSelect={handleSelectPath}
         />
 
         {/* Right panel - Transaction list */}
@@ -84,7 +112,12 @@ export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
 
       {/* Transaction Detail Drawer */}
       <Drawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} title="Transaction Details">
-        {selectedTransaction && <TransactionDetail transaction={selectedTransaction} />}
+        {selectedTransaction && (
+          // The drawer title is an h2: the detail's own headings go below it.
+          <HeadingLevel level={2}>
+            <TransactionDetail transaction={selectedTransaction} />
+          </HeadingLevel>
+        )}
       </Drawer>
     </div>
   );

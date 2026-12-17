@@ -3,6 +3,7 @@ import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import { ExplorerPage } from "./ExplorerPage";
 
 const navigation = ["Overview", "Journal", "Explorer", "Alerts"].map((name) => ({
@@ -247,6 +248,25 @@ export const WithSimpleStructure: Story = {
       description: {
         story:
           "A simple example with just two APIs and a few endpoints, demonstrating the basic tree structure and transaction filtering.",
+      },
+    },
+  },
+};
+
+export const DeepLinkedTransaction: Story = {
+  args: {
+    ...WithSimpleStructure.args,
+    selectedTransactionId: "tx002",
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByText("Transaction Details")).toBeVisible();
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "**Deep link to a transaction**: `selectedTransactionId` opens the drawer on that transaction at first render, the way a consumer would from a URL; `selectedPath` selects a tree node the same way. Pair them with `onSelectTransaction` and `onSelectPath` to keep both in the URL; an id unknown to `transactions` leaves the drawer closed.",
       },
     },
   },

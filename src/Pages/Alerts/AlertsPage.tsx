@@ -75,19 +75,29 @@ const severityIcons = {
 
 export interface AlertsPageProps extends ComponentProps<"div"> {
   alerts: Alert[];
+  /**
+   * The id of the alert shown in the drawer. Omit it and the page keeps the selection itself;
+   * `null`, or an id unknown to `alerts`, leaves the drawer closed.
+   */
+  selectedAlertId?: string | null;
+  /** Called with the id of the alert the user opens, or `null` when the drawer closes. */
+  onSelectAlert?: (alertId: string | null) => void;
 }
 
-export function AlertsPage({ alerts, className, ...props }: AlertsPageProps) {
-  const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
+export function AlertsPage({ alerts, selectedAlertId, onSelectAlert, className, ...props }: AlertsPageProps) {
+  const [ownAlertId, setOwnAlertId] = useState<string | null>(null);
+  const alertId = selectedAlertId === undefined ? ownAlertId : selectedAlertId;
+  const selectedAlert = alertId === null ? null : (alerts.find((alert) => alert.id === alertId) ?? null);
   const isDrawerOpen = selectedAlert !== null;
 
-  const handleAlertClick = (alert: Alert) => {
-    setSelectedAlert(alert);
+  const selectAlert = (id: string | null) => {
+    if (selectedAlertId === undefined) setOwnAlertId(id);
+    onSelectAlert?.(id);
   };
 
-  const handleCloseDrawer = () => {
-    setSelectedAlert(null);
-  };
+  const handleAlertClick = (alert: Alert) => selectAlert(alert.id);
+
+  const handleCloseDrawer = () => selectAlert(null);
 
   return (
     <div className={twMerge("space-y-6", className)} {...props}>

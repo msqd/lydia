@@ -170,4 +170,49 @@ describe("AlertsPage", () => {
     fireEvent.click(screen.getByText(sampleAlerts[1].name));
     expect(searchField()).toHaveValue("");
   });
+
+  describe("controlled selection", () => {
+    it("opens the drawer on the alert whose id is given", async () => {
+      render(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" />);
+      expect(await screen.findByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["an unknown id", "nope"],
+      ["null", null],
+    ])("leaves the drawer closed for %s", (_label, id) => {
+      render(<AlertsPage alerts={sampleAlerts} selectedAlertId={id} />);
+      expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument();
+    });
+
+    it("reports the clicked alert and leaves the selection to the caller", () => {
+      const onSelectAlert = vi.fn();
+      render(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} onSelectAlert={onSelectAlert} />);
+
+      fireEvent.click(screen.getByText("Transaction Failure Rate High"));
+
+      expect(onSelectAlert).toHaveBeenCalledWith("1");
+      expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument();
+    });
+
+    it("reports null when the drawer closes", async () => {
+      const onSelectAlert = vi.fn();
+      render(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" onSelectAlert={onSelectAlert} />);
+
+      fireEvent.click(await screen.findByLabelText("Close drawer"));
+
+      expect(onSelectAlert).toHaveBeenCalledWith(null);
+      expect(screen.getByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+    });
+
+    it("stays uncontrolled, and still reports, when only the handler is given", () => {
+      const onSelectAlert = vi.fn();
+      render(<AlertsPage alerts={sampleAlerts} onSelectAlert={onSelectAlert} />);
+
+      fireEvent.click(screen.getByText("Transaction Failure Rate High"));
+
+      expect(onSelectAlert).toHaveBeenCalledWith("1");
+      expect(screen.getByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+    });
+  });
 });
