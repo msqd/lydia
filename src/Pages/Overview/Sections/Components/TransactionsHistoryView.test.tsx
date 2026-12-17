@@ -6,7 +6,7 @@ import { TransactionsHistoryView } from "./TransactionsHistoryView";
 
 // The snapshot holds formatted text: pin its locale, whatever the machine's.
 vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
-  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.testing");
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
   return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
 });
 

@@ -11,6 +11,9 @@ export const INVALID_VALUE = "—";
 const isValidAmount = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value) && value >= 0;
 
+/** `-0` (a backend's `-0.0` through `JSON.parse`) reads as `0`, never signed. */
+const unsigned = (value: number): number => (value === 0 ? 0 : value);
+
 const NO_BREAK_SPACE = "\u00a0";
 
 /** The number in the locale, a no-break space, then the literal symbol. */
@@ -45,14 +48,14 @@ export function formatDateTime(
 /** A whole number with the locale's grouping. */
 export function formatCount(count: number | undefined, locale?: string): string {
   if (count === undefined || !Number.isFinite(count)) return INVALID_VALUE;
-  return new Intl.NumberFormat(locale).format(count);
+  return new Intl.NumberFormat(locale).format(unsigned(count));
 }
 
 /** A ratio (`0.1234`) as a percent with one decimal. */
 export function formatPercent(ratio: number | undefined, locale?: string): string {
   if (ratio === undefined || !Number.isFinite(ratio)) return INVALID_VALUE;
   return new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
-    ratio,
+    unsigned(ratio),
   );
 }
 
@@ -63,6 +66,7 @@ export function formatPercent(ratio: number | undefined, locale?: string): strin
  */
 export function formatDuration(milliseconds: number | undefined, locale?: string): string {
   if (!isValidAmount(milliseconds)) return INVALID_VALUE;
+  milliseconds = unsigned(milliseconds);
   if (milliseconds < 1) return symbolized(locale, "ms", milliseconds, 1);
   if (milliseconds < 999.5) return symbolized(locale, "ms", milliseconds, 0);
   if (Math.round(milliseconds / 100) < 600) return symbolized(locale, "s", milliseconds / 1000, 1);
@@ -80,6 +84,7 @@ const FILE_SIZE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"]
 /** A size in bytes, in powers of 1024, with at most one decimal. Not a finite non-negative number: `—`. */
 export function formatFileSize(bytes: number | undefined, locale?: string): string {
   if (!isValidAmount(bytes)) return INVALID_VALUE;
+  bytes = unsigned(bytes);
   const power = bytes < 1 ? 0 : Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), FILE_SIZE_UNITS.length - 1);
   return unit(locale, FILE_SIZE_UNITS[power], bytes / 1024 ** power);
 }

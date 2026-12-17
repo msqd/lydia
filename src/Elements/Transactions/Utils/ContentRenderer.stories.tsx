@@ -1,5 +1,6 @@
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { LYDIAN_PNG_DATA_URL } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.images.samples";
+import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import { decodeDataUrl } from "@msqd/lydia/Models/Http/dataUrl";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
@@ -87,7 +88,9 @@ export const Binary: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("export.bin")).toBeVisible();
-    await expect(canvas.getByText("application/octet-stream · 10 MB")).toBeVisible();
+    await expect(
+      canvas.getByText(`application/octet-stream · ${formatFileSize(10485760)}`.replace(/\s/g, " ")),
+    ).toBeVisible();
     await expect(canvas.getByRole("link", { name: "Download" })).toHaveAttribute("download", "export.bin");
   },
 };

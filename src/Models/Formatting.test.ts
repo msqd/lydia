@@ -102,3 +102,14 @@ describe("formatDateTime", () => {
     expect(formatDateTime("not a date", "en-US")).toBe("—");
   });
 });
+
+describe("negative zero", () => {
+  it.each([
+    ["formatDuration", formatDuration(-0, "en-US"), "0.0\u00a0ms"],
+    ["formatFileSize", formatFileSize(-0, "en-US"), "0 byte"],
+    ["formatPercent", formatPercent(-0, "en-US"), "0.0%"],
+    ["formatCount", formatCount(-0, "en-US"), "0"],
+  ])("%s reads as zero, unsigned", (_name, actual, expected) => {
+    expect(actual).toBe(expected);
+  });
+});
