@@ -59,7 +59,7 @@ const BlobImage = (props: ContentRendererProps) => {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     const { bytes, mimeType } = decodeDataUrl(LYDIAN_PNG_DATA_URL);
-    const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+    const blobUrl = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mimeType }));
     setUrl(blobUrl);
     return () => URL.revokeObjectURL(blobUrl);
   }, []);
