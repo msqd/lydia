@@ -129,15 +129,13 @@ export function SystemPage({
         ) : (
           <H2>System Architecture</H2>
         )}
-        {tabbed ? (
-          views.map((view) => (
-            <div key={view.value} {...getTabPanelProps(idPrefix, view.value)} hidden={view !== selectedView}>
-              {view.content}
-            </div>
-          ))
-        ) : (
-          selectedView.content
-        )}
+        {tabbed
+          ? views.map((view) => (
+              <div key={view.value} {...getTabPanelProps(idPrefix, view.value)} hidden={view !== selectedView}>
+                {view.content}
+              </div>
+            ))
+          : selectedView.content}
       </Section>
     </div>
   );
