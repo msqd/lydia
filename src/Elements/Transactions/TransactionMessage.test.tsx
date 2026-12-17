@@ -58,3 +58,36 @@ describe("TransactionMessage with a body too large to format", () => {
     expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "true");
   });
 });
+
+describe("TransactionMessage body kind and source", () => {
+  it("starts a JSON object body over the format cap folded, as it is shown as a preview", () => {
+    const body = { text: "y".repeat(FORMAT_CAP + 1) };
+    render(<TransactionMessage title="Response" message={{ headers: [], body, mediaType: "application/json" }} />);
+    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("button", { name: /Response/ }));
+    expect(screen.getByLabelText("Body preview")).toBeInTheDocument();
+  });
+
+  it("lets mediaType decide ahead of contentType", () => {
+    const body = "y".repeat(FORMAT_CAP + 1);
+    render(
+      <TransactionMessage
+        title="Response"
+        message={{ headers: [], body, mediaType: "image/png", contentType: "html" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("renders the source card of a body given only as a source", () => {
+    const source = { url: "https://files.test/report.pdf", size: 2048 };
+    render(<TransactionMessage title="Response" message={{ headers: [], mediaType: "application/pdf", source }} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+    expect(screen.getByText(/application\/pdf/)).toBeInTheDocument();
+  });
+
+  it("shows no body section without a body or a source", () => {
+    render(<TransactionMessage title="Response" message={{ headers: [] }} />);
+    expect(screen.queryByText("Body")).not.toBeInTheDocument();
+  });
+});
