@@ -23,26 +23,29 @@ const meta = {
   args: { transaction: { ...sampleTransactions[0], responseTime: 120 } },
 } satisfies Meta<typeof DurationDisplay>;
 
+// Testing Library matches the rendered text with its no-break spaces collapsed to plain spaces.
+const shown = (milliseconds: number): string => formatDuration(milliseconds).replace(/\u00a0/g, " ");
+
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Milliseconds: Story = {
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(formatDuration(120))).toBeInTheDocument();
+    await expect(within(canvasElement).getByText(shown(120))).toBeInTheDocument();
   },
 };
 
 export const Seconds: Story = {
   args: { transaction: { ...sampleTransactions[0], responseTime: 1234 } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(formatDuration(1234))).toBeInTheDocument();
+    await expect(within(canvasElement).getByText(shown(1234))).toBeInTheDocument();
   },
 };
 
 export const Minutes: Story = {
   args: { transaction: { ...sampleTransactions[0], responseTime: 65_000 } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(formatDuration(65_000))).toBeInTheDocument();
+    await expect(within(canvasElement).getByText(shown(65_000))).toBeInTheDocument();
   },
 };
 
