@@ -1,25 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { formatCount, formatDateTime, formatDuration, formatFileSize, formatPercent } from "./Formatting";
 
-// Intl writes some spaces as U+202F or U+00A0, depending on the ICU version.
-const plain = (text: string): string => text.replace(/[  ]/g, " ");
+// Intl writes some spaces as U+202F or U+00A0, depending on the ICU version; durations use U+00A0 on purpose.
+const plain = (text: string): string => text.replace(/[\u202f\u00a0]/g, " ");
+const NBSP = "\u00a0";
 
 describe("formatDuration", () => {
   it.each([
     [0.4, "0.4 ms", "0,4 ms"],
     [12.345, "12 ms", "12 ms"],
     [999.4, "999 ms", "999 ms"],
-    [999.5, "1.0 sec", "1,0 s"],
-    [999.96, "1.0 sec", "1,0 s"],
-    [1234, "1.2 sec", "1,2 s"],
-    [59_949, "59.9 sec", "59,9 s"],
-    [59_950, "1 min 0 sec", "1 min 0 s"],
-    [65_000, "1 min 5 sec", "1 min 5 s"],
-    [3_599_700, "1 hr 0 min", "1 h 0 min"],
-    [3_720_000, "1 hr 2 min", "1 h 2 min"],
+    [999.5, "1.0 s", "1,0 s"],
+    [999.96, "1.0 s", "1,0 s"],
+    [1234, "1.2 s", "1,2 s"],
+    [59_949, "59.9 s", "59,9 s"],
+    [59_950, "1 min 0 s", "1 min 0 s"],
+    [65_000, "1 min 5 s", "1 min 5 s"],
+    [3_599_700, "1 h 0 min", "1 h 0 min"],
+    [3_720_000, "1 h 2 min", "1 h 2 min"],
   ])("writes %d ms for en-US and fr-FR", (milliseconds, english, french) => {
-    expect(plain(formatDuration(milliseconds, "en-US"))).toBe(english);
-    expect(plain(formatDuration(milliseconds, "fr-FR"))).toBe(french);
+    // Symbols are literal and follow the number after a no-break space; parts are joined by a plain space.
+    const nbsp = (text: string) => text.replace(/(\d) (ms|s|min|h)\b/g, `$1${NBSP}$2`);
+    expect(formatDuration(milliseconds, "en-US")).toBe(nbsp(english));
+    expect(formatDuration(milliseconds, "fr-FR")).toBe(nbsp(french));
   });
 
   it.each([

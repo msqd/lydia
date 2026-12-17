@@ -11,6 +11,12 @@ export const INVALID_VALUE = "—";
 const isValidAmount = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value) && value >= 0;
 
+const NO_BREAK_SPACE = "\u00a0";
+
+/** The number in the locale, a no-break space, then the literal symbol. */
+const symbolized = (locale: string | undefined, symbol: string, value: number, fractionDigits = 0): string =>
+  `${new Intl.NumberFormat(locale, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }).format(value)}${NO_BREAK_SPACE}${symbol}`;
+
 const unit = (locale: string | undefined, name: string, value: number, fractionDigits?: number): string =>
   new Intl.NumberFormat(locale, {
     style: "unit",
@@ -51,21 +57,22 @@ export function formatPercent(ratio: number | undefined, locale?: string): strin
 }
 
 /**
- * A duration in milliseconds: tenths of a millisecond below 1 ms, whole milliseconds up to 999.5 ms, seconds with one
+ * A duration in milliseconds, with the literal symbols `ms`, `s`, `min` and `h` (not `Intl` units, which give `sec` and
+ * `hr` in en-US): tenths of a millisecond below 1 ms, whole milliseconds up to 999.5 ms, seconds with one
  * decimal up to a minute, then minutes and seconds, then hours and minutes. Not a finite non-negative number: `—`.
  */
 export function formatDuration(milliseconds: number | undefined, locale?: string): string {
   if (!isValidAmount(milliseconds)) return INVALID_VALUE;
-  if (milliseconds < 1) return unit(locale, "millisecond", milliseconds, 1);
-  if (milliseconds < 999.5) return unit(locale, "millisecond", milliseconds, 0);
-  if (Math.round(milliseconds / 100) < 600) return unit(locale, "second", milliseconds / 1000, 1);
+  if (milliseconds < 1) return symbolized(locale, "ms", milliseconds, 1);
+  if (milliseconds < 999.5) return symbolized(locale, "ms", milliseconds, 0);
+  if (Math.round(milliseconds / 100) < 600) return symbolized(locale, "s", milliseconds / 1000, 1);
 
   const totalSeconds = Math.round(milliseconds / 1000);
   if (totalSeconds < 3600) {
-    return `${unit(locale, "minute", Math.floor(totalSeconds / 60), 0)} ${unit(locale, "second", totalSeconds % 60, 0)}`;
+    return `${symbolized(locale, "min", Math.floor(totalSeconds / 60), 0)} ${symbolized(locale, "s", totalSeconds % 60, 0)}`;
   }
   const totalMinutes = Math.round(totalSeconds / 60);
-  return `${unit(locale, "hour", Math.floor(totalMinutes / 60), 0)} ${unit(locale, "minute", totalMinutes % 60, 0)}`;
+  return `${symbolized(locale, "h", Math.floor(totalMinutes / 60), 0)} ${symbolized(locale, "min", totalMinutes % 60, 0)}`;
 }
 
 const FILE_SIZE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];

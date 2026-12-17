@@ -313,7 +313,7 @@ export const WithDrawerDetail: Story = {
     for (const url of ["/api/users/profile", "/api/reports/heavy"]) {
       const row = (await canvas.findAllByText(url))[0].closest("tr");
       if (!row) throw new Error(`No row for ${url}`);
-      const duration = within(row).getByText(/^\d+([.,]\d)?\s(ms|sec|s)$/).textContent ?? "";
+      const duration = within(row).getByText(/^\d+([.,]\d)?\s(ms|s)$/).textContent ?? "";
 
       await userEvent.click(row);
       const drawer = (await canvas.findByRole("heading", { name: "Transaction Details" })).closest(

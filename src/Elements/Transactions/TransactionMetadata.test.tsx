@@ -5,6 +5,10 @@ import { act, fireEvent } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
+
+// Testing Library matches the rendered text with its no-break spaces collapsed to plain spaces.
+const shown = (milliseconds: number): string => formatDuration(milliseconds).replace(/\u00a0/g, " ");
+
 import { TransactionMetadata } from "./TransactionMetadata";
 
 // The assertions read formatted text: pin its locale, whatever the machine's.
@@ -69,7 +73,7 @@ describe("TransactionMetadata", () => {
     expect(screen.getByTestId("status-badge-200")).toBeInTheDocument();
 
     // Check for response time
-    expect(screen.getByText(formatDuration(120))).toBeInTheDocument();
+    expect(screen.getByText(shown(120))).toBeInTheDocument();
   });
 
   it("renders expanded details when open", () => {
@@ -278,7 +282,7 @@ describe("TransactionMetadata", () => {
     );
 
     // Should show excellent TPDEX badge
-    expect(screen.getByText(formatDuration(50))).toBeInTheDocument();
+    expect(screen.getByText(shown(50))).toBeInTheDocument();
 
     // Test tolerable response time (100-500ms)
     const moderateTransaction = { ...mockTransaction, responseTime: 300 };
@@ -287,7 +291,7 @@ describe("TransactionMetadata", () => {
         <TransactionMetadata transaction={moderateTransaction} />
       </ToastProvider>,
     );
-    expect(screen.getByText(formatDuration(300))).toBeInTheDocument();
+    expect(screen.getByText(shown(300))).toBeInTheDocument();
 
     // Test frustrating response time (>500ms)
     const slowTransaction = { ...mockTransaction, responseTime: 1000 };
@@ -296,7 +300,7 @@ describe("TransactionMetadata", () => {
         <TransactionMetadata transaction={slowTransaction} />
       </ToastProvider>,
     );
-    expect(screen.getByText(formatDuration(1000))).toBeInTheDocument();
+    expect(screen.getByText(shown(1000))).toBeInTheDocument();
   });
 
   it("shows the duration in the list's format in the header and the Duration field", () => {
@@ -306,7 +310,7 @@ describe("TransactionMetadata", () => {
       </ToastProvider>,
     );
 
-    expect(screen.getAllByText(formatDuration(1234))).toHaveLength(2);
+    expect(screen.getAllByText(shown(1234))).toHaveLength(2);
     expect(screen.queryByText(/1234/)).not.toBeInTheDocument();
   });
 
@@ -319,7 +323,7 @@ describe("TransactionMetadata", () => {
     const method = screen.getByText("GET");
     const path = screen.getByText("/api/users/123");
     const status = screen.getByTestId("status-badge-200");
-    const duration = screen.getByText(formatDuration(120));
+    const duration = screen.getByText(shown(120));
 
     rerender(
       <ToastProvider>
@@ -330,7 +334,7 @@ describe("TransactionMetadata", () => {
     expect(screen.getByText("GET")).toBe(method);
     expect(screen.getByText("/api/users/123")).toBe(path);
     expect(screen.getByTestId("status-badge-200")).toBe(status);
-    expect(screen.getByText(formatDuration(130))).toBe(duration);
+    expect(screen.getByText(shown(130))).toBe(duration);
   });
 
   it("applies custom className", () => {
