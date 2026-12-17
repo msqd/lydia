@@ -91,7 +91,7 @@ export function AlertsPage({ alerts, selectedAlertId, onSelectAlert, className, 
   const isDrawerOpen = selectedAlert !== null;
 
   const selectAlert = (id: string | null) => {
-    if (selectedAlertId === undefined) setOwnAlertId(id);
+    setOwnAlertId(id);
     onSelectAlert?.(id);
   };
 

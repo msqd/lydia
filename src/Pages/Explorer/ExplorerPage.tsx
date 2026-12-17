@@ -45,12 +45,12 @@ export function ExplorerPage({
     transactionId === null ? null : (transactions.find((t) => t.id === transactionId) ?? null);
 
   const handleSelectPath = (path: Selection) => {
-    if (selectedPath === undefined) setOwnPath(path);
+    setOwnPath(path);
     onSelectPath?.(path);
   };
 
   const selectTransaction = (id: string | null) => {
-    if (selectedTransactionId === undefined) setOwnTransactionId(id);
+    setOwnTransactionId(id);
     onSelectTransaction?.(id);
   };
   const isDrawerOpen = selectedTransaction !== null;

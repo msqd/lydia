@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { type ReactNode, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { AlertsPage } from "./AlertsPage";
 import { sampleAlerts } from "./AlertsPage.samples";
@@ -203,6 +203,35 @@ describe("AlertsPage", () => {
 
       expect(onSelectAlert).toHaveBeenCalledWith(null);
       expect(screen.getByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+    });
+
+    it("closes and stays closed when a router-style parent drops the prop to undefined on close", async () => {
+      // A missing optional route parameter is undefined, not null.
+      function Router() {
+        const [param, setParam] = useState<string | undefined>(undefined);
+        return (
+          <AlertsPage alerts={sampleAlerts} selectedAlertId={param} onSelectAlert={(id) => setParam(id ?? undefined)} />
+        );
+      }
+      render(<Router />);
+
+      fireEvent.click(screen.getByText("Transaction Failure Rate High"));
+      expect(await screen.findByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText("Close drawer"));
+
+      await waitFor(() => expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument());
+    });
+
+    it("follows the own selection again after control ends", async () => {
+      const { rerender } = render(<AlertsPage alerts={sampleAlerts} />);
+      fireEvent.click(screen.getByText("Transaction Failure Rate High"));
+      rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" />);
+      rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
+      fireEvent.click(screen.getByText(sampleAlerts[1].name));
+      rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={undefined} />);
+
+      expect(await screen.findByText(`Transactions for: ${sampleAlerts[1].name}`)).toBeInTheDocument();
     });
 
     it("stays uncontrolled, and still reports, when only the handler is given", () => {

@@ -3,7 +3,7 @@ import type { Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ExplorerPage } from "./ExplorerPage";
 
@@ -397,6 +397,61 @@ describe("ExplorerPage", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Close drawer" }));
 
       expect(onSelectTransaction).toHaveBeenCalledWith(null);
+    });
+
+    it("closes the drawer and keeps it closed when a router-style parent drops the id to undefined on close", async () => {
+      // A missing optional route parameter is undefined, not null.
+      function Router() {
+        const [id, setId] = useState<string | undefined>(undefined);
+        return (
+          <ExplorerPage
+            transactions={mockTransactions}
+            selectedPath={usersApi}
+            selectedTransactionId={id}
+            onSelectTransaction={(next) => setId(next ?? undefined)}
+          />
+        );
+      }
+      render(<Router />);
+
+      fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Close drawer" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+
+    it("follows the own path again after control ends", () => {
+      function Router({ controlled }: { controlled: boolean }) {
+        const [path, setPath] = useState<Selection | undefined>(undefined);
+        return (
+          <ExplorerPage
+            transactions={mockTransactions}
+            selectedPath={controlled ? path : undefined}
+            onSelectPath={setPath}
+          />
+        );
+      }
+      const { rerender } = render(<Router controlled={false} />);
+      fireEvent.click(screen.getByText("users-api"));
+      rerender(<Router controlled />);
+      fireEvent.click(screen.getByText("products-api"));
+      rerender(<Router controlled={false} />);
+
+      expect(screen.getByText("/api/products - products-api")).toBeInTheDocument();
+    });
+
+    it("follows the own transaction again after control ends", async () => {
+      const { rerender } = render(
+        <ExplorerPage transactions={mockTransactions} selectedPath={usersApi} selectedTransactionId={null} />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
+      rerender(
+        <ExplorerPage transactions={mockTransactions} selectedPath={usersApi} selectedTransactionId={undefined} />,
+      );
+
+      expect(within(await screen.findByRole("dialog")).getByText("Transaction ID: tx002")).toBeInTheDocument();
     });
 
     it("stays uncontrolled, and still reports, when only the handlers are given", () => {
