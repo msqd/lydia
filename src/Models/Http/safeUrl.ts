@@ -19,7 +19,8 @@ function isBlank(url: string): boolean {
  * pages. `//host/path`, `\\host/path`, `/\host/path`, `\/host/path` and `/<TAB>/host/path` all do.
  */
 export function safeUrl(url: string): string | undefined {
-  if (isBlank(url)) return undefined;
+  // Raw data may carry a non-string URL: refused like an unsafe one.
+  if (typeof url !== "string" || isBlank(url)) return undefined;
   try {
     return SAFE_PROTOCOLS.has(new URL(url, "https://relative.invalid").protocol) ? url : undefined;
   } catch {

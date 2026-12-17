@@ -105,6 +105,27 @@ describe("TransactionMessage body kind and source", () => {
     expect(screen.getByText("Body")).toBeInTheDocument();
   });
 
+  it.each([null, 42])("renders a source body whose Content-Type header value is %s", (value) => {
+    const raw = {
+      headers: [{ name: "Content-Type", value }],
+      source: { url: "https://example.com/file" },
+    } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+  });
+
+  it("renders a source whose url is null", () => {
+    const raw = { headers: [], source: { url: null } } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+  });
+
+  it.each([42, {}])("renders a mediaType that is not a string (%j)", (mediaType) => {
+    const raw = { headers: [], body: "{}", mediaType } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+  });
+
   it("shows no body section without a body or a source", () => {
     render(<TransactionMessage title="Response" message={{ headers: [] }} />);
     expect(screen.queryByText("Body")).not.toBeInTheDocument();

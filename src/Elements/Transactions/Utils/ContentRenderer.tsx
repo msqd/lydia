@@ -98,7 +98,8 @@ export function ContentRenderer({
 
   const contentTypeHeader = findHeader(headers, "Content-Type");
   const contentLength = findHeader(headers, "Content-Length");
-  const effectiveMediaType = mediaType ?? contentTypeHeader;
+  // Raw data may carry a value that is not a string: it counts as absent.
+  const effectiveMediaType = [mediaType, contentTypeHeader].find((value) => typeof value === "string");
 
   if (source !== undefined && resolved.fromSource && contentType !== undefined) {
     return (
