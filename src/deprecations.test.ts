@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import ts from "typescript";
+import ts from "typescript6";
 import { describe, expect, it } from "vitest";
 import * as oldCharts from "./Components/Charts";
 import * as oldVariants from "./Components/Facets/Variants";
