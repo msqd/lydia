@@ -1,6 +1,12 @@
 import type { OverviewTransaction } from "@msqd/lydia/Models";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ChartTooltipFormatter } from "./ChartTooltipFormatter";
+
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
 
 describe("ChartTooltipFormatter", () => {
   describe("formatSplitBarsTooltip", () => {
@@ -236,13 +242,19 @@ describe("ChartTooltipFormatter with hostile input", () => {
     expect(html).not.toContain("<img");
   };
 
+  const expectDash = (html: string) => {
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("onerror");
+    expect(html).toContain("—");
+  };
+
   it("escapes the name in formatSplitBarsTooltip", () => {
     expectEscaped(ChartTooltipFormatter.formatSplitBarsTooltip([{ name: hostile, value: 5 }]));
   });
 
-  it("escapes string counts in formatSplitBarsTooltip", () => {
+  it("writes a dash for string counts in formatSplitBarsTooltip", () => {
     const value = hostile as unknown as number;
-    expectEscaped(
+    expectDash(
       ChartTooltipFormatter.formatSplitBarsTooltip([
         { name: "x", value },
         { name: "x", value },
@@ -260,18 +272,18 @@ describe("ChartTooltipFormatter with hostile input", () => {
     expectEscaped(ChartTooltipFormatter.formatUnifiedBarsTooltip([{ name: hostile, value: 1 }], []));
   });
 
-  it("escapes string counts in formatUnifiedBarsTooltip", () => {
+  it("writes a dash for string counts in formatUnifiedBarsTooltip", () => {
     const count = hostile as unknown as number;
     const data = [{ count, errors: count, cached: count }] as OverviewTransaction[];
-    expectEscaped(ChartTooltipFormatter.formatUnifiedBarsTooltip([{ name: "x", value: 1, dataIndex: 0 }], data));
+    expectDash(ChartTooltipFormatter.formatUnifiedBarsTooltip([{ name: "x", value: 1, dataIndex: 0 }], data));
   });
 
   it("escapes the name in formatTooltipFromData", () => {
     expectEscaped(ChartTooltipFormatter.formatTooltipFromData({ name: hostile, count: 0, errors: 0, cached: 0 }));
   });
 
-  it("escapes string counts in formatTooltipFromData", () => {
+  it("writes a dash for string counts in formatTooltipFromData", () => {
     const count = hostile as unknown as number;
-    expectEscaped(ChartTooltipFormatter.formatTooltipFromData({ name: "x", count, errors: count, cached: count }));
+    expectDash(ChartTooltipFormatter.formatTooltipFromData({ name: "x", count, errors: count, cached: count }));
   });
 });

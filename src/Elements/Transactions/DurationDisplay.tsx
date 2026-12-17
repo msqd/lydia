@@ -1,13 +1,11 @@
 import { CacheIndicator } from "@msqd/lydia/Elements/Http";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
+import { formatDuration } from "@msqd/lydia/Models/Formatting";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 
-export const formatDuration = (milliseconds: number) =>
-  milliseconds < 1000 ? `${milliseconds}ms` : `${(milliseconds / 1000).toFixed(1)}s`;
-
 /**
- * A transaction's duration with its TPDEX badge and cache indicator: `120ms` below a second,
- * `1.2s` from there. Shared by the list and the detail.
+ * A transaction's duration with its TPDEX badge and cache indicator, the duration written by `formatDuration`.
+ * Shared by the list and the detail.
  */
 export function DurationDisplay({ transaction }: { transaction: Transaction }) {
   return (
