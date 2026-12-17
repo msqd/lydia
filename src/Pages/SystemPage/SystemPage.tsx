@@ -37,10 +37,6 @@ interface TabView {
 /**
  * The system page: the topology map, and the settings, storage and dependencies views as tabs.
  *
- * Only the selected view is rendered. Switching tabs unmounts the others, so coming back to the topology drops the
- * circuit breaker edits made in `NetworkMap`, and coming back to the settings drops the rows revealed by "Show more"
- * and collapses the settings tree back to its default depth.
- *
  * Every value the page receives appears in it, as given or formatted (the proxy implementation is upper-cased, failure
  * rates are rounded, a breaker status is an icon), and stays in the DOM even when it is cut visually. Likely carriers of
  * a secret: an endpoint `url`, an entrypoint `path`, a dependency `version`, `storage.url` and the `settings` tree. The
@@ -134,7 +130,11 @@ export function SystemPage({
           <H2>System Architecture</H2>
         )}
         {tabbed ? (
-          <div {...getTabPanelProps(idPrefix, selectedView.value)}>{selectedView.content}</div>
+          views.map((view) => (
+            <div key={view.value} {...getTabPanelProps(idPrefix, view.value)} hidden={view !== selectedView}>
+              {view.content}
+            </div>
+          ))
         ) : (
           selectedView.content
         )}
