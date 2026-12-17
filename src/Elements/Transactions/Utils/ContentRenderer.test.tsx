@@ -20,6 +20,11 @@ describe("ContentRenderer", () => {
       expect(screen.getByText("Empty body")).toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
+
+    it("renders the same text for a null content, as a JSON backend sends it", () => {
+      customRender(<ContentRenderer content={null as unknown as undefined} contentType="json" />);
+      expect(screen.getByText("Empty body")).toBeInTheDocument();
+    });
   });
 
   describe("deeply nested body", () => {
