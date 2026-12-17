@@ -1,5 +1,5 @@
 import { DocumentIcon } from "@heroicons/react/24/outline";
-import { formatFileSize } from "@msqd/lydia/Components/Formatter/PerformanceMetrics";
+import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { ContentSource } from "@msqd/lydia/Models/Http/body";
 import type { MediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 import { mediaTypeEssence } from "@msqd/lydia/Models/Http/mediaType";

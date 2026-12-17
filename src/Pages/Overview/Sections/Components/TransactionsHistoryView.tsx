@@ -4,6 +4,7 @@ import { H3 } from "@msqd/lydia/Components/Typography/Titles";
 import { TransactionsChart } from "@msqd/lydia/Elements/Charts";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import { type EndpointHealth, effectiveErrorRate, endpointHealth, type OverviewData } from "@msqd/lydia/Models";
+import { formatDuration, formatPercent } from "@msqd/lydia/Models/Formatting";
 import { healthStatusMap } from "@msqd/lydia/Models/System";
 import type { ComponentType } from "react";
 
@@ -31,7 +32,7 @@ const healthBadges: Record<
 const formatErrorRate = (rate: number, health: EndpointHealth): string => {
   const tenthsOfAPercent = Number((rate * 1000).toPrecision(12));
   const rounded = health === "unhealthy" ? Math.ceil(tenthsOfAPercent) : Math.floor(tenthsOfAPercent);
-  return (rounded / 1000).toLocaleString(undefined, { style: "percent", minimumFractionDigits: 1 });
+  return formatPercent(rounded / 1000);
 };
 
 const NOT_AVAILABLE = "n/a";
@@ -40,7 +41,7 @@ export const TransactionsHistoryView = ({ data, title, className }: Transactions
   const health = endpointHealth(data);
   const hasTraffic = health !== "no-traffic";
   const meanTpdex = Math.trunc(data.meanTpdex);
-  const meanDuration = hasTraffic ? `${Math.trunc(data.meanDuration) / 1000} s` : NOT_AVAILABLE;
+  const meanDuration = hasTraffic ? formatDuration(data.meanDuration) : NOT_AVAILABLE;
   const errorsRate = hasTraffic ? formatErrorRate(effectiveErrorRate(data), health) : NOT_AVAILABLE;
   const { color, label, Icon } = healthBadges[health];
 
