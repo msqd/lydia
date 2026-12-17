@@ -126,6 +126,34 @@ describe("TransactionMessage body kind and source", () => {
     expect(screen.getByText("Body")).toBeInTheDocument();
   });
 
+  it("renders the source card of a body that is null next to a source", () => {
+    const raw = {
+      headers: [],
+      body: null,
+      mediaType: "application/pdf",
+      source: { url: "https://files.test/report.pdf" },
+    } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText(/application\/pdf/)).toBeInTheDocument();
+    expect(screen.queryByText("null")).not.toBeInTheDocument();
+  });
+
+  it("renders a blank mediaType like an absent one", () => {
+    const raw = { headers: [], body: { id: 7 }, mediaType: "" } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.queryByText(/file\.bin/)).not.toBeInTheDocument();
+    expect(screen.getByText(/"id"/)).toBeInTheDocument();
+  });
+
+  it("renders a blank Content-Type value like an absent one", () => {
+    const raw = {
+      headers: [{ name: "Content-Type", value: "" }],
+      source: { url: "https://files.test/blob" },
+    } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText(/unknown type/)).toBeInTheDocument();
+  });
+
   it("shows no body section without a body or a source", () => {
     render(<TransactionMessage title="Response" message={{ headers: [] }} />);
     expect(screen.queryByText("Body")).not.toBeInTheDocument();

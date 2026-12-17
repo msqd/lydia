@@ -4,6 +4,7 @@ import type { ContentSource, HttpBody } from "@msqd/lydia/Models/Http/body";
 import { contentDispositionFilename } from "@msqd/lydia/Models/Http/contentDisposition";
 import { findHeader, type HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { mediaTypeEssence } from "@msqd/lydia/Models/Http/mediaType";
+import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
 import type { ContentType } from "@msqd/lydia/Models/Transactions/types";
 import { useMemo } from "react";
 import { DownloadButton } from "../DownloadButton";
@@ -98,8 +99,8 @@ export function ContentRenderer({
 
   const contentTypeHeader = findHeader(headers, "Content-Type");
   const contentLength = findHeader(headers, "Content-Length");
-  // Raw data may carry a value that is not a string: it counts as absent.
-  const effectiveMediaType = [mediaType, contentTypeHeader].find((value) => typeof value === "string");
+  // Raw data may carry a value that is not a string or is blank: it counts as absent.
+  const effectiveMediaType = nonBlank(mediaType) ?? nonBlank(contentTypeHeader);
 
   if (source !== undefined && resolved.fromSource && contentType !== undefined) {
     return (
@@ -107,7 +108,7 @@ export function ContentRenderer({
     );
   }
 
-  if (content === undefined || content === "") {
+  if (content == null || content === "") {
     return <p className="text-sm text-gray-500">Empty body</p>;
   }
 

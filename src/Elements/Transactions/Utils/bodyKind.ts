@@ -2,6 +2,7 @@ import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { type ContentSource, type HttpBody, stringifyBody } from "@msqd/lydia/Models/Http/body";
 import { findHeader, type HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { mediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
+import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
 import type { ContentType } from "@msqd/lydia/Models/Transactions/types";
 
 export interface BodyInput {
@@ -35,13 +36,13 @@ export interface ResolvedBody {
  * content, falls back on the `Content-Type` header, then on binary.
  */
 export function resolveBody({ content, contentType, mediaType, source, headers }: BodyInput): ResolvedBody {
-  // A raw JSON backend may send anything: a value that is not a string counts as absent.
-  const declared = typeof mediaType === "string" ? mediaType : undefined;
+  // A raw JSON backend may send anything: a `null` content, a media type that is not a string or is blank
+  // counts as absent.
+  const declared = nonBlank(mediaType);
   const kind = declared === undefined ? contentType : mediaTypeKind(declared);
 
-  if (source !== undefined && (content === undefined || content === "")) {
-    const header: unknown = findHeader(headers, "Content-Type");
-    const effectiveMediaType = declared ?? (typeof header === "string" ? header : undefined);
+  if (source !== undefined && (content == null || content === "")) {
+    const effectiveMediaType = declared ?? nonBlank(findHeader(headers, "Content-Type"));
     return {
       kind: kind ?? (effectiveMediaType === undefined ? "binary" : mediaTypeKind(effectiveMediaType)),
       fromSource: true,
@@ -51,7 +52,7 @@ export function resolveBody({ content, contentType, mediaType, source, headers }
   }
 
   let text: string | undefined = "";
-  if (content !== undefined) {
+  if (content != null) {
     try {
       text = stringifyBody(content);
     } catch {
