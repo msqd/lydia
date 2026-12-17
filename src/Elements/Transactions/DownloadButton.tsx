@@ -39,7 +39,7 @@ function toBlob(data: HttpBody, mimeType: string | undefined): Blob {
   }
   if (/^data:/i.test(data)) {
     const decoded = decodeDataUrl(data);
-    return new Blob([decoded.bytes], { type: mimeType ?? decoded.mimeType ?? "text/plain" });
+    return new Blob([new Uint8Array(decoded.bytes)], { type: mimeType ?? decoded.mimeType ?? "text/plain" });
   }
   return new Blob([data], { type: mimeType ?? "text/plain" });
 }

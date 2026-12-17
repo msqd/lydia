@@ -54,6 +54,22 @@ Everything is in English: code, comments, documentation, commits, issues and pul
 - Follow HTML and DOM standards and accessibility: semantic elements, ARIA attributes where needed. Extend the matching `ComponentProps` type so that users can override the underlying element's props.
 - Styling uses Tailwind CSS 4 with CSS variables for colors. The theme is configured with CSS directives in `src/main.css`, not in a `tailwind.config` file. To use `@apply` in a CSS file, `@import "@/main.css";`.
 
+### Selection props
+
+Every new or changed public selection prop, from 0.10 on, follows this rule; review checks it.
+
+- An input is controlled with `value` and `onChange`.
+- A pick in a page or a list uses `selected<Thing>` and `onSelect<Thing>`, for example `selectedTransactionId` and `onSelectTransaction`.
+
+`SystemPage` (`selectedTab`, `onSelectTab`) already follows it. Four components keep the old names until the next breaking batch renames them:
+
+| Component | Today | Target |
+| --- | --- | --- |
+| `Tabs` | `selectedIndex`, `onChange` | `selectedTab`, `onSelectTab` |
+| `DataTable` | `selected`, `onRowClick` | renamed to the rule |
+| `TransactionsList` (and `TransactionsListPage`, which inherits it) | `selectedId`, `onTransactionSelect` | `selectedTransactionId`, `onSelectTransaction` |
+| `TransactionsExplorerSidebar` | `selected`, `onSelect` | renamed to the rule |
+
 ## Tests and stories
 
 Every added or changed component updates its tests and its stories. Each component has its own story file with examples. Write unit tests with Vitest and React Testing Library, and snapshot tests when testing rendering (update them with `pnpm test:update`).
