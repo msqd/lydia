@@ -4,7 +4,7 @@
 
 Every PR that changes `src/` adds one file, `changelog.d/<issue>.<type>.md`, instead of editing `CHANGELOG.md`.
 
-- `<type>` is `breaking`, `added`, `changed`, `deprecated` or `fixed`: the sections of `CHANGELOG.md`.
+- `<type>` is `breaking`, `added`, `changed` or `fixed`: the sections of `CHANGELOG.md`.
 - The content is the entry text, without the leading `- `. It may span several lines.
 - The issue number becomes a link to the issue. For a change with no issue, use `+<slug>.<type>.md`: the entry gets no link.
 - CI fails a PR that changes `src/` without a new fragment. A PR that needs none carries the `no-changelog` label.
