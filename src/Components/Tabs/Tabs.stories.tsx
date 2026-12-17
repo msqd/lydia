@@ -4,6 +4,7 @@ import { createContext, useContext, useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 import type { LinkComponentType } from "../Navigation";
 import { getTabPanelProps, TabPanel, Tabs } from "./Tabs";
+import { isTabListShown } from "./Tabs.play.samples";
 
 const meta = {
   title: "Components/Tabs",
@@ -304,6 +305,11 @@ export const RoutedLinks: Story = {
   render: () => <RoutedTabs />,
   play: async ({ canvas, userEvent }) => {
     onRoute.mockClear();
+    if (!isTabListShown()) {
+      await expect(canvas.queryByRole("tab")).not.toBeInTheDocument();
+      await expect(canvas.getByLabelText("Select a tab")).toHaveDisplayValue("Overview");
+      return;
+    }
     const network = canvas.getByRole("tab", { name: "Network" });
     const storage = canvas.getByRole("tab", { name: "Storage" });
 
@@ -360,16 +366,26 @@ export const RoutedSmallScreenSelect: Story = {
   render: () => <SelectRoutedTabs />,
   play: async ({ canvas, userEvent }) => {
     onRoute.mockClear();
+    const tabListShown = isTabListShown();
 
-    await userEvent.click(canvas.getByRole("tab", { name: "Network" }));
-    await expect(onRoute).toHaveBeenCalledTimes(1);
-    await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
+    if (tabListShown) {
+      await userEvent.click(canvas.getByRole("tab", { name: "Network" }));
+      await expect(onRoute).toHaveBeenCalledTimes(1);
+      await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
+    } else {
+      await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "Network");
+      await expect(onRoute).toHaveBeenCalledTimes(1);
+      await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
+    }
 
-    await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "2");
+    await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "Storage");
     await expect(onRoute).toHaveBeenCalledTimes(2);
     await expect(onRoute).toHaveBeenLastCalledWith("/system/storage");
     await expect(canvas.getByText("/system/storage")).toBeVisible();
-    await expect(canvas.getByRole("tab", { name: "Storage" })).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByLabelText("Select a tab")).toHaveDisplayValue("Storage");
+    if (tabListShown) {
+      await expect(canvas.getByRole("tab", { name: "Storage" })).toHaveAttribute("aria-selected", "true");
+    }
   },
 };
 
@@ -378,6 +394,11 @@ export const ButtonTabs: Story = {
   args: { tabs: buttonTabs },
   render: (args) => <Tabs {...args}>{routePanels}</Tabs>,
   play: async ({ canvas, userEvent }) => {
+    if (!isTabListShown()) {
+      await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "Storage");
+      await expect(canvas.getByLabelText("Select a tab")).toHaveDisplayValue("Storage");
+      return;
+    }
     const tab = canvas.getByRole("tab", { name: "Storage" });
     await expect(tab.tagName).toBe("BUTTON");
     const length = window.history.length;
@@ -402,6 +423,7 @@ export const FocusedLinkTab: Story = {
     </Tabs>
   ),
   play: async ({ canvas, userEvent }) => {
+    if (!isTabListShown()) return;
     await userEvent.tab();
     await expectVisibleFocusRing(canvas.getByRole("tab", { name: "Overview" }));
   },
@@ -412,6 +434,7 @@ export const FocusedButtonTab: Story = {
   args: { tabs: buttonTabs },
   render: (args) => <Tabs {...args}>{routePanels}</Tabs>,
   play: async ({ canvas, userEvent }) => {
+    if (!isTabListShown()) return;
     await userEvent.tab();
     await expectVisibleFocusRing(canvas.getByRole("tab", { name: "Overview" }));
   },
@@ -436,12 +459,16 @@ export const ExternalPanel: Story = {
   args: { tabs: buttonTabs },
   render: () => <ExternalPanels />,
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole("tablist", { name: "System views" })).toBeVisible();
+    if (isTabListShown()) await expect(canvas.getByRole("tablist", { name: "System views" })).toBeVisible();
     await expect(canvas.getByRole("tabpanel", { name: "Overview" })).toBeVisible();
 
-    const network = canvas.getByRole("tab", { name: "Network" });
-    await expect(network).toHaveAttribute("aria-controls", "external-panel-network");
-    await userEvent.click(network);
+    if (isTabListShown()) {
+      const network = canvas.getByRole("tab", { name: "Network" });
+      await expect(network).toHaveAttribute("aria-controls", "external-panel-network");
+      await userEvent.click(network);
+    } else {
+      await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "Network");
+    }
     await expect(canvas.getByRole("tabpanel", { name: "Network" })).toHaveAttribute("id", "external-panel-network");
   },
 };

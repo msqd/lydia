@@ -1,3 +1,4 @@
+import { isTabListShown } from "@msqd/lydia/Components/Tabs/Tabs.play.samples";
 import { sampleTopology } from "@msqd/lydia/Elements/System/NetworkMap.samples";
 import {
   narrowFrameWidth,
@@ -41,9 +42,14 @@ export const WithTabs: Story = {
   args: allViews,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("tab")).toHaveLength(4);
-    canvas.getByRole("tab", { name: "Topology" }).focus();
-    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    if (isTabListShown()) {
+      await expect(canvas.getAllByRole("tab")).toHaveLength(4);
+      canvas.getByRole("tab", { name: "Topology" }).focus();
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    } else {
+      await expect(canvas.getByRole("combobox", { name: "System views" }).querySelectorAll("option")).toHaveLength(4);
+      await userEvent.selectOptions(canvas.getByRole("combobox", { name: "System views" }), "Storage");
+    }
     await expect(canvas.getByRole("tabpanel", { name: "Storage" })).toBeVisible();
   },
 };
