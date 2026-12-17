@@ -1,6 +1,7 @@
+import type { NetworkTopology } from "@msqd/lydia/Models/System";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { NetworkMap, type NetworkTopology } from "./NetworkMap";
+import { NetworkMap } from "./NetworkMap";
 import { sampleTopology } from "./NetworkMap.samples";
 
 const failureRates = () => screen.getAllByText(/^\d+\.\d%$/).map((el) => el.textContent);

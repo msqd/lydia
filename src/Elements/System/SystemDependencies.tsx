@@ -1,10 +1,6 @@
+import type { SystemDependency } from "@msqd/lydia/Models/System";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
-
-export interface SystemDependency {
-  name: string;
-  version: string;
-}
 
 export interface SystemDependenciesProps extends ComponentProps<"ul"> {
   /** Packages in any order; the list is sorted by name here. */
