@@ -430,8 +430,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                         <span
                           class="text-xs text-gray-600"
                         >
-                          1.2
-                          %
+                          1.2%
                         </span>
                         <svg
                           aria-hidden="true"
@@ -483,8 +482,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                         <span
                           class="text-xs text-gray-600"
                         >
-                          0.8
-                          %
+                          0.8%
                         </span>
                         <svg
                           aria-hidden="true"
@@ -536,8 +534,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                         <span
                           class="text-xs text-gray-600"
                         >
-                          15.3
-                          %
+                          15.3%
                         </span>
                         <svg
                           aria-hidden="true"
@@ -589,8 +586,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                         <span
                           class="text-xs text-gray-600"
                         >
-                          2.1
-                          %
+                          2.1%
                         </span>
                         <svg
                           aria-hidden="true"

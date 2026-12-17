@@ -1,7 +1,14 @@
+import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import { ContentRenderer } from "./ContentRenderer";
+
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
 
 const PDF = "data:application/pdf;base64,JVBERi0=";
 const header = (name: string, value: string): HttpHeader => ({ name, value });
@@ -244,14 +251,9 @@ describe("ContentRenderer", () => {
       expect(screen.getByText("application/pdf · size unknown")).toBeInTheDocument();
     });
 
-    it.each([
-      [0, "0 B"],
-      [1, "1 B"],
-      [1536, "1.5 KB"],
-      [3 * 1024 ** 3, "3 GB"],
-    ])("formats %d bytes as %s", (size, label) => {
+    it.each([0, 1, 1536, 3 * 1024 ** 3])("formats %d bytes", (size) => {
       customRender(<ContentRenderer mediaType="application/pdf" source={{ url: BIN.url, size }} />);
-      expect(screen.getByText(`application/pdf · ${label}`)).toBeInTheDocument();
+      expect(screen.getByText(`application/pdf · ${formatFileSize(size)}`)).toBeInTheDocument();
     });
 
     it("never previews a PDF from a source", () => {

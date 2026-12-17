@@ -6,8 +6,9 @@ import { useCopyToClipboard } from "@msqd/lydia/Components/Toast/useCopyToClipbo
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import { CacheBadge, RequestMethodBadge, ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
-import { DurationDisplay, formatDuration } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
+import { DurationDisplay } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
 import { RequestSummary } from "@msqd/lydia/Elements/Transactions/RequestSummary";
+import { formatDateTime, formatDuration } from "@msqd/lydia/Models/Formatting";
 import { effectiveCacheStatus } from "@msqd/lydia/Models/Transactions/encoding";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
@@ -45,7 +46,7 @@ export function TransactionMetadata({
   ...props
 }: TransactionMetadataProps) {
   const copy = useCopyToClipboard(copyMessages);
-  const formattedDate = new Date(transaction.timestamp).toLocaleString();
+  const formattedDate = formatDateTime(transaction.timestamp);
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>

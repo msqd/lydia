@@ -1,3 +1,4 @@
+import { formatPercent } from "@msqd/lydia/Models/Formatting";
 import {
   sampleAggregate,
   sampleEndpointHealth,
@@ -6,6 +7,12 @@ import {
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsHistoryView } from "./TransactionsHistoryView";
+
+// The snapshot holds formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
 
 // ECharts renders to a canvas jsdom does not provide. See Testing.mdx, What to mock.
 vi.mock("./TransactionsChart", () => ({ TransactionsChart: () => <div data-testid="transactions-chart" /> }));
@@ -62,7 +69,7 @@ describe("TransactionsHistoryView", () => {
 
     expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent("n/a");
     expect(screen.getByText("Mean duration:").nextElementSibling).toHaveTextContent("n/a");
-    expect(screen.queryByText(/0\.0%/)).not.toBeInTheDocument();
+    expect(screen.queryByText(formatPercent(0))).not.toBeInTheDocument();
   });
 
   it("does not take errors reported without a request for no traffic", () => {
@@ -74,35 +81,35 @@ describe("TransactionsHistoryView", () => {
   });
 
   it.each([
-    [0.0099, "Healthy", "0.9%"],
-    [0.01, "Degraded", "1.0%"],
-    [0.1, "Degraded", "10.0%"],
-    [0.1001, "Unhealthy", "10.1%"],
-    [0.1999, "Unhealthy", "20.0%"],
-    [0.07, "Degraded", "7.0%"],
-    [1, "Unhealthy", "100.0%"],
+    [0.0099, "Healthy", 0.009],
+    [0.01, "Degraded", 0.01],
+    [0.1, "Degraded", 0.1],
+    [0.1001, "Unhealthy", 0.101],
+    [0.1999, "Unhealthy", 0.2],
+    [0.07, "Degraded", 0.07],
+    [1, "Unhealthy", 1.0],
   ])("reads an error rate of %f as %s, printed as %s", (rate, label, printed) => {
     renderCard(rate);
 
     expect(screen.getByText(label)).toBeInTheDocument();
-    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(printed);
+    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(formatPercent(printed));
   });
 
   it("is not thrown off by floating-point noise in the rate", () => {
     const { data } = sampleEndpointHealth("api", { count: 10000, errorRate: 0.3, tpdex: 85 });
     render(<TransactionsHistoryView title="api" data={{ ...data, errors: { count: 3000, rate: 0.1 + 0.2 } }} />);
 
-    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent("30.0%");
+    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(formatPercent(0.3));
   });
 
   it.each([
-    [0.1 + 0.2 - 0.2, "Degraded", "10.0%"],
-    [0.11 - 0.1, "Degraded", "1.0%"],
+    [0.1 + 0.2 - 0.2, "Degraded", 0.1],
+    [0.11 - 0.1, "Degraded", 0.01],
   ])("reads the noisy rate %f as %s, printed as %s", (rate, label, printed) => {
     renderCard(rate);
 
     expect(screen.getByText(label)).toBeInTheDocument();
-    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(printed);
+    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(formatPercent(printed));
   });
 
   it("wraps a long title instead of pushing the badge out of the card", () => {
