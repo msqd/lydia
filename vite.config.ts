@@ -35,6 +35,11 @@ function generateAssetFilename(assetInfo: { name?: string }): string {
   return "assets/[name]-[hash][extname]";
 }
 
+/** Rewrites a source path, relative to its map, to `@msqd/lydia/src/<file>`. */
+function sourcePackagePath(source: string): string {
+  return `@msqd/lydia/src/${source.replace(/^(\.\.\/)+(?:src\/)?/, "")}`;
+}
+
 const packageJson = JSON.parse(readFileSync(resolve(import.meta.dirname, "package.json"), "utf-8"));
 
 /**
@@ -98,8 +103,12 @@ export default defineConfig({
         // Ensure each file has its own export
         preserveModules: true,
         preserveModulesRoot: "src",
+        // Publish sources as package paths: a relative one would climb out of `dist` into a `src/` that is not shipped.
+        sourcemapPathTransform: (source) => sourcePackagePath(source),
       },
     },
     outDir: "dist",
+    // Maps embed their sources, as `src/` is not shipped.
+    sourcemap: true,
   },
 });
