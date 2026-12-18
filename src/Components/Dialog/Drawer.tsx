@@ -1,6 +1,6 @@
 import { DialogDescription, DialogPanel, DialogTitle, Dialog as HeadlessDialog } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import type { ComponentProps, ElementType } from "react";
+import { type ComponentProps, type ElementType, useSyncExternalStore } from "react";
 import { twMerge } from "tailwind-merge";
 import { type BaseModalProps, type DrawerPosition, type ModalSize, modalSizeClasses } from "./modal.types";
 
@@ -21,6 +21,20 @@ const positionClasses: Record<DrawerPosition, { container: string; panel: string
     panel: "pointer-events-auto w-screen transform transition duration-100 ease-in-out data-[closed]:-translate-x-full",
   },
 };
+
+const noSubscription = () => () => {};
+
+/**
+ * False on the server and while hydrating, true otherwise. Headless UI portals an open dialog, which a server
+ * render refuses wherever `window` is defined; a client render that is not a hydration reads true at once.
+ */
+function useCanPortal(): boolean {
+  return useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+}
 
 /**
  * Drawer component for displaying slide-out panels from the side of the screen.
@@ -64,6 +78,7 @@ export function Drawer({
   backdrop = true,
   ...props
 }: DrawerProps) {
+  const canPortal = useCanPortal();
   const positionConfig = positionClasses[position];
   const panelClassName = twMerge(positionConfig.panel, modalSizeClasses[size], contentClassName);
 
@@ -99,7 +114,8 @@ export function Drawer({
   // When backdrop is true, use HeadlessDialog for proper modal behavior
   return (
     <HeadlessDialog
-      open={isOpen}
+      // Opened at the first render (a deep link), it opens once hydrated.
+      open={isOpen && canPortal}
       onClose={onClose}
       className={twMerge("relative z-10", className)}
       initialFocus={typeof initialFocus === "boolean" ? undefined : initialFocus}
