@@ -60,16 +60,17 @@ interface Trie {
   children: Map<string, Trie>;
 }
 
+const isEndpointObject = (endpoint: unknown): endpoint is Record<string, unknown> =>
+  typeof endpoint === "object" && endpoint !== null && !Array.isArray(endpoint);
+
 /**
- * The counts come straight from a server's JSON, so each field is checked: a blank or non-string API
+ * The counts come straight from a server's JSON, so each entry is checked (one that is not an object
+ * is dropped by the caller) and each field: a blank or non-string API
  * name is the unknown API, a count that is not a finite non-negative number is 0, and the segments are
  * split on `/` with the empty ones dropped, the way `segmentsOf` reads a URL.
  */
-function normalizeEndpoint(endpoint: unknown): EndpointCount {
-  const { apiName, segments, count } = (typeof endpoint === "object" && endpoint !== null ? endpoint : {}) as Record<
-    string,
-    unknown
-  >;
+function normalizeEndpoint(endpoint: Record<string, unknown>): EndpointCount {
+  const { apiName, segments, count } = endpoint;
   return {
     apiName: typeof apiName === "string" && apiName.trim() !== "" ? apiName : UNKNOWN_API,
     segments: Array.isArray(segments)
@@ -82,7 +83,9 @@ function normalizeEndpoint(endpoint: unknown): EndpointCount {
 /** One pass over the endpoints: a trie per API, each node counting the transactions at or below it. */
 function buildApiTree(endpoints: EndpointCount[]): TreeNode[] {
   const tries = new Map<string, Trie>();
-  for (const { apiName, segments: all, count } of (Array.isArray(endpoints) ? endpoints : []).map(normalizeEndpoint)) {
+  for (const { apiName, segments: all, count } of (Array.isArray(endpoints) ? (endpoints as unknown[]) : [])
+    .filter(isEndpointObject)
+    .map(normalizeEndpoint)) {
     let root = tries.get(apiName);
     if (!root) {
       root = { count: 0, children: new Map() };

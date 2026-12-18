@@ -19,6 +19,21 @@ function SpreadExplorerPage() {
   );
 }
 
+// A consumer's own page object: it type-checks as a spread, and carries keys the page does not know.
+const apiPage = { nextCursor: "abc", links: { next: "/page/2" } };
+
+function ApiExplorerPage() {
+  return (
+    <ExplorerPage
+      {...useClientSideTransactions(rows)}
+      {...apiPage}
+      endpoints={endpoints}
+      selectedPath={{ type: "api", apiName: rows[0].apiName ?? "unknown-api", segments: [] }}
+      selectedTransaction={null}
+    />
+  );
+}
+
 // The real list is rendered here: it passes what it does not know to its `div`.
 describe("ExplorerPage given the result of useClientSideTransactions", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -28,6 +43,14 @@ describe("ExplorerPage given the result of useClientSideTransactions", () => {
     const { container } = render(<SpreadExplorerPage />);
 
     expect(container.querySelector("[facets], [onfilterschange], [onsearchchange]")).toBeNull();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("passes only its list props on: an extra key never reaches the list's DOM", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container } = render(<ApiExplorerPage />);
+
+    expect(container.querySelector("[nextcursor], [links]")).toBeNull();
     expect(error).not.toHaveBeenCalled();
   });
 });

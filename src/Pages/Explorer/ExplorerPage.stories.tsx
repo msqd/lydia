@@ -5,7 +5,7 @@ import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/Transac
 import { endpointsOf, isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ComponentType, useMemo, useState } from "react";
+import { type ComponentType, useMemo, useRef, useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { ExplorerPage } from "./ExplorerPage";
 import { ClientSideExplorerPage, type ClientSideExplorerPageProps } from "./ExplorerPage.samples";
@@ -297,9 +297,13 @@ function ServerBackedExplorerPage() {
     [path],
   );
   const list = useClientSideTransactions(underPath);
+  const latestId = useRef<string | null>(null);
 
   const handleSelectTransaction = async (id: string | null) => {
-    setDetail(id === null ? null : await fetchTransaction(id));
+    latestId.current = id;
+    const loaded = id === null ? null : await fetchTransaction(id);
+    // Responses can land out of order: one for an id that is no longer the latest selection is stale.
+    if (latestId.current === id) setDetail(loaded);
   };
 
   return (
@@ -328,7 +332,7 @@ export const ControlledSelectedTransaction: Story = {
     docs: {
       description: {
         story:
-          "**Controlled `selectedTransaction`**: the drawer opens only on a detail the consumer passes. The list holds summaries, so `onSelectTransaction(id)` is where the consumer loads the full transaction from its API, then passes it as `selectedTransaction`; `null` closes the drawer. Pass `null`, not `undefined`, from the first render: left `undefined` the page is uncontrolled and never opens the drawer. The list's pages come from `useClientSideTransactions` here, where a server would paginate.",
+          "**Controlled `selectedTransaction`**: the drawer opens only on a detail the consumer passes. The list holds summaries, so `onSelectTransaction(id)` is where the consumer loads the full transaction from its API, then passes it as `selectedTransaction`; `null` closes the drawer. A response can arrive after the user chose another row, so the wiring keeps the latest selected id and ignores a response whose id is no longer it: a slow detail never replaces the one of the row now selected. Pass `null`, not `undefined`, from the first render: left `undefined` the page is uncontrolled and never opens the drawer. The list's pages come from `useClientSideTransactions` here, where a server would paginate.",
       },
     },
   },

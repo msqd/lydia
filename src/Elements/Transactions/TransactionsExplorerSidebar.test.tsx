@@ -384,8 +384,14 @@ describe("buildApiTree", () => {
     expect(idsAndCounts(endpoints)).toEqual({});
   });
 
-  it("reads an entry that is null as an uncounted unknown-API root", () => {
-    expect(idsAndCounts([null])).toEqual({ "unknown-api": 0 });
+  it.each([
+    ["null", null],
+    ["a number", 7],
+    ["a string", "users-api"],
+    ["an array", ["users-api"]],
+  ])("drops an entry that is %s, keeping the others", (_label, entry) => {
+    expect(idsAndCounts([entry])).toEqual({});
+    expect(idsAndCounts([entry, { apiName: "a", segments: [], count: 2 }])).toEqual({ a: 2 });
   });
 
   it("builds hierarchical structure for nested paths", () => {

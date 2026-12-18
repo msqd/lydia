@@ -70,11 +70,24 @@ export function ExplorerPage({
   onSelectTransaction,
   selectedTransaction,
   className,
-  // Accepted so that `useClientSideTransactions`'s result spreads onto the page, and kept off the list's DOM.
+  searchSlot,
+  filtersSlot,
+  filters,
+  onResetFilters,
+  search,
+  page,
+  total,
+  pageCount,
+  itemsPerPage,
+  onPageChange,
+  favorites,
+  onFavoriteChange,
+  isLoading,
+  // Accepted so that `useClientSideTransactions`'s result spreads onto the page, and dropped: only the
+  // list props above are passed on, so an extra key never reaches the list's DOM.
   facets: _facets,
   onFiltersChange: _onFiltersChange,
   onSearchChange: _onSearchChange,
-  ...list
 }: ExplorerPageProps) {
   const [selected, setOwnPath] = useSelection(selectedPath, "selectedPath");
   const [ownTransactionId, setOwnTransactionId] = useSelection(selectedTransactionId, "selectedTransactionId");
@@ -118,8 +131,20 @@ export function ExplorerPage({
         <div className="flex-1 bg-white rounded-lg shadow overflow-hidden">
           {selected ? (
             <TransactionsList
-              {...list}
               transactions={transactions}
+              searchSlot={searchSlot}
+              filtersSlot={filtersSlot}
+              filters={filters}
+              onResetFilters={onResetFilters}
+              search={search}
+              page={page}
+              total={total}
+              pageCount={pageCount}
+              itemsPerPage={itemsPerPage}
+              onPageChange={onPageChange}
+              favorites={favorites}
+              onFavoriteChange={onFavoriteChange}
+              isLoading={isLoading}
               onTransactionSelect={handleTransactionSelect}
               selectedId={transactionId}
               className="h-full"

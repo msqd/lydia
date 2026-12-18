@@ -1,9 +1,10 @@
 import { DefaultLayout } from "@msqd/lydia/Components/Layouts";
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 import { expect, within } from "storybook/test";
-import { ClientSideAlertsPage } from "./AlertsPage.clientSide.samples";
+import { AlertsPage } from "./AlertsPage";
+import { ClientSideAlertsPage, type ClientSideAlertsPageProps } from "./AlertsPage.clientSide.samples";
 import { sampleAlerts } from "./AlertsPage.samples";
 
 const navigation = ["Overview", "Journal", "Explorer", "Alerts"].map((name) => ({
@@ -21,16 +22,18 @@ const LayoutWrapper = (Story: React.ComponentType) => (
   </ToastProvider>
 );
 
+// The docs table lists the page's own props (`component`); the stories' args are the in-memory stand-in's.
 const meta = {
   title: "Pages/AlertsPage",
-  component: ClientSideAlertsPage,
+  component: AlertsPage as unknown as ComponentType<ClientSideAlertsPageProps>,
+  render: (args) => <ClientSideAlertsPage {...args} />,
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
     docs: {
       description: {
         component:
-          "**AlertsPage** takes the transactions of the selected alert (`transactions`, with the list props `page`, `total`, `onPageChange`, `filters`, `searchSlot`, ...) and filters, searches and paginates nothing itself. These stories drive it from memory with `ClientSideAlertsPage`, which stands in for a paginated API through `useClientSideTransactions`.\n\n**AlertsPage** displays API observability alerts in a compact, space-efficient design. Features include:\n\n- **Compact Layout**: Reduced vertical spacing and inline metadata for maximum information density\n- **Alert Types**: Transaction failures, performance degradation, error spikes, circuit breakers, interface changes\n- **Interactive Drawer**: Click any alert to view related transactions in a right-side drawer\n- **Alert States**: firing, expired, archived, ignored with appropriate visual indicators\n- **Severity Levels**: critical, warning, info with color-coded icons and badges\n- **Real-time Data**: Shows last triggered times and affected endpoints with transaction counts",
+          "**AlertsPage** takes the transactions of the selected alert (`transactions`, with the list props `page`, `total`, `onPageChange`, `filters`, `searchSlot`, ...) and filters, searches and paginates nothing itself. These stories drive it from memory with `ClientSideAlertsPage`, which stands in for a paginated API through `useClientSideTransactions`: their args are the stand-in's (`alerts`, `transactionsByAlert`, `initialAlertId`), not the page's props listed below.\n\n**AlertsPage** displays API observability alerts in a compact, space-efficient design. Features include:\n\n- **Compact Layout**: Reduced vertical spacing and inline metadata for maximum information density\n- **Alert Types**: Transaction failures, performance degradation, error spikes, circuit breakers, interface changes\n- **Interactive Drawer**: Click any alert to view related transactions in a right-side drawer\n- **Alert States**: firing, expired, archived, ignored with appropriate visual indicators\n- **Severity Levels**: critical, warning, info with color-coded icons and badges\n- **Real-time Data**: Shows last triggered times and affected endpoints with transaction counts",
       },
     },
   },
@@ -38,10 +41,10 @@ const meta = {
     alerts: sampleAlerts,
   },
   decorators: [LayoutWrapper],
-} satisfies Meta<typeof ClientSideAlertsPage>;
+} satisfies Meta<ClientSideAlertsPageProps>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<ClientSideAlertsPageProps>;
 
 export const Default: Story = {
   args: {},
