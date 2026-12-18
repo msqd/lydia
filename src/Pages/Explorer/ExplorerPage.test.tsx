@@ -606,9 +606,7 @@ describe("ExplorerPage", () => {
         ["alone", { selectedTransaction: mockTransactions[2] }],
         ["with a path", { selectedTransaction: mockTransactions[0], selectedPath: usersApi }],
       ])("renders a deep link to a transaction %s without the drawer", (_label, props) => {
-        const html = renderToString(
-          <ExplorerPage endpoints={endpoints} transactions={mockTransactions} {...props} />,
-        );
+        const html = renderToString(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} {...props} />);
 
         expect(html).toContain("users-api");
         expect(html).not.toContain("Transaction Details");
