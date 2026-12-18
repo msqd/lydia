@@ -1,6 +1,7 @@
 import { FolderIcon } from "@heroicons/react/24/outline";
 import { H2, HeadingLevel, P, Section } from "@msqd/lydia/Components";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
+import { useSelection } from "@msqd/lydia/Components/Utilities/useSelection";
 import {
   TransactionDetail,
   TransactionsExplorerSidebar,
@@ -9,7 +10,6 @@ import {
 } from "@msqd/lydia/Elements/Transactions";
 import type { EndpointCount, Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface ExplorerPageProps extends TransactionsListDataProps {
@@ -23,20 +23,38 @@ export interface ExplorerPageProps extends TransactionsListDataProps {
    * sort or paginate them. The list props (`page`, `total`, `onPageChange`, ...) describe them.
    */
   transactions: Transaction[];
-  /** The selected tree node. Omit it and the page keeps the selection itself; `null` is no selection. */
+  /**
+   * The selected tree node. The mode is fixed at the first render: given (even `null`) the page is
+   * controlled for its whole life, and `undefined` or `null` afterwards both mean no selection; omitted,
+   * the page keeps the selection itself and ignores later values (with a development-only
+   * `console.error` the first time).
+   *
+   * From a router, pass `null`, not `undefined`, for no selection (`param ?? null`): a value that arrives
+   * after the first render (the Next.js Pages Router before `isReady`) is ignored, with that warning.
+   */
   selectedPath?: Selection | null;
-  /** Called with the node the user selects. */
+  /** Called with the node the user selects, in both modes. */
   onSelectPath?: (path: Selection) => void;
   /**
-   * The id of the highlighted transaction. Omit it and the page keeps the selection itself; `null` is
-   * none. The highlight follows `selectedTransaction` when no id says otherwise.
+   * The id of the highlighted transaction; it no longer opens the drawer (`selectedTransaction` does).
+   * The mode is fixed at the first render: given (even `null`) the page is controlled for its whole life,
+   * and `undefined` or `null` afterwards both mean no highlight; omitted, the page keeps the highlight
+   * itself and ignores later values (with a development-only `console.error` the first time). The
+   * highlight follows `selectedTransaction` when no id says otherwise.
+   *
+   * From a router, pass `null`, not `undefined`, for no selection (`param ?? null`): a value that arrives
+   * after the first render (the Next.js Pages Router before `isReady`) is ignored, with that warning.
    */
   selectedTransactionId?: string | null;
-  /** Called with the id of the transaction the user opens, or `null` when the drawer closes. */
+  /** Called with the id of the transaction the user opens, or `null` when the drawer closes, in both modes. */
   onSelectTransaction?: (transactionId: string | null) => void;
   /**
    * The full transaction shown in the drawer, which opens while it is set. The list holds summaries
-   * only: fetch the detail when `onSelectTransaction` reports an id, then pass it here.
+   * only: fetch the detail when `onSelectTransaction` reports an id, then pass it here. The mode is fixed
+   * at the first render: pass `null` (not `undefined`) from the first render to control the drawer, then
+   * the detail once fetched, and `null` again to close it. Left `undefined` at the first render, the page
+   * is uncontrolled, ignores later values (with a development-only `console.error` the first time) and
+   * never opens the drawer, as it holds no detail to show.
    */
   selectedTransaction?: DetailedTransaction | null;
   className?: string;
@@ -49,16 +67,15 @@ export function ExplorerPage({
   onSelectPath,
   selectedTransactionId,
   onSelectTransaction,
-  selectedTransaction = null,
+  selectedTransaction,
   className,
   ...list
 }: ExplorerPageProps) {
-  const [ownPath, setOwnPath] = useState<Selection | null>(null);
-  const [ownTransactionId, setOwnTransactionId] = useState<string | null>(null);
-  const selected = selectedPath === undefined ? ownPath : selectedPath;
-  const transactionId =
-    (selectedTransactionId === undefined ? ownTransactionId : selectedTransactionId) ?? selectedTransaction?.id ?? null;
-  const isDrawerOpen = selectedTransaction !== null;
+  const [selected, setOwnPath] = useSelection(selectedPath, "selectedPath");
+  const [ownTransactionId, setOwnTransactionId] = useSelection(selectedTransactionId, "selectedTransactionId");
+  const [detail] = useSelection(selectedTransaction, "selectedTransaction");
+  const transactionId = ownTransactionId ?? detail?.id ?? null;
+  const isDrawerOpen = detail !== null;
 
   const handleSelectPath = (path: Selection) => {
     setOwnPath(path);
@@ -115,10 +132,10 @@ export function ExplorerPage({
 
       {/* Transaction Detail Drawer */}
       <Drawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} title="Transaction Details">
-        {selectedTransaction && (
+        {detail && (
           // The drawer title is an h2: the detail's own headings go below it.
           <HeadingLevel level={2}>
-            <TransactionDetail transaction={selectedTransaction} />
+            <TransactionDetail transaction={detail} />
           </HeadingLevel>
         )}
       </Drawer>

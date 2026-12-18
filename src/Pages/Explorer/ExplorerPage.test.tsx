@@ -4,6 +4,7 @@ import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ExplorerPage } from "./ExplorerPage";
 import { ClientSideExplorerPage } from "./ExplorerPage.samples";
@@ -483,8 +484,9 @@ describe("ExplorerPage", () => {
       expect(screen.queryByTestId("transactions-list")).not.toBeInTheDocument();
     });
 
-    it("closes the drawer and keeps it closed when a router-style parent drops the id to undefined on close", async () => {
-      // A missing optional route parameter is undefined, not null.
+    it("closes the drawer and keeps it closed when a router-style parent drops its parameter to undefined on close", async () => {
+      // A missing optional route parameter is undefined: the parent maps it to null, which keeps the page
+      // controlled from the first render.
       function Router() {
         const [id, setId] = useState<string | undefined>(undefined);
         return (
@@ -492,7 +494,7 @@ describe("ExplorerPage", () => {
             endpoints={endpoints}
             transactions={mockTransactions}
             selectedPath={usersApi}
-            selectedTransactionId={id}
+            selectedTransactionId={id ?? null}
             selectedTransaction={id === undefined ? null : (mockTransactions.find((t) => t.id === id) ?? null)}
             onSelectTransaction={(next) => setId(next ?? undefined)}
           />
@@ -508,49 +510,128 @@ describe("ExplorerPage", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
-    it("follows the own path again after control ends", () => {
-      function Router({ controlled }: { controlled: boolean }) {
-        const [path, setPath] = useState<Selection | undefined>(undefined);
-        return (
-          <ExplorerPage
-            endpoints={endpoints}
-            transactions={mockTransactions}
-            selectedPath={controlled ? path : undefined}
-            onSelectPath={setPath}
-          />
-        );
-      }
-      const { rerender } = render(<Router controlled={false} />);
-      fireEvent.click(screen.getByText("users-api"));
-      rerender(<Router controlled />);
-      fireEvent.click(screen.getByText("products-api"));
-      expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
-      rerender(<Router controlled={false} />);
-
-      expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
-    });
-
-    it("follows the own highlight again after control ends", () => {
+    it("closes the drawer when the detail drops to undefined without a close (router Back)", async () => {
       const { rerender } = render(
         <ExplorerPage
           endpoints={endpoints}
           transactions={mockTransactions}
           selectedPath={usersApi}
-          selectedTransactionId={null}
+          selectedTransactionId="tx003"
+          selectedTransaction={mockTransactions[2]}
         />,
       );
-      fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
-      expect(screen.getByText("selectedId: none")).toBeInTheDocument();
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
       rerender(
         <ExplorerPage
           endpoints={endpoints}
           transactions={mockTransactions}
           selectedPath={usersApi}
           selectedTransactionId={undefined}
+          selectedTransaction={undefined}
         />,
       );
 
-      expect(screen.getByText("selectedId: tx001")).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(screen.getByText("selectedId: none")).toBeInTheDocument();
+    });
+
+    it("clears the path when it drops to undefined", () => {
+      const { rerender } = render(
+        <ExplorerPage endpoints={endpoints} transactions={mockTransactions} selectedPath={usersApi} />,
+      );
+      expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
+
+      rerender(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} selectedPath={undefined} />);
+
+      expect(screen.queryByTestId("transactions-list")).not.toBeInTheDocument();
+    });
+
+    it("does not show a click the caller ignored when the props later change", () => {
+      const { rerender } = render(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={null}
+          selectedTransactionId={null}
+          selectedTransaction={null}
+        />,
+      );
+      fireEvent.click(screen.getByText("users-api"));
+
+      rerender(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={undefined}
+          selectedTransactionId={undefined}
+          selectedTransaction={undefined}
+        />,
+      );
+
+      expect(screen.queryByTestId("transactions-list")).not.toBeInTheDocument();
+    });
+
+    describe("when a prop turns defined after an uncontrolled first render", () => {
+      it.each([
+        ["selectedPath", { selectedPath: { type: "api", apiName: "products-api", segments: [] } as Selection }],
+        ["selectedTransactionId", { selectedTransactionId: "tx003" }],
+        ["selectedTransaction", { selectedTransaction: mockTransactions[2] }],
+      ])("ignores %s and warns once, naming it", (name, extra) => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { rerender } = render(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} />);
+        fireEvent.click(screen.getByText("users-api"));
+
+        rerender(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} {...extra} />);
+        rerender(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} {...extra} />);
+
+        expect(screen.getByText("/api/users - users-api")).toBeInTheDocument();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(error).toHaveBeenCalledWith(expect.stringContaining(name));
+        error.mockRestore();
+      });
+    });
+
+    describe("rendered on the server", () => {
+      it("renders a deep link to a path", () => {
+        const html = renderToString(
+          <ExplorerPage endpoints={endpoints} transactions={mockTransactions} selectedPath={usersApi} />,
+        );
+
+        expect(html).toContain('data-testid="transactions-list"');
+      });
+
+      it.each([
+        ["alone", { selectedTransaction: mockTransactions[2] }],
+        ["with a path", { selectedTransaction: mockTransactions[0], selectedPath: usersApi }],
+      ])("renders a deep link to a transaction %s without the drawer", (_label, props) => {
+        const html = renderToString(
+          <ExplorerPage endpoints={endpoints} transactions={mockTransactions} {...props} />,
+        );
+
+        expect(html).toContain("users-api");
+        expect(html).not.toContain("Transaction Details");
+      });
+
+      it("opens the drawer once hydrated, with the focus inside", async () => {
+        const page = (
+          <ExplorerPage
+            endpoints={endpoints}
+            transactions={mockTransactions}
+            selectedPath={usersApi}
+            selectedTransaction={mockTransactions[0]}
+          />
+        );
+        const container = document.body.appendChild(document.createElement("div"));
+        container.innerHTML = renderToString(page);
+
+        render(page, { container, hydrate: true });
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Transaction ID: tx001")).toBeInTheDocument();
+        await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+      });
     });
 
     it("stays uncontrolled, and still reports, when only the handlers are given", () => {

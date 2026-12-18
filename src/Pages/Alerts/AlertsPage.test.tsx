@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AlertsPage } from "./AlertsPage";
 import { ClientSideAlertsPage } from "./AlertsPage.clientSide.samples";
@@ -255,12 +256,17 @@ describe("AlertsPage", () => {
       expect(screen.getByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
     });
 
-    it("closes and stays closed when a router-style parent drops the prop to undefined on close", async () => {
-      // A missing optional route parameter is undefined, not null.
+    it("closes and stays closed when a router-style parent drops its parameter to undefined on close", async () => {
+      // A missing optional route parameter is undefined: the parent maps it to null, which keeps the page
+      // controlled from the first render.
       function Router() {
         const [param, setParam] = useState<string | undefined>(undefined);
         return (
-          <AlertsPage alerts={sampleAlerts} selectedAlertId={param} onSelectAlert={(id) => setParam(id ?? undefined)} />
+          <AlertsPage
+            alerts={sampleAlerts}
+            selectedAlertId={param ?? null}
+            onSelectAlert={(id) => setParam(id ?? undefined)}
+          />
         );
       }
       render(<Router />);
@@ -273,15 +279,70 @@ describe("AlertsPage", () => {
       await waitFor(() => expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument());
     });
 
-    it("follows the own selection again after control ends", async () => {
-      const { rerender } = render(<AlertsPage alerts={sampleAlerts} />);
-      fireEvent.click(screen.getByText("Transaction Failure Rate High"));
-      rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" />);
-      rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
-      fireEvent.click(screen.getByText(sampleAlerts[1].name));
+    it("closes when the prop drops to undefined without a close (router Back)", async () => {
+      const { rerender } = render(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" />);
+      expect(await screen.findByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+
       rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={undefined} />);
 
-      expect(await screen.findByText(`Transactions for: ${sampleAlerts[1].name}`)).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument());
+    });
+
+    it("does not show a click the caller ignored when the prop later changes", async () => {
+      const { rerender } = render(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
+      fireEvent.click(screen.getByText("Transaction Failure Rate High"));
+
+      rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={undefined} />);
+
+      expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument();
+    });
+
+    describe("when the prop turns defined after an uncontrolled first render", () => {
+      it("ignores it and warns once, naming the prop", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { rerender } = render(<AlertsPage alerts={sampleAlerts} />);
+        fireEvent.click(screen.getByText("Transaction Failure Rate High"));
+
+        rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
+        rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId="2" />);
+
+        expect(await screen.findByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(error).toHaveBeenCalledWith(expect.stringContaining("selectedAlertId"));
+        error.mockRestore();
+      });
+
+      it("still follows the user", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { rerender } = render(<AlertsPage alerts={sampleAlerts} />);
+        rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
+
+        fireEvent.click(screen.getByText(sampleAlerts[1].name));
+
+        expect(await screen.findByText(`Transactions for: ${sampleAlerts[1].name}`)).toBeInTheDocument();
+        error.mockRestore();
+      });
+    });
+
+    describe("rendered on the server", () => {
+      it("renders a deep link without the drawer", () => {
+        const html = renderToString(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" />);
+
+        expect(html).toContain("Transaction Failure Rate High");
+        expect(html).not.toContain("Transactions for:");
+      });
+
+      it("opens the drawer once hydrated, with the focus inside", async () => {
+        const page = <AlertsPage alerts={sampleAlerts} selectedAlertId="1" />;
+        const container = document.body.appendChild(document.createElement("div"));
+        container.innerHTML = renderToString(page);
+
+        render(page, { container, hydrate: true });
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+        await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+      });
     });
 
     it("stays uncontrolled, and still reports, when only the handler is given", () => {
