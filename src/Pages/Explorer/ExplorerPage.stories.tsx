@@ -280,9 +280,14 @@ export const DeepLinkedTransaction: Story = {
 
 const wiringTransactions = (WithSimpleStructure.args?.transactions ?? []) as DetailedTransaction[];
 
+// Per-id latency of the stand-in API: the first row answers last, so its response lands after the second row's.
+const SLOW_DETAIL_MS = 300;
+const FAST_DETAIL_MS = 20;
+const detailDelays: Record<string, number> = { tx001: SLOW_DETAIL_MS, tx002: FAST_DETAIL_MS };
+
 // A stand-in for the request a consumer makes to its API: the detail of one transaction.
 const fetchTransaction = async (id: string): Promise<DetailedTransaction | null> => {
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await new Promise((resolve) => setTimeout(resolve, detailDelays[id] ?? FAST_DETAIL_MS));
   return wiringTransactions.find((transaction) => transaction.id === id) ?? null;
 };
 
@@ -324,9 +329,15 @@ export const ControlledSelectedTransaction: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByText("users-api"));
     const rows = await canvas.findAllByRole("row");
-    await userEvent.click(rows[1]);
+    // Select tx001 (slow), then tx002 (fast): tx002's detail lands first, tx001's after it.
+    await userEvent.click(within(rows[1]).getByText("/api/users"));
+    await userEvent.click(within(rows[2]).getByText("/api/users/123"));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("Transaction Details")).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, SLOW_DETAIL_MS + FAST_DETAIL_MS));
+    const drawer = within(body.getByText("Transaction Details").closest("[role=dialog]") as HTMLElement);
+    await expect(drawer.getAllByText("/api/users/123").length).toBeGreaterThan(0);
+    await expect(drawer.queryByText("/api/users", { exact: true })).toBeNull();
   },
   parameters: {
     docs: {
