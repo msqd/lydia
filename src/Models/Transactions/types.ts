@@ -1,4 +1,4 @@
-import type { HttpBody } from "@msqd/lydia/Models/Http/body";
+import type { ContentSource, HttpBody } from "@msqd/lydia/Models/Http/body";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import type { MediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 
@@ -53,8 +53,14 @@ export interface Transaction {
  */
 export interface HttpMessage {
   headers: HttpHeader[];
+  /** The body in memory. A body kept elsewhere, or a text body, goes through `source`. */
   body?: HttpBody;
+  /** @deprecated Give a `mediaType`: it decides the kind of the body. Kept for 0.x. */
   contentType?: ContentType;
+  /** Media type of the body, such as `application/json; charset=utf-8`; it decides how the body is shown. */
+  mediaType?: string;
+  /** A body kept by the consumer, shown when there is no in-memory `body`. */
+  source?: ContentSource;
   size?: number;
 }
 

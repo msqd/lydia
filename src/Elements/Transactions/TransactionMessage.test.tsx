@@ -58,3 +58,104 @@ describe("TransactionMessage with a body too large to format", () => {
     expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "true");
   });
 });
+
+describe("TransactionMessage body kind and source", () => {
+  it("starts a JSON object body over the format cap folded, as it is shown as a preview", () => {
+    const body = { text: "y".repeat(FORMAT_CAP + 1) };
+    render(<TransactionMessage title="Response" message={{ headers: [], body, mediaType: "application/json" }} />);
+    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("button", { name: /Response/ }));
+    expect(screen.getByLabelText("Body preview")).toBeInTheDocument();
+  });
+
+  it("lets mediaType decide ahead of contentType", () => {
+    const body = "y".repeat(FORMAT_CAP + 1);
+    render(
+      <TransactionMessage
+        title="Response"
+        message={{ headers: [], body, mediaType: "image/png", contentType: "html" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("renders the source card of a body given only as a source", () => {
+    const source = { url: "https://files.test/report.pdf", size: 2048 };
+    render(<TransactionMessage title="Response" message={{ headers: [], mediaType: "application/pdf", source }} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+    expect(screen.getByText(/application\/pdf/)).toBeInTheDocument();
+  });
+
+  it("renders a null mediaType like an absent one", () => {
+    const body = "y".repeat(FORMAT_CAP + 1);
+    const raw = { headers: [], body, mediaType: null, contentType: "html" } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("renders a message with a throwing getter on a field it ignores", () => {
+    const hostile = { headers: [], body: "{}" };
+    Object.defineProperty(hostile, "internal", {
+      enumerable: true,
+      get() {
+        throw new Error("unrelated getter read");
+      },
+    });
+    render(<TransactionMessage title="Response" message={hostile} defaultOpen={true} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+  });
+
+  it.each([null, 42])("renders a source body whose Content-Type header value is %s", (value) => {
+    const raw = {
+      headers: [{ name: "Content-Type", value }],
+      source: { url: "https://example.com/file" },
+    } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+  });
+
+  it("renders a source whose url is null", () => {
+    const raw = { headers: [], source: { url: null } } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+  });
+
+  it.each([42, {}])("renders a mediaType that is not a string (%j)", (mediaType) => {
+    const raw = { headers: [], body: "{}", mediaType } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText("Body")).toBeInTheDocument();
+  });
+
+  it("renders the source card of a body that is null next to a source", () => {
+    const raw = {
+      headers: [],
+      body: null,
+      mediaType: "application/pdf",
+      source: { url: "https://files.test/report.pdf" },
+    } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText(/application\/pdf/)).toBeInTheDocument();
+    expect(screen.queryByText("null")).not.toBeInTheDocument();
+  });
+
+  it("renders a blank mediaType like an absent one", () => {
+    const raw = { headers: [], body: { id: 7 }, mediaType: "" } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.queryByText(/file\.bin/)).not.toBeInTheDocument();
+    expect(screen.getByText(/"id"/)).toBeInTheDocument();
+  });
+
+  it("renders a blank Content-Type value like an absent one", () => {
+    const raw = {
+      headers: [{ name: "Content-Type", value: "" }],
+      source: { url: "https://files.test/blob" },
+    } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
+    expect(screen.getByText(/unknown type/)).toBeInTheDocument();
+  });
+
+  it("shows no body section without a body or a source", () => {
+    render(<TransactionMessage title="Response" message={{ headers: [] }} />);
+    expect(screen.queryByText("Body")).not.toBeInTheDocument();
+  });
+});

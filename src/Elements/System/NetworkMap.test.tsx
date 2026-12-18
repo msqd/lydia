@@ -1,6 +1,7 @@
+import type { NetworkTopology } from "@msqd/lydia/Models/System";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { NetworkMap, type NetworkTopology } from "./NetworkMap";
+import { NetworkMap } from "./NetworkMap";
 import { sampleTopology } from "./NetworkMap.samples";
 
 // The assertions read formatted text: pin its locale, whatever the machine's.
