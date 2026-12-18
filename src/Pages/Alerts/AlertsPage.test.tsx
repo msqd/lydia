@@ -223,15 +223,49 @@ describe("AlertsPage", () => {
       await waitFor(() => expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument());
     });
 
-    it("follows the own selection again after control ends", async () => {
-      const { rerender } = render(<AlertsPage alerts={sampleAlerts} />);
-      fireEvent.click(screen.getByText("Transaction Failure Rate High"));
-      rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" />);
-      rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
-      fireEvent.click(screen.getByText(sampleAlerts[1].name));
+    it("closes when the prop drops to undefined without a close (router Back)", async () => {
+      const { rerender } = render(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" />);
+      expect(await screen.findByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+
       rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={undefined} />);
 
-      expect(await screen.findByText(`Transactions for: ${sampleAlerts[1].name}`)).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument());
+    });
+
+    it("does not show a click the caller ignored when the prop later changes", async () => {
+      const { rerender } = render(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
+      fireEvent.click(screen.getByText("Transaction Failure Rate High"));
+
+      rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={undefined} />);
+
+      expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument();
+    });
+
+    describe("when the prop turns defined after an uncontrolled first render", () => {
+      it("ignores it and warns once, naming the prop", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { rerender } = render(<AlertsPage alerts={sampleAlerts} />);
+        fireEvent.click(screen.getByText("Transaction Failure Rate High"));
+
+        rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
+        rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId="2" />);
+
+        expect(await screen.findByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(error).toHaveBeenCalledWith(expect.stringContaining("selectedAlertId"));
+        error.mockRestore();
+      });
+
+      it("still follows the user", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { rerender } = render(<AlertsPage alerts={sampleAlerts} />);
+        rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
+
+        fireEvent.click(screen.getByText(sampleAlerts[1].name));
+
+        expect(await screen.findByText(`Transactions for: ${sampleAlerts[1].name}`)).toBeInTheDocument();
+        error.mockRestore();
+      });
     });
 
     it("stays uncontrolled, and still reports, when only the handler is given", () => {

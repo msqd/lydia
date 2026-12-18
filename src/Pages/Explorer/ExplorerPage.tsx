@@ -1,6 +1,7 @@
 import { FolderIcon } from "@heroicons/react/24/outline";
 import { H2, HeadingLevel, P, Section } from "@msqd/lydia/Components";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
+import { useSelection } from "@msqd/lydia/Components/Utilities/useSelection";
 import {
   TransactionDetail,
   TransactionsExplorerSidebar,
@@ -9,21 +10,28 @@ import {
 } from "@msqd/lydia/Elements/Transactions";
 import { isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface ExplorerPageProps {
   transactions: DetailedTransaction[];
-  /** The selected tree node. Omit it and the page keeps the selection itself; `null` is no selection. */
+  /**
+   * The selected tree node. The mode is fixed at the first render: given (even `null`) the page is
+   * controlled for its whole life, and `undefined` or `null` afterwards both mean no selection; omitted,
+   * the page keeps the selection itself and ignores later values (with a development-only
+   * `console.error` the first time).
+   */
   selectedPath?: Selection | null;
-  /** Called with the node the user selects. */
+  /** Called with the node the user selects, in both modes. */
   onSelectPath?: (path: Selection) => void;
   /**
-   * The id of the transaction shown in the drawer. Omit it and the page keeps the selection itself;
-   * `null`, or an id unknown to `transactions`, leaves the drawer closed.
+   * The id of the transaction shown in the drawer. The mode is fixed at the first render: given (even
+   * `null`) the page is controlled for its whole life, and `undefined` or `null` afterwards both mean no
+   * selection; omitted, the page keeps the selection itself and ignores later values (with a
+   * development-only `console.error` the first time). An id unknown to `transactions` leaves the drawer closed.
    */
   selectedTransactionId?: string | null;
-  /** Called with the id of the transaction the user opens, or `null` when the drawer closes. */
+  /** Called with the id of the transaction the user opens, or `null` when the drawer closes, in both modes. */
   onSelectTransaction?: (transactionId: string | null) => void;
   className?: string;
 }
@@ -36,10 +44,8 @@ export function ExplorerPage({
   onSelectTransaction,
   className,
 }: ExplorerPageProps) {
-  const [ownPath, setOwnPath] = useState<Selection | null>(null);
-  const [ownTransactionId, setOwnTransactionId] = useState<string | null>(null);
-  const selected = selectedPath === undefined ? ownPath : selectedPath;
-  const transactionId = selectedTransactionId === undefined ? ownTransactionId : selectedTransactionId;
+  const [selected, setOwnPath] = useSelection(selectedPath, "selectedPath");
+  const [transactionId, setOwnTransactionId] = useSelection(selectedTransactionId, "selectedTransactionId");
   // Resolve the full detailed transaction from the data we were given.
   const selectedTransaction =
     transactionId === null ? null : (transactions.find((t) => t.id === transactionId) ?? null);

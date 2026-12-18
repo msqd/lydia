@@ -422,36 +422,59 @@ describe("ExplorerPage", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
-    it("follows the own path again after control ends", () => {
-      function Router({ controlled }: { controlled: boolean }) {
-        const [path, setPath] = useState<Selection | undefined>(undefined);
-        return (
-          <ExplorerPage
-            transactions={mockTransactions}
-            selectedPath={controlled ? path : undefined}
-            onSelectPath={setPath}
-          />
-        );
-      }
-      const { rerender } = render(<Router controlled={false} />);
-      fireEvent.click(screen.getByText("users-api"));
-      rerender(<Router controlled />);
-      fireEvent.click(screen.getByText("products-api"));
-      rerender(<Router controlled={false} />);
-
-      expect(screen.getByText("/api/products - products-api")).toBeInTheDocument();
-    });
-
-    it("follows the own transaction again after control ends", async () => {
+    it("closes the drawer when the id drops to undefined without a close (router Back)", async () => {
       const { rerender } = render(
-        <ExplorerPage transactions={mockTransactions} selectedPath={usersApi} selectedTransactionId={null} />,
+        <ExplorerPage transactions={mockTransactions} selectedPath={usersApi} selectedTransactionId="tx003" />,
       );
-      fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
       rerender(
         <ExplorerPage transactions={mockTransactions} selectedPath={usersApi} selectedTransactionId={undefined} />,
       );
 
-      expect(within(await screen.findByRole("dialog")).getByText("Transaction ID: tx002")).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+
+    it("clears the path when it drops to undefined", () => {
+      const { rerender } = render(<ExplorerPage transactions={mockTransactions} selectedPath={usersApi} />);
+      expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
+
+      rerender(<ExplorerPage transactions={mockTransactions} selectedPath={undefined} />);
+
+      expect(screen.queryByTestId("transactions-list")).not.toBeInTheDocument();
+    });
+
+    it("does not show a click the caller ignored when the props later change", () => {
+      const { rerender } = render(
+        <ExplorerPage transactions={mockTransactions} selectedPath={null} selectedTransactionId={null} />,
+      );
+      fireEvent.click(screen.getByText("users-api"));
+
+      rerender(
+        <ExplorerPage transactions={mockTransactions} selectedPath={undefined} selectedTransactionId={undefined} />,
+      );
+
+      expect(screen.queryByTestId("transactions-list")).not.toBeInTheDocument();
+    });
+
+    describe("when a prop turns defined after an uncontrolled first render", () => {
+      it.each([
+        ["selectedPath", { selectedPath: { type: "api", apiName: "products-api", segments: [] } as Selection }],
+        ["selectedTransactionId", { selectedTransactionId: "tx003" }],
+      ])("ignores %s and warns once, naming it", (name, extra) => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { rerender } = render(<ExplorerPage transactions={mockTransactions} />);
+        fireEvent.click(screen.getByText("users-api"));
+
+        rerender(<ExplorerPage transactions={mockTransactions} {...extra} />);
+        rerender(<ExplorerPage transactions={mockTransactions} {...extra} />);
+
+        expect(screen.getByText("/api/users - users-api")).toBeInTheDocument();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(error).toHaveBeenCalledWith(expect.stringContaining(name));
+        error.mockRestore();
+      });
     });
 
     it("stays uncontrolled, and still reports, when only the handlers are given", () => {

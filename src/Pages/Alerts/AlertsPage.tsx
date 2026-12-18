@@ -2,6 +2,7 @@ import { ClockIcon, ExclamationTriangleIcon, InformationCircleIcon, XCircleIcon 
 import { Badge, H2, P, Section } from "@msqd/lydia/Components";
 import type { BadgeColor } from "@msqd/lydia/Components/Badges/Badge";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
+import { useSelection } from "@msqd/lydia/Components/Utilities/useSelection";
 import {
   TransactionsList,
   TransactionsListFilters,
@@ -76,17 +77,18 @@ const severityIcons = {
 export interface AlertsPageProps extends ComponentProps<"div"> {
   alerts: Alert[];
   /**
-   * The id of the alert shown in the drawer. Omit it and the page keeps the selection itself;
-   * `null`, or an id unknown to `alerts`, leaves the drawer closed.
+   * The id of the alert shown in the drawer. The mode is fixed at the first render: given (even `null`)
+   * the page is controlled for its whole life, and `undefined` or `null` afterwards both mean no selection;
+   * omitted, the page keeps the selection itself and ignores later values (with a development-only
+   * `console.error` the first time). An id unknown to `alerts` leaves the drawer closed.
    */
   selectedAlertId?: string | null;
-  /** Called with the id of the alert the user opens, or `null` when the drawer closes. */
+  /** Called with the id of the alert the user opens, or `null` when the drawer closes, in both modes. */
   onSelectAlert?: (alertId: string | null) => void;
 }
 
 export function AlertsPage({ alerts, selectedAlertId, onSelectAlert, className, ...props }: AlertsPageProps) {
-  const [ownAlertId, setOwnAlertId] = useState<string | null>(null);
-  const alertId = selectedAlertId === undefined ? ownAlertId : selectedAlertId;
+  const [alertId, setOwnAlertId] = useSelection(selectedAlertId, "selectedAlertId");
   const selectedAlert = alertId === null ? null : (alerts.find((alert) => alert.id === alertId) ?? null);
   const isDrawerOpen = selectedAlert !== null;
 
