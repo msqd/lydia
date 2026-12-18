@@ -1,4 +1,5 @@
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -84,6 +85,48 @@ describe("TransactionMessage body kind and source", () => {
     render(<TransactionMessage title="Response" message={{ headers: [], mediaType: "application/pdf", source }} />);
     expect(screen.getByText("Body")).toBeInTheDocument();
     expect(screen.getByText(/application\/pdf/)).toBeInTheDocument();
+  });
+
+  it.each([0, 512, 2048])("shows a body size of %d with formatFileSize", (size) => {
+    render(<TransactionMessage title="Response" message={{ headers: [], body: "{}", size }} />);
+    expect(screen.getByText(formatFileSize(size))).toBeInTheDocument();
+  });
+
+  it.each([undefined, null, -1, "12", Number.NaN])("shows no size for %j", (size) => {
+    const raw = { headers: [], body: "{}", size } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} />);
+    expect(screen.queryByText(/^(byte|kB|NaN|-?\d+)/)).not.toBeInTheDocument();
+  });
+
+  it("shows the size of the message ahead of Content-Length on a placeholder", () => {
+    const raw: HttpMessage = {
+      headers: [{ name: "Content-Length", value: "10" }],
+      body: "[Binary data]",
+      mediaType: "application/octet-stream",
+      size: 2048,
+    };
+    render(<TransactionMessage title="Response" message={raw} />);
+    expect(screen.getByText(`Size: ${formatFileSize(2048)}`)).toBeInTheDocument();
+  });
+
+  it("falls back on Content-Length for the size of a source card", () => {
+    const raw: HttpMessage = {
+      headers: [{ name: "Content-Length", value: "2048" }],
+      mediaType: "application/pdf",
+      source: { url: "https://files.test/report.pdf" },
+    };
+    render(<TransactionMessage title="Response" message={raw} />);
+    expect(screen.getByText(`application/pdf · ${formatFileSize(2048)}`)).toBeInTheDocument();
+  });
+
+  it("names the download of a source after its media type", () => {
+    const raw: HttpMessage = {
+      headers: [],
+      mediaType: "application/pdf",
+      source: { url: "https://files.test/report" },
+    };
+    render(<TransactionMessage title="Response" message={raw} />);
+    expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("download", "file.pdf");
   });
 
   it("renders a null mediaType like an absent one", () => {

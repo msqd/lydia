@@ -1,7 +1,11 @@
 import { DocumentIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { CodeFormatter, type CodeLanguage } from "@msqd/lydia/Components/Formatter";
+import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { ContentSource, HttpBody } from "@msqd/lydia/Models/Http/body";
+import { bodySize } from "@msqd/lydia/Models/Http/bodySize";
 import { contentDispositionFilename } from "@msqd/lydia/Models/Http/contentDisposition";
+import { dataUrlMediaType } from "@msqd/lydia/Models/Http/dataUrl";
+import { downloadName } from "@msqd/lydia/Models/Http/downloadName";
 import { findHeader, type HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { mediaTypeEssence } from "@msqd/lydia/Models/Http/mediaType";
 import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
@@ -43,6 +47,10 @@ export interface ContentRendererProps {
    */
   source?: ContentSource;
   /**
+   * Size of the body in bytes, shown ahead of the `Content-Length` header.
+   */
+  size?: number;
+  /**
    * Headers associated with the content, looked up by name rather than displayed.
    */
   headers?: HttpHeader[];
@@ -81,15 +89,16 @@ export function ContentRenderer({
   contentType: legacyContentType,
   mediaType,
   source,
+  size,
   headers,
   maxHeight = 384,
 }: ContentRendererProps) {
-  const contentDisposition = findHeader(headers, "Content-Disposition");
+  // Raw data may carry a value that is not a string or is blank: it counts as absent.
+  const contentDisposition = nonBlank(findHeader(headers, "Content-Disposition"));
   const dispositionFilename = useMemo(
     () => (contentDisposition === undefined ? undefined : contentDispositionFilename(contentDisposition)),
     [contentDisposition],
   );
-  const filename = dispositionFilename ?? "file.bin";
 
   const resolved = useMemo(
     () => resolveBody({ content, contentType: legacyContentType, mediaType, source, headers }),
@@ -98,13 +107,19 @@ export function ContentRenderer({
   const { kind: contentType, text: stringContent } = resolved;
 
   const contentTypeHeader = findHeader(headers, "Content-Type");
-  const contentLength = findHeader(headers, "Content-Length");
-  // Raw data may carry a value that is not a string or is blank: it counts as absent.
+  const bytes = bodySize(size, findHeader(headers, "Content-Length"));
+  const sizeLabel = bytes === undefined ? undefined : `Size: ${formatFileSize(bytes)}`;
   const effectiveMediaType = nonBlank(mediaType) ?? nonBlank(contentTypeHeader);
 
   if (source !== undefined && resolved.fromSource && contentType !== undefined) {
     return (
-      <SourceContent kind={contentType} source={source} mediaType={effectiveMediaType} filename={dispositionFilename} />
+      <SourceContent
+        kind={contentType}
+        source={source}
+        mediaType={effectiveMediaType}
+        filename={dispositionFilename}
+        size={bytes}
+      />
     );
   }
 
@@ -125,13 +140,20 @@ export function ContentRenderer({
       // Determine if it's a data URL or just a placeholder
       const isDataUrl = typeof content === "string" && content.startsWith("data:image");
       const isPlaceholder = typeof content === "string" && content.includes("[Binary");
+      const imageType = (isDataUrl ? dataUrlMediaType(content) : undefined) ?? effectiveMediaType ?? "image/png";
 
       if (isDataUrl) {
         return (
           <ImageFrame
             src={content}
             alt="Response image"
-            action={<DownloadButton data={content} filename="image.png" mimeType={effectiveMediaType || "image/png"} />}
+            action={
+              <DownloadButton
+                data={content}
+                filename={downloadName(dispositionFilename, imageType)}
+                mimeType={imageType}
+              />
+            }
           />
         );
       } else if (isPlaceholder) {
@@ -140,7 +162,7 @@ export function ContentRenderer({
             <PhotoIcon className="h-12 w-12 text-gray-400 mx-auto" />
             <div>
               <p className="text-sm text-gray-900 font-medium">{stringContent}</p>
-              {contentLength && <p className="text-xs text-gray-500 mt-1">Size: {contentLength} bytes</p>}
+              {sizeLabel && <p className="text-xs text-gray-500 mt-1">{sizeLabel}</p>}
             </div>
           </div>
         );
@@ -168,19 +190,24 @@ export function ContentRenderer({
               />
             </div>
             <div className="flex justify-center">
-              <DownloadButton data={content} filename={filename} mimeType="application/pdf" />
+              <DownloadButton
+                data={content}
+                filename={downloadName(dispositionFilename, "application/pdf")}
+                mimeType="application/pdf"
+              />
             </div>
           </div>
         );
       }
 
       // Generic binary content
+      const filename = downloadName(dispositionFilename, effectiveMediaType);
       return (
         <div className="text-center p-8 bg-gray-50 rounded-md space-y-4">
           <DocumentIcon className="h-12 w-12 text-gray-400 mx-auto" />
           <div>
             <p className="text-sm text-gray-900 font-medium">{stringContent}</p>
-            {contentLength && <p className="text-xs text-gray-500 mt-1">Size: {contentLength} bytes</p>}
+            {sizeLabel && <p className="text-xs text-gray-500 mt-1">{sizeLabel}</p>}
             <p className="text-xs text-gray-500">Filename: {filename}</p>
           </div>
           <div className="flex justify-center">
@@ -195,7 +222,7 @@ export function ContentRenderer({
         return (
           <BodyPreview
             body={stringContent}
-            filename={dispositionFilename ?? "body.txt"}
+            filename={downloadName(dispositionFilename, effectiveMediaType ?? "text/plain")}
             mimeType={effectiveMediaType}
             maxHeight={maxHeight}
           />
