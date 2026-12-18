@@ -372,8 +372,24 @@ const playNarrow = (story: Story): NonNullable<Story["play"]> => {
   };
 };
 
+/** With an `onChange` that routes on `via === "select"`, a tab click still navigates once, through its link. */
+export const RoutedLinksWithOnChange: Story = {
+  args: { tabs: routeTabs },
+  render: () => <SelectRoutedTabs />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(isTabListShown()).toBe(true);
+    onRoute.mockClear();
+
+    await userEvent.click(canvas.getByRole("tab", { name: "Network" }));
+    await expect(onRoute).toHaveBeenCalledTimes(1);
+    await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
+    await expect(canvas.getByRole("tab", { name: "Network" })).toHaveAttribute("aria-selected", "true");
+  },
+};
+
 export const RoutedSmallScreenSelect: Story = {
   args: { tabs: routeTabs },
+  tags: ["!autodocs"],
   globals: narrow,
   render: () => <SelectRoutedTabs />,
   play: async ({ canvas, userEvent }) => {
@@ -479,18 +495,21 @@ export const ExternalPanel: Story = {
 
 export const RoutedLinksNarrow: Story = {
   ...RoutedLinks,
+  tags: ["!autodocs"],
   globals: narrow,
   play: playNarrow(RoutedLinks),
 };
 
 export const ButtonTabsNarrow: Story = {
   ...ButtonTabs,
+  tags: ["!autodocs"],
   globals: narrow,
   play: playNarrow(ButtonTabs),
 };
 
 export const ExternalPanelNarrow: Story = {
   ...ExternalPanel,
+  tags: ["!autodocs"],
   globals: narrow,
   play: playNarrow(ExternalPanel),
 };

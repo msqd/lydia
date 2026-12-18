@@ -78,6 +78,7 @@ export const Controlled: Story = {
 /** At a phone width a select replaces the tab list; the test browser otherwise runs at 1200 px. */
 export const WithTabsNarrow: Story = {
   ...WithTabs,
+  tags: ["!autodocs"],
   globals: { viewport: { value: "mobile1" } },
   play: async (context) => {
     await expect(isTabListShown()).toBe(false);
