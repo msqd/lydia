@@ -290,6 +290,18 @@ describe("ContentRenderer", () => {
       expect(screen.getByText(`application/pdf · ${formatFileSize(size)}`)).toBeInTheDocument();
     });
 
+    it("reads the size of the source before the message size and Content-Length", () => {
+      customRender(
+        <ContentRenderer
+          mediaType="application/pdf"
+          source={{ url: BIN.url, size: 2048 }}
+          size={67}
+          headers={[header("Content-Length", "5")]}
+        />,
+      );
+      expect(screen.getByText("application/pdf · 2 kB")).toBeInTheDocument();
+    });
+
     it("never previews a PDF from a source", () => {
       const { container } = customRender(
         <ContentRenderer mediaType="application/pdf" source={{ url: BIN.url, size: 5 }} />,
@@ -513,6 +525,20 @@ describe("ContentRenderer", () => {
       customRender(<ContentRenderer content="data:image/png;base64,iVBORw0KGgo=" contentType="image" />);
       expect(downloadedName()).toBe("file.png");
     });
+
+    it.each(["application/octet-stream", "text/html"])(
+      "names a data URL image after its own media type, not the %s header",
+      (headerType) => {
+        customRender(
+          <ContentRenderer
+            content="data:image/png;base64,iVBORw0KGgo="
+            contentType="image"
+            headers={[header("Content-Type", headerType)]}
+          />,
+        );
+        expect(downloadedName()).toBe("file.png");
+      },
+    );
 
     it("names a PDF after its Content-Disposition filename", () => {
       customRender(

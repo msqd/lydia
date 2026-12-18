@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeDataUrl } from "./dataUrl";
+import { dataUrlMediaType, decodeDataUrl } from "./dataUrl";
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
@@ -45,5 +45,17 @@ describe("decodeDataUrl", () => {
 
   it.each([["data:text/plain"], ["http://example.com/a,b"], ["data:text/plain;base64,@@@"]])("throws on %j", (url) => {
     expect(() => decodeDataUrl(url)).toThrow();
+  });
+});
+
+describe("dataUrlMediaType", () => {
+  it.each([
+    ["data:image/PNG;base64,iVBORw0KGgo=", "image/png"],
+    ["data:text/plain;charset=utf-8,hi", "text/plain"],
+    ["data:;base64,AAAA", undefined],
+    ["data:,hi", undefined],
+    ["image/png", undefined],
+  ])("reads %j as %j", (url, expected) => {
+    expect(dataUrlMediaType(url)).toBe(expected);
   });
 });

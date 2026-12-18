@@ -40,3 +40,11 @@ function decodeBase64(payload: string): Uint8Array {
   }
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
+
+/** Media type a data URL declares, lowercased and without parameters; undefined when it declares none. */
+export function dataUrlMediaType(url: string): string | undefined {
+  const comma = url.indexOf(",");
+  if (!SCHEME.test(url) || comma < 0) return undefined;
+  const [mediaType = ""] = url.slice("data:".length, comma).split(";");
+  return mediaType.includes("/") ? mediaType.trim().toLowerCase() : undefined;
+}

@@ -10,7 +10,6 @@ describe("downloadName", () => {
     ["image/jpeg", "file.jpg"],
     ["image/png", "file.png"],
     ["text/plain; charset=utf-8", "file.txt"],
-    ["IMAGE/SVG+XML", "file.svg"],
     ["application/vnd.api+json", "file.json"],
     ["application/atom+xml", "file.xml"],
     ["application/x-unknown", "file.bin"],
@@ -19,6 +18,27 @@ describe("downloadName", () => {
   ])("names a body of %s %s", (mediaType, expected) => {
     expect(downloadName(undefined, mediaType)).toBe(expected);
   });
+
+  it.each([
+    "text/html",
+    "application/xhtml+xml",
+    "application/javascript",
+    "text/javascript",
+    "application/x-javascript",
+    "application/ecmascript",
+    "text/ecmascript",
+    "image/svg+xml",
+  ])("names a body of %s file.txt, never a page or a script", (mediaType) => {
+    expect(downloadName(undefined, mediaType)).toBe("file.txt");
+    expect(downloadName(undefined, `${mediaType.toUpperCase()}; charset=utf-8`)).toBe("file.txt");
+  });
+
+  it.each(["text/html", "application/javascript", "image/svg+xml"])(
+    "keeps the filename the server gave for a body of %s",
+    (mediaType) => {
+      expect(downloadName("page.html", mediaType)).toBe("page.html");
+    },
+  );
 
   it.each([undefined, null, "", "  ", 42, {}, ["a.txt"]])("treats the filename %j as absent", (filename) => {
     expect(downloadName(filename, "image/gif")).toBe("file.gif");

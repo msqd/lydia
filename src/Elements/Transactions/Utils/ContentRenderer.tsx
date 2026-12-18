@@ -4,6 +4,7 @@ import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { ContentSource, HttpBody } from "@msqd/lydia/Models/Http/body";
 import { bodySize } from "@msqd/lydia/Models/Http/bodySize";
 import { contentDispositionFilename } from "@msqd/lydia/Models/Http/contentDisposition";
+import { dataUrlMediaType } from "@msqd/lydia/Models/Http/dataUrl";
 import { downloadName } from "@msqd/lydia/Models/Http/downloadName";
 import { findHeader, type HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { mediaTypeEssence } from "@msqd/lydia/Models/Http/mediaType";
@@ -139,7 +140,7 @@ export function ContentRenderer({
       // Determine if it's a data URL or just a placeholder
       const isDataUrl = typeof content === "string" && content.startsWith("data:image");
       const isPlaceholder = typeof content === "string" && content.includes("[Binary");
-      const imageType = effectiveMediaType ?? "image/png";
+      const imageType = (isDataUrl ? dataUrlMediaType(content) : undefined) ?? effectiveMediaType ?? "image/png";
 
       if (isDataUrl) {
         return (
