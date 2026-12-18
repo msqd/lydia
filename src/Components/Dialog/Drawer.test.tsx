@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Drawer, DrawerDescription, DrawerTitle } from "./Drawer";
 
@@ -315,5 +316,31 @@ describe("DrawerDescription", () => {
 
     const description = screen.getByText("Test Description");
     expect(description).toHaveClass("custom-desc");
+  });
+
+  describe("open at the first render of a server render", () => {
+    const drawer = (
+      <Drawer {...defaultProps} title="Test Drawer">
+        <button type="button">Inside</button>
+      </Drawer>
+    );
+
+    // jsdom defines `window`, as some server runtimes do: Headless UI then portals, which the server renderer refuses.
+    it("renders nothing", () => {
+      expect(renderToString(drawer)).not.toContain("Test Drawer");
+    });
+
+    it("opens once hydrated, with the focus inside", async () => {
+      const container = document.body.appendChild(document.createElement("div"));
+      container.innerHTML = renderToString(drawer);
+
+      await act(async () => {
+        render(drawer, { container, hydrate: true });
+      });
+
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByText("Test Drawer")).toBeInTheDocument();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    });
   });
 });

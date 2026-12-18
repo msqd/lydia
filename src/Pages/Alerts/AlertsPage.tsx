@@ -2,6 +2,7 @@ import { ClockIcon, ExclamationTriangleIcon, InformationCircleIcon, XCircleIcon 
 import { Badge, H2, P, Section } from "@msqd/lydia/Components";
 import type { BadgeColor } from "@msqd/lydia/Components/Badges/Badge";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
+import { useSelection } from "@msqd/lydia/Components/Utilities/useSelection";
 import {
   TransactionsList,
   TransactionsListFilters,
@@ -75,19 +76,33 @@ const severityIcons = {
 
 export interface AlertsPageProps extends ComponentProps<"div"> {
   alerts: Alert[];
+  /**
+   * The id of the alert shown in the drawer. The mode is fixed at the first render: given (even `null`)
+   * the page is controlled for its whole life, and `undefined` or `null` afterwards both mean no selection;
+   * omitted, the page keeps the selection itself and ignores later values (with a development-only
+   * `console.error` the first time). An id unknown to `alerts` leaves the drawer closed.
+   *
+   * From a router, pass `null`, not `undefined`, for no selection (`param ?? null`): a value that arrives
+   * after the first render (the Next.js Pages Router before `isReady`) is ignored, with that warning.
+   */
+  selectedAlertId?: string | null;
+  /** Called with the id of the alert the user opens, or `null` when the drawer closes, in both modes. */
+  onSelectAlert?: (alertId: string | null) => void;
 }
 
-export function AlertsPage({ alerts, className, ...props }: AlertsPageProps) {
-  const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
+export function AlertsPage({ alerts, selectedAlertId, onSelectAlert, className, ...props }: AlertsPageProps) {
+  const [alertId, setOwnAlertId] = useSelection(selectedAlertId, "selectedAlertId");
+  const selectedAlert = alertId === null ? null : (alerts.find((alert) => alert.id === alertId) ?? null);
   const isDrawerOpen = selectedAlert !== null;
 
-  const handleAlertClick = (alert: Alert) => {
-    setSelectedAlert(alert);
+  const selectAlert = (id: string | null) => {
+    setOwnAlertId(id);
+    onSelectAlert?.(id);
   };
 
-  const handleCloseDrawer = () => {
-    setSelectedAlert(null);
-  };
+  const handleAlertClick = (alert: Alert) => selectAlert(alert.id);
+
+  const handleCloseDrawer = () => selectAlert(null);
 
   return (
     <div className={twMerge("space-y-6", className)} {...props}>

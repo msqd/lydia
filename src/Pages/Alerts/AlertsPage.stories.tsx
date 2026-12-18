@@ -2,6 +2,7 @@ import { DefaultLayout } from "@msqd/lydia/Components/Layouts";
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 import { AlertsPage } from "./AlertsPage";
 import { sampleAlerts } from "./AlertsPage.samples";
 
@@ -49,6 +50,22 @@ export const Default: Story = {
       description: {
         story:
           "**Default AlertsPage** showing 10 diverse API observability alerts with the new compact design. Notice how multiple alerts fit efficiently in the viewport with reduced vertical spacing. Each alert displays:\n\n- Alert name and severity/status badges on the same line\n- Inline metadata: timestamp, endpoint, and transaction count\n- Single-line description with text clipping\n- Smaller icons (16px) for better density\n\n**Try clicking on any alert** to see the related transactions drawer open on the right.",
+      },
+    },
+  },
+};
+
+export const DeepLinkedAlert: Story = {
+  args: { selectedAlertId: "1" },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByText("Transactions for: Transaction Failure Rate High")).toBeVisible();
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "**Deep link to an alert**: `selectedAlertId` opens the drawer on that alert at first render, the way a consumer would from a URL. Pair it with `onSelectAlert` to keep the id in the URL; an id unknown to `alerts` leaves the drawer closed.",
       },
     },
   },

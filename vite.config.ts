@@ -35,6 +35,14 @@ function generateAssetFilename(assetInfo: { name?: string }): string {
   return "assets/[name]-[hash][extname]";
 }
 
+/**
+ * Rewrites a source path, relative to its map, to the absolute URL `lydia://src/<file>`: a relative one is resolved
+ * against the map by every tool, and a path outside `src/` is left as is, for the package test to reject.
+ */
+function sourceUrl(source: string): string {
+  return source.replace(/^(\.\.\/)+src\//, "lydia://src/");
+}
+
 const packageJson = JSON.parse(readFileSync(resolve(import.meta.dirname, "package.json"), "utf-8"));
 
 /**
@@ -98,8 +106,12 @@ export default defineConfig({
         // Ensure each file has its own export
         preserveModules: true,
         preserveModulesRoot: "src",
+        // Publish sources as absolute `lydia://` URLs: a relative path would climb out of `dist` into a `src/` that is not shipped.
+        sourcemapPathTransform: (source) => sourceUrl(source),
       },
     },
     outDir: "dist",
+    // Maps embed their sources, as `src/` is not shipped.
+    sourcemap: true,
   },
 });
