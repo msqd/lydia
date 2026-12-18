@@ -74,3 +74,13 @@ export const Controlled: Story = {
     return <SystemPage {...args} selectedTab={tab} onSelectTab={setTab} />;
   },
 };
+
+/** At a phone width a select replaces the tab list; the test browser otherwise runs at 1200 px. */
+export const WithTabsNarrow: Story = {
+  ...WithTabs,
+  globals: { viewport: { value: "mobile1" } },
+  play: async (context) => {
+    await expect(isTabListShown()).toBe(false);
+    await WithTabs.play?.(context);
+  },
+};

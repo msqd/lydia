@@ -75,7 +75,7 @@ Every new or changed public selection prop, from 0.10 on, follows this rule; rev
 
 Every added or changed component updates its tests and its stories. Each component has its own story file with examples. Write unit tests with Vitest and React Testing Library, and snapshot tests when testing rendering (update them with `pnpm test:update`).
 
-A story's `play` function acts only on what shows at every width: a part hidden below a breakpoint (`hidden sm:block`) cannot be reached on a narrow screen. The story tests run at the test browser's default width (1200 px) only, so such a test passes there and fails in a narrow viewport. Guard the steps that need the tab list with `isTabListShown()` from `Components/Tabs/Tabs.play.samples` and drive the select below it.
+A story's `play` function acts only on what shows at every width: a part hidden below a breakpoint (`hidden sm:block`) cannot be reached on a narrow screen. The story tests run at the test browser's default width only (1200 px, the default of the Storybook test addon), so such a test passes there and fails in a narrow viewport. Guard the steps that need the tab list with `isTabListShown()` from `Components/Tabs/Tabs.play.samples` and drive the select below it. A story pins a narrow width with `globals: { viewport: { value: "mobile1" } }` (320 px); add such a variant so the narrow branch runs in `pnpm test:storybook`, and query the select by role so a hidden one fails.
 
 ## Commits and pull requests
 

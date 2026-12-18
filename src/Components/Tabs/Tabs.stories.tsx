@@ -307,7 +307,7 @@ export const RoutedLinks: Story = {
     onRoute.mockClear();
     if (!isTabListShown()) {
       await expect(canvas.queryByRole("tab")).not.toBeInTheDocument();
-      await expect(canvas.getByLabelText("Select a tab")).toHaveDisplayValue("Overview");
+      await expect(canvas.getByRole("combobox", { name: "Select a tab" })).toHaveDisplayValue("Overview");
       return;
     }
     const network = canvas.getByRole("tab", { name: "Network" });
@@ -361,31 +361,35 @@ const SelectRoutedTabs = () => {
   );
 };
 
+// A phone width, pinned by the story: the test browser otherwise runs at 1200 px, where the tab list shows.
+const narrow = { viewport: { value: "mobile1" } };
+
+// A narrow variant first checks the select replaces the tab list, then runs the play of the story it repeats.
+const playNarrow = (story: Story): NonNullable<Story["play"]> => {
+  return async (context) => {
+    await expect(isTabListShown()).toBe(false);
+    await story.play?.(context);
+  };
+};
+
 export const RoutedSmallScreenSelect: Story = {
   args: { tabs: routeTabs },
+  globals: narrow,
   render: () => <SelectRoutedTabs />,
   play: async ({ canvas, userEvent }) => {
+    await expect(isTabListShown()).toBe(false);
     onRoute.mockClear();
-    const tabListShown = isTabListShown();
+    const select = canvas.getByRole("combobox", { name: "Select a tab" });
 
-    if (tabListShown) {
-      await userEvent.click(canvas.getByRole("tab", { name: "Network" }));
-      await expect(onRoute).toHaveBeenCalledTimes(1);
-      await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
-    } else {
-      await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "Network");
-      await expect(onRoute).toHaveBeenCalledTimes(1);
-      await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
-    }
+    await userEvent.selectOptions(select, "Network");
+    await expect(onRoute).toHaveBeenCalledTimes(1);
+    await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
 
-    await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "Storage");
+    await userEvent.selectOptions(select, "Storage");
     await expect(onRoute).toHaveBeenCalledTimes(2);
     await expect(onRoute).toHaveBeenLastCalledWith("/system/storage");
     await expect(canvas.getByText("/system/storage")).toBeVisible();
-    await expect(canvas.getByLabelText("Select a tab")).toHaveDisplayValue("Storage");
-    if (tabListShown) {
-      await expect(canvas.getByRole("tab", { name: "Storage" })).toHaveAttribute("aria-selected", "true");
-    }
+    await expect(select).toHaveDisplayValue("Storage");
   },
 };
 
@@ -395,8 +399,8 @@ export const ButtonTabs: Story = {
   render: (args) => <Tabs {...args}>{routePanels}</Tabs>,
   play: async ({ canvas, userEvent }) => {
     if (!isTabListShown()) {
-      await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "Storage");
-      await expect(canvas.getByLabelText("Select a tab")).toHaveDisplayValue("Storage");
+      await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Select a tab" }), "Storage");
+      await expect(canvas.getByRole("combobox", { name: "Select a tab" })).toHaveDisplayValue("Storage");
       return;
     }
     const tab = canvas.getByRole("tab", { name: "Storage" });
@@ -467,8 +471,26 @@ export const ExternalPanel: Story = {
       await expect(network).toHaveAttribute("aria-controls", "external-panel-network");
       await userEvent.click(network);
     } else {
-      await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "Network");
+      await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Select a tab" }), "Network");
     }
     await expect(canvas.getByRole("tabpanel", { name: "Network" })).toHaveAttribute("id", "external-panel-network");
   },
+};
+
+export const RoutedLinksNarrow: Story = {
+  ...RoutedLinks,
+  globals: narrow,
+  play: playNarrow(RoutedLinks),
+};
+
+export const ButtonTabsNarrow: Story = {
+  ...ButtonTabs,
+  globals: narrow,
+  play: playNarrow(ButtonTabs),
+};
+
+export const ExternalPanelNarrow: Story = {
+  ...ExternalPanel,
+  globals: narrow,
+  play: playNarrow(ExternalPanel),
 };
