@@ -42,7 +42,7 @@ describe("stabilizeIds", () => {
   });
 
   it("leaves text alone", () => {
-    expect(stabilizeIds("<p>_r_1_ and for=\"x\" order_r_42_eu</p>")).toBe("<p>_r_1_ and for=\"x\" order_r_42_eu</p>");
+    expect(stabilizeIds('<p>_r_1_ and for="x" order_r_42_eu</p>')).toBe('<p>_r_1_ and for="x" order_r_42_eu</p>');
   });
 
   describe("as a snapshot serializer", () => {
