@@ -9,6 +9,7 @@ import * as transactionElements from "./Elements/Transactions";
 import { useClientSideTransactions as elementsHook } from "./Elements/Transactions";
 import * as rootExports from "./index";
 import { useClientSideTransactions as rootHook } from "./index";
+import * as oldOverviewComponents from "./Pages/Overview/Sections/Components";
 import * as oldDetail from "./Pages/Transactions/Detail";
 import * as oldDetailComponents from "./Pages/Transactions/Detail/Components";
 import { useClientSideTransactions as oldPathHook } from "./Pages/Transactions/List";
@@ -249,5 +250,28 @@ describe("old paths of the domain charts and the performance facet", { timeout: 
     ].join("\n");
     // deprecatedUses asserts there is no semantic diagnostic: the merged `extra` member resolves.
     expect(deprecatedUses(source)).not.toEqual([]);
+  });
+});
+
+describe("old path of the transactions history view", { timeout: 30_000 }, () => {
+  it("is the same component as the Elements and root exports", () => {
+    expect(oldOverviewComponents.TransactionsHistoryView).toBe(elementsCharts.TransactionsHistoryView);
+    expect(rootExports.TransactionsHistoryView).toBe(elementsCharts.TransactionsHistoryView);
+  });
+
+  it("is flagged as deprecated by TypeScript", () => {
+    expect(
+      deprecatedUses(
+        'import { TransactionsHistoryView } from "@msqd/lydia/Pages/Overview/Sections/Components";\nTransactionsHistoryView;',
+      ),
+    ).not.toEqual([]);
+  });
+
+  it("leaves the new path unflagged", () => {
+    expect(
+      deprecatedUses(
+        'import { TransactionsHistoryView } from "@msqd/lydia/Elements/Charts";\nTransactionsHistoryView;',
+      ),
+    ).toEqual([]);
   });
 });

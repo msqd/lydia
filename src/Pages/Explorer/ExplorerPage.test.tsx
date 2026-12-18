@@ -1,18 +1,22 @@
 import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
+import { endpointsOf, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ExplorerPage } from "./ExplorerPage";
+import { ClientSideExplorerPage } from "./ExplorerPage.samples";
 
 // Design-system children render for real in this file: only other *pages* are mocked, which keeps
 // the unit boundary without hiding how a shared component behaves here. Mocking Dialog made this
 // test assert on a drawer the mock invented. See Testing.mdx, What to mock.
 //
-// Only the list is mocked, so this test stays about the explorer. The client-side fallback hook it
-// drives that list with is the real one: mocking it would hide whether this page wires it up at
-// all. See Testing.mdx, What to mock.
+// Only the list is mocked, so this test stays about the explorer. The tests that exercise a whole
+// browse (select a node, list its transactions, open one) drive the page through
+// `ClientSideExplorerPage`, the in-memory stand-in for a server; the ones about what the page passes
+// through render `ExplorerPage` directly. See Testing.mdx, What to mock.
 vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@msqd/lydia/Elements/Transactions")>()),
   TransactionsList: ({
@@ -22,6 +26,9 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
     className,
     onTransactionSelect,
     selectedId,
+    page,
+    total,
+    onPageChange,
   }: {
     transactions: any[];
     searchSlot?: ReactNode;
@@ -29,12 +36,21 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
     className?: string;
     onTransactionSelect?: (transaction: any) => void;
     selectedId?: string | null;
+    page?: number;
+    total?: number;
+    onPageChange?: (page: number) => void;
   }) => (
     <div data-testid="transactions-list" className={className}>
       <div>hideTitle: {searchSlot ? "false" : "true"}</div>
       <div>hideFilters: {filtersSlot ? "false" : "true"}</div>
       <div>selectedId: {selectedId ?? "none"}</div>
       <div>Transactions: {transactions.length}</div>
+      <div>
+        Page {page ?? "none"} of {total ?? "none"}
+      </div>
+      <button type="button" onClick={() => onPageChange?.(2)}>
+        next page
+      </button>
       {transactions.slice(0, 3).map((tx, i) => (
         <div key={i} data-testid={`transaction-${i}`}>
           {tx.url} - {tx.apiName}
@@ -113,12 +129,12 @@ const mockTransactions = mockBasicTransactions.map(toDetailedTransaction);
 
 describe("ExplorerPage", () => {
   it("renders the ExplorerPage component", () => {
-    const { container } = render(<ExplorerPage transactions={mockTransactions} />);
+    const { container } = render(<ClientSideExplorerPage transactions={mockTransactions} />);
     expect(container).toMatchSnapshot();
   });
 
   it("displays the page title and description", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
     expect(screen.getByText("API Explorer")).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -128,7 +144,7 @@ describe("ExplorerPage", () => {
   });
 
   it("builds tree structure from transactions", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
 
     // Check API names are displayed
     expect(screen.getByText("users-api")).toBeInTheDocument();
@@ -140,13 +156,13 @@ describe("ExplorerPage", () => {
   });
 
   it("shows empty state when no transactions", () => {
-    render(<ExplorerPage transactions={[]} />);
+    render(<ClientSideExplorerPage transactions={[]} />);
     expect(screen.getByText("No APIs found")).toBeInTheDocument();
     expect(screen.getByText("Select an API or endpoint to view transactions")).toBeInTheDocument();
   });
 
   it("expands and collapses tree nodes", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
 
     // Initially, child nodes should not be visible
     expect(screen.queryByText("users")).not.toBeInTheDocument();
@@ -160,7 +176,7 @@ describe("ExplorerPage", () => {
   });
 
   it("selects API and shows all its transactions", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
 
     // Click on users-api
     const usersApiNode = screen.getByText("users-api");
@@ -173,7 +189,7 @@ describe("ExplorerPage", () => {
   });
 
   it("selects endpoint and shows filtered transactions", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
 
     // First expand products-api
     const productsApiNode = screen.getByText("products-api");
@@ -193,7 +209,7 @@ describe("ExplorerPage", () => {
     ["a full URL", { url: "https://host/api/users" }, "users-api", "Transactions: 3"],
   ])("lists the transactions the tree counts for %s", (_label, overrides, apiName, listed) => {
     const extra = toDetailedTransaction({ ...mockBasicTransactions[0], id: "extra", ...overrides });
-    render(<ExplorerPage transactions={[...mockTransactions, extra]} />);
+    render(<ClientSideExplorerPage transactions={[...mockTransactions, extra]} />);
 
     fireEvent.click(screen.getByText(apiName));
 
@@ -202,7 +218,7 @@ describe("ExplorerPage", () => {
 
   it("does not list /api/users transactions under /api/user", () => {
     const sibling = toDetailedTransaction({ ...mockBasicTransactions[0], id: "sibling", url: "/api/user" });
-    render(<ExplorerPage transactions={[sibling, ...mockTransactions]} />);
+    render(<ClientSideExplorerPage transactions={[sibling, ...mockTransactions]} />);
 
     fireEvent.click(screen.getByRole("button", { name: "users-api" }));
     fireEvent.click(screen.getByRole("button", { name: "api" }));
@@ -212,7 +228,7 @@ describe("ExplorerPage", () => {
   });
 
   it("shows folder and endpoint icons correctly", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
 
     // Expand to see icons
     const usersApiNode = screen.getByText("users-api");
@@ -226,7 +242,7 @@ describe("ExplorerPage", () => {
   });
 
   it("toggles expansion with chevron button", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
 
     // Find and click the chevron button
     const chevronButtons = screen.getAllByRole("button");
@@ -242,7 +258,7 @@ describe("ExplorerPage", () => {
   });
 
   it("maintains selection state when expanding/collapsing", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
 
     // Select users-api
     const usersApiNode = screen.getByText("users-api");
@@ -259,13 +275,13 @@ describe("ExplorerPage", () => {
   });
 
   it("drawer is not initially visible", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("opens a real drawer when a transaction is selected, and names it", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
     fireEvent.click(screen.getByText("users-api"));
 
     fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
@@ -276,7 +292,7 @@ describe("ExplorerPage", () => {
   });
 
   it("closes the drawer through the control the drawer itself renders", async () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
     fireEvent.click(screen.getByText("users-api"));
     fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
 
@@ -289,7 +305,7 @@ describe("ExplorerPage", () => {
 
   describe("clears the list selection when the drawer closes", () => {
     const openDrawer = () => {
-      render(<ExplorerPage transactions={mockTransactions} />);
+      render(<ClientSideExplorerPage transactions={mockTransactions} />);
       fireEvent.click(screen.getByText("users-api"));
       fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
       expect(screen.getByText("selectedId: tx002")).toBeInTheDocument();
@@ -320,7 +336,7 @@ describe("ExplorerPage", () => {
   });
 
   it("ensures filters are hidden in embedded transaction list", () => {
-    render(<ExplorerPage transactions={mockTransactions} />);
+    render(<ClientSideExplorerPage transactions={mockTransactions} />);
 
     // Select an API to show the transaction list
     const usersApiNode = screen.getByText("users-api");
@@ -328,5 +344,302 @@ describe("ExplorerPage", () => {
 
     // Verify that filters are hidden in the embedded list
     expect(screen.getByText("hideFilters: true")).toBeInTheDocument();
+  });
+
+  describe("server-backed data", () => {
+    const usersApi: Selection = { type: "api", apiName: "users-api", segments: [] };
+    const endpoints = endpointsOf(mockTransactions);
+    const detail = mockTransactions[2];
+
+    it("draws the tree from the endpoint counts, not from transactions", () => {
+      render(
+        <ExplorerPage
+          endpoints={[{ apiName: "orders-api", segments: ["api", "orders"], count: 1234 }]}
+          transactions={[]}
+        />,
+      );
+      expect(screen.getByText("orders-api")).toBeInTheDocument();
+      expect(screen.getAllByText("1234").length).toBeGreaterThan(0);
+    });
+
+    it("lists the transactions given as given, whatever the selected path", () => {
+      render(<ExplorerPage endpoints={endpoints} transactions={[mockTransactions[2]]} selectedPath={usersApi} />);
+      expect(screen.getByText("Transactions: 1")).toBeInTheDocument();
+      expect(screen.getByText("/api/products - products-api")).toBeInTheDocument();
+    });
+
+    it("passes the list props through and reports the page the user asks for", () => {
+      const onPageChange = vi.fn();
+      render(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={usersApi}
+          page={3}
+          total={50}
+          onPageChange={onPageChange}
+        />,
+      );
+      expect(screen.getByText("Page 3 of 50")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "next page" }));
+
+      expect(onPageChange).toHaveBeenCalledWith(2);
+    });
+
+    it("opens the drawer on the transaction given in full", async () => {
+      render(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} selectedTransaction={detail} />);
+      expect(within(await screen.findByRole("dialog")).getByText("Transaction ID: tx003")).toBeInTheDocument();
+    });
+
+    it("keeps the drawer closed while only an id is given: the detail has not arrived", () => {
+      render(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={usersApi}
+          selectedTransactionId="tx003"
+        />,
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("selectedId: tx003")).toBeInTheDocument();
+    });
+
+    it("highlights the row of the transaction shown when no id is given", async () => {
+      render(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={usersApi}
+          selectedTransaction={detail}
+        />,
+      );
+      await screen.findByRole("dialog");
+      expect(screen.getByText("selectedId: tx003")).toBeInTheDocument();
+    });
+
+    it("reports the opened transaction id and leaves the drawer to the caller", () => {
+      const onSelectTransaction = vi.fn();
+      render(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={usersApi}
+          selectedTransactionId={null}
+          onSelectTransaction={onSelectTransaction}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
+
+      expect(onSelectTransaction).toHaveBeenCalledWith("tx001");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("reports null when the drawer closes", async () => {
+      const onSelectTransaction = vi.fn();
+      render(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedTransaction={detail}
+          onSelectTransaction={onSelectTransaction}
+        />,
+      );
+
+      fireEvent.click(await screen.findByRole("button", { name: "Close drawer" }));
+
+      expect(onSelectTransaction).toHaveBeenCalledWith(null);
+    });
+  });
+
+  describe("controlled selection", () => {
+    const usersApi: Selection = { type: "api", apiName: "users-api", segments: [] };
+    const endpoints = endpointsOf(mockTransactions);
+
+    it("shows the empty state for a null path", () => {
+      render(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} selectedPath={null} />);
+      expect(screen.getByText("Select an API or endpoint to view transactions")).toBeInTheDocument();
+    });
+
+    it("lists the transactions for the path given", () => {
+      render(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} selectedPath={usersApi} />);
+      expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
+    });
+
+    it("reports the clicked node and leaves the selection to the caller", () => {
+      const onSelectPath = vi.fn();
+      render(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={null}
+          onSelectPath={onSelectPath}
+        />,
+      );
+
+      fireEvent.click(screen.getByText("users-api"));
+
+      expect(onSelectPath).toHaveBeenCalledWith(expect.objectContaining({ apiName: "users-api" }));
+      expect(screen.queryByTestId("transactions-list")).not.toBeInTheDocument();
+    });
+
+    it("closes the drawer and keeps it closed when a router-style parent drops its parameter to undefined on close", async () => {
+      // A missing optional route parameter is undefined: the parent maps it to null, which keeps the page
+      // controlled from the first render.
+      function Router() {
+        const [id, setId] = useState<string | undefined>(undefined);
+        return (
+          <ExplorerPage
+            endpoints={endpoints}
+            transactions={mockTransactions}
+            selectedPath={usersApi}
+            selectedTransactionId={id ?? null}
+            selectedTransaction={id === undefined ? null : (mockTransactions.find((t) => t.id === id) ?? null)}
+            onSelectTransaction={(next) => setId(next ?? undefined)}
+          />
+        );
+      }
+      render(<Router />);
+
+      fireEvent.click(screen.getByRole("button", { name: "select first transaction" }));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Close drawer" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+
+    it("closes the drawer when the detail drops to undefined without a close (router Back)", async () => {
+      const { rerender } = render(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={usersApi}
+          selectedTransactionId="tx003"
+          selectedTransaction={mockTransactions[2]}
+        />,
+      );
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+      rerender(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={usersApi}
+          selectedTransactionId={undefined}
+          selectedTransaction={undefined}
+        />,
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(screen.getByText("selectedId: none")).toBeInTheDocument();
+    });
+
+    it("clears the path when it drops to undefined", () => {
+      const { rerender } = render(
+        <ExplorerPage endpoints={endpoints} transactions={mockTransactions} selectedPath={usersApi} />,
+      );
+      expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
+
+      rerender(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} selectedPath={undefined} />);
+
+      expect(screen.queryByTestId("transactions-list")).not.toBeInTheDocument();
+    });
+
+    it("does not show a click the caller ignored when the props later change", () => {
+      const { rerender } = render(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={null}
+          selectedTransactionId={null}
+          selectedTransaction={null}
+        />,
+      );
+      fireEvent.click(screen.getByText("users-api"));
+
+      rerender(
+        <ExplorerPage
+          endpoints={endpoints}
+          transactions={mockTransactions}
+          selectedPath={undefined}
+          selectedTransactionId={undefined}
+          selectedTransaction={undefined}
+        />,
+      );
+
+      expect(screen.queryByTestId("transactions-list")).not.toBeInTheDocument();
+    });
+
+    describe("when a prop turns defined after an uncontrolled first render", () => {
+      it.each([
+        ["selectedPath", { selectedPath: { type: "api", apiName: "products-api", segments: [] } as Selection }],
+        ["selectedTransactionId", { selectedTransactionId: "tx003" }],
+        ["selectedTransaction", { selectedTransaction: mockTransactions[2] }],
+      ])("ignores %s and warns once, naming it", (name, extra) => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { rerender } = render(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} />);
+        fireEvent.click(screen.getByText("users-api"));
+
+        rerender(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} {...extra} />);
+        rerender(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} {...extra} />);
+
+        expect(screen.getByText("/api/users - users-api")).toBeInTheDocument();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(error).toHaveBeenCalledWith(expect.stringContaining(name));
+        error.mockRestore();
+      });
+    });
+
+    describe("rendered on the server", () => {
+      it("renders a deep link to a path", () => {
+        const html = renderToString(
+          <ExplorerPage endpoints={endpoints} transactions={mockTransactions} selectedPath={usersApi} />,
+        );
+
+        expect(html).toContain('data-testid="transactions-list"');
+      });
+
+      it.each([
+        ["alone", { selectedTransaction: mockTransactions[2] }],
+        ["with a path", { selectedTransaction: mockTransactions[0], selectedPath: usersApi }],
+      ])("renders a deep link to a transaction %s without the drawer", (_label, props) => {
+        const html = renderToString(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} {...props} />);
+
+        expect(html).toContain("users-api");
+        expect(html).not.toContain("Transaction Details");
+      });
+
+      it("opens the drawer once hydrated, with the focus inside", async () => {
+        const page = (
+          <ExplorerPage
+            endpoints={endpoints}
+            transactions={mockTransactions}
+            selectedPath={usersApi}
+            selectedTransaction={mockTransactions[0]}
+          />
+        );
+        const container = document.body.appendChild(document.createElement("div"));
+        container.innerHTML = renderToString(page);
+
+        render(page, { container, hydrate: true });
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Transaction ID: tx001")).toBeInTheDocument();
+        await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+      });
+    });
+
+    it("stays uncontrolled, and still reports, when only the handlers are given", () => {
+      const onSelectPath = vi.fn();
+      render(<ExplorerPage endpoints={endpoints} transactions={mockTransactions} onSelectPath={onSelectPath} />);
+
+      fireEvent.click(screen.getByText("users-api"));
+
+      expect(onSelectPath).toHaveBeenCalled();
+      expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
+    });
   });
 });

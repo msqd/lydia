@@ -1,48 +1,113 @@
 import { FolderIcon } from "@heroicons/react/24/outline";
-import { H2, P, Section } from "@msqd/lydia/Components";
+import { H2, HeadingLevel, P, Section } from "@msqd/lydia/Components";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
+import { useSelection } from "@msqd/lydia/Components/Utilities/useSelection";
 import {
+  type ClientSideOnlyProps,
   TransactionDetail,
   TransactionsExplorerSidebar,
   TransactionsList,
-  useClientSideTransactions,
+  type TransactionsListDataProps,
 } from "@msqd/lydia/Elements/Transactions";
-import { isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
+import type { EndpointCount, Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
-export interface ExplorerPageProps {
-  transactions: DetailedTransaction[];
+export interface ExplorerPageProps extends TransactionsListDataProps, ClientSideOnlyProps {
+  /**
+   * The tree's data: how many transactions each API holds at each path. The page never counts them
+   * itself; `endpointsOf` derives them from transactions already in memory.
+   */
+  endpoints: EndpointCount[];
+  /**
+   * The transactions for `selectedPath`, exactly as the list shows them: the page does not filter,
+   * sort or paginate them. The list props (`page`, `total`, `onPageChange`, ...) describe them.
+   */
+  transactions: Transaction[];
+  /**
+   * The selected tree node. The mode is fixed at the first render: given (even `null`) the page is
+   * controlled for its whole life, and `undefined` or `null` afterwards both mean no selection; omitted,
+   * the page keeps the selection itself and ignores later values (with a development-only
+   * `console.error` the first time).
+   *
+   * From a router, pass `null`, not `undefined`, for no selection (`param ?? null`): a value that arrives
+   * after the first render (the Next.js Pages Router before `isReady`) is ignored, with that warning.
+   */
+  selectedPath?: Selection | null;
+  /** Called with the node the user selects, in both modes. */
+  onSelectPath?: (path: Selection) => void;
+  /**
+   * The id of the highlighted transaction; it no longer opens the drawer (`selectedTransaction` does).
+   * The mode is fixed at the first render: given (even `null`) the page is controlled for its whole life,
+   * and `undefined` or `null` afterwards both mean no highlight; omitted, the page keeps the highlight
+   * itself and ignores later values (with a development-only `console.error` the first time). The
+   * highlight follows `selectedTransaction` when no id says otherwise.
+   *
+   * From a router, pass `null`, not `undefined`, for no selection (`param ?? null`): a value that arrives
+   * after the first render (the Next.js Pages Router before `isReady`) is ignored, with that warning.
+   */
+  selectedTransactionId?: string | null;
+  /** Called with the id of the transaction the user opens, or `null` when the drawer closes, in both modes. */
+  onSelectTransaction?: (transactionId: string | null) => void;
+  /**
+   * The full transaction shown in the drawer, which opens while it is set. The list holds summaries
+   * only: fetch the detail when `onSelectTransaction` reports an id, then pass it here. The mode is fixed
+   * at the first render: pass `null` (not `undefined`) from the first render to control the drawer, then
+   * the detail once fetched, and `null` again to close it. Left `undefined` at the first render, the page
+   * is uncontrolled, ignores later values (with a development-only `console.error` the first time) and
+   * never opens the drawer, as it holds no detail to show.
+   */
+  selectedTransaction?: DetailedTransaction | null;
   className?: string;
 }
 
-export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
-  const [selected, setSelected] = useState<Selection | null>(null);
-  const [selectedTransaction, setSelectedTransaction] = useState<DetailedTransaction | null>(null);
-  const isDrawerOpen = selectedTransaction !== null;
+export function ExplorerPage({
+  endpoints,
+  transactions,
+  selectedPath,
+  onSelectPath,
+  selectedTransactionId,
+  onSelectTransaction,
+  selectedTransaction,
+  className,
+  searchSlot,
+  filtersSlot,
+  filters,
+  onResetFilters,
+  search,
+  page,
+  total,
+  pageCount,
+  itemsPerPage,
+  onPageChange,
+  favorites,
+  onFavoriteChange,
+  isLoading,
+  // Accepted so that `useClientSideTransactions`'s result spreads onto the page, and dropped: only the
+  // list props above are passed on, so an extra key never reaches the list's DOM.
+  facets: _facets,
+  onFiltersChange: _onFiltersChange,
+  onSearchChange: _onSearchChange,
+}: ExplorerPageProps) {
+  const [selected, setOwnPath] = useSelection(selectedPath, "selectedPath");
+  const [ownTransactionId, setOwnTransactionId] = useSelection(selectedTransactionId, "selectedTransactionId");
+  const [detail] = useSelection(selectedTransaction, "selectedTransaction");
+  const transactionId = ownTransactionId ?? detail?.id ?? null;
+  const isDrawerOpen = detail !== null;
 
-  const filteredTransactions = useMemo(() => {
-    if (!selected) return [];
-    return transactions
-      .filter((t) => isUnder(t, selected))
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-  }, [selected, transactions]);
-
-  // The tree selection is the only filtering here, and it happens above: the list still paginates,
-  // so it is driven by the client-side fallback. It shows neither search nor filters, so their
-  // handlers stay out of it.
-  const { facets, onFiltersChange, onSearchChange, ...listedTransactions } =
-    useClientSideTransactions(filteredTransactions);
-
-  const handleTransactionSelect = (transaction: Transaction) => {
-    // Resolve the full detailed transaction from the data we were given.
-    setSelectedTransaction(transactions.find((t) => t.id === transaction.id) ?? null);
+  const handleSelectPath = (path: Selection) => {
+    setOwnPath(path);
+    onSelectPath?.(path);
   };
 
-  const handleCloseDrawer = () => {
-    setSelectedTransaction(null);
+  const selectTransaction = (id: string | null) => {
+    setOwnTransactionId(id);
+    onSelectTransaction?.(id);
   };
+
+  const handleTransactionSelect = (transaction: Transaction) => selectTransaction(transaction.id);
+
+  const handleCloseDrawer = () => selectTransaction(null);
 
   return (
     <div className={twMerge("h-full", className)}>
@@ -57,18 +122,31 @@ export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
         {/* Left panel - Tree view */}
         <TransactionsExplorerSidebar
           className="w-80"
-          transactions={transactions}
+          endpoints={endpoints}
           selected={selected}
-          onSelect={setSelected}
+          onSelect={handleSelectPath}
         />
 
         {/* Right panel - Transaction list */}
         <div className="flex-1 bg-white rounded-lg shadow overflow-hidden">
           {selected ? (
             <TransactionsList
-              {...listedTransactions}
+              transactions={transactions}
+              searchSlot={searchSlot}
+              filtersSlot={filtersSlot}
+              filters={filters}
+              onResetFilters={onResetFilters}
+              search={search}
+              page={page}
+              total={total}
+              pageCount={pageCount}
+              itemsPerPage={itemsPerPage}
+              onPageChange={onPageChange}
+              favorites={favorites}
+              onFavoriteChange={onFavoriteChange}
+              isLoading={isLoading}
               onTransactionSelect={handleTransactionSelect}
-              selectedId={selectedTransaction?.id ?? null}
+              selectedId={transactionId}
               className="h-full"
             />
           ) : (
@@ -84,7 +162,12 @@ export function ExplorerPage({ transactions, className }: ExplorerPageProps) {
 
       {/* Transaction Detail Drawer */}
       <Drawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} title="Transaction Details">
-        {selectedTransaction && <TransactionDetail transaction={selectedTransaction} />}
+        {detail && (
+          // The drawer title is an h2: the detail's own headings go below it.
+          <HeadingLevel level={2}>
+            <TransactionDetail transaction={detail} />
+          </HeadingLevel>
+        )}
       </Drawer>
     </div>
   );

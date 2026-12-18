@@ -1,3 +1,4 @@
+import { isTabListShown } from "@msqd/lydia/Components/Tabs/Tabs.play.samples";
 import { sampleTopology } from "@msqd/lydia/Elements/System/NetworkMap.samples";
 import {
   narrowFrameWidth,
@@ -41,9 +42,14 @@ export const WithTabs: Story = {
   args: allViews,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("tab")).toHaveLength(4);
-    canvas.getByRole("tab", { name: "Topology" }).focus();
-    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    if (isTabListShown()) {
+      await expect(canvas.getAllByRole("tab")).toHaveLength(4);
+      canvas.getByRole("tab", { name: "Topology" }).focus();
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    } else {
+      await expect(canvas.getByRole("combobox", { name: "System views" }).querySelectorAll("option")).toHaveLength(4);
+      await userEvent.selectOptions(canvas.getByRole("combobox", { name: "System views" }), "Storage");
+    }
     await expect(canvas.getByRole("tabpanel", { name: "Storage" })).toBeVisible();
   },
 };
@@ -66,5 +72,16 @@ export const Controlled: Story = {
   render: (args) => {
     const [tab, setTab] = useState<SystemTab>("dependencies");
     return <SystemPage {...args} selectedTab={tab} onSelectTab={setTab} />;
+  },
+};
+
+/** At a phone width a select replaces the tab list; the test browser otherwise runs at 1200 px. */
+export const WithTabsNarrow: Story = {
+  ...WithTabs,
+  tags: ["!autodocs"],
+  globals: { viewport: { value: "mobile1" } },
+  play: async (context) => {
+    await expect(isTabListShown()).toBe(false);
+    await WithTabs.play?.(context);
   },
 };

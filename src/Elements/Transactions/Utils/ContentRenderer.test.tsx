@@ -1,5 +1,7 @@
+import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
+import { fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import { ContentRenderer } from "./ContentRenderer";
@@ -19,6 +21,11 @@ describe("ContentRenderer", () => {
       const { container } = customRender(<ContentRenderer content={content} contentType="json" />);
       expect(screen.getByText("Empty body")).toBeInTheDocument();
       expect(container).toMatchSnapshot();
+    });
+
+    it("renders the same text for a null content, as a JSON backend sends it", () => {
+      customRender(<ContentRenderer content={null as unknown as undefined} contentType="json" />);
+      expect(screen.getByText("Empty body")).toBeInTheDocument();
     });
   });
 
@@ -81,7 +88,7 @@ describe("ContentRenderer", () => {
         />,
       );
       expect(screen.getByText("[Binary image data]")).toBeInTheDocument();
-      expect(screen.getByText("Size: 2048 bytes")).toBeInTheDocument();
+      expect(screen.getByText(`Size: ${formatFileSize(2048)}`)).toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
 
@@ -105,7 +112,7 @@ describe("ContentRenderer", () => {
           ]}
         />,
       );
-      expect(screen.getByText("Size: 10 bytes")).toBeInTheDocument();
+      expect(screen.getByText(`Size: ${formatFileSize(10)}`)).toBeInTheDocument();
       expect(screen.getByText("Filename: data.bin")).toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
@@ -113,6 +120,33 @@ describe("ContentRenderer", () => {
     it("defaults the filename", () => {
       customRender(<ContentRenderer content="[Binary data]" contentType="binary" />);
       expect(screen.getByText("Filename: file.bin")).toBeInTheDocument();
+    });
+
+    it("shows the size prop ahead of Content-Length, and 0 as a size", () => {
+      customRender(
+        <ContentRenderer
+          content="[Binary data]"
+          contentType="binary"
+          size={0}
+          headers={[header("Content-Length", "10")]}
+        />,
+      );
+      expect(screen.getByText(`Size: ${formatFileSize(0)}`)).toBeInTheDocument();
+    });
+
+    it.each(["abc", "", "-5", null])("shows no size for a Content-Length of %j", (value) => {
+      const headers = [{ name: "Content-Length", value }] as unknown as HttpHeader[];
+      customRender(<ContentRenderer content="[Binary data]" contentType="binary" headers={headers} />);
+      expect(screen.queryByText(/^Size:/)).not.toBeInTheDocument();
+    });
+
+    it.each([null, "", "  "])("names the file after its media type when Content-Disposition is %j", (value) => {
+      const headers = [
+        { name: "Content-Disposition", value },
+        header("Content-Type", "application/pdf"),
+      ] as unknown as HttpHeader[];
+      customRender(<ContentRenderer content="[Binary data]" contentType="binary" headers={headers} />);
+      expect(screen.getByText("Filename: file.pdf")).toBeInTheDocument();
     });
 
     it("decodes an extended filename", () => {
@@ -236,7 +270,7 @@ describe("ContentRenderer", () => {
       const { container } = customRender(<ContentRenderer mediaType="application/octet-stream; x=1" source={BIN} />);
       expect(screen.getByText("Binary content, not shown.")).toBeInTheDocument();
       expect(screen.getByText("application/octet-stream · 10 MB")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("download", "");
+      expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("download", "file.bin");
       expect(container).toMatchSnapshot();
     });
 
@@ -254,6 +288,18 @@ describe("ContentRenderer", () => {
     it.each([0, 1, 1536, 3 * 1024 ** 3])("formats %d bytes", (size) => {
       customRender(<ContentRenderer mediaType="application/pdf" source={{ url: BIN.url, size }} />);
       expect(screen.getByText(`application/pdf · ${formatFileSize(size)}`)).toBeInTheDocument();
+    });
+
+    it("reads the size of the source before the message size and Content-Length", () => {
+      customRender(
+        <ContentRenderer
+          mediaType="application/pdf"
+          source={{ url: BIN.url, size: 2048 }}
+          size={67}
+          headers={[header("Content-Length", "5")]}
+        />,
+      );
+      expect(screen.getByText("application/pdf · 2 kB")).toBeInTheDocument();
     });
 
     it("never previews a PDF from a source", () => {
@@ -437,6 +483,82 @@ describe("ContentRenderer", () => {
       );
       expect(screen.queryByTitle("PDF Preview")).not.toBeInTheDocument();
       expect(screen.getByText(/Filename:/)).toBeInTheDocument();
+    });
+  });
+  describe("download names", () => {
+    const urls = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
+    let saved: string[];
+    beforeEach(() => {
+      saved = [];
+      URL.createObjectURL = vi.fn(() => "blob:mock");
+      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+        saved.push(this.download);
+      });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Object.assign(URL, urls);
+    });
+
+    const downloadedName = () => {
+      fireEvent.click(screen.getByRole("button", { name: /download/i }));
+      return saved[0];
+    };
+
+    it("names a large text body after its media type", () => {
+      customRender(<ContentRenderer content={"x".repeat(FORMAT_CAP + 1)} mediaType="text/csv" />);
+      expect(downloadedName()).toBe("file.csv");
+    });
+
+    it("names a large text body without a media type file.txt", () => {
+      customRender(<ContentRenderer content={"x".repeat(FORMAT_CAP + 1)} contentType="text" />);
+      expect(downloadedName()).toBe("file.txt");
+    });
+
+    it("names an image after its media type", () => {
+      customRender(<ContentRenderer content="data:image/jpeg;base64,/9j/4AAQ" mediaType="image/jpeg" />);
+      expect(downloadedName()).toBe("file.jpg");
+    });
+
+    it("names an image without a media type file.png", () => {
+      customRender(<ContentRenderer content="data:image/png;base64,iVBORw0KGgo=" contentType="image" />);
+      expect(downloadedName()).toBe("file.png");
+    });
+
+    it.each(["application/octet-stream", "text/html"])(
+      "names a data URL image after its own media type, not the %s header",
+      (headerType) => {
+        customRender(
+          <ContentRenderer
+            content="data:image/png;base64,iVBORw0KGgo="
+            contentType="image"
+            headers={[header("Content-Type", headerType)]}
+          />,
+        );
+        expect(downloadedName()).toBe("file.png");
+      },
+    );
+
+    it("names a PDF after its Content-Disposition filename", () => {
+      customRender(
+        <ContentRenderer
+          content={PDF}
+          mediaType="application/pdf"
+          headers={[header("Content-Disposition", 'attachment; filename="invoice.pdf"')]}
+        />,
+      );
+      expect(downloadedName()).toBe("invoice.pdf");
+    });
+
+    it("names a PDF without a filename file.pdf", () => {
+      customRender(<ContentRenderer content={PDF} mediaType="application/pdf" />);
+      expect(downloadedName()).toBe("file.pdf");
+    });
+
+    it("names a binary body after its media type", () => {
+      customRender(<ContentRenderer content="[Binary data]" mediaType="application/zip" />);
+      expect(downloadedName()).toBe("file.zip");
     });
   });
 });

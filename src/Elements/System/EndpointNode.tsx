@@ -1,14 +1,10 @@
 import { Badge } from "@msqd/lydia/Components/Badges";
-import { type HealthStatus, healthStatusMap } from "@msqd/lydia/Models/System";
+import type { NetworkEndpoint } from "@msqd/lydia/Models/System";
+import { healthStatusMap } from "@msqd/lydia/Models/System";
 import { NetworkNode, NetworkNodeDetail } from "./NetworkNode";
 
 export interface EndpointNodeProps {
-  endpoint: {
-    id: string;
-    name: string;
-    url: string;
-    health: HealthStatus;
-  };
+  endpoint: NetworkEndpoint;
 }
 
 export function EndpointNode({ endpoint }: EndpointNodeProps) {

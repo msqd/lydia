@@ -1,12 +1,9 @@
 import { Badge } from "@msqd/lydia/Components/Badges";
+import type { NetworkProxy } from "@msqd/lydia/Models/System";
 import { NetworkNode } from "./NetworkNode";
 
 export interface ProxyNodeProps {
-  proxy: {
-    id: string;
-    name: string;
-    implementation: string;
-  };
+  proxy: NetworkProxy;
 }
 
 export function ProxyNode({ proxy }: ProxyNodeProps) {

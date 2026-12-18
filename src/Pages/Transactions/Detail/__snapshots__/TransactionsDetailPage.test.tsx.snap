@@ -323,8 +323,7 @@ exports[`TransactionsDetailPage > renders the transaction details correctly 1`] 
                   <span
                     class="text-xs text-gray-500"
                   >
-                    156
-                     bytes
+                    156 byte
                   </span>
                 </div>
                 <div
@@ -594,8 +593,7 @@ exports[`TransactionsDetailPage > renders the transaction details correctly 1`] 
                   <span
                     class="text-xs text-gray-500"
                   >
-                    245
-                     bytes
+                    245 byte
                   </span>
                 </div>
                 <div

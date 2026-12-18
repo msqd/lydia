@@ -1,7 +1,8 @@
 import { useFacetState } from "@msqd/lydia/Components/Facets";
 import type { Filters } from "@msqd/lydia/Models/Filters";
+import { endpointsOf } from "@msqd/lydia/Models/Transactions/endpoints";
 import { deriveTransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
-import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
+import { manyTransactions } from "@msqd/lydia/Models/Transactions/manyTransactions.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
@@ -25,61 +26,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Generate sample transactions for the explorer
-const generateSampleTransactions = (): Transaction[] => {
-  const apis = [
-    {
-      name: "users-api",
-      endpoints: [
-        "/api/users",
-        "/api/users/profile",
-        "/api/users/settings",
-        "/api/users/preferences",
-        "/api/auth/login",
-        "/api/auth/logout",
-        "/api/auth/verify",
-      ],
-    },
-    {
-      name: "orders-api",
-      endpoints: ["/api/orders", "/api/orders/pending", "/api/orders/completed", "/api/orders/items"],
-    },
-    {
-      name: "products-api",
-      endpoints: ["/api/products", "/api/products/search", "/api/products/categories", "/api/products/inventory"],
-    },
-  ];
-
-  const transactions: Transaction[] = [];
-  let id = 1;
-
-  apis.forEach((api) => {
-    api.endpoints.forEach((endpoint) => {
-      // Generate 2-4 transactions per endpoint
-      const count = Math.floor(Math.random() * 3) + 2;
-      for (let i = 0; i < count; i++) {
-        transactions.push({
-          id: `tx${String(id).padStart(3, "0")}`,
-          url: endpoint,
-          method: ["GET", "POST", "PUT"][Math.floor(Math.random() * 3)],
-          status: Math.random() > 0.9 ? "Failed" : "Successful",
-          statusCode: Math.random() > 0.9 ? 500 : 200,
-          timestamp: new Date(Date.now() - id * 60000).toISOString(),
-          responseTime: Math.floor(Math.random() * 300) + 50,
-          client: ["Mobile App", "Website", "Admin Dashboard"][Math.floor(Math.random() * 3)],
-          apiName: api.name,
-          userAgent: "StoryDemo/1.0",
-          remoteAddress: `192.168.1.${Math.floor(Math.random() * 255)}`,
-        });
-        id++;
-      }
-    });
-  });
-
-  return transactions;
-};
-
-const sampleTransactions = generateSampleTransactions();
+const sampleTransactions = manyTransactions(40);
 const usersApi: Selection = { type: "api", apiName: "users-api", segments: [] };
 
 // Sample filters for the filters sidebar
@@ -135,7 +82,7 @@ export const SideBySide: Story = {
             <h2 className="text-lg font-semibold text-gray-800 mb-3">Explorer Sidebar</h2>
             <div className="w-80">
               <TransactionsExplorerSidebar
-                transactions={sampleTransactions}
+                endpoints={endpointsOf(sampleTransactions)}
                 selected={selected}
                 onSelect={setSelected}
                 title="API Endpoints"
@@ -185,12 +132,7 @@ export const EmptyStates: Story = {
           <div className="flex-shrink-0">
             <h2 className="text-lg font-semibold text-gray-800 mb-3">Explorer (No Data)</h2>
             <div className="w-80">
-              <TransactionsExplorerSidebar
-                transactions={[]}
-                onSelect={fn()}
-                onToggleExpand={fn()}
-                title="API Endpoints"
-              />
+              <TransactionsExplorerSidebar endpoints={[]} onSelect={fn()} onToggleExpand={fn()} title="API Endpoints" />
             </div>
           </div>
         </div>
@@ -238,7 +180,7 @@ export const HeaderStyling: Story = {
             <h2 className="text-lg font-semibold text-gray-800 mb-3">Explorer Header</h2>
             <div className="w-80">
               <TransactionsExplorerSidebar
-                transactions={sampleTransactions.slice(0, 15)}
+                endpoints={endpointsOf(sampleTransactions.slice(0, 15))}
                 selected={usersApi}
                 expandedNodes={new Set(["users-api"])}
                 onSelect={fn()}

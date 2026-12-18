@@ -14,6 +14,14 @@ export interface Selection {
   segments: string[];
 }
 
+/** How many transactions an API holds at exactly one path: what a server returns to draw the endpoint tree. */
+export interface EndpointCount {
+  apiName: string;
+  /** Path segments below the API, empty for transactions at the API root. */
+  segments: string[];
+  count: number;
+}
+
 const SCHEME_AND_HOST = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/i;
 
 export function apiOf(transaction: Transaction): string {
@@ -33,4 +41,18 @@ export function isUnder(transaction: Transaction, selection: Pick<Selection, "ap
   // A node deeper than the tree is a folded leaf: it stands for one exact path.
   if (selection.segments.length > MAX_TREE_DEPTH && segments.length !== selection.segments.length) return false;
   return selection.segments.every((segment, index) => segments[index] === segment);
+}
+
+/** Counts the transactions per API and exact path: the in-memory way to build the `endpoints` a tree takes. */
+export function endpointsOf(transactions: Transaction[]): EndpointCount[] {
+  const counts = new Map<string, EndpointCount>();
+  for (const transaction of transactions) {
+    const apiName = apiOf(transaction);
+    const segments = segmentsOf(transaction);
+    const key = JSON.stringify([apiName, segments]);
+    const known = counts.get(key);
+    if (known) known.count++;
+    else counts.set(key, { apiName, segments, count: 1 });
+  }
+  return [...counts.values()];
 }

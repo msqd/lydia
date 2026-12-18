@@ -82,7 +82,7 @@ The current tree does not yet fully follow the above. These are being aligned in
 
 - **`Sections/` is only formalized in `Overview`.** Other pages compose their regions inline. As
   pages are cleaned up, recurring regions become named Sections under their Page.
-- **A page-local `Components/` folder exists** (`Overview/Sections/Components/`). It is being
-  flattened (co-located files) or promoted to real `Elements`/`Components` when reusable.
-  `Pages/Transactions/Detail/Components/` holds only `@deprecated` re-exports of parts that now live in
-  `Elements/Transactions`, kept until a major.
+- **Two page-local `Components/` folders remain, holding only `@deprecated` re-exports**, kept until
+  a major: `Pages/Overview/Sections/Components/` (`TransactionsHistoryView`, now in `Elements/Charts`)
+  and `Pages/Transactions/Detail/Components/` (parts that now live in `Elements/Transactions`). No
+  page-local `Components/` folder holds code.

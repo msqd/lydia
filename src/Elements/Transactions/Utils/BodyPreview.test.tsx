@@ -4,7 +4,7 @@ import { fireEvent } from "@testing-library/react";
 import { refractor } from "refractor/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
-import { ContentRenderer, isPreviewedBody } from "./ContentRenderer";
+import { ContentRenderer } from "./ContentRenderer";
 
 // The assertions read formatted text: pin its locale, whatever the machine's.
 vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
@@ -90,6 +90,7 @@ describe("body too large to format", () => {
     ["a binary body", "binary"],
     ["an image body", "image"],
   ] as const)("does not preview %s", (_, contentType) => {
-    expect(isPreviewedBody("x".repeat(FORMAT_CAP + 1), contentType)).toBe(false);
+    customRender(<ContentRenderer content={"x".repeat(FORMAT_CAP + 1)} contentType={contentType} />);
+    expect(screen.queryByLabelText("Body preview")).not.toBeInTheDocument();
   });
 });

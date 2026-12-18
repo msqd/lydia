@@ -149,9 +149,7 @@ exports[`ContentRenderer > binary > renders the generic view with size, filename
       <p
         class="text-xs text-gray-500 mt-1"
       >
-        Size: 
-        10
-         bytes
+        Size: 10 byte
       </p>
       <p
         class="text-xs text-gray-500"
@@ -375,9 +373,7 @@ exports[`ContentRenderer > image > renders a placeholder with the content length
       <p
         class="text-xs text-gray-500 mt-1"
       >
-        Size: 
-        2048
-         bytes
+        Size: 2 kB
       </p>
     </div>
   </div>
@@ -524,7 +520,7 @@ exports[`ContentRenderer > source > titles a body without a filename after the n
     </p>
     <a
       class="font-semibold cursor-pointer shadow-xs text-white bg-primary-500 hover:bg-primary-400 focus-visible:outline-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 ring-1 ring-inset ring-primary-600 disabled:ring-gray-300 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed active:bg-primary-600 active:ring-primary-700 rounded-sm px-2 py-1 text-sm inline-flex items-center gap-2"
-      download=""
+      download="file.bin"
       href="https://files.example.com/export.bin"
       rel="noopener noreferrer"
     >

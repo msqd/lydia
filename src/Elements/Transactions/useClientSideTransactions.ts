@@ -26,6 +26,15 @@ export interface ClientSideTransactions {
 }
 
 /**
+ * What `useClientSideTransactions` returns beyond the list props. `ExplorerPage` and `AlertsPage` accept
+ * these so that the hook's result can be spread onto them, and drop them: they belong to
+ * `TransactionsListPage`, not to the list.
+ */
+export type ClientSideOnlyProps = Partial<
+  Pick<ClientSideTransactions, "facets" | "onFiltersChange" | "onSearchChange">
+>;
+
+/**
  * Filters, searches and paginates a list of transactions in memory, and returns the whole prop
  * bundle `TransactionsListPage` expects.
  *

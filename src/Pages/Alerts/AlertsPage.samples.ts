@@ -207,7 +207,7 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
   return transactions;
 };
 
-const baseAlerts: Alert[] = [
+export const sampleAlerts: Alert[] = [
   {
     id: "1",
     name: "Transaction Failure Rate High",
@@ -310,7 +310,7 @@ const baseAlerts: Alert[] = [
   },
 ];
 
-export const sampleAlerts: Alert[] = baseAlerts.map((alert) => ({
-  ...alert,
-  transactions: generateAlertTransactions(alert),
-}));
+/** The transactions of each sample alert by alert id: what a consumer would fetch when an alert opens. */
+export const sampleAlertTransactions: Record<string, Transaction[]> = Object.fromEntries(
+  sampleAlerts.map((alert) => [alert.id, generateAlertTransactions(alert)]),
+);
