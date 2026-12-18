@@ -23,12 +23,14 @@ vi.mock("@msqd/lydia/Components/Charts", () => ({
     </div>
   ),
 }));
-vi.mock("@msqd/lydia/Elements/Charts", () => ({
+vi.mock("@msqd/lydia/Elements/Charts/SummaryPerformancesChart", () => ({
   SummaryPerformancesChart: () => (
     <div data-testid="summary-performances-chart" data-chart-type="performances">
       Mocked SummaryPerformancesChart
     </div>
   ),
+}));
+vi.mock("@msqd/lydia/Elements/Charts/TransactionsChart", () => ({
   TransactionsChart: () => (
     <div data-testid="transactions-chart" data-chart-type="transactions">
       Mocked TransactionsChart

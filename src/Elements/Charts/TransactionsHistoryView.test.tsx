@@ -1,8 +1,8 @@
 import { formatPercent } from "@msqd/lydia/Models/Formatting";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { sampleAggregate, sampleEndpointHealth, sampleEndpointsByHealth } from "../HistorySection.samples";
 import { TransactionsHistoryView } from "./TransactionsHistoryView";
+import { sampleAggregate, sampleEndpointHealth, sampleEndpointsByHealth } from "./TransactionsHistoryView.samples";
 
 // The snapshot holds formatted text: pin its locale, whatever the machine's.
 vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
@@ -11,7 +11,7 @@ vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
 });
 
 // ECharts renders to a canvas jsdom does not provide. See Testing.mdx, What to mock.
-vi.mock("@msqd/lydia/Elements/Charts", () => ({ TransactionsChart: () => <div data-testid="transactions-chart" /> }));
+vi.mock("./TransactionsChart", () => ({ TransactionsChart: () => <div data-testid="transactions-chart" /> }));
 
 const renderCard = (errorRate: number, { count = 10000, tpdex = 85 } = {}) => {
   const { name, data } = sampleEndpointHealth("api", { count, errorRate, tpdex });

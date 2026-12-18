@@ -1,12 +1,12 @@
 import { CheckCircleIcon, ExclamationTriangleIcon, MinusCircleIcon, XCircleIcon } from "@heroicons/react/20/solid";
 import { Badge, type BadgeColor } from "@msqd/lydia/Components/Badges";
 import { H3 } from "@msqd/lydia/Components/Typography/Titles";
-import { TransactionsChart } from "@msqd/lydia/Elements/Charts";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import { type EndpointHealth, effectiveErrorRate, endpointHealth, type OverviewData } from "@msqd/lydia/Models";
 import { formatDuration, formatPercent } from "@msqd/lydia/Models/Formatting";
 import { healthStatusMap } from "@msqd/lydia/Models/System";
 import type { ComponentType } from "react";
+import { TransactionsChart } from "./TransactionsChart";
 
 export interface TransactionsHistoryViewProps {
   data: OverviewData;
