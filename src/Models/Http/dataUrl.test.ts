@@ -43,6 +43,10 @@ describe("decodeDataUrl", () => {
     expect(text(decodeDataUrl("DATA:text/plain;BASE64,aGk=").bytes)).toBe("hi");
   });
 
+  it("lowercases the media type", () => {
+    expect(decodeDataUrl("data:IMAGE/PNG;base64,aGk=").mimeType).toBe("image/png");
+  });
+
   it.each([["data:text/plain"], ["http://example.com/a,b"], ["data:text/plain;base64,@@@"]])("throws on %j", (url) => {
     expect(() => decodeDataUrl(url)).toThrow();
   });
