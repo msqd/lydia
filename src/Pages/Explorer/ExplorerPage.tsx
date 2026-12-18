@@ -20,6 +20,9 @@ export interface ExplorerPageProps {
    * controlled for its whole life, and `undefined` or `null` afterwards both mean no selection; omitted,
    * the page keeps the selection itself and ignores later values (with a development-only
    * `console.error` the first time).
+   *
+   * From a router, pass `null`, not `undefined`, for no selection (`param ?? null`): a value that arrives
+   * after the first render (the Next.js Pages Router before `isReady`) is ignored, with that warning.
    */
   selectedPath?: Selection | null;
   /** Called with the node the user selects, in both modes. */
@@ -29,6 +32,9 @@ export interface ExplorerPageProps {
    * `null`) the page is controlled for its whole life, and `undefined` or `null` afterwards both mean no
    * selection; omitted, the page keeps the selection itself and ignores later values (with a
    * development-only `console.error` the first time). An id unknown to `transactions` leaves the drawer closed.
+   *
+   * From a router, pass `null`, not `undefined`, for no selection (`param ?? null`): a value that arrives
+   * after the first render (the Next.js Pages Router before `isReady`) is ignored, with that warning.
    */
   selectedTransactionId?: string | null;
   /** Called with the id of the transaction the user opens, or `null` when the drawer closes, in both modes. */

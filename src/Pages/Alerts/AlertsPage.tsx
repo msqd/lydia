@@ -81,6 +81,9 @@ export interface AlertsPageProps extends ComponentProps<"div"> {
    * the page is controlled for its whole life, and `undefined` or `null` afterwards both mean no selection;
    * omitted, the page keeps the selection itself and ignores later values (with a development-only
    * `console.error` the first time). An id unknown to `alerts` leaves the drawer closed.
+   *
+   * From a router, pass `null`, not `undefined`, for no selection (`param ?? null`): a value that arrives
+   * after the first render (the Next.js Pages Router before `isReady`) is ignored, with that warning.
    */
   selectedAlertId?: string | null;
   /** Called with the id of the alert the user opens, or `null` when the drawer closes, in both modes. */

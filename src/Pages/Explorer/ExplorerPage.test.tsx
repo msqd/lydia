@@ -4,6 +4,7 @@ import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ExplorerPage } from "./ExplorerPage";
 
@@ -399,15 +400,16 @@ describe("ExplorerPage", () => {
       expect(onSelectTransaction).toHaveBeenCalledWith(null);
     });
 
-    it("closes the drawer and keeps it closed when a router-style parent drops the id to undefined on close", async () => {
-      // A missing optional route parameter is undefined, not null.
+    it("closes the drawer and keeps it closed when a router-style parent drops its parameter to undefined on close", async () => {
+      // A missing optional route parameter is undefined: the parent maps it to null, which keeps the page
+      // controlled from the first render.
       function Router() {
         const [id, setId] = useState<string | undefined>(undefined);
         return (
           <ExplorerPage
             transactions={mockTransactions}
             selectedPath={usersApi}
-            selectedTransactionId={id}
+            selectedTransactionId={id ?? null}
             onSelectTransaction={(next) => setId(next ?? undefined)}
           />
         );
@@ -474,6 +476,38 @@ describe("ExplorerPage", () => {
         expect(error).toHaveBeenCalledTimes(1);
         expect(error).toHaveBeenCalledWith(expect.stringContaining(name));
         error.mockRestore();
+      });
+    });
+
+    describe("rendered on the server", () => {
+      it("renders a deep link to a path", () => {
+        const html = renderToString(<ExplorerPage transactions={mockTransactions} selectedPath={usersApi} />);
+
+        expect(html).toContain('data-testid="transactions-list"');
+      });
+
+      it.each([
+        ["alone", { selectedTransactionId: "tx003" }],
+        ["with a path", { selectedTransactionId: "tx001", selectedPath: usersApi }],
+      ])("renders a deep link to a transaction %s without the drawer", (_label, props) => {
+        const html = renderToString(<ExplorerPage transactions={mockTransactions} {...props} />);
+
+        expect(html).toContain("users-api");
+        expect(html).not.toContain("Transaction Details");
+      });
+
+      it("opens the drawer once hydrated, with the focus inside", async () => {
+        const page = (
+          <ExplorerPage transactions={mockTransactions} selectedPath={usersApi} selectedTransactionId="tx001" />
+        );
+        const container = document.body.appendChild(document.createElement("div"));
+        container.innerHTML = renderToString(page);
+
+        render(page, { container, hydrate: true });
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Transaction ID: tx001")).toBeInTheDocument();
+        await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
       });
     });
 

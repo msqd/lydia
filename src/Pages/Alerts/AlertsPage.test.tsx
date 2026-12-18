@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AlertsPage } from "./AlertsPage";
 import { sampleAlerts } from "./AlertsPage.samples";
@@ -205,12 +206,17 @@ describe("AlertsPage", () => {
       expect(screen.getByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
     });
 
-    it("closes and stays closed when a router-style parent drops the prop to undefined on close", async () => {
-      // A missing optional route parameter is undefined, not null.
+    it("closes and stays closed when a router-style parent drops its parameter to undefined on close", async () => {
+      // A missing optional route parameter is undefined: the parent maps it to null, which keeps the page
+      // controlled from the first render.
       function Router() {
         const [param, setParam] = useState<string | undefined>(undefined);
         return (
-          <AlertsPage alerts={sampleAlerts} selectedAlertId={param} onSelectAlert={(id) => setParam(id ?? undefined)} />
+          <AlertsPage
+            alerts={sampleAlerts}
+            selectedAlertId={param ?? null}
+            onSelectAlert={(id) => setParam(id ?? undefined)}
+          />
         );
       }
       render(<Router />);
@@ -265,6 +271,27 @@ describe("AlertsPage", () => {
 
         expect(await screen.findByText(`Transactions for: ${sampleAlerts[1].name}`)).toBeInTheDocument();
         error.mockRestore();
+      });
+    });
+
+    describe("rendered on the server", () => {
+      it("renders a deep link without the drawer", () => {
+        const html = renderToString(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" />);
+
+        expect(html).toContain("Transaction Failure Rate High");
+        expect(html).not.toContain("Transactions for:");
+      });
+
+      it("opens the drawer once hydrated, with the focus inside", async () => {
+        const page = <AlertsPage alerts={sampleAlerts} selectedAlertId="1" />;
+        const container = document.body.appendChild(document.createElement("div"));
+        container.innerHTML = renderToString(page);
+
+        render(page, { container, hydrate: true });
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
+        await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
       });
     });
 
