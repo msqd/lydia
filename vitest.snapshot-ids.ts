@@ -5,11 +5,13 @@ type Serializer = Parameters<typeof expect.addSnapshotSerializer>[0];
 /**
  * React `useId` and Headless UI generate ids from a global counter, so adding a test above a snapshot test
  * rewrites every id in the file. Each distinct id of a snapshot value is replaced by a placeholder numbered in
- * order of appearance, whatever the shape of the value (element, fragment, array, object, HTML string), which
+ * order of appearance across the value (elements, fragments, plain arrays and objects, HTML strings), which
  * keeps the relations between elements (`for`, `aria-controls`) readable.
  *
  * Only the values of the attributes that carry an id or refer to one are rewritten: on the nodes of a DOM
  * value, inside the tags of an HTML string. Text and other strings (data ids, URLs, labels) are left alone.
+ * A value with no id to replace is printed as is: the copy loses what a plain copy cannot keep (cycles through
+ * other objects, `arguments`, array subclasses, holes, non-enumerable properties).
  */
 const ID_ATTRIBUTES = [
   "id",
@@ -37,8 +39,7 @@ const ID_ATTRIBUTE_VALUE = new RegExp(`(?<=\\s)((?:${ID_ATTRIBUTES.join("|")})="
 
 type Numbering = (id: string) => string;
 
-function newNumbering(): Numbering {
-  const placeholders = new Map<string, string>();
+function numberingInto(placeholders: Map<string, string>): Numbering {
   return (id) => {
     let placeholder = placeholders.get(id);
     if (placeholder === undefined) {
@@ -125,9 +126,14 @@ function stabilize(value: unknown, numbering: Numbering, copies: Map<object, unk
   return copy;
 }
 
-/** A copy of the value with each distinct generated id replaced by `[id-N]`, numbered once for the whole value. */
+/**
+ * A copy of the value with each distinct generated id replaced by `[id-N]`, numbered once for the whole value;
+ * the value itself when no id is replaced.
+ */
 export function stabilizeIds<T>(value: T): T {
-  return stabilize(value, newNumbering(), new Map()) as T;
+  const placeholders = new Map<string, string>();
+  const copy = stabilize(value, numberingInto(placeholders), new Map());
+  return placeholders.size === 0 ? value : (copy as T);
 }
 
 // The serializer takes the top-level snapshot value; the copy it prints is left to the other serializers.

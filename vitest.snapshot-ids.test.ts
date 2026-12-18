@@ -1,4 +1,5 @@
-import { stabilizeIds } from "./vitest.snapshot-ids";
+import { format, plugins } from "@vitest/pretty-format";
+import { generatedIdSerializer, stabilizeIds } from "./vitest.snapshot-ids";
 
 function html(markup: string): HTMLElement {
   const container = document.createElement("div");
@@ -193,6 +194,67 @@ describe("stabilizeIds", () => {
         </div>
       `);
       expect(element.innerHTML).toBe('<p id="_r_1_"></p>');
+    });
+
+    class Owned {
+      constructor(readonly owner: object) {}
+    }
+
+    class List extends Array<number> {}
+
+    function argumentsOf(..._values: unknown[]): IArguments {
+      // biome-ignore lint/complexity/noArguments: the value under test
+      return arguments;
+    }
+
+    const noIdValues: [string, () => unknown][] = [
+      [
+        "a cycle through a class instance",
+        () => {
+          const value: Record<string, unknown> = {};
+          value.owned = new Owned(value);
+          return value;
+        },
+      ],
+      [
+        "a cycle through a Map",
+        () => {
+          const value: Record<string, unknown> = {};
+          value.map = new Map([["self", value]]);
+          return value;
+        },
+      ],
+      ["arguments", () => ({ args: argumentsOf(1, '<p id="main">') })],
+      ["a __proto__ own key from JSON.parse", () => JSON.parse('{"__proto__": {"a": 1}, "b": 2}')],
+      ["an Array subclass", () => [List.from([1, 2])]],
+      [
+        "a sparse array",
+        () => {
+          const sparse: number[] = [];
+          sparse[0] = 1;
+          sparse[2] = 3;
+          return { sparse };
+        },
+      ],
+      [
+        "a toJSON reading a non-enumerable property",
+        () => {
+          const value = {
+            toJSON(this: { hidden?: string }) {
+              return { hidden: this.hidden };
+            },
+          };
+          Object.defineProperty(value, "hidden", { value: "kept", enumerable: false });
+          return [value];
+        },
+      ],
+    ];
+
+    it.each(noIdValues)("prints a value with no id as without the serializer: %s", (_name, make) => {
+      const defaults = Object.values(plugins);
+      expect(format(make(), { plugins: [generatedIdSerializer, ...defaults] })).toBe(
+        format(make(), { plugins: defaults }),
+      );
     });
 
     it("is applied to string snapshots", () => {
