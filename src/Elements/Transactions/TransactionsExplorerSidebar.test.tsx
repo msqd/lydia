@@ -1,4 +1,4 @@
-import { endpointsOf, isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
+import { type EndpointCount, endpointsOf, isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -302,6 +302,90 @@ describe("buildApiTree", () => {
   it("handles empty endpoints array", () => {
     const tree = buildApiTree([]);
     expect(tree).toHaveLength(0);
+  });
+
+  // Endpoints reach the tree straight from a server's JSON: whatever they hold, it neither throws nor misleads.
+  const idsAndCounts = (endpoints: unknown) =>
+    Object.fromEntries(
+      buildApiTree(endpoints as EndpointCount[]).flatMap(function flat(n): [string, number | undefined][] {
+        return [[n.id, n.transactionCount], ...(n.children ?? []).flatMap(flat)];
+      }),
+    );
+
+  it.each([
+    ["null", null],
+    ["undefined", undefined],
+    ["an empty string", ""],
+    ["blank", "   "],
+    ["a number", 42],
+    ["an object", {}],
+  ])("groups an apiName that is %s under the unknown API", (_label, apiName) => {
+    expect(idsAndCounts([{ apiName, segments: ["x"], count: 3 }])).toEqual({ "unknown-api": 3, "unknown-api/x": 3 });
+  });
+
+  it("sorts an unnamed API with the named ones without throwing", () => {
+    const tree = buildApiTree([
+      { apiName: null, segments: [], count: 1 },
+      { apiName: "a", segments: [], count: 1 },
+    ] as unknown as EndpointCount[]);
+    expect(tree.map((node) => node.name)).toEqual(["a", "unknown-api"]);
+  });
+
+  it.each([
+    ["a string", "5"],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["negative", -4],
+    ["null", null],
+    ["missing", undefined],
+    ["an object", {}],
+  ])("counts a count that is %s as 0, never concatenated", (_label, count) => {
+    expect(
+      idsAndCounts([
+        { apiName: "a", segments: ["x"], count: 3 },
+        { apiName: "a", segments: ["x"], count },
+      ]),
+    ).toEqual({ a: 3, "a/x": 3 });
+  });
+
+  it("keeps a valid count of 0", () => {
+    expect(idsAndCounts([{ apiName: "a", segments: ["x"], count: 0 }])).toEqual({ a: 0, "a/x": 0 });
+  });
+
+  it("gives one node to segments that spell the same path", () => {
+    expect(
+      idsAndCounts([
+        { apiName: "a", segments: ["a/b", "c"], count: 1 },
+        { apiName: "a", segments: ["a", "b", "c"], count: 2 },
+      ]),
+    ).toEqual({ a: 3, "a/a": 3, "a/a/b": 3, "a/a/b/c": 3 });
+  });
+
+  it.each([
+    ["an empty string", ["", "x"]],
+    ["only slashes", ["/", "x", "//"]],
+    ["a non-string", [null, "x", 7]],
+  ])("drops segments that are %s: no unnamed node", (_label, segments) => {
+    expect(idsAndCounts([{ apiName: "a", segments, count: 1 }])).toEqual({ a: 1, "a/x": 1 });
+  });
+
+  it.each([
+    ["null", null],
+    ["a string", "a/b"],
+    ["missing", undefined],
+  ])("reads segments that are %s as the API root", (_label, segments) => {
+    expect(idsAndCounts([{ apiName: "a", segments, count: 2 }])).toEqual({ a: 2 });
+  });
+
+  it.each([
+    ["null", null],
+    ["an object", {}],
+  ])("ignores endpoints that are %s", (_label, endpoints) => {
+    expect(idsAndCounts(endpoints)).toEqual({});
+  });
+
+  it("reads an entry that is null as an uncounted unknown-API root", () => {
+    expect(idsAndCounts([null])).toEqual({ "unknown-api": 0 });
   });
 
   it("builds hierarchical structure for nested paths", () => {

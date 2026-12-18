@@ -1,3 +1,4 @@
+import { endpointsOf } from "@msqd/lydia/Models/Transactions/endpoints";
 import { deriveTransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import { filterTransactions } from "@msqd/lydia/Models/Transactions/filtering";
 import { manyTransactions } from "@msqd/lydia/Models/Transactions/manyTransactions.samples";
@@ -11,6 +12,7 @@ const OPTIONS = { iterations: 5, warmupIterations: 1, time: 0, warmupTime: 0 };
 for (const size of SIZES) {
   describe(`${size} transactions`, () => {
     const transactions = manyTransactions(size);
+    const endpoints = endpointsOf(transactions);
 
     bench(
       "filterTransactions: facets, search and time",
@@ -40,12 +42,12 @@ for (const size of SIZES) {
     bench(
       "explorer tree build (buildApiTree)",
       () => {
-        buildApiTree(transactions);
+        buildApiTree(endpoints);
       },
       OPTIONS,
     );
 
-    // The sort ExplorerPage applies to the transactions under the selected node, newest first.
+    // The sort a consumer holding every transaction in memory applies to those under the selected node, newest first.
     bench(
       "explorer sort by timestamp",
       () => {

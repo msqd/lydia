@@ -35,5 +35,9 @@ export type { TransactionsListHeaderProps } from "./TransactionsListHeader";
 export { TransactionsListHeader } from "./TransactionsListHeader";
 export { BodyPreview, type BodyPreviewProps } from "./Utils/BodyPreview";
 export { ContentRenderer, type ContentRendererProps, type ContentSource } from "./Utils/ContentRenderer";
-export type { ClientSideTransactions, ClientSideTransactionsOptions } from "./useClientSideTransactions";
+export type {
+  ClientSideOnlyProps,
+  ClientSideTransactions,
+  ClientSideTransactionsOptions,
+} from "./useClientSideTransactions";
 export { useClientSideTransactions } from "./useClientSideTransactions";

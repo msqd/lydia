@@ -1,10 +1,14 @@
 import { DefaultLayout } from "@msqd/lydia/Components/Layouts";
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
+import { useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
 import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
+import { endpointsOf, isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { ClientSideExplorerPage } from "./ExplorerPage.samples";
+import { type ComponentType, useMemo, useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
+import { ExplorerPage } from "./ExplorerPage";
+import { ClientSideExplorerPage, type ClientSideExplorerPageProps } from "./ExplorerPage.samples";
 
 const navigation = ["Overview", "Journal", "Explorer", "Alerts"].map((name) => ({
   name,
@@ -21,24 +25,26 @@ const LayoutWrapper = (Story: React.ComponentType) => (
   </ToastProvider>
 );
 
+// The docs table lists the page's own props (`component`); the stories' args are the in-memory stand-in's.
 const meta = {
   title: "Pages/ExplorerPage",
-  component: ClientSideExplorerPage,
+  component: ExplorerPage as unknown as ComponentType<ClientSideExplorerPageProps>,
+  render: (args) => <ClientSideExplorerPage {...args} />,
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
     docs: {
       description: {
         component:
-          "**ExplorerPage** takes the tree's counts (`endpoints`), the transactions of the selected node (`transactions`, with the list props `page`, `total`, `onPageChange`, ...) and the full transaction of the drawer (`selectedTransaction`); it filters, sorts and paginates nothing itself. These stories drive it from memory with `ClientSideExplorerPage`, which stands in for a paginated API through `endpointsOf` and `useClientSideTransactions`.\n\n**ExplorerPage** provides a Windows Explorer-like interface for browsing API endpoints hierarchically. Features include:\n\n- **Tree View Navigation**: APIs at the top level with path segments as nested folders\n- **Minimal Transaction List**: Completely filter-free view for focused exploration\n- **Transaction Details**: Click any transaction to view details in a right drawer\n- **Smart Grouping**: Automatic endpoint discovery from transaction data\n- **Real-time Counts**: See transaction counts for each endpoint\n- **Responsive Design**: Split-pane layout optimized for exploration",
+          "**ExplorerPage** takes the tree's counts (`endpoints`), the transactions of the selected node (`transactions`, with the list props `page`, `total`, `onPageChange`, ...) and the full transaction of the drawer (`selectedTransaction`); it filters, sorts and paginates nothing itself. These stories drive it from memory with `ClientSideExplorerPage`, which stands in for a paginated API through `endpointsOf` and `useClientSideTransactions`: their args are the stand-in's (`transactions` is the whole dataset), not the page's props listed below.\n\n**ExplorerPage** provides a Windows Explorer-like interface for browsing API endpoints hierarchically. Features include:\n\n- **Tree View Navigation**: APIs at the top level with path segments as nested folders\n- **Minimal Transaction List**: Completely filter-free view for focused exploration\n- **Transaction Details**: Click any transaction to view details in a right drawer\n- **Server-Backed Tree**: The tree is drawn from the counts per API and path the consumer passes as `endpoints`; the page never discovers them from transactions\n- **Counts**: See transaction counts for each endpoint\n- **Responsive Design**: Split-pane layout optimized for exploration",
       },
     },
   },
   decorators: [LayoutWrapper],
-} satisfies Meta<typeof ClientSideExplorerPage>;
+} satisfies Meta<ClientSideExplorerPageProps>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<ClientSideExplorerPageProps>;
 
 // Generate rich transaction data with various APIs and endpoints
 const generateExplorerTransactions = (): DetailedTransaction[] => {
@@ -267,6 +273,62 @@ export const DeepLinkedTransaction: Story = {
       description: {
         story:
           "**Deep link to a transaction**: a consumer reading the id from a URL fetches that transaction and passes it as `selectedTransaction`, which opens the drawer; `selectedPath` selects a tree node the same way. Pair them with `onSelectTransaction` and `onSelectPath` to keep both in the URL.",
+      },
+    },
+  },
+};
+
+const wiringTransactions = (WithSimpleStructure.args?.transactions ?? []) as DetailedTransaction[];
+
+// A stand-in for the request a consumer makes to its API: the detail of one transaction.
+const fetchTransaction = async (id: string): Promise<DetailedTransaction | null> => {
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  return wiringTransactions.find((transaction) => transaction.id === id) ?? null;
+};
+
+/** The wiring a server-backed consumer writes: `onSelectTransaction(id)`, load the detail, `selectedTransaction`. */
+function ServerBackedExplorerPage() {
+  const [path, setPath] = useState<Selection | null>(null);
+  // `null` from the first render makes the drawer controlled: the page opens it only on a detail.
+  const [detail, setDetail] = useState<DetailedTransaction | null>(null);
+  const endpoints = useMemo(() => endpointsOf(wiringTransactions), []);
+  const underPath = useMemo(
+    () => (path === null ? [] : wiringTransactions.filter((transaction) => isUnder(transaction, path))),
+    [path],
+  );
+  const list = useClientSideTransactions(underPath);
+
+  const handleSelectTransaction = async (id: string | null) => {
+    setDetail(id === null ? null : await fetchTransaction(id));
+  };
+
+  return (
+    <ExplorerPage
+      {...list}
+      endpoints={endpoints}
+      selectedPath={path}
+      onSelectPath={setPath}
+      selectedTransaction={detail}
+      onSelectTransaction={handleSelectTransaction}
+    />
+  );
+}
+
+export const ControlledSelectedTransaction: Story = {
+  render: () => <ServerBackedExplorerPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText("users-api"));
+    const rows = await canvas.findAllByRole("row");
+    await userEvent.click(rows[1]);
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByText("Transaction Details")).toBeVisible();
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "**Controlled `selectedTransaction`**: the drawer opens only on a detail the consumer passes. The list holds summaries, so `onSelectTransaction(id)` is where the consumer loads the full transaction from its API, then passes it as `selectedTransaction`; `null` closes the drawer. Pass `null`, not `undefined`, from the first render: left `undefined` the page is uncontrolled and never opens the drawer. The list's pages come from `useClientSideTransactions` here, where a server would paginate.",
       },
     },
   },

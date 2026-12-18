@@ -3,7 +3,11 @@ import { Badge, H2, P, Section } from "@msqd/lydia/Components";
 import type { BadgeColor } from "@msqd/lydia/Components/Badges/Badge";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
 import { useSelection } from "@msqd/lydia/Components/Utilities/useSelection";
-import { TransactionsList, type TransactionsListDataProps } from "@msqd/lydia/Elements/Transactions";
+import {
+  type ClientSideOnlyProps,
+  TransactionsList,
+  type TransactionsListDataProps,
+} from "@msqd/lydia/Elements/Transactions";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
@@ -46,7 +50,7 @@ const severityIcons = {
   info: InformationCircleIcon,
 };
 
-export interface AlertsPageProps extends ComponentProps<"div">, TransactionsListDataProps {
+export interface AlertsPageProps extends ComponentProps<"div">, TransactionsListDataProps, ClientSideOnlyProps {
   alerts: Alert[];
   /**
    * The transactions of the selected alert, exactly as the drawer's list shows them: the page does
@@ -87,6 +91,10 @@ export function AlertsPage({
   onFavoriteChange,
   isLoading,
   className,
+  // Accepted so that `useClientSideTransactions`'s result spreads onto the page, and kept off the div.
+  facets: _facets,
+  onFiltersChange: _onFiltersChange,
+  onSearchChange: _onSearchChange,
   ...props
 }: AlertsPageProps) {
   const [alertId, setOwnAlertId] = useSelection(selectedAlertId, "selectedAlertId");

@@ -35,12 +35,7 @@ export function ClientSideExplorerPage({
             .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
     [path, transactions],
   );
-  const {
-    facets: _facets,
-    onFiltersChange: _onFiltersChange,
-    onSearchChange: _onSearchChange,
-    ...list
-  } = useClientSideTransactions(underPath);
+  const list = useClientSideTransactions(underPath);
 
   return (
     <ExplorerPage

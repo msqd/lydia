@@ -5,7 +5,12 @@ import {
   FolderIcon,
   FolderOpenIcon,
 } from "@heroicons/react/24/outline";
-import type { EndpointCount, EndpointNodeType, Selection } from "@msqd/lydia/Models/Transactions/endpoints";
+import {
+  type EndpointCount,
+  type EndpointNodeType,
+  type Selection,
+  UNKNOWN_API,
+} from "@msqd/lydia/Models/Transactions/endpoints";
 import { MAX_TREE_DEPTH } from "@msqd/lydia/Models/Transactions/treeDepth";
 import { type ComponentProps, useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
@@ -55,10 +60,29 @@ interface Trie {
   children: Map<string, Trie>;
 }
 
+/**
+ * The counts come straight from a server's JSON, so each field is checked: a blank or non-string API
+ * name is the unknown API, a count that is not a finite non-negative number is 0, and the segments are
+ * split on `/` with the empty ones dropped, the way `segmentsOf` reads a URL.
+ */
+function normalizeEndpoint(endpoint: unknown): EndpointCount {
+  const { apiName, segments, count } = (typeof endpoint === "object" && endpoint !== null ? endpoint : {}) as Record<
+    string,
+    unknown
+  >;
+  return {
+    apiName: typeof apiName === "string" && apiName.trim() !== "" ? apiName : UNKNOWN_API,
+    segments: Array.isArray(segments)
+      ? segments.flatMap((segment) => (typeof segment === "string" ? segment.split("/").filter(Boolean) : []))
+      : [],
+    count: typeof count === "number" && Number.isFinite(count) && count >= 0 ? count : 0,
+  };
+}
+
 /** One pass over the endpoints: a trie per API, each node counting the transactions at or below it. */
 function buildApiTree(endpoints: EndpointCount[]): TreeNode[] {
   const tries = new Map<string, Trie>();
-  for (const { apiName, segments: all, count } of endpoints) {
+  for (const { apiName, segments: all, count } of (Array.isArray(endpoints) ? endpoints : []).map(normalizeEndpoint)) {
     let root = tries.get(apiName);
     if (!root) {
       root = { count: 0, children: new Map() };

@@ -3,6 +3,7 @@ import { H2, HeadingLevel, P, Section } from "@msqd/lydia/Components";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
 import { useSelection } from "@msqd/lydia/Components/Utilities/useSelection";
 import {
+  type ClientSideOnlyProps,
   TransactionDetail,
   TransactionsExplorerSidebar,
   TransactionsList,
@@ -12,7 +13,7 @@ import type { EndpointCount, Selection } from "@msqd/lydia/Models/Transactions/e
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { twMerge } from "tailwind-merge";
 
-export interface ExplorerPageProps extends TransactionsListDataProps {
+export interface ExplorerPageProps extends TransactionsListDataProps, ClientSideOnlyProps {
   /**
    * The tree's data: how many transactions each API holds at each path. The page never counts them
    * itself; `endpointsOf` derives them from transactions already in memory.
@@ -69,6 +70,10 @@ export function ExplorerPage({
   onSelectTransaction,
   selectedTransaction,
   className,
+  // Accepted so that `useClientSideTransactions`'s result spreads onto the page, and kept off the list's DOM.
+  facets: _facets,
+  onFiltersChange: _onFiltersChange,
+  onSearchChange: _onSearchChange,
   ...list
 }: ExplorerPageProps) {
   const [selected, setOwnPath] = useSelection(selectedPath, "selectedPath");
