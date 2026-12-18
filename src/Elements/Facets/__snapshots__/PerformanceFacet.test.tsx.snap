@@ -18,7 +18,7 @@ exports[`PerformanceFacet > matches snapshot 1`] = `
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-[id-1]"
+        id="headlessui-disclosure-button-[id-2]"
         type="button"
       >
         <span
@@ -234,7 +234,7 @@ exports[`PerformanceFacet > matches snapshot with range selected 1`] = `
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-[id-1]"
+        id="headlessui-disclosure-button-[id-2]"
         type="button"
       >
         <span

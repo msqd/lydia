@@ -18,7 +18,7 @@ exports[`DateRangeFacet > matches snapshot 1`] = `
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-[id-1]"
+        id="headlessui-disclosure-button-[id-2]"
         type="button"
       >
         <span
@@ -67,7 +67,7 @@ exports[`DateRangeFacet > matches snapshot 1`] = `
             <input
               aria-label="Start date"
               class="lydia-input w-full border-0 px-1.5 text-left focus:outline-none sm:text-sm/6 h-full flex items-center leading-[38px] col-start-1 row-start-1 pr-8 text-gray-400 placeholder:text-gray-400 calendar-icon-right"
-              id="[id-1]"
+              id="[id-3]"
               placeholder="Start date"
               type="date"
               value=""
@@ -101,7 +101,7 @@ exports[`DateRangeFacet > matches snapshot 1`] = `
             <input
               aria-label="End date"
               class="lydia-input w-full border-0 px-1.5 text-left focus:outline-none sm:text-sm/6 h-full flex items-center leading-[38px] col-start-1 row-start-1 pr-8 text-gray-400 placeholder:text-gray-400 calendar-icon-right"
-              id="[id-1]"
+              id="[id-4]"
               placeholder="End date"
               type="date"
               value=""
@@ -150,7 +150,7 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-[id-1]"
+        id="headlessui-disclosure-button-[id-2]"
         type="button"
       >
         <span
@@ -224,7 +224,7 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
             <input
               aria-label="Start date"
               class="lydia-input w-full border-0 px-1.5 text-left focus:outline-none sm:text-sm/6 h-full flex items-center leading-[38px] col-start-1 row-start-1 pr-8 text-gray-900 placeholder:text-gray-400 calendar-icon-right"
-              id="[id-1]"
+              id="[id-3]"
               max="2024-01-31"
               placeholder="Start date"
               type="date"
@@ -259,7 +259,7 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
             <input
               aria-label="End date"
               class="lydia-input w-full border-0 px-1.5 text-left focus:outline-none sm:text-sm/6 h-full flex items-center leading-[38px] col-start-1 row-start-1 pr-8 text-gray-900 placeholder:text-gray-400 calendar-icon-right"
-              id="[id-1]"
+              id="[id-4]"
               min="2024-01-01"
               placeholder="End date"
               type="date"

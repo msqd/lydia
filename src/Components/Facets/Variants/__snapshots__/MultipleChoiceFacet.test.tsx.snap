@@ -18,7 +18,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-[id-1]"
+        id="headlessui-disclosure-button-[id-2]"
         type="button"
       >
         <span
@@ -53,12 +53,12 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
   >
     <p
       class="text-xs text-gray-600"
-      id="[id-1]-caption"
+      id="[id-3]-caption"
     >
       Counts cover all transactions
     </p>
     <div
-      aria-describedby="[id-1]-caption"
+      aria-describedby="[id-3]-caption"
       aria-label="Test Filter"
       class="space-y-2"
       role="group"
@@ -74,8 +74,8 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           >
             <input
               class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-              id="[id-1]-0"
-              name="[id-1]-0"
+              id="[id-3]-0"
+              name="[id-3]-0"
               type="checkbox"
             />
           </div>
@@ -84,7 +84,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           >
             <label
               class="font-medium text-gray-900 block cursor-pointer"
-              for="[id-1]-0"
+              for="[id-3]-0"
             >
               <span
                 class="block truncate"
@@ -111,8 +111,8 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           >
             <input
               class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-              id="[id-1]-1"
-              name="[id-1]-1"
+              id="[id-3]-1"
+              name="[id-3]-1"
               type="checkbox"
             />
           </div>
@@ -121,7 +121,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           >
             <label
               class="font-medium text-gray-900 block cursor-pointer"
-              for="[id-1]-1"
+              for="[id-3]-1"
             >
               <span
                 class="block truncate"
@@ -148,8 +148,8 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           >
             <input
               class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-              id="[id-1]-2"
-              name="[id-1]-2"
+              id="[id-3]-2"
+              name="[id-3]-2"
               type="checkbox"
             />
           </div>
@@ -158,7 +158,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           >
             <label
               class="font-medium text-gray-900 block cursor-pointer"
-              for="[id-1]-2"
+              for="[id-3]-2"
             >
               <span
                 class="block truncate"
@@ -197,7 +197,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-[id-1]"
+        id="headlessui-disclosure-button-[id-2]"
         type="button"
       >
         <span
@@ -257,12 +257,12 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
   >
     <p
       class="text-xs text-gray-600"
-      id="[id-1]-caption"
+      id="[id-3]-caption"
     >
       Counts cover all transactions
     </p>
     <div
-      aria-describedby="[id-1]-caption"
+      aria-describedby="[id-3]-caption"
       aria-label="Test Filter"
       class="space-y-2"
       role="group"
@@ -279,8 +279,8 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
             <input
               checked=""
               class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-              id="[id-1]-0"
-              name="[id-1]-0"
+              id="[id-3]-0"
+              name="[id-3]-0"
               type="checkbox"
             />
           </div>
@@ -289,7 +289,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
           >
             <label
               class="font-medium text-gray-900 block cursor-pointer"
-              for="[id-1]-0"
+              for="[id-3]-0"
             >
               <span
                 class="block truncate"
@@ -327,8 +327,8 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
             <input
               checked=""
               class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-              id="[id-1]-1"
-              name="[id-1]-1"
+              id="[id-3]-1"
+              name="[id-3]-1"
               type="checkbox"
             />
           </div>
@@ -337,7 +337,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
           >
             <label
               class="font-medium text-gray-900 block cursor-pointer"
-              for="[id-1]-1"
+              for="[id-3]-1"
             >
               <span
                 class="block truncate"
@@ -374,8 +374,8 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
           >
             <input
               class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-              id="[id-1]-2"
-              name="[id-1]-2"
+              id="[id-3]-2"
+              name="[id-3]-2"
               type="checkbox"
             />
           </div>
@@ -384,7 +384,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
           >
             <label
               class="font-medium text-gray-900 block cursor-pointer"
-              for="[id-1]-2"
+              for="[id-3]-2"
             >
               <span
                 class="block truncate"
