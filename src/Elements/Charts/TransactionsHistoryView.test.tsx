@@ -1,12 +1,8 @@
 import { formatPercent } from "@msqd/lydia/Models/Formatting";
-import {
-  sampleAggregate,
-  sampleEndpointHealth,
-  sampleEndpointsByHealth,
-} from "@msqd/lydia/Pages/Overview/Sections/HistorySection.samples";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsHistoryView } from "./TransactionsHistoryView";
+import { sampleAggregate, sampleEndpointHealth, sampleEndpointsByHealth } from "./TransactionsHistoryView.samples";
 
 // The snapshot holds formatted text: pin its locale, whatever the machine's.
 vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
