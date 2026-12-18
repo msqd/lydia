@@ -1,9 +1,10 @@
 import { DefaultLayout } from "@msqd/lydia/Components/Layouts";
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 import { expect, within } from "storybook/test";
 import { AlertsPage } from "./AlertsPage";
+import { ClientSideAlertsPage, type ClientSideAlertsPageProps } from "./AlertsPage.clientSide.samples";
 import { sampleAlerts } from "./AlertsPage.samples";
 
 const navigation = ["Overview", "Journal", "Explorer", "Alerts"].map((name) => ({
@@ -21,16 +22,18 @@ const LayoutWrapper = (Story: React.ComponentType) => (
   </ToastProvider>
 );
 
+// The docs table lists the page's own props (`component`); the stories' args are the in-memory stand-in's.
 const meta = {
   title: "Pages/AlertsPage",
-  component: AlertsPage,
+  component: AlertsPage as unknown as ComponentType<ClientSideAlertsPageProps>,
+  render: (args) => <ClientSideAlertsPage {...args} />,
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
     docs: {
       description: {
         component:
-          "**AlertsPage** displays API observability alerts in a compact, space-efficient design. Features include:\n\n- **Compact Layout**: Reduced vertical spacing and inline metadata for maximum information density\n- **Alert Types**: Transaction failures, performance degradation, error spikes, circuit breakers, interface changes\n- **Interactive Drawer**: Click any alert to view related transactions in a right-side drawer\n- **Alert States**: firing, expired, archived, ignored with appropriate visual indicators\n- **Severity Levels**: critical, warning, info with color-coded icons and badges\n- **Real-time Data**: Shows last triggered times and affected endpoints with transaction counts",
+          "**AlertsPage** takes the transactions of the selected alert (`transactions`, with the list props `page`, `total`, `onPageChange`, `filters`, `searchSlot`, ...) and filters, searches and paginates nothing itself. These stories drive it from memory with `ClientSideAlertsPage`, which stands in for a paginated API through `useClientSideTransactions`: their args are the stand-in's (`alerts`, `transactionsByAlert`, `initialAlertId`), not the page's props listed below.\n\n**AlertsPage** displays API observability alerts in a compact, space-efficient design. Features include:\n\n- **Compact Layout**: Reduced vertical spacing and inline metadata for maximum information density\n- **Alert Types**: Transaction failures, performance degradation, error spikes, circuit breakers, interface changes\n- **Interactive Drawer**: Click any alert to view related transactions in a right-side drawer\n- **Alert States**: firing, expired, archived, ignored with appropriate visual indicators\n- **Severity Levels**: critical, warning, info with color-coded icons and badges\n- **Real-time Data**: Shows last triggered times and affected endpoints with transaction counts",
       },
     },
   },
@@ -38,10 +41,10 @@ const meta = {
     alerts: sampleAlerts,
   },
   decorators: [LayoutWrapper],
-} satisfies Meta<typeof AlertsPage>;
+} satisfies Meta<ClientSideAlertsPageProps>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<ClientSideAlertsPageProps>;
 
 export const Default: Story = {
   args: {},
@@ -56,7 +59,7 @@ export const Default: Story = {
 };
 
 export const DeepLinkedAlert: Story = {
-  args: { selectedAlertId: "1" },
+  args: { initialAlertId: "1" },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("Transactions for: Transaction Failure Rate High")).toBeVisible();
@@ -65,7 +68,7 @@ export const DeepLinkedAlert: Story = {
     docs: {
       description: {
         story:
-          "**Deep link to an alert**: `selectedAlertId` opens the drawer on that alert at first render, the way a consumer would from a URL. Pair it with `onSelectAlert` to keep the id in the URL; an id unknown to `alerts` leaves the drawer closed.",
+          "**Deep link to an alert**: `selectedAlertId` opens the drawer on that alert at first render, the way a consumer would from a URL, and the consumer passes that alert's `transactions`. Pair it with `onSelectAlert` to keep the id in the URL; an id unknown to `alerts` leaves the drawer closed.",
       },
     },
   },
@@ -119,7 +122,7 @@ const AlertsPageWithDrawerDemo = () => {
           </div>
         </div>
       )}
-      <AlertsPage alerts={sampleAlerts} />
+      <ClientSideAlertsPage alerts={sampleAlerts} />
     </div>
   );
 };
@@ -230,7 +233,7 @@ const VisualDensityComparisonComponent = () => {
 
       <div className="bg-white p-6 rounded-lg shadow">
         <h3 className="text-lg font-semibold mb-4 text-green-900">After: Compact Alert Layout</h3>
-        <AlertsPage alerts={sampleAlerts} className="border border-gray-200 rounded" />
+        <ClientSideAlertsPage alerts={sampleAlerts} className="border border-gray-200 rounded" />
         <p className="text-sm text-green-700 mt-4 font-medium">✅ 10+ alerts visible per screen with compact design</p>
       </div>
     </div>

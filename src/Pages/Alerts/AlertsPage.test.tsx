@@ -3,23 +3,28 @@ import { type ReactNode, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AlertsPage } from "./AlertsPage";
-import { sampleAlerts } from "./AlertsPage.samples";
+import { ClientSideAlertsPage } from "./AlertsPage.clientSide.samples";
+import { sampleAlerts, sampleAlertTransactions } from "./AlertsPage.samples";
 
-// Only the list is mocked, so this test stays about the alerts. The client-side fallback hook it
-// drives that list with is the real one, and so are the search field and the filters it puts in
-// the list's slots: mocking them would hide whether this page wires them up at all. See
-// Testing.mdx, What to mock.
+// Only the list is mocked, so this test stays about the alerts. The tests of a whole browse drive
+// the page through `ClientSideAlertsPage`, the in-memory stand-in for a server, whose real search
+// field and filters sit in the list's slots; the ones about what the page passes through render
+// `AlertsPage` directly. See Testing.mdx, What to mock.
 vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@msqd/lydia/Elements/Transactions")>()),
   TransactionsList: ({
     transactions,
     total,
+    page,
+    isLoading,
     searchSlot,
     filtersSlot,
     className,
   }: {
     transactions: any[];
     total?: number;
+    page?: number;
+    isLoading?: boolean;
     searchSlot?: ReactNode;
     filtersSlot?: ReactNode;
     className?: string;
@@ -29,6 +34,9 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
       {filtersSlot}
       <div>
         Transactions: {transactions.length} of {total}
+      </div>
+      <div>
+        Page {page ?? "none"}, {isLoading ? "loading" : "loaded"}
       </div>
       {transactions.slice(0, 3).map((tx, i) => (
         <div key={i} data-testid={`transaction-${i}`}>
@@ -91,7 +99,7 @@ describe("AlertsPage", () => {
   });
 
   it("opens drawer when alert is clicked", async () => {
-    render(<AlertsPage alerts={sampleAlerts} />);
+    render(<ClientSideAlertsPage alerts={sampleAlerts} />);
 
     // Initially, drawer should not be visible
     expect(screen.queryByText(/Transactions for:/)).not.toBeInTheDocument();
@@ -106,7 +114,7 @@ describe("AlertsPage", () => {
   });
 
   it("shows related transactions in drawer", async () => {
-    render(<AlertsPage alerts={sampleAlerts} />);
+    render(<ClientSideAlertsPage alerts={sampleAlerts} />);
 
     // Click on an alert to open drawer
     const alert = screen.getByText("Transaction Failure Rate High");
@@ -145,24 +153,66 @@ describe("AlertsPage", () => {
   });
 
   it("renders no count for an alert without transactions", () => {
-    const alert = { ...sampleAlerts[0], transactionCount: 0, transactions: [] };
+    const alert = { ...sampleAlerts[0], transactionCount: 0 };
     render(<AlertsPage alerts={[alert]} />);
     expect(screen.queryByText("0")).not.toBeInTheDocument();
   });
 
-  it("counts the transactions the drawer lists, not the alert's declared count", () => {
-    const alert = {
-      ...sampleAlerts[0],
-      transactionCount: 999,
-      transactions: sampleAlerts[0].transactions?.slice(0, 5),
-    };
-    render(<AlertsPage alerts={[alert]} />);
-    fireEvent.click(screen.getByText(alert.name));
-    expect(screen.getByText(/Showing 5 transactions related to this alert/)).toBeInTheDocument();
+  describe("server-backed data", () => {
+    const [alert] = sampleAlerts;
+    const transactions = sampleAlertTransactions[alert.id];
+
+    it("lists the transactions given as given: it neither slices nor filters them", async () => {
+      render(<AlertsPage alerts={sampleAlerts} selectedAlertId={alert.id} transactions={transactions} />);
+      await screen.findByText(/Showing/);
+      expect(screen.getByText(`Transactions: ${transactions.length} of`)).toBeInTheDocument();
+    });
+
+    it("counts the drawer's transactions by the total the caller gives, else by those it received", async () => {
+      const { rerender } = render(
+        <AlertsPage alerts={sampleAlerts} selectedAlertId={alert.id} transactions={transactions.slice(0, 5)} />,
+      );
+      expect(await screen.findByText(/Showing 5 transactions related to this alert/)).toBeInTheDocument();
+
+      rerender(
+        <AlertsPage
+          alerts={sampleAlerts}
+          selectedAlertId={alert.id}
+          transactions={transactions.slice(0, 5)}
+          total={999}
+        />,
+      );
+      expect(screen.getByText(/Showing 999 transactions related to this alert/)).toBeInTheDocument();
+    });
+
+    it("passes the list props through", async () => {
+      render(
+        <AlertsPage
+          alerts={sampleAlerts}
+          selectedAlertId={alert.id}
+          transactions={transactions.slice(0, 5)}
+          total={142}
+          page={4}
+          isLoading
+          searchSlot={<p>a search field</p>}
+          filtersSlot={<p>some filters</p>}
+        />,
+      );
+      expect(await screen.findByText("Transactions: 5 of 142")).toBeInTheDocument();
+      expect(screen.getByText("Page 4, loading")).toBeInTheDocument();
+      expect(screen.getByText("a search field")).toBeInTheDocument();
+      expect(screen.getByText("some filters")).toBeInTheDocument();
+    });
+
+    it("reads nothing from the deprecated alert.transactions", async () => {
+      const withOwn = { ...alert, transactions: transactions.slice(0, 3) };
+      render(<AlertsPage alerts={[withOwn]} selectedAlertId={alert.id} />);
+      expect(await screen.findByText(/Showing 0 transactions related to this alert/)).toBeInTheDocument();
+    });
   });
 
   it("starts each alert with a clean list state", () => {
-    render(<AlertsPage alerts={sampleAlerts} />);
+    render(<ClientSideAlertsPage alerts={sampleAlerts} />);
     fireEvent.click(screen.getByText(sampleAlerts[0].name));
     fireEvent.change(searchField(), { target: { value: "payments" } });
     expect(searchField()).toHaveValue("payments");

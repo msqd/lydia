@@ -4,14 +4,12 @@ import type { BadgeColor } from "@msqd/lydia/Components/Badges/Badge";
 import { Drawer } from "@msqd/lydia/Components/Dialog";
 import { useSelection } from "@msqd/lydia/Components/Utilities/useSelection";
 import {
+  type ClientSideOnlyProps,
   TransactionsList,
-  TransactionsListFilters,
-  TransactionsListHeader,
-  useClientSideTransactions,
+  type TransactionsListDataProps,
 } from "@msqd/lydia/Elements/Transactions";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
-import { useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface Alert {
@@ -23,37 +21,15 @@ export interface Alert {
   lastTriggered: string;
   affectedEndpoint?: string;
   transactionCount?: number;
-  /** Transactions related to this alert, shown in the drawer when the alert is selected. */
+  /**
+   * @deprecated No longer read: the page does not hold the alert's transactions. Fetch them when
+   * `onSelectAlert` reports the alert and pass the page of results as `AlertsPage`'s `transactions`.
+   */
   transactions?: Transaction[];
 }
 
-// Hoisted so the hook below sees a stable array: a fresh literal each render would defeat its memo.
+// Hoisted so the list sees a stable array for as long as nothing is given.
 const noTransactions: Transaction[] = [];
-
-// An alert carries its own transactions, so there is no backend to filter them: this is a consumer
-// of the client-side fallback rather than of a server. Keyed by alert at the call site, so search,
-// filters and page start clean for each alert.
-function AlertTransactions({ transactions }: { transactions: Transaction[] }) {
-  const { facets, onFiltersChange, onSearchChange, ...relatedTransactions } = useClientSideTransactions(transactions);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  return (
-    <TransactionsList
-      {...relatedTransactions}
-      searchSlot={<TransactionsListHeader search={relatedTransactions.search} onSearchChange={onSearchChange} />}
-      filtersSlot={
-        <TransactionsListFilters
-          open={filtersOpen}
-          onOpenChange={setFiltersOpen}
-          filters={relatedTransactions.filters}
-          onFiltersChange={onFiltersChange}
-          onResetFilters={relatedTransactions.onResetFilters}
-          facets={facets}
-        />
-      }
-      className="h-full"
-    />
-  );
-}
 
 const statusColors: Record<Alert["status"], BadgeColor> = {
   firing: "danger",
@@ -74,8 +50,14 @@ const severityIcons = {
   info: InformationCircleIcon,
 };
 
-export interface AlertsPageProps extends ComponentProps<"div"> {
+export interface AlertsPageProps extends ComponentProps<"div">, TransactionsListDataProps, ClientSideOnlyProps {
   alerts: Alert[];
+  /**
+   * The transactions of the selected alert, exactly as the drawer's list shows them: the page does
+   * not filter, search or paginate them. The list props (`page`, `total`, `onPageChange`, `filters`,
+   * `searchSlot`, ...) describe them.
+   */
+  transactions?: Transaction[];
   /**
    * The id of the alert shown in the drawer. The mode is fixed at the first render: given (even `null`)
    * the page is controlled for its whole life, and `undefined` or `null` afterwards both mean no selection;
@@ -90,7 +72,31 @@ export interface AlertsPageProps extends ComponentProps<"div"> {
   onSelectAlert?: (alertId: string | null) => void;
 }
 
-export function AlertsPage({ alerts, selectedAlertId, onSelectAlert, className, ...props }: AlertsPageProps) {
+export function AlertsPage({
+  alerts,
+  transactions = noTransactions,
+  selectedAlertId,
+  onSelectAlert,
+  searchSlot,
+  filtersSlot,
+  filters,
+  onResetFilters,
+  search,
+  page,
+  total,
+  pageCount,
+  itemsPerPage,
+  onPageChange,
+  favorites,
+  onFavoriteChange,
+  isLoading,
+  className,
+  // Accepted so that `useClientSideTransactions`'s result spreads onto the page, and kept off the div.
+  facets: _facets,
+  onFiltersChange: _onFiltersChange,
+  onSearchChange: _onSearchChange,
+  ...props
+}: AlertsPageProps) {
   const [alertId, setOwnAlertId] = useSelection(selectedAlertId, "selectedAlertId");
   const selectedAlert = alertId === null ? null : (alerts.find((alert) => alert.id === alertId) ?? null);
   const isDrawerOpen = selectedAlert !== null;
@@ -184,7 +190,7 @@ export function AlertsPage({ alerts, selectedAlertId, onSelectAlert, className, 
         title={selectedAlert ? `Transactions for: ${selectedAlert.name}` : "Alert Transactions"}
         description={
           selectedAlert
-            ? `Showing ${(selectedAlert.transactions ?? noTransactions).length} transactions related to this alert from ${selectedAlert.affectedEndpoint || "various endpoints"}`
+            ? `Showing ${total ?? transactions.length} transactions related to this alert from ${selectedAlert.affectedEndpoint || "various endpoints"}`
             : "Related transaction details"
         }
         size="lg"
@@ -193,7 +199,23 @@ export function AlertsPage({ alerts, selectedAlertId, onSelectAlert, className, 
       >
         {selectedAlert && (
           <div className="h-full">
-            <AlertTransactions key={selectedAlert.id} transactions={selectedAlert.transactions ?? noTransactions} />
+            <TransactionsList
+              transactions={transactions}
+              searchSlot={searchSlot}
+              filtersSlot={filtersSlot}
+              filters={filters}
+              onResetFilters={onResetFilters}
+              search={search}
+              page={page}
+              total={total}
+              pageCount={pageCount}
+              itemsPerPage={itemsPerPage}
+              onPageChange={onPageChange}
+              favorites={favorites}
+              onFavoriteChange={onFavoriteChange}
+              isLoading={isLoading}
+              className="h-full"
+            />
           </div>
         )}
       </Drawer>

@@ -1,4 +1,4 @@
-import { isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
+import { type EndpointCount, endpointsOf, isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -47,14 +47,16 @@ const mockTransactions: Transaction[] = [
   },
 ];
 
+const mockEndpoints = endpointsOf(mockTransactions);
+
 describe("TransactionsExplorerSidebar", () => {
   it("renders with default props", () => {
-    render(<TransactionsExplorerSidebar transactions={mockTransactions} />);
+    render(<TransactionsExplorerSidebar endpoints={mockEndpoints} />);
     expect(screen.getByText("API Endpoints")).toBeInTheDocument();
   });
 
   it("displays API names and transaction counts", () => {
-    render(<TransactionsExplorerSidebar transactions={mockTransactions} />);
+    render(<TransactionsExplorerSidebar endpoints={mockEndpoints} />);
 
     expect(screen.getByText("users-api")).toBeInTheDocument();
     expect(screen.getByText("products-api")).toBeInTheDocument();
@@ -66,13 +68,13 @@ describe("TransactionsExplorerSidebar", () => {
   });
 
   it("shows empty state when no transactions", () => {
-    render(<TransactionsExplorerSidebar transactions={[]} />);
+    render(<TransactionsExplorerSidebar endpoints={[]} />);
     expect(screen.getByText("No APIs found")).toBeInTheDocument();
   });
 
   it("calls onSelect when API is clicked", () => {
     const onSelect = vi.fn();
-    render(<TransactionsExplorerSidebar transactions={mockTransactions} onSelect={onSelect} />);
+    render(<TransactionsExplorerSidebar endpoints={mockEndpoints} onSelect={onSelect} />);
 
     fireEvent.click(screen.getByText("users-api"));
     expect(onSelect).toHaveBeenCalledWith({ type: "api", apiName: "users-api", segments: [] });
@@ -80,7 +82,7 @@ describe("TransactionsExplorerSidebar", () => {
 
   it("calls onToggleExpand when API is clicked", () => {
     const onToggleExpand = vi.fn();
-    render(<TransactionsExplorerSidebar transactions={mockTransactions} onToggleExpand={onToggleExpand} />);
+    render(<TransactionsExplorerSidebar endpoints={mockEndpoints} onToggleExpand={onToggleExpand} />);
 
     fireEvent.click(screen.getByText("users-api"));
     expect(onToggleExpand).toHaveBeenCalledWith("users-api");
@@ -94,7 +96,7 @@ describe("TransactionsExplorerSidebar", () => {
     const onToggleExpand = vi.fn();
     render(
       <TransactionsExplorerSidebar
-        transactions={mockTransactions}
+        endpoints={mockEndpoints}
         expandedNodes={new Set(["users-api"])}
         onToggleExpand={onToggleExpand}
       />,
@@ -110,7 +112,7 @@ describe("TransactionsExplorerSidebar", () => {
 
   it("shows expanded nodes when in expandedNodes set", () => {
     const expandedNodes = new Set(["users-api"]);
-    render(<TransactionsExplorerSidebar transactions={mockTransactions} expandedNodes={expandedNodes} />);
+    render(<TransactionsExplorerSidebar endpoints={mockEndpoints} expandedNodes={expandedNodes} />);
 
     // Should show child nodes when expanded
     expect(screen.getByText("api")).toBeInTheDocument();
@@ -119,7 +121,7 @@ describe("TransactionsExplorerSidebar", () => {
   it("highlights selected path", () => {
     render(
       <TransactionsExplorerSidebar
-        transactions={mockTransactions}
+        endpoints={mockEndpoints}
         selected={{ type: "api", apiName: "users-api", segments: [] }}
       />,
     );
@@ -133,7 +135,7 @@ describe("TransactionsExplorerSidebar", () => {
     const onSelect = vi.fn();
     render(
       <TransactionsExplorerSidebar
-        transactions={mockTransactions}
+        endpoints={mockEndpoints}
         expandedNodes={new Set(["users-api", "users-api/api", "users-api/api/users"])}
         onSelect={onSelect}
       />,
@@ -149,7 +151,7 @@ describe("TransactionsExplorerSidebar", () => {
 
   describe("expansion", () => {
     it("expands and collapses on its own when expandedNodes is not given", () => {
-      render(<TransactionsExplorerSidebar transactions={mockTransactions} />);
+      render(<TransactionsExplorerSidebar endpoints={mockEndpoints} />);
       expect(screen.queryByText("api")).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "users-api" }));
@@ -161,7 +163,7 @@ describe("TransactionsExplorerSidebar", () => {
 
     it("reports changes of its own expansion through onToggleExpand", () => {
       const onToggleExpand = vi.fn();
-      render(<TransactionsExplorerSidebar transactions={mockTransactions} onToggleExpand={onToggleExpand} />);
+      render(<TransactionsExplorerSidebar endpoints={mockEndpoints} onToggleExpand={onToggleExpand} />);
 
       fireEvent.click(screen.getByRole("button", { name: "users-api" }));
       expect(onToggleExpand).toHaveBeenCalledWith("users-api");
@@ -172,7 +174,7 @@ describe("TransactionsExplorerSidebar", () => {
       const onToggleExpand = vi.fn();
       render(
         <TransactionsExplorerSidebar
-          transactions={mockTransactions}
+          endpoints={mockEndpoints}
           expandedNodes={new Set()}
           onToggleExpand={onToggleExpand}
         />,
@@ -185,22 +187,20 @@ describe("TransactionsExplorerSidebar", () => {
   });
 
   it("supports custom title", () => {
-    render(<TransactionsExplorerSidebar transactions={mockTransactions} title="Custom API Explorer" />);
+    render(<TransactionsExplorerSidebar endpoints={mockEndpoints} title="Custom API Explorer" />);
 
     expect(screen.getByText("Custom API Explorer")).toBeInTheDocument();
   });
 
   it("supports custom className", () => {
-    const { container } = render(
-      <TransactionsExplorerSidebar transactions={mockTransactions} className="custom-class" />,
-    );
+    const { container } = render(<TransactionsExplorerSidebar endpoints={mockEndpoints} className="custom-class" />);
 
     expect(container.firstChild).toHaveClass("custom-class");
   });
 
   it("shows folder and endpoint icons", () => {
     const expandedNodes = new Set(["users-api"]);
-    render(<TransactionsExplorerSidebar transactions={mockTransactions} expandedNodes={expandedNodes} />);
+    render(<TransactionsExplorerSidebar endpoints={mockEndpoints} expandedNodes={expandedNodes} />);
 
     // Check for SVG icons in the tree structure
     const container = screen.getByText("users-api").closest("div");
@@ -211,7 +211,7 @@ describe("TransactionsExplorerSidebar", () => {
 
   it("handles chevron button clicks", () => {
     const onToggleExpand = vi.fn();
-    render(<TransactionsExplorerSidebar transactions={mockTransactions} onToggleExpand={onToggleExpand} />);
+    render(<TransactionsExplorerSidebar endpoints={mockEndpoints} onToggleExpand={onToggleExpand} />);
 
     // Find and click the chevron button
     const chevronButtons = screen.getAllByRole("button");
@@ -229,7 +229,7 @@ describe("TransactionsExplorerSidebar", () => {
 describe("buildApiTree", () => {
   const countsOf = (transactions: Transaction[]) =>
     Object.fromEntries(
-      buildApiTree(transactions).flatMap(function flatten(node): [string, number | undefined][] {
+      buildApiTree(endpointsOf(transactions)).flatMap(function flatten(node): [string, number | undefined][] {
         return [[node.id, node.transactionCount], ...(node.children ?? []).flatMap(flatten)];
       }),
     );
@@ -267,13 +267,13 @@ describe("buildApiTree", () => {
   });
 
   it("carries the selection each node reports", () => {
-    const [products] = buildApiTree(mockTransactions);
+    const [products] = buildApiTree(mockEndpoints);
     expect(products.apiName).toBe("products-api");
     expect(products.children?.[0].segments).toEqual(["api"]);
   });
 
   it("builds correct tree structure", () => {
-    const tree = buildApiTree(mockTransactions);
+    const tree = buildApiTree(mockEndpoints);
 
     expect(tree).toHaveLength(2); // users-api and products-api
     expect(tree[0].name).toBe("products-api"); // sorted alphabetically
@@ -284,9 +284,114 @@ describe("buildApiTree", () => {
     expect(tree.find((node) => node.name === "products-api")?.transactionCount).toBe(1);
   });
 
-  it("handles empty transactions array", () => {
+  it("sums the counts the endpoints carry, up every level", () => {
+    const tree = buildApiTree([
+      { apiName: "a", segments: ["x"], count: 40 },
+      { apiName: "a", segments: ["x", "y"], count: 2 },
+      { apiName: "a", segments: ["z"], count: 100 },
+    ]);
+    expect(
+      Object.fromEntries(
+        tree.flatMap(function flat(n): [string, number | undefined][] {
+          return [[n.id, n.transactionCount], ...(n.children ?? []).flatMap(flat)];
+        }),
+      ),
+    ).toEqual({ a: 142, "a/x": 42, "a/x/y": 2, "a/z": 100 });
+  });
+
+  it("handles empty endpoints array", () => {
     const tree = buildApiTree([]);
     expect(tree).toHaveLength(0);
+  });
+
+  // Endpoints reach the tree straight from a server's JSON: whatever they hold, it neither throws nor misleads.
+  const idsAndCounts = (endpoints: unknown) =>
+    Object.fromEntries(
+      buildApiTree(endpoints as EndpointCount[]).flatMap(function flat(n): [string, number | undefined][] {
+        return [[n.id, n.transactionCount], ...(n.children ?? []).flatMap(flat)];
+      }),
+    );
+
+  it.each([
+    ["null", null],
+    ["undefined", undefined],
+    ["an empty string", ""],
+    ["blank", "   "],
+    ["a number", 42],
+    ["an object", {}],
+  ])("groups an apiName that is %s under the unknown API", (_label, apiName) => {
+    expect(idsAndCounts([{ apiName, segments: ["x"], count: 3 }])).toEqual({ "unknown-api": 3, "unknown-api/x": 3 });
+  });
+
+  it("sorts an unnamed API with the named ones without throwing", () => {
+    const tree = buildApiTree([
+      { apiName: null, segments: [], count: 1 },
+      { apiName: "a", segments: [], count: 1 },
+    ] as unknown as EndpointCount[]);
+    expect(tree.map((node) => node.name)).toEqual(["a", "unknown-api"]);
+  });
+
+  it.each([
+    ["a string", "5"],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["negative", -4],
+    ["null", null],
+    ["missing", undefined],
+    ["an object", {}],
+  ])("counts a count that is %s as 0, never concatenated", (_label, count) => {
+    expect(
+      idsAndCounts([
+        { apiName: "a", segments: ["x"], count: 3 },
+        { apiName: "a", segments: ["x"], count },
+      ]),
+    ).toEqual({ a: 3, "a/x": 3 });
+  });
+
+  it("keeps a valid count of 0", () => {
+    expect(idsAndCounts([{ apiName: "a", segments: ["x"], count: 0 }])).toEqual({ a: 0, "a/x": 0 });
+  });
+
+  it("gives one node to segments that spell the same path", () => {
+    expect(
+      idsAndCounts([
+        { apiName: "a", segments: ["a/b", "c"], count: 1 },
+        { apiName: "a", segments: ["a", "b", "c"], count: 2 },
+      ]),
+    ).toEqual({ a: 3, "a/a": 3, "a/a/b": 3, "a/a/b/c": 3 });
+  });
+
+  it.each([
+    ["an empty string", ["", "x"]],
+    ["only slashes", ["/", "x", "//"]],
+    ["a non-string", [null, "x", 7]],
+  ])("drops segments that are %s: no unnamed node", (_label, segments) => {
+    expect(idsAndCounts([{ apiName: "a", segments, count: 1 }])).toEqual({ a: 1, "a/x": 1 });
+  });
+
+  it.each([
+    ["null", null],
+    ["a string", "a/b"],
+    ["missing", undefined],
+  ])("reads segments that are %s as the API root", (_label, segments) => {
+    expect(idsAndCounts([{ apiName: "a", segments, count: 2 }])).toEqual({ a: 2 });
+  });
+
+  it.each([
+    ["null", null],
+    ["an object", {}],
+  ])("ignores endpoints that are %s", (_label, endpoints) => {
+    expect(idsAndCounts(endpoints)).toEqual({});
+  });
+
+  it.each([
+    ["null", null],
+    ["a number", 7],
+    ["a string", "users-api"],
+    ["an array", ["users-api"]],
+  ])("drops an entry that is %s, keeping the others", (_label, entry) => {
+    expect(idsAndCounts([entry])).toEqual({});
+    expect(idsAndCounts([entry, { apiName: "a", segments: [], count: 2 }])).toEqual({ a: 2 });
   });
 
   it("builds hierarchical structure for nested paths", () => {
@@ -297,7 +402,7 @@ describe("buildApiTree", () => {
       },
     ];
 
-    const tree = buildApiTree(nestedTransactions);
+    const tree = buildApiTree(endpointsOf(nestedTransactions));
     expect(tree).toHaveLength(1);
     expect(tree[0].children).toBeDefined();
     expect(tree[0].children!.length).toBeGreaterThan(0);
@@ -309,7 +414,13 @@ describe("buildApiTree cost", () => {
     const ratio = growthRatio(
       (size) =>
         buildApiTree(
-          Array.from({ length: size }, (_, i) => ({ ...mockTransactions[0], id: `tx${i}`, url: `/users/${i}/orders` })),
+          endpointsOf(
+            Array.from({ length: size }, (_, i) => ({
+              ...mockTransactions[0],
+              id: `tx${i}`,
+              url: `/users/${i}/orders`,
+            })),
+          ),
         ),
       500,
       4000,
@@ -324,7 +435,7 @@ describe("very deep request paths", () => {
   it("folds the segments past 64 into one leaf that selects exactly its transactions", () => {
     const head = "/a".repeat(64);
     const transactions = [deep("d1", `${head}/x/y`), deep("d2", `${head}/x/y`), deep("d3", `${head}/x`)];
-    const [api] = buildApiTree(transactions);
+    const [api] = buildApiTree(endpointsOf(transactions));
     let node = api;
     for (let i = 0; i < 64; i++) node = node.children![0];
     expect(node.children?.map((c) => [c.name, c.type, c.transactionCount])).toEqual([
@@ -339,7 +450,7 @@ describe("very deep request paths", () => {
   });
 
   it("builds a 5000-segment path in a single leaf", () => {
-    const [api] = buildApiTree([deep("d1", "/a".repeat(5000))]);
+    const [api] = buildApiTree(endpointsOf([deep("d1", "/a".repeat(5000))]));
     let node = api;
     let depth = 0;
     while (node.children) {
