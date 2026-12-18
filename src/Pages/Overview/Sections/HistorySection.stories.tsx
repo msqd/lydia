@@ -1,7 +1,11 @@
+import {
+  sampleAggregate,
+  sampleEndpointHealth,
+  sampleEndpointsByHealth,
+} from "@msqd/lydia/Elements/Charts/TransactionsHistoryView.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { HistorySection } from "./HistorySection";
-import { sampleAggregate, sampleEndpointHealth, sampleEndpointsByHealth } from "./HistorySection.samples";
 
 const meta = {
   title: "Pages/OverviewPage/HistorySection",

@@ -1,5 +1,5 @@
 import { endpointsOf } from "@msqd/lydia/Models/Transactions/endpoints";
-import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
+import { manyTransactions } from "@msqd/lydia/Models/Transactions/manyTransactions.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
@@ -52,75 +52,7 @@ const meta: Meta<typeof TransactionsExplorerSidebar> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Generate sample transactions for the stories
-const generateSampleTransactions = (): Transaction[] => {
-  const apis = [
-    {
-      name: "users-api",
-      endpoints: [
-        "/api/users",
-        "/api/users/profile",
-        "/api/users/settings",
-        "/api/users/preferences",
-        "/api/auth/login",
-        "/api/auth/logout",
-        "/api/auth/verify",
-      ],
-    },
-    {
-      name: "orders-api",
-      endpoints: [
-        "/api/orders",
-        "/api/orders/pending",
-        "/api/orders/completed",
-        "/api/orders/items",
-        "/api/orders/shipping",
-        "/api/orders/payment",
-      ],
-    },
-    {
-      name: "products-api",
-      endpoints: [
-        "/api/products",
-        "/api/products/search",
-        "/api/products/categories",
-        "/api/products/categories/electronics",
-        "/api/products/inventory",
-        "/api/products/reviews",
-      ],
-    },
-  ];
-
-  const transactions: Transaction[] = [];
-  let id = 1;
-
-  apis.forEach((api) => {
-    api.endpoints.forEach((endpoint) => {
-      // Generate 2-5 transactions per endpoint
-      const count = Math.floor(Math.random() * 4) + 2;
-      for (let i = 0; i < count; i++) {
-        transactions.push({
-          id: `tx${String(id).padStart(3, "0")}`,
-          url: endpoint,
-          method: ["GET", "POST", "PUT"][Math.floor(Math.random() * 3)],
-          status: Math.random() > 0.9 ? "Failed" : "Successful",
-          statusCode: Math.random() > 0.9 ? 500 : 200,
-          timestamp: new Date(Date.now() - id * 60000).toISOString(),
-          responseTime: Math.floor(Math.random() * 300) + 50,
-          client: ["Mobile App", "Website", "Admin Dashboard"][Math.floor(Math.random() * 3)],
-          apiName: api.name,
-          userAgent: "StoryDemo/1.0",
-          remoteAddress: `192.168.1.${Math.floor(Math.random() * 255)}`,
-        });
-        id++;
-      }
-    });
-  });
-
-  return transactions;
-};
-
-const sampleTransactions = generateSampleTransactions();
+const sampleTransactions = manyTransactions(40);
 
 export const Default: Story = {
   args: {

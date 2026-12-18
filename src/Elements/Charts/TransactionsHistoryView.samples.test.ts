@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sampleAggregate, sampleEndpointsByHealth } from "./HistorySection.samples";
+import { sampleAggregate, sampleEndpointsByHealth } from "./TransactionsHistoryView.samples";
 
 describe("sampleAggregate", () => {
   const aggregate = sampleAggregate(sampleEndpointsByHealth);

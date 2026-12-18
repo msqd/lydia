@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { NOT_SHIPPED } from "../scripts/not-shipped";
 
 const root = resolve(__dirname, "..");
 const distPath = join(root, "dist");
+const srcPath = join(root, "src");
 const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf-8"));
 
 describe("Package manifest", () => {
@@ -191,6 +192,44 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
       });
 
       expect(extensionless).toEqual([]);
+    });
+  });
+
+  describe("source maps", () => {
+    const scripts = () => collect(distPath).filter((file) => file.endsWith(".js"));
+    const maps = () => scripts().map((file) => ({ file, map: JSON.parse(readFileSync(`${file}.map`, "utf-8")) }));
+
+    it("sit next to every shipped script, and are referenced by it", () => {
+      expect(scripts().length).toBeGreaterThan(0);
+      for (const file of scripts()) {
+        expect(existsSync(`${file}.map`), file).toBe(true);
+        expect(readFileSync(file, "utf-8"), file).toContain(`//# sourceMappingURL=${basename(file)}.map`);
+      }
+    });
+
+    it("embed their sources, as no src/ is shipped", () => {
+      for (const { file, map } of maps()) {
+        expect(map.sourcesContent, file).toHaveLength(map.sources.length);
+        expect(
+          map.sourcesContent.every((content: unknown) => typeof content === "string" && content !== ""),
+          file,
+        ).toBe(true);
+      }
+    });
+
+    it("name their sources by `lydia://src/<file>` URL, each an existing file under src/", () => {
+      const sources = maps().flatMap(({ map }) => map.sources as string[]);
+      const prefix = "lydia://src/";
+
+      expect(sources.length).toBeGreaterThan(0);
+      expect(sources.filter((source) => !source.startsWith(prefix))).toEqual([]);
+      expect(
+        sources.filter((source) => {
+          const file = source.slice(prefix.length);
+          const path = resolve(srcPath, file);
+          return file.includes("..") || file.includes("\0") || !path.startsWith(`${srcPath}/`) || !existsSync(path);
+        }),
+      ).toEqual([]);
     });
   });
 

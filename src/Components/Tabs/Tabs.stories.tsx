@@ -4,6 +4,7 @@ import { createContext, useContext, useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 import type { LinkComponentType } from "../Navigation";
 import { getTabPanelProps, TabPanel, Tabs } from "./Tabs";
+import { isTabListShown } from "./Tabs.play.samples";
 
 const meta = {
   title: "Components/Tabs",
@@ -304,6 +305,11 @@ export const RoutedLinks: Story = {
   render: () => <RoutedTabs />,
   play: async ({ canvas, userEvent }) => {
     onRoute.mockClear();
+    if (!isTabListShown()) {
+      await expect(canvas.queryByRole("tab")).not.toBeInTheDocument();
+      await expect(canvas.getByRole("combobox", { name: "Select a tab" })).toHaveDisplayValue("Overview");
+      return;
+    }
     const network = canvas.getByRole("tab", { name: "Network" });
     const storage = canvas.getByRole("tab", { name: "Storage" });
 
@@ -355,21 +361,51 @@ const SelectRoutedTabs = () => {
   );
 };
 
-export const RoutedSmallScreenSelect: Story = {
+// A phone width, pinned by the story: the test browser otherwise runs at 1200 px, where the tab list shows.
+const narrow = { viewport: { value: "mobile1" } };
+
+// A narrow variant first checks the select replaces the tab list, then runs the play of the story it repeats.
+const playNarrow = (story: Story): NonNullable<Story["play"]> => {
+  return async (context) => {
+    await expect(isTabListShown()).toBe(false);
+    await story.play?.(context);
+  };
+};
+
+/** With an `onChange` that routes on `via === "select"`, a tab click still navigates once, through its link. */
+export const RoutedLinksWithOnChange: Story = {
   args: { tabs: routeTabs },
   render: () => <SelectRoutedTabs />,
   play: async ({ canvas, userEvent }) => {
+    await expect(isTabListShown()).toBe(true);
     onRoute.mockClear();
 
     await userEvent.click(canvas.getByRole("tab", { name: "Network" }));
     await expect(onRoute).toHaveBeenCalledTimes(1);
     await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
+    await expect(canvas.getByRole("tab", { name: "Network" })).toHaveAttribute("aria-selected", "true");
+  },
+};
 
-    await userEvent.selectOptions(canvas.getByLabelText("Select a tab"), "2");
+export const RoutedSmallScreenSelect: Story = {
+  args: { tabs: routeTabs },
+  tags: ["!autodocs"],
+  globals: narrow,
+  render: () => <SelectRoutedTabs />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(isTabListShown()).toBe(false);
+    onRoute.mockClear();
+    const select = canvas.getByRole("combobox", { name: "Select a tab" });
+
+    await userEvent.selectOptions(select, "Network");
+    await expect(onRoute).toHaveBeenCalledTimes(1);
+    await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
+
+    await userEvent.selectOptions(select, "Storage");
     await expect(onRoute).toHaveBeenCalledTimes(2);
     await expect(onRoute).toHaveBeenLastCalledWith("/system/storage");
     await expect(canvas.getByText("/system/storage")).toBeVisible();
-    await expect(canvas.getByRole("tab", { name: "Storage" })).toHaveAttribute("aria-selected", "true");
+    await expect(select).toHaveDisplayValue("Storage");
   },
 };
 
@@ -378,6 +414,11 @@ export const ButtonTabs: Story = {
   args: { tabs: buttonTabs },
   render: (args) => <Tabs {...args}>{routePanels}</Tabs>,
   play: async ({ canvas, userEvent }) => {
+    if (!isTabListShown()) {
+      await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Select a tab" }), "Storage");
+      await expect(canvas.getByRole("combobox", { name: "Select a tab" })).toHaveDisplayValue("Storage");
+      return;
+    }
     const tab = canvas.getByRole("tab", { name: "Storage" });
     await expect(tab.tagName).toBe("BUTTON");
     const length = window.history.length;
@@ -402,6 +443,7 @@ export const FocusedLinkTab: Story = {
     </Tabs>
   ),
   play: async ({ canvas, userEvent }) => {
+    if (!isTabListShown()) return;
     await userEvent.tab();
     await expectVisibleFocusRing(canvas.getByRole("tab", { name: "Overview" }));
   },
@@ -412,6 +454,7 @@ export const FocusedButtonTab: Story = {
   args: { tabs: buttonTabs },
   render: (args) => <Tabs {...args}>{routePanels}</Tabs>,
   play: async ({ canvas, userEvent }) => {
+    if (!isTabListShown()) return;
     await userEvent.tab();
     await expectVisibleFocusRing(canvas.getByRole("tab", { name: "Overview" }));
   },
@@ -436,12 +479,37 @@ export const ExternalPanel: Story = {
   args: { tabs: buttonTabs },
   render: () => <ExternalPanels />,
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole("tablist", { name: "System views" })).toBeVisible();
+    if (isTabListShown()) await expect(canvas.getByRole("tablist", { name: "System views" })).toBeVisible();
     await expect(canvas.getByRole("tabpanel", { name: "Overview" })).toBeVisible();
 
-    const network = canvas.getByRole("tab", { name: "Network" });
-    await expect(network).toHaveAttribute("aria-controls", "external-panel-network");
-    await userEvent.click(network);
+    if (isTabListShown()) {
+      const network = canvas.getByRole("tab", { name: "Network" });
+      await expect(network).toHaveAttribute("aria-controls", "external-panel-network");
+      await userEvent.click(network);
+    } else {
+      await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Select a tab" }), "Network");
+    }
     await expect(canvas.getByRole("tabpanel", { name: "Network" })).toHaveAttribute("id", "external-panel-network");
   },
+};
+
+export const RoutedLinksNarrow: Story = {
+  ...RoutedLinks,
+  tags: ["!autodocs"],
+  globals: narrow,
+  play: playNarrow(RoutedLinks),
+};
+
+export const ButtonTabsNarrow: Story = {
+  ...ButtonTabs,
+  tags: ["!autodocs"],
+  globals: narrow,
+  play: playNarrow(ButtonTabs),
+};
+
+export const ExternalPanelNarrow: Story = {
+  ...ExternalPanel,
+  tags: ["!autodocs"],
+  globals: narrow,
+  play: playNarrow(ExternalPanel),
 };
