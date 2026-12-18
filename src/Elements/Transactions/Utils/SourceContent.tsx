@@ -1,18 +1,13 @@
 import { DocumentIcon } from "@heroicons/react/24/outline";
-import { formatFileSize } from "@msqd/lydia/Components/Formatter/PerformanceMetrics";
+import { formatFileSize } from "@msqd/lydia/Models/Formatting";
+import type { ContentSource } from "@msqd/lydia/Models/Http/body";
 import type { MediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 import { mediaTypeEssence } from "@msqd/lydia/Models/Http/mediaType";
 import { safeUrl } from "@msqd/lydia/Models/Http/safeUrl";
 import { DownloadLink } from "../DownloadLink";
 import { ImageFrame } from "./ImageFrame";
 
-/** A body kept by the consumer, which lydia links to and never fetches. */
-export interface ContentSource {
-  /** Where the body is served from. */
-  url: string;
-  /** Size of the body in bytes. */
-  size?: number;
-}
+export type { ContentSource };
 
 export interface SourceContentProps {
   /** How the body is shown. */

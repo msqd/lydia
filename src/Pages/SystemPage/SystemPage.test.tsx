@@ -5,6 +5,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SystemPage } from "./SystemPage";
 
+// The snapshot holds formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
+
 describe("SystemPage", () => {
   it("renders the system page title and content", () => {
     render(<SystemPage topology={sampleTopology} />);
@@ -130,7 +136,7 @@ describe("SystemPage", () => {
       render(<SystemPage topology={sampleTopology} {...allViews} />);
 
       expect(screen.getByRole("tabpanel", { name: "Topology" })).toHaveTextContent("Entrypoints");
-      expect(screen.queryByText("Postgres")).not.toBeInTheDocument();
+      expect(screen.getByText("PostgreSQL")).not.toBeVisible();
     });
 
     it.each([
@@ -141,7 +147,16 @@ describe("SystemPage", () => {
       render(<SystemPage topology={sampleTopology} {...allViews} selectedTab={tab} />);
 
       expect(screen.getByRole("tabpanel", { name })).toHaveTextContent(text);
-      expect(screen.queryByText("Entrypoints")).not.toBeInTheDocument();
+      expect(screen.getByText("Entrypoints")).not.toBeVisible();
+    });
+
+    it("keeps every view mounted, the unselected ones hidden", () => {
+      render(<SystemPage topology={sampleTopology} {...allViews} selectedTab="storage" />);
+
+      const panels = screen.getAllByRole("tabpanel", { hidden: true });
+      expect(panels).toHaveLength(4);
+      expect(panels.filter((panel) => panel.hidden)).toHaveLength(3);
+      expect(screen.getByRole("tabpanel", { name: "Storage" })).toBeVisible();
     });
 
     it("selects by itself when uncontrolled", async () => {
@@ -265,7 +280,7 @@ describe("SystemPage", () => {
   });
 
   describe("documented behaviour", () => {
-    it("drops the local circuit breaker edits when switching tabs and back", async () => {
+    it("keeps the local circuit breaker edits when switching tabs and back", async () => {
       const user = userEvent.setup();
       render(<SystemPage topology={sampleTopology} settings={sampleSettings} />);
       await user.click(screen.getByText("1.2%"));
@@ -273,14 +288,14 @@ describe("SystemPage", () => {
       expect(screen.getAllByText(/○/)).toHaveLength(2);
 
       await user.click(screen.getByRole("tab", { name: "Settings" }));
-      expect(screen.queryByText("Entrypoints")).not.toBeInTheDocument();
+      expect(screen.getByText("Entrypoints")).not.toBeVisible();
       await user.click(screen.getByRole("tab", { name: "Topology" }));
 
-      expect(screen.getAllByText(/○/)).toHaveLength(1);
+      expect(screen.getAllByText(/○/)).toHaveLength(2);
     });
 
-    // One row batch past the first is enough to prove the reset: a 1200-key fixture took up to 4.9 s under load.
-    it("drops the rows shown by Show more when switching tabs and back", async () => {
+    // One row batch past the first is enough to prove the state is kept: a 1200-key fixture took up to 4.9 s under load.
+    it("keeps the rows shown by Show more when switching tabs and back", async () => {
       const user = userEvent.setup();
       const settings = Object.fromEntries(Array.from({ length: 520 }, (_, i) => [`key${i}`, i]));
       render(<SystemPage topology={sampleTopology} settings={settings} />);
@@ -291,7 +306,7 @@ describe("SystemPage", () => {
       await user.click(screen.getByRole("tab", { name: "Topology" }));
       await user.click(screen.getByRole("tab", { name: "Settings" }));
 
-      expect(screen.getByText("500 of 520 shown")).toBeInTheDocument();
+      expect(screen.getByText("520 of 520 shown")).toBeInTheDocument();
     });
 
     it("renders the credentials of the storage url and of the settings verbatim", () => {
@@ -347,7 +362,7 @@ describe("SystemPage", () => {
       expect(screen.getByText(version)).toBeInTheDocument();
     });
 
-    it("collapses the settings tree back to its default depth when switching tabs and back", async () => {
+    it("keeps the settings tree expanded when switching tabs and back", async () => {
       const user = userEvent.setup();
       render(<SystemPage topology={sampleTopology} settings={{ server: { host: "h-1" } }} />);
       await user.click(screen.getByRole("tab", { name: "Settings" }));
@@ -358,7 +373,7 @@ describe("SystemPage", () => {
       await user.click(screen.getByRole("tab", { name: "Topology" }));
       await user.click(screen.getByRole("tab", { name: "Settings" }));
 
-      expect(screen.queryByText('"h-1"')).not.toBeInTheDocument();
+      expect(screen.getByText('"h-1"')).toBeVisible();
     });
 
     it("does not apply toJSON or toString of a settings value: a wrapper shows its own keys once expanded", async () => {

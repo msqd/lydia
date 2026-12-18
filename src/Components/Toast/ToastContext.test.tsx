@@ -1,5 +1,6 @@
 import { act, render, renderHook } from "@testing-library/react";
-import React, { memo, useState } from "react";
+import type React from "react";
+import { memo, useState } from "react";
 import { vi } from "vitest";
 import { ToastProvider, useErrorToast, useInfoToast, useSuccessToast, useToast, useWarningToast } from "./ToastContext";
 

@@ -1,5 +1,6 @@
 import { escapeTooltipHtml } from "@msqd/lydia/Components/Charts/Utils/escapeTooltipHtml";
 import type { OverviewTransaction } from "@msqd/lydia/Models";
+import { formatCount, formatPercent } from "@msqd/lydia/Models/Formatting";
 
 export interface TooltipData {
   count: number;
@@ -23,10 +24,7 @@ export class ChartTooltipFormatter {
    */
   private static formatPercentage(numerator: number, denominator: number): string {
     if (!denominator) return "n/a";
-    return (numerator / denominator).toLocaleString(undefined, {
-      style: "percent",
-      minimumFractionDigits: 1,
-    });
+    return formatPercent(numerator / denominator);
   }
 
   /**
@@ -37,9 +35,9 @@ export class ChartTooltipFormatter {
     const cachedRate = ChartTooltipFormatter.formatPercentage(cached, count);
 
     return (
-      `<small>Transactions: ${escapeTooltipHtml(count)}<br/>` +
-      `Cached: ${escapeTooltipHtml(cached)} (${cachedRate})<br/>` +
-      `Errors: ${escapeTooltipHtml(errors)} (${errorRate})<br/>` +
+      `<small>Transactions: ${escapeTooltipHtml(formatCount(count))}<br/>` +
+      `Cached: ${escapeTooltipHtml(formatCount(cached))} (${cachedRate})<br/>` +
+      `Errors: ${escapeTooltipHtml(formatCount(errors))} (${errorRate})<br/>` +
       "</small>"
     );
   }
