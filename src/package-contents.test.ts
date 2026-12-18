@@ -6,6 +6,7 @@ import { NOT_SHIPPED } from "../scripts/not-shipped";
 
 const root = resolve(__dirname, "..");
 const distPath = join(root, "dist");
+const srcPath = join(root, "src");
 const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf-8"));
 
 describe("Package manifest", () => {
@@ -208,12 +209,19 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
       }
     });
 
-    it("name their sources by package path, never absolute, outside dist or in node_modules", () => {
+    it("name their sources by `lydia://src/<file>` URL, each an existing file under src/", () => {
       const sources = maps().flatMap(({ map }) => map.sources as string[]);
+      const prefix = "lydia://src/";
 
       expect(sources.length).toBeGreaterThan(0);
-      expect(sources.filter((source) => !/^@msqd\/lydia\/src\/[^.]/.test(source))).toEqual([]);
-      expect(sources.filter((source) => /(^|\/)\.\.(\/|$)|node_modules|^\/|^[a-z]:/i.test(source))).toEqual([]);
+      expect(sources.filter((source) => !source.startsWith(prefix))).toEqual([]);
+      expect(
+        sources.filter((source) => {
+          const file = source.slice(prefix.length);
+          const path = resolve(srcPath, file);
+          return file.includes("..") || file.includes("\0") || !path.startsWith(`${srcPath}/`) || !existsSync(path);
+        }),
+      ).toEqual([]);
     });
   });
 
