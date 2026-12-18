@@ -1,13 +1,9 @@
 import { Badge } from "@msqd/lydia/Components/Badges";
+import type { NetworkEntrypoint } from "@msqd/lydia/Models/System";
 import { NetworkNode, NetworkNodeDetail } from "./NetworkNode";
 
 export interface EntrypointNodeProps {
-  entrypoint: {
-    id: string;
-    name: string;
-    port: number;
-    path: string;
-  };
+  entrypoint: NetworkEntrypoint;
 }
 
 export function EntrypointNode({ entrypoint }: EntrypointNodeProps) {

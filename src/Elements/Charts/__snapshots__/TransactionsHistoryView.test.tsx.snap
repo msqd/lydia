@@ -71,7 +71,7 @@ exports[`TransactionsHistoryView > states > renders Transactions 1`] = `
             Mean duration:
           </span>
           <span>
-            0.25 s
+            250 ms
           </span>
           <span
             class="font-bold"
@@ -166,7 +166,7 @@ exports[`TransactionsHistoryView > states > renders billing-api 1`] = `
             Mean duration:
           </span>
           <span>
-            0.25 s
+            250 ms
           </span>
           <span
             class="font-bold"
@@ -261,7 +261,7 @@ exports[`TransactionsHistoryView > states > renders legacy-api 1`] = `
             Mean duration:
           </span>
           <span>
-            0.25 s
+            250 ms
           </span>
           <span
             class="font-bold"
@@ -356,7 +356,7 @@ exports[`TransactionsHistoryView > states > renders orders-api 1`] = `
             Mean duration:
           </span>
           <span>
-            0.25 s
+            250 ms
           </span>
           <span
             class="font-bold"

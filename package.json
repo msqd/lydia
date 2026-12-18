@@ -367,6 +367,7 @@
     "test:storybook:watch": "vitest --project storybook",
     "test:update": "vitest run --project unit -u",
     "test:watch": "vitest --project unit",
+    "bench": "vitest bench --run --project unit --maxWorkers=1",
     "types": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.types.json"
   },
   "sideEffects": [

@@ -329,7 +329,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        15ms
+                        15 ms
                       </span>
                       <span
                         aria-label="Cache HIT - Response served from cache"
@@ -360,9 +360,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 10:30:00"
+                      title="May 20, 2025, 10:30:00 AM"
                     >
-                      May 20, 10:30 AM
+                      May 20, 2025, 10:30:00 AM
                     </div>
                   </td>
                 </tr>
@@ -429,7 +429,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        65ms
+                        65 ms
                       </span>
                     </div>
                   </td>
@@ -437,9 +437,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 10:15:00"
+                      title="May 20, 2025, 10:15:00 AM"
                     >
-                      May 20, 10:15 AM
+                      May 20, 2025, 10:15:00 AM
                     </div>
                   </td>
                 </tr>
@@ -506,7 +506,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        42ms
+                        42 ms
                       </span>
                     </div>
                   </td>
@@ -514,9 +514,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 10:05:00"
+                      title="May 20, 2025, 10:05:00 AM"
                     >
-                      May 20, 10:05 AM
+                      May 20, 2025, 10:05:00 AM
                     </div>
                   </td>
                 </tr>
@@ -589,7 +589,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        22ms
+                        22 ms
                       </span>
                       <span
                         aria-label="Cache HIT - Response served from cache"
@@ -620,9 +620,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 09:55:00"
+                      title="May 20, 2025, 9:55:00 AM"
                     >
-                      May 20, 09:55 AM
+                      May 20, 2025, 9:55:00 AM
                     </div>
                   </td>
                 </tr>
@@ -689,7 +689,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        76ms
+                        76 ms
                       </span>
                     </div>
                   </td>
@@ -697,9 +697,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 09:45:00"
+                      title="May 20, 2025, 9:45:00 AM"
                     >
-                      May 20, 09:45 AM
+                      May 20, 2025, 9:45:00 AM
                     </div>
                   </td>
                 </tr>
@@ -766,7 +766,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        156ms
+                        156 ms
                       </span>
                     </div>
                   </td>
@@ -774,9 +774,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 09:30:00"
+                      title="May 20, 2025, 9:30:00 AM"
                     >
-                      May 20, 09:30 AM
+                      May 20, 2025, 9:30:00 AM
                     </div>
                   </td>
                 </tr>
@@ -843,7 +843,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        315ms
+                        315 ms
                       </span>
                       <span
                         aria-label="Cache STALE - Served stale content while revalidating"
@@ -874,9 +874,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 09:15:00"
+                      title="May 20, 2025, 9:15:00 AM"
                     >
-                      May 20, 09:15 AM
+                      May 20, 2025, 9:15:00 AM
                     </div>
                   </td>
                 </tr>
@@ -943,7 +943,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        34ms
+                        34 ms
                       </span>
                     </div>
                   </td>
@@ -951,9 +951,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 09:00:00"
+                      title="May 20, 2025, 9:00:00 AM"
                     >
-                      May 20, 09:00 AM
+                      May 20, 2025, 9:00:00 AM
                     </div>
                   </td>
                 </tr>
@@ -1020,7 +1020,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        67ms
+                        67 ms
                       </span>
                     </div>
                   </td>
@@ -1028,9 +1028,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 08:45:00"
+                      title="May 20, 2025, 8:45:00 AM"
                     >
-                      May 20, 08:45 AM
+                      May 20, 2025, 8:45:00 AM
                     </div>
                   </td>
                 </tr>
@@ -1103,7 +1103,7 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                       <span
                         class="text-sm"
                       >
-                        189ms
+                        189 ms
                       </span>
                       <span
                         aria-label="Cache BYPASS - Cache was intentionally bypassed"
@@ -1146,9 +1146,9 @@ exports[`TransactionsListPage > renders the page title and description 1`] = `
                     class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-900 "
                   >
                     <div
-                      title="5/20/2025, 08:30:00"
+                      title="May 20, 2025, 8:30:00 AM"
                     >
-                      May 20, 08:30 AM
+                      May 20, 2025, 8:30:00 AM
                     </div>
                   </td>
                 </tr>

@@ -1,24 +1,25 @@
 import { DocumentIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { CodeFormatter, type CodeLanguage } from "@msqd/lydia/Components/Formatter";
-import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
-import { type HttpBody, stringifyBody } from "@msqd/lydia/Models/Http/body";
+import type { ContentSource, HttpBody } from "@msqd/lydia/Models/Http/body";
 import { contentDispositionFilename } from "@msqd/lydia/Models/Http/contentDisposition";
 import { findHeader, type HttpHeader } from "@msqd/lydia/Models/Http/headers";
-import { mediaTypeEssence, mediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
+import { mediaTypeEssence } from "@msqd/lydia/Models/Http/mediaType";
+import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
 import type { ContentType } from "@msqd/lydia/Models/Transactions/types";
 import { useMemo } from "react";
 import { DownloadButton } from "../DownloadButton";
 import { BodyPreview } from "./BodyPreview";
+import { resolveBody } from "./bodyKind";
 import { ImageFrame } from "./ImageFrame";
-import { type ContentSource, SourceContent } from "./SourceContent";
+import { SourceContent } from "./SourceContent";
 
-export type { ContentSource } from "./SourceContent";
+export type { ContentSource };
 
 export interface ContentRendererProps {
   /**
    * Content to render, in memory.
    *
-   * @deprecated Give a `mediaType` and, for a body kept elsewhere, a `source`. Kept for 0.x.
+   * @deprecated Give a `mediaType` and a `source` (for a text body in memory, the URL of a `blob:` made from it). Kept for 0.x.
    */
   content?: HttpBody | undefined;
   /**
@@ -56,13 +57,6 @@ const PDF_DATA_URL = /^data:application\/pdf(;[^,]*)?,/i;
 const isPdfMediaType = (mediaType: string | undefined) =>
   mediaType !== undefined && mediaTypeEssence(mediaType) === "application/pdf";
 
-/** Whether the body is code too large to format, which is shown as a preview. */
-export function isPreviewedBody(content: HttpBody | undefined, contentType: ContentType | undefined): boolean {
-  return (
-    typeof content === "string" && contentType !== "image" && contentType !== "binary" && content.length > FORMAT_CAP
-  );
-}
-
 // Map content types to supported CodeLanguage types
 function getLanguage(type: ContentType | undefined, content: HttpBody): CodeLanguage {
   switch (type) {
@@ -97,33 +91,24 @@ export function ContentRenderer({
   );
   const filename = dispositionFilename ?? "file.bin";
 
-  const stringContent = useMemo(() => {
-    if (content === undefined) return "";
-    try {
-      return stringifyBody(content);
-    } catch {
-      // A document nested too deeply to serialise.
-      return undefined;
-    }
-  }, [content]);
+  const resolved = useMemo(
+    () => resolveBody({ content, contentType: legacyContentType, mediaType, source, headers }),
+    [content, legacyContentType, mediaType, source, headers],
+  );
+  const { kind: contentType, text: stringContent } = resolved;
 
   const contentTypeHeader = findHeader(headers, "Content-Type");
   const contentLength = findHeader(headers, "Content-Length");
-  const effectiveMediaType = mediaType ?? contentTypeHeader;
-  const contentType: ContentType | undefined = mediaType === undefined ? legacyContentType : mediaTypeKind(mediaType);
+  // Raw data may carry a value that is not a string or is blank: it counts as absent.
+  const effectiveMediaType = nonBlank(mediaType) ?? nonBlank(contentTypeHeader);
 
-  if (source !== undefined && (content === undefined || content === "")) {
+  if (source !== undefined && resolved.fromSource && contentType !== undefined) {
     return (
-      <SourceContent
-        kind={contentType ?? (effectiveMediaType === undefined ? "binary" : mediaTypeKind(effectiveMediaType))}
-        source={source}
-        mediaType={effectiveMediaType}
-        filename={dispositionFilename}
-      />
+      <SourceContent kind={contentType} source={source} mediaType={effectiveMediaType} filename={dispositionFilename} />
     );
   }
 
-  if (content === undefined || content === "") {
+  if (content == null || content === "") {
     return <p className="text-sm text-gray-500">Empty body</p>;
   }
 
@@ -206,7 +191,7 @@ export function ContentRenderer({
     }
 
     default:
-      if (isPreviewedBody(stringContent, contentType)) {
+      if (resolved.previewed) {
         return (
           <BodyPreview
             body={stringContent}

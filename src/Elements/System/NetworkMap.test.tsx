@@ -1,7 +1,14 @@
+import type { NetworkTopology } from "@msqd/lydia/Models/System";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { NetworkMap, type NetworkTopology } from "./NetworkMap";
+import { describe, expect, it, vi } from "vitest";
+import { NetworkMap } from "./NetworkMap";
 import { sampleTopology } from "./NetworkMap.samples";
+
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
 
 const failureRates = () => screen.getAllByText(/^\d+\.\d%$/).map((el) => el.textContent);
 

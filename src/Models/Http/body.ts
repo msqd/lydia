@@ -8,3 +8,11 @@ export type HttpBody = string | Record<string, unknown> | unknown[];
 export function stringifyBody(body: HttpBody): string {
   return typeof body === "string" ? body : JSON.stringify(body, null, 2);
 }
+
+/** A body kept by the consumer, which lydia links to and never fetches. */
+export interface ContentSource {
+  /** Where the body is served from. */
+  url: string;
+  /** Size of the body in bytes. */
+  size?: number;
+}

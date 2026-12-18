@@ -94,6 +94,14 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
     expect(notice).toMatch(/Permission is hereby granted, free of charge/);
   });
 
+  it("leaves the selection warning's development check to the consumer's build", () => {
+    // Vite compiles `import.meta.env.DEV` to false in a library build; `process.env.NODE_ENV` stays as written.
+    const hook = readFileSync(join(distPath, "Components", "Utilities", "useSelection.js"), "utf-8");
+
+    expect(hook).toContain('process.env.NODE_ENV !== "production"');
+    expect(hook).toContain("was undefined at the first render");
+  });
+
   it("resolves every export target to a built file", () => {
     const missing = Object.entries(packageJson.exports as Record<string, string | Record<string, string>>).flatMap(
       ([key, entry]) =>

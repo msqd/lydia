@@ -1221,7 +1221,7 @@ describe("DateRangeSelector presets and hour precision", () => {
       const emitted = changeFrom(JSON.parse('{"startDate":"","endDate":"","__proto__":{"polluted":true},"extra":1}'))
         .mock.calls[0][0];
 
-      expect(Object.prototype.hasOwnProperty.call(emitted, "__proto__")).toBe(false);
+      expect(Object.hasOwn(emitted, "__proto__")).toBe(false);
       expect(Object.getPrototypeOf(emitted)).toBe(Object.prototype);
       expect(emitted).toStrictEqual({ startDate: "2026-12-01", endDate: "", extra: 1 });
     });

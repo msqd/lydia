@@ -1,10 +1,6 @@
-const SAFE_PROTOCOLS = new Set(["http:", "https:", "blob:"]);
+import { nonBlank } from "./nonBlank";
 
-// The URL parser strips C0 controls (U+0000 to U+001F) and the space around a URL; a scan keeps this linear.
-function isBlank(url: string): boolean {
-  for (let i = 0; i < url.length; i++) if (url.charCodeAt(i) > 0x20) return false;
-  return true;
-}
+const SAFE_PROTOCOLS = new Set(["http:", "https:", "blob:"]);
 
 /**
  * The URL when it is safe to use as a link or an image source, else undefined.
@@ -19,7 +15,8 @@ function isBlank(url: string): boolean {
  * pages. `//host/path`, `\\host/path`, `/\host/path`, `\/host/path` and `/<TAB>/host/path` all do.
  */
 export function safeUrl(url: string): string | undefined {
-  if (isBlank(url)) return undefined;
+  // The URL parser strips C0 controls and spaces around a URL. Raw data may carry a non-string URL: refused like an unsafe one.
+  if (nonBlank(url) === undefined) return undefined;
   try {
     return SAFE_PROTOCOLS.has(new URL(url, "https://relative.invalid").protocol) ? url : undefined;
   } catch {

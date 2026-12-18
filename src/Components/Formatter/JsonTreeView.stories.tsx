@@ -1,3 +1,4 @@
+import { formatCount } from "@msqd/lydia/Models/Formatting";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { JsonTreeView } from "./JsonTreeView";
@@ -208,6 +209,8 @@ export const LargeObject: Story = {
     await userEvent.click(canvas.getByRole("button", { name: /show 500 more/i }));
     await userEvent.click(canvas.getByRole("button", { name: /show 200 more/i }));
     await expect(canvas.queryByRole("button", { name: /show/i })).not.toBeInTheDocument();
-    await expect(canvas.getByText("1,200 of 1,200 shown")).toBeInTheDocument();
+    await expect(
+      canvas.getByText(`${formatCount(1200)} of ${formatCount(1200)} shown`.replace(/\s/g, " ")),
+    ).toBeInTheDocument();
   },
 };
