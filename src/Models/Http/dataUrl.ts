@@ -15,19 +15,28 @@ const SCHEME = /^data:/i;
  * Throws an `Error` on a URL that is not a data URL or whose base64 payload is invalid.
  */
 export function decodeDataUrl(url: string): DecodedDataUrl {
-  const comma = url.indexOf(",");
-  if (!SCHEME.test(url) || comma < 0) {
+  const header = parseHeader(url);
+  if (!header) {
     throw new Error("Not a valid data URL");
   }
 
-  const [mediaType = "", ...parameters] = url.slice("data:".length, comma).split(";");
-  const mimeType = mediaType.includes("/") ? mediaType.trim().toLowerCase() : undefined;
-  const payload = url.slice(comma + 1);
-
+  const { mimeType, parameters, payload } = header;
   if (parameters.some((parameter) => parameter.trim().toLowerCase() === "base64")) {
     return { mimeType, bytes: decodeBase64(payload) };
   }
   return { mimeType, bytes: percentDecode(payload) };
+}
+
+/** Split a data URL at its first comma; undefined when it is not a data URL. */
+function parseHeader(url: string) {
+  const comma = url.indexOf(",");
+  if (!SCHEME.test(url) || comma < 0) return undefined;
+  const [mediaType = "", ...parameters] = url.slice("data:".length, comma).split(";");
+  return {
+    mimeType: mediaType.includes("/") ? mediaType.trim().toLowerCase() : undefined,
+    parameters,
+    payload: url.slice(comma + 1),
+  };
 }
 
 function decodeBase64(payload: string): Uint8Array {
@@ -43,8 +52,5 @@ function decodeBase64(payload: string): Uint8Array {
 
 /** Media type a data URL declares, lowercased and without parameters; undefined when it declares none. */
 export function dataUrlMediaType(url: string): string | undefined {
-  const comma = url.indexOf(",");
-  if (!SCHEME.test(url) || comma < 0) return undefined;
-  const [mediaType = ""] = url.slice("data:".length, comma).split(";");
-  return mediaType.includes("/") ? mediaType.trim().toLowerCase() : undefined;
+  return parseHeader(url)?.mimeType;
 }
