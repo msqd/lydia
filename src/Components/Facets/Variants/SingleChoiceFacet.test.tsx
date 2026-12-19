@@ -187,10 +187,6 @@ describe("SingleChoiceFacet", () => {
  * `h2` then `h5` -- two levels skipped, which is WCAG 1.3.1 and which axe
  * reports as `heading-order` -- and the consumer had nothing to pass to fix it.
  * The prop existed one layer down and was unreachable.
- *
- * Appended rather than inserted, because the snapshots above are keyed by
- * headlessui ids numbered per render: a test added higher up renumbers every
- * one of them.
  */
 describe("SingleChoiceFacet in the document outline", () => {
   it("heads its title h5 when nothing says otherwise", () => {

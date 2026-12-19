@@ -226,9 +226,6 @@ describe("NavBar", () => {
  * consumer with no navigation and no user -- a single-screen application, which
  * is exactly what `navigation={[]}` is for -- shipped an "Open main menu"
  * button on every narrow viewport that opened an empty panel.
- *
- * Appended rather than inserted: the snapshots above are keyed by headlessui
- * ids numbered per render.
  */
 describe("NavBar with nothing in its menu", () => {
   it("draws no menu button when there is no navigation and no user", () => {
