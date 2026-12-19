@@ -61,7 +61,6 @@
       },
       "a11y": {
         // Accessibility debt: each fix changes the rendered markup or the behaviour, and needs a design call.
-        "useButtonType": "off",
         "noSvgWithoutTitle": "off",
         "useSemanticElements": "off",
         "useKeyWithClickEvents": "off",

@@ -15,10 +15,10 @@ function Fixture({
   return (
     <div>
       <div ref={ref}>
-        <button>inside</button>
+        <button type="button">inside</button>
       </div>
-      <button>outside</button>
-      <button className="keep">ignored</button>
+      <button type="button">outside</button>
+      <button type="button" className="keep">ignored</button>
     </div>
   );
 }
@@ -72,7 +72,7 @@ describe("useClickOutside", () => {
     render(
       <>
         <div role="dialog">
-          <button>in a dialog</button>
+          <button type="button">in a dialog</button>
         </div>
         <Fixture onOutside={onOutside} />
       </>,
@@ -93,7 +93,7 @@ describe("useClickOutside", () => {
             other.current = node;
           }}
         >
-          <button>other</button>
+          <button type="button">other</button>
         </div>
         <Fixture onOutside={onOutside} ignore={[other]} />
       </>,

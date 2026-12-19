@@ -113,6 +113,7 @@ const AlertsPageWithDrawerDemo = () => {
                 metadata.
               </p>
               <button
+                type="button"
                 onClick={() => setInstructions(false)}
                 className="text-xs text-blue-600 underline hover:no-underline"
               >

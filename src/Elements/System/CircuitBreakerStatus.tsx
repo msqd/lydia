@@ -1,9 +1,7 @@
-import { CheckIcon, ChevronDownIcon } from "@heroicons/react/20/solid";
 import { Badge } from "@msqd/lydia/Components/Badges";
-import { useClickOutside } from "@msqd/lydia/Components/Utilities/useClickOutside";
+import { Select, type SelectOption } from "@msqd/lydia/Components/Inputs/Select";
 import { formatPercent } from "@msqd/lydia/Models/Formatting";
-import { type CircuitBreakerState, circuitBreakerStatusMap } from "@msqd/lydia/Models/System";
-import { useState } from "react";
+import { type CircuitBreakerState, circuitBreakerStatusMap, type StatusTone } from "@msqd/lydia/Models/System";
 
 export interface CircuitBreakerStatusProps {
   circuitBreaker: {
@@ -15,33 +13,28 @@ export interface CircuitBreakerStatusProps {
   onChange?: (status: CircuitBreakerState) => void;
 }
 
-function StatusMenu({
-  current,
-  onSelect,
-}: {
-  current: CircuitBreakerState;
-  onSelect: (status: CircuitBreakerState) => void;
-}) {
+const iconColours: Record<StatusTone, string> = {
+  success: "text-success-600",
+  warning: "text-warning-600",
+  danger: "text-danger-600",
+  default: "text-gray-500",
+};
+
+const stateOptions: SelectOption[] = Object.entries(circuitBreakerStatusMap).map(([status, { color, icon, label }]) => ({
+  value: status,
+  label,
+  icon: <span className={iconColours[color]}>{icon}</span>,
+}));
+
+function CompactSummary({ circuitBreaker }: Pick<CircuitBreakerStatusProps, "circuitBreaker">) {
+  const config = circuitBreakerStatusMap[circuitBreaker.status];
   return (
-    <div className="absolute top-full mt-1 left-0 z-50 w-36 bg-white border border-gray-200 rounded overflow-hidden">
-      {Object.entries(circuitBreakerStatusMap).map(([status, statusInfo]) => (
-        <button
-          key={status}
-          onClick={() => onSelect(status as CircuitBreakerState)}
-          className={`w-full flex items-center justify-between px-2 py-1.5 text-xs hover:bg-gray-50 transition-colors cursor-pointer ${
-            status === current ? "bg-gray-50" : ""
-          } ${Object.keys(circuitBreakerStatusMap).indexOf(status) > 0 ? "border-t border-gray-100" : ""}`}
-        >
-          <div className="flex items-center space-x-2">
-            <Badge color={statusInfo.color} className="text-xs px-1 py-0">
-              {statusInfo.icon}
-            </Badge>
-            <span className="text-gray-700">{statusInfo.label}</span>
-          </div>
-          {status === current && <CheckIcon className="w-3 h-3 text-gray-600" />}
-        </button>
-      ))}
-    </div>
+    <span className="flex items-center space-x-1">
+      <Badge color={config.color} className="text-xs px-1 py-0">
+        {config.icon}
+      </Badge>
+      <span className="text-xs font-normal text-gray-600">{formatPercent(circuitBreaker.failureRate / 100)}</span>
+    </span>
   );
 }
 
@@ -51,45 +44,23 @@ export function CircuitBreakerStatus({
   editable = false,
   onChange,
 }: CircuitBreakerStatusProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useClickOutside<HTMLDivElement>({ onClickOutside: () => setIsOpen(false), enabled: isOpen });
   const config = circuitBreakerStatusMap[circuitBreaker.status];
-
-  const handleStatusChange = (newStatus: CircuitBreakerState) => {
-    setIsOpen(false);
-    onChange?.(newStatus);
-  };
+  const picker = (
+    <Select
+      label=""
+      aria-label="Circuit breaker state"
+      options={stateOptions}
+      value={circuitBreaker.status}
+      onChange={(status) => onChange?.(status as CircuitBreakerState)}
+      className={compact ? "w-fit" : "w-40"}
+      triggerClassName={compact ? "w-auto gap-1 px-1.5 py-0.5 text-xs" : undefined}
+      renderValue={compact ? () => <CompactSummary circuitBreaker={circuitBreaker} /> : undefined}
+    />
+  );
 
   // Compact mode (used on edges)
   if (compact) {
-    if (editable) {
-      return (
-        <div ref={dropdownRef} className="relative">
-          <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="flex items-center space-x-1 bg-white border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50 transition-colors cursor-pointer"
-          >
-            <Badge color={config.color} className="text-xs px-1 py-0">
-              {config.icon}
-            </Badge>
-            <span className="text-xs text-gray-600">{formatPercent(circuitBreaker.failureRate / 100)}</span>
-            <ChevronDownIcon className="w-3 h-3 text-gray-400" />
-          </button>
-
-          {isOpen && <StatusMenu current={circuitBreaker.status} onSelect={handleStatusChange} />}
-        </div>
-      );
-    }
-
-    // Non-editable compact mode
-    return (
-      <div className="flex items-center space-x-1">
-        <Badge color={config.color} className="text-xs px-1 py-0">
-          {config.icon}
-        </Badge>
-        <span className="text-xs text-gray-600">{formatPercent(circuitBreaker.failureRate / 100)}</span>
-      </div>
-    );
+    return editable ? picker : <CompactSummary circuitBreaker={circuitBreaker} />;
   }
 
   // Full mode
@@ -98,16 +69,7 @@ export function CircuitBreakerStatus({
       <div className="flex items-center space-x-2">
         <span className="text-sm font-medium text-gray-700">Circuit Breaker</span>
         {editable ? (
-          <div ref={dropdownRef} className="relative">
-            <button onClick={() => setIsOpen(!isOpen)} className="flex items-center space-x-1 cursor-pointer">
-              <Badge color={config.color}>
-                {config.icon} {config.label}
-              </Badge>
-              <ChevronDownIcon className="w-4 h-4 text-gray-400" />
-            </button>
-
-            {isOpen && <StatusMenu current={circuitBreaker.status} onSelect={handleStatusChange} />}
-          </div>
+          picker
         ) : (
           <Badge color={config.color}>
             {config.icon} {config.label}

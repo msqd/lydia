@@ -25,6 +25,10 @@ export interface SelectProps
   "aria-label"?: string;
   /** Shown in the trigger while nothing is chosen. */
   placeholder?: string;
+  /** Replaces the trigger's content (icon and label of the chosen option) with a denser one; the chevron stays. */
+  renderValue?: (selected: SelectOption | null) => ReactNode;
+  /** Classes merged over the trigger's, to size it (a compact trigger, one that does not fill its container). */
+  triggerClassName?: string;
 }
 
 function OptionContent({ option, reserveIcon }: { option: SelectOption; reserveIcon: boolean }) {
@@ -52,6 +56,8 @@ export function Select({
   label,
   "aria-label": ariaLabel,
   placeholder = "Select…",
+  renderValue,
+  triggerClassName,
   className,
   ...containerProps
 }: SelectProps) {
@@ -101,11 +107,14 @@ export function Select({
           "shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900",
           "disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400",
+          triggerClassName,
         )}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {uniqueOptions.length === 0 ? (
             "No options"
+          ) : renderValue ? (
+            renderValue(selected)
           ) : selected ? (
             <OptionContent option={selected} reserveIcon={hasIcons} />
           ) : (
