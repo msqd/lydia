@@ -330,3 +330,83 @@ export const UsageExample: Story = {
     },
   },
 };
+
+const LONG_LABEL = "Date range applied to the transactions listed below, in the timezone of the server";
+const INVALID_RANGE: DateRange = { startDate: "2025-05-31", endDate: "2025-05-01" };
+const INVALID_HOURS: DateRange = {
+  startDate: "2026-12-05T17:00",
+  endDate: "2026-12-05T09:00",
+  preset: "custom",
+  from: "2026-12-05T17:00:00+01:00",
+  to: "2026-12-05T09:00:00+01:00",
+};
+
+const layoutCases: { name: string; props: DateRangeSelectorProps }[] = [
+  { name: "short label, error", props: { label: "Date Range", value: INVALID_RANGE } },
+  { name: "long label, error", props: { label: LONG_LABEL, value: INVALID_RANGE } },
+  { name: "long label, no error", props: { label: LONG_LABEL } },
+  { name: "no label, error", props: { value: INVALID_RANGE } },
+  { name: "no label, no error", props: {} },
+  { name: "hour precision, error", props: { label: "Time range", precision: "hour", value: INVALID_HOURS } },
+];
+
+const layoutWidths = [390, 1280];
+
+const LayoutCases = () => (
+  <div className="flex flex-col gap-8">
+    {layoutWidths.map((width) => (
+      <div key={width} data-width={width} style={{ width }} className="flex max-w-none flex-col gap-4 bg-white p-4">
+        {layoutCases.map(({ name, props }) => (
+          <div key={name} data-case={name}>
+            <DateRangeSelector startDatePlaceholder="Start date" endDatePlaceholder="End date" {...props} />
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+);
+
+const box = (element: Element) => element.getBoundingClientRect();
+
+/**
+ * The label and the error share one row, the label wrapping beside the error whatever its length, and the controls
+ * sit 4px under the row. `main` laid them out as a flex row; `getBoundingClientRect` is the only way to see it, jsdom
+ * does no layout.
+ */
+export const LabelAndErrorRow: StoryObj = {
+  render: () => <LayoutCases />,
+  parameters: { layout: "fullscreen" },
+  play: async ({ canvasElement }) => {
+    for (const width of layoutWidths) {
+      for (const { name, props } of layoutCases) {
+        const where = `${name} at ${width}px`;
+        const fieldset = canvasElement.querySelector(`[data-width="${width}"] [data-case="${name}"] fieldset`);
+        if (!fieldset) throw new Error(`${where}: no fieldset`);
+        const legend = fieldset.querySelector("legend");
+        const error = fieldset.querySelector("span[id]");
+        const frame = box(fieldset);
+
+        const headerBottom = Math.max(legend ? box(legend).bottom : 0, error ? box(error).bottom : 0);
+        const controls = fieldset.querySelector("button, input");
+        if (controls && (legend || error)) {
+          console.log(where, JSON.stringify({ f: frame, l: legend && box(legend), e: error && box(error), c: box(controls) }));
+          await expect(box(controls).top, `${where}: controls 4px under the row`).toBeCloseTo(headerBottom + 4, 0);
+        }
+
+        if (legend) await expect(box(legend).left, `${where}: label at the left edge`).toBeCloseTo(frame.left, 0);
+        if (error) await expect(box(error).right, `${where}: error at the right edge`).toBeCloseTo(frame.right, 0);
+        if (legend && error) {
+          const [label, message] = [box(legend), box(error)];
+          await expect(message.left, `${where}: error beside the label`).toBeGreaterThanOrEqual(label.right - 0.5);
+          await expect(message.top, `${where}: one row`).toBeLessThan(label.bottom);
+          await expect(label.top, `${where}: one row`).toBeLessThan(message.bottom);
+        }
+        if (props.label === LONG_LABEL && width === 390) {
+          await expect(box(legend as Element).height, `${where}: the label wraps`).toBeGreaterThan(24);
+        }
+        if (!props.label && error)
+          await expect(box(error).left, `${where}: error alone at the left`).toBeCloseTo(frame.left, 0);
+      }
+    }
+  },
+};

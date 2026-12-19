@@ -229,23 +229,18 @@ export function DateRangeSelector({
   const inputStep = precision === "hour" ? { step: 3600 } : {};
 
   return (
-    <fieldset className={twMerge("w-full min-w-0", className)} {...props}>
+    <fieldset className={twMerge("grid w-full min-w-0 grid-cols-[1fr_auto] items-center", className)} {...props}>
+      {/* Floated, the legend is an ordinary grid item (a rendered legend is not), so label and error share a row. */}
       {label && (
         <legend className="float-left mb-1 block p-0 text-sm font-medium leading-6 text-gray-900">{label}</legend>
       )}
       {error && (
-        <span
-          id={errorId}
-          className={
-            label ? "float-right mb-1 text-xs leading-6 text-danger-600" : "block mb-1 text-xs text-danger-600"
-          }
-        >
+        <span id={errorId} className={twMerge("mb-1 text-xs text-danger-600", label ? "col-start-2" : "col-span-full")}>
           {error}
         </span>
       )}
-      {(label || error) && <div className="clear-both" />}
       {hasPresets && (
-        <div className={twMerge("flex flex-wrap gap-2", showInputs && "mb-2")}>
+        <div className={twMerge("col-span-full flex flex-wrap gap-2", showInputs && "mb-2")}>
           {presetKeys.map((key) => (
             <Button
               key={key}
@@ -268,7 +263,13 @@ export function DateRangeSelector({
         </div>
       )}
       {showInputs && (
-        <div className={precision === "hour" ? "grid grid-cols-1 sm:grid-cols-2 gap-2" : "grid grid-cols-2 gap-2"}>
+        <div
+          className={
+            precision === "hour"
+              ? "col-span-full grid grid-cols-1 sm:grid-cols-2 gap-2"
+              : "col-span-full grid grid-cols-2 gap-2"
+          }
+        >
           <Input
             type={inputType}
             {...inputStep}
