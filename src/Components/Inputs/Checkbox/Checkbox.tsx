@@ -34,15 +34,6 @@ export function Checkbox({
     if (inputRef.current) inputRef.current.indeterminate = indeterminate;
   }, [indeterminate]);
 
-  const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Prevent triggering the click event twice if the input itself is clicked
-    const tagName = (e.target as Element).tagName;
-    if (tagName !== "INPUT" && inputRef.current) {
-      inputRef.current.click();
-      inputRef.current.focus();
-    }
-  };
-
   return (
     <div
       {...containerProps}
@@ -51,7 +42,6 @@ export function Checkbox({
         containerProps.className,
         disabled ? "" : "cursor-pointer",
       )}
-      onClick={handleContainerClick}
     >
       <div className="flex h-6 items-center">
         <input
@@ -72,11 +62,12 @@ export function Checkbox({
         <label
           htmlFor={id}
           {...labelProps}
-          className={twMerge("font-medium text-gray-900 block", labelProps.className, disabled ? "" : "cursor-pointer")}
-          onClick={(e) => {
-            // prevent default because the container's click handler will already handle this
-            e.preventDefault();
-          }}
+          // The label's `after` covers the whole row, so a click anywhere on it toggles the input natively.
+          className={twMerge(
+            "font-medium text-gray-900 block after:absolute after:inset-0",
+            labelProps.className,
+            disabled ? "" : "cursor-pointer",
+          )}
         >
           {label ?? name}
         </label>

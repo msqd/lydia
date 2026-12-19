@@ -141,7 +141,7 @@ describe("MultipleChoiceFacet", () => {
 
     render(<MultipleChoiceFacet {...propsWithFilters} />);
 
-    expect(screen.getByRole("link", { name: "Reset Test Filter" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset Test Filter" })).toBeInTheDocument();
   });
 
   it("calls onFiltersChange when reset button is clicked", () => {
@@ -154,7 +154,7 @@ describe("MultipleChoiceFacet", () => {
 
     render(<MultipleChoiceFacet {...propsWithFilters} />);
 
-    const resetLink = screen.getByRole("link", { name: "Reset Test Filter" });
+    const resetLink = screen.getByRole("button", { name: "Reset Test Filter" });
     fireEvent.click(resetLink);
 
     expect(defaultProps.onFiltersChange).toHaveBeenCalledWith("testFilter", undefined);

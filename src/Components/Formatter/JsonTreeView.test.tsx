@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { JsonTreeView } from "./JsonTreeView";
 
@@ -114,6 +115,28 @@ describe("JsonTreeView Component", () => {
 
     // Check callback was called with path and value
     expect(onValueClick).toHaveBeenCalledWith(expect.stringContaining("name"), "John");
+  });
+
+  it("reaches a clickable value with Tab and activates it with Enter or Space", async () => {
+    const user = userEvent.setup();
+    const onValueClick = vi.fn();
+    render(<JsonTreeView data={{ name: "John" }} initiallyExpanded={true} onValueClick={onValueClick} />);
+
+    await user.tab(); // the root toggle
+    await user.tab();
+    expect(screen.getByRole("button", { name: '"John"' })).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    expect(onValueClick).toHaveBeenCalledTimes(1);
+    await user.keyboard(" ");
+    expect(onValueClick).toHaveBeenCalledTimes(2);
+    expect(onValueClick).toHaveBeenLastCalledWith(expect.stringContaining("name"), "John");
+  });
+
+  it("leaves a value out of the tab order without onValueClick", () => {
+    render(<JsonTreeView data={{ name: "John" }} initiallyExpanded={true} />);
+
+    expect(screen.queryByRole("button", { name: '"John"' })).not.toBeInTheDocument();
   });
 
   it("accepts JSON string as input", () => {

@@ -26,7 +26,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
         class="divide-y divide-gray-200"
       >
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -61,9 +61,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    Transaction Failure Rate High
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      Transaction Failure Rate High
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-danger-50 text-danger-700 ring-danger-600/20 px-2 py-1 flex-shrink-0 text-xs"
@@ -128,7 +133,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
           </div>
         </div>
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -163,9 +168,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    API Performance Degraded
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      API Performance Degraded
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 px-2 py-1 flex-shrink-0 text-xs"
@@ -230,7 +240,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
           </div>
         </div>
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -265,9 +275,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    4xx Error Spike Detected
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      4xx Error Spike Detected
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 px-2 py-1 flex-shrink-0 text-xs"
@@ -332,7 +347,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
           </div>
         </div>
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -367,9 +382,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    5xx Server Errors Rising
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      5xx Server Errors Rising
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-danger-50 text-danger-700 ring-danger-600/20 px-2 py-1 flex-shrink-0 text-xs"
@@ -434,7 +454,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
           </div>
         </div>
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -469,9 +489,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    API Interface Changed
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      API Interface Changed
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 px-2 py-1 flex-shrink-0 text-xs"
@@ -536,7 +561,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
           </div>
         </div>
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -571,9 +596,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    Circuit Breaker Activated
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      Circuit Breaker Activated
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-danger-50 text-danger-700 ring-danger-600/20 px-2 py-1 flex-shrink-0 text-xs"
@@ -638,7 +668,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
           </div>
         </div>
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -673,9 +703,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    Authentication Service Slow
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      Authentication Service Slow
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-600/20 px-2 py-1 flex-shrink-0 text-xs"
@@ -740,7 +775,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
           </div>
         </div>
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -775,9 +810,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    Rate Limit Breaches
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      Rate Limit Breaches
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-600/20 px-2 py-1 flex-shrink-0 text-xs"
@@ -842,7 +882,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
           </div>
         </div>
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -877,9 +917,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    Database Query Timeout
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      Database Query Timeout
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 px-2 py-1 flex-shrink-0 text-xs"
@@ -944,7 +989,7 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
           </div>
         </div>
         <div
-          class="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
         >
           <div
             class="flex items-center space-x-3"
@@ -979,9 +1024,14 @@ exports[`AlertsPage > renders the AlertsPage component 1`] = `
                   class="flex items-center space-x-2 min-w-0 flex-1"
                 >
                   <h3
-                    class="text-sm font-medium text-gray-900 truncate"
+                    class="text-sm font-medium text-gray-900 min-w-0"
                   >
-                    API Gateway Health Check Failed
+                    <button
+                      class="block max-w-full truncate text-left after:absolute after:inset-0"
+                      type="button"
+                    >
+                      API Gateway Health Check Failed
+                    </button>
                   </h3>
                   <span
                     class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-danger-50 text-danger-700 ring-danger-600/20 px-2 py-1 flex-shrink-0 text-xs"

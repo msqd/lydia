@@ -631,6 +631,7 @@ describe("DataTable", () => {
         [
           "an a without href",
           () => (
+            // biome-ignore lint/a11y/useValidAnchor: the fixture is the invalid anchor the row must not treat as a control
             <a data-testid="target" tabIndex={0}>
               Anchor
             </a>
@@ -692,6 +693,7 @@ describe("DataTable", () => {
       it("still opens the row of a table inside a link", async () => {
         const onRowClick = vi.fn();
         render(
+          // biome-ignore lint/a11y/useValidAnchor: the fixture is a link wrapping the table, whose navigation the test cancels
           <a href="#around" onClick={(event) => event.preventDefault()}>
             <DataTable types={types} columns={columns} rows={rows} onRowClick={onRowClick} />
           </a>,

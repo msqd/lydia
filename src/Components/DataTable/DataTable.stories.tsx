@@ -180,7 +180,7 @@ export const ControlsInRows: Story = {
         get: (row) => row,
         format: (musician) => (
           <div className="flex items-center gap-x-4">
-            <a href="#" className="text-blue-600 underline">
+            <a href="#profile" className="text-blue-600 underline">
               Profile
             </a>
             <button type="button" className="rounded border border-gray-300 px-2 py-1 text-sm">

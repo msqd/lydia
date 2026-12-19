@@ -234,7 +234,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-7]-0"
                   >
                     <span
@@ -271,7 +271,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-7]-1"
                   >
                     <span
@@ -373,7 +373,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-10]-0"
                   >
                     <span
@@ -410,7 +410,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-10]-1"
                   >
                     <span
@@ -535,7 +535,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                     class="text-sm leading-6 flex-1 min-w-0"
                   >
                     <label
-                      class="font-medium text-gray-900 block cursor-pointer"
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                       for="[id-13]-0"
                     >
                       <span
@@ -579,7 +579,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                       class="text-sm leading-6 flex-1 min-w-0"
                     >
                       <label
-                        class="font-medium text-gray-900 block cursor-pointer"
+                        class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                         for="[id-13]-0-0"
                       >
                         <span
@@ -641,7 +641,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                     class="text-sm leading-6 flex-1 min-w-0"
                   >
                     <label
-                      class="font-medium text-gray-900 block cursor-pointer"
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                       for="[id-13]-1"
                     >
                       <span
@@ -685,7 +685,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                       class="text-sm leading-6 flex-1 min-w-0"
                     >
                       <label
-                        class="font-medium text-gray-900 block cursor-pointer"
+                        class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                         for="[id-13]-1-0"
                       >
                         <span
@@ -789,7 +789,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-16]-0"
                   >
                     <span
@@ -891,7 +891,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-19]-0"
                   >
                     <span
@@ -993,7 +993,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-22]-0"
                   >
                     <span
@@ -1246,10 +1246,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
       >
         Filters
       </h3>
-      <a
+      <button
         aria-label="Reset all filters"
-        class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-        href="#"
+        class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+        type="button"
       >
         <svg
           aria-hidden="true"
@@ -1266,7 +1266,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           />
         </svg>
         reset all
-      </a>
+      </button>
     </div>
   </div>
   <div
@@ -1321,10 +1321,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Time"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -1341,7 +1341,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -1477,10 +1477,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Endpoint"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -1497,7 +1497,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -1539,7 +1539,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-7]-0"
                   >
                     <span
@@ -1576,7 +1576,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-7]-1"
                   >
                     <span
@@ -1652,10 +1652,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Method"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -1672,7 +1672,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -1714,7 +1714,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-10]-0"
                   >
                     <span
@@ -1762,7 +1762,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-10]-1"
                   >
                     <span
@@ -1838,10 +1838,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Status"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -1858,7 +1858,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -1923,7 +1923,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                     class="text-sm leading-6 flex-1 min-w-0"
                   >
                     <label
-                      class="font-medium text-gray-900 block cursor-pointer"
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                       for="[id-13]-0"
                     >
                       <span
@@ -1967,7 +1967,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                       class="text-sm leading-6 flex-1 min-w-0"
                     >
                       <label
-                        class="font-medium text-gray-900 block cursor-pointer"
+                        class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                         for="[id-13]-0-0"
                       >
                         <span
@@ -2039,7 +2039,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                     class="text-sm leading-6 flex-1 min-w-0"
                   >
                     <label
-                      class="font-medium text-gray-900 block cursor-pointer"
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                       for="[id-13]-1"
                     >
                       <span
@@ -2093,7 +2093,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                       class="text-sm leading-6 flex-1 min-w-0"
                     >
                       <label
-                        class="font-medium text-gray-900 block cursor-pointer"
+                        class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                         for="[id-13]-1-0"
                       >
                         <span
@@ -2207,7 +2207,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-16]-0"
                   >
                     <span
@@ -2273,10 +2273,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Flags"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -2293,7 +2293,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -2335,7 +2335,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-19]-0"
                   >
                     <span
@@ -2401,10 +2401,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Tags"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -2421,7 +2421,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -2462,7 +2462,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   class="text-sm leading-6 flex-1 min-w-0"
                 >
                   <label
-                    class="font-medium text-gray-900 block cursor-pointer"
+                    class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                     for="[id-22]-0"
                   >
                     <span
@@ -2538,10 +2538,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Performance Index"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -2558,7 +2558,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div

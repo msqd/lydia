@@ -127,11 +127,7 @@ export function AlertsPage({
             const SeverityIcon = severityIcons[alert.severity];
 
             return (
-              <div
-                key={alert.id}
-                onClick={() => handleAlertClick(alert)}
-                className="px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
-              >
+              <div key={alert.id} className="relative px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors">
                 <div className="flex items-center space-x-3">
                   <div className="flex-shrink-0">
                     <SeverityIcon
@@ -147,7 +143,16 @@ export function AlertsPage({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2 min-w-0 flex-1">
-                        <h3 className="text-sm font-medium text-gray-900 truncate">{alert.name}</h3>
+                        <h3 className="text-sm font-medium text-gray-900 min-w-0">
+                          {/* The button's `after` covers the whole row, so a click anywhere on it opens the alert. */}
+                          <button
+                            type="button"
+                            onClick={() => handleAlertClick(alert)}
+                            className="block max-w-full truncate text-left after:absolute after:inset-0"
+                          >
+                            {alert.name}
+                          </button>
+                        </h3>
                         <Badge color={severityColors[alert.severity]} className="flex-shrink-0 text-xs">
                           {alert.severity}
                         </Badge>

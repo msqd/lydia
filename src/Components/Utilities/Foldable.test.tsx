@@ -138,15 +138,9 @@ describe("Foldable", () => {
         <Foldable
           title="Method"
           titleAction={
-            <a
-              href="#reset"
-              onClick={(event) => {
-                event.preventDefault();
-                onAction();
-              }}
-            >
+            <button type="button" onClick={onAction}>
               reset
-            </a>
+            </button>
           }
         >
           <p>GET</p>
@@ -157,7 +151,7 @@ describe("Foldable", () => {
       withAction();
       const button = screen.getByRole("button", { name: "Method" });
 
-      expect(screen.getByRole("link", { name: "reset" }).closest("button")).toBeNull();
+      expect(screen.getByRole("button", { name: "reset" }).parentElement?.closest("button")).toBeNull();
       expect(button.querySelectorAll("a, button, input, select, textarea, [tabindex]")).toHaveLength(0);
     });
 
@@ -173,7 +167,7 @@ describe("Foldable", () => {
         acted += 1;
       });
 
-      await user.click(screen.getByRole("link", { name: "reset" }));
+      await user.click(screen.getByRole("button", { name: "reset" }));
       expect(acted).toBe(1);
       expect(screen.getByText("GET")).toBeVisible();
       expect(screen.getByRole("button", { name: "Method" })).toHaveAttribute("aria-expanded", "true");
@@ -186,7 +180,7 @@ describe("Foldable", () => {
       await user.tab();
       expect(screen.getByRole("button", { name: "Method" })).toHaveFocus();
       await user.tab();
-      expect(screen.getByRole("link", { name: "reset" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: "reset" })).toHaveFocus();
     });
   });
 

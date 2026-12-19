@@ -83,7 +83,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
             class="text-sm leading-6 flex-1 min-w-0"
           >
             <label
-              class="font-medium text-gray-900 block cursor-pointer"
+              class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
               for="[id-3]-0"
             >
               <span
@@ -120,7 +120,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
             class="text-sm leading-6 flex-1 min-w-0"
           >
             <label
-              class="font-medium text-gray-900 block cursor-pointer"
+              class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
               for="[id-3]-1"
             >
               <span
@@ -157,7 +157,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
             class="text-sm leading-6 flex-1 min-w-0"
           >
             <label
-              class="font-medium text-gray-900 block cursor-pointer"
+              class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
               for="[id-3]-2"
             >
               <span
@@ -226,10 +226,10 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
     <div
       class="ml-2 shrink-0 leading-5"
     >
-      <a
+      <button
         aria-label="Reset Test Filter"
-        class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-        href="#"
+        class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+        type="button"
       >
         <svg
           aria-hidden="true"
@@ -246,7 +246,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
           />
         </svg>
         reset
-      </a>
+      </button>
     </div>
   </div>
   <div
@@ -288,7 +288,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
             class="text-sm leading-6 flex-1 min-w-0"
           >
             <label
-              class="font-medium text-gray-900 block cursor-pointer"
+              class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
               for="[id-3]-0"
             >
               <span
@@ -336,7 +336,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
             class="text-sm leading-6 flex-1 min-w-0"
           >
             <label
-              class="font-medium text-gray-900 block cursor-pointer"
+              class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
               for="[id-3]-1"
             >
               <span
@@ -383,7 +383,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
             class="text-sm leading-6 flex-1 min-w-0"
           >
             <label
-              class="font-medium text-gray-900 block cursor-pointer"
+              class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
               for="[id-3]-2"
             >
               <span

@@ -64,11 +64,11 @@
         "useButtonType": "off",
         "noSvgWithoutTitle": "off",
         "useSemanticElements": "off",
-        "useKeyWithClickEvents": "off",
+        "useKeyWithClickEvents": "error",
         "noNoninteractiveTabindex": "off",
-        "noStaticElementInteractions": "off",
+        "noStaticElementInteractions": "error",
         "useAriaPropsSupportedByRole": "off",
-        "useValidAnchor": "off",
+        "useValidAnchor": "error",
         "noRedundantRoles": "off"
       }
     }

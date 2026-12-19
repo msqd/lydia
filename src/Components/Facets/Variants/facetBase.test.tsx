@@ -30,7 +30,7 @@ describe("facetResetAction", () => {
   it("renders a reset link that clears the filter by name", () => {
     const onFiltersChange = vi.fn();
     render(<div>{facetResetAction({ name: "time", title: "Time", onFiltersChange }, true)}</div>);
-    fireEvent.click(screen.getByRole("link", { name: "Reset Time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset Time" }));
     expect(onFiltersChange).toHaveBeenCalledWith("time", undefined);
   });
 });

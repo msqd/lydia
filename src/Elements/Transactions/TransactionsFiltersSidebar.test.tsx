@@ -59,7 +59,7 @@ describe("TransactionsFiltersSidebar", () => {
 
     render(<TransactionsFiltersSidebar {...propsWithFilters} />);
 
-    const resetLink = screen.getByRole("link", { name: "Reset all filters" });
+    const resetLink = screen.getByRole("button", { name: "Reset all filters" });
     fireEvent.click(resetLink);
 
     expect(defaultProps.onResetFilters).toHaveBeenCalledTimes(1);
@@ -202,12 +202,12 @@ describe("TransactionsFiltersSidebar", () => {
   it("offers no reset when the only bounds set are empty", () => {
     render(<TransactionsFiltersSidebar {...defaultProps} filters={{ time: { startDate: "", endDate: "" } }} />);
 
-    expect(screen.queryByRole("link", { name: "Reset all filters" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset all filters" })).not.toBeInTheDocument();
   });
 
   it("offers a reset once a choice is selected", () => {
     render(<TransactionsFiltersSidebar {...defaultProps} filters={{ method: ["GET"] }} />);
 
-    expect(screen.getByRole("link", { name: "Reset all filters" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset all filters" })).toBeInTheDocument();
   });
 });

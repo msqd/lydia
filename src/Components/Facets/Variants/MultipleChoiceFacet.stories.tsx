@@ -334,7 +334,7 @@ export const NestedWalkthrough: Story = {
     await pressOnly("5xx");
     await expectFilters({ status: ["5"] });
 
-    await user.click(canvas.getByRole("link", { name: "Reset Status" }));
+    await user.click(canvas.getByRole("button", { name: "Reset Status" }));
     await expectFilters({});
   },
 };

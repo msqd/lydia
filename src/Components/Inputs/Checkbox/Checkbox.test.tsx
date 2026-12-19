@@ -1,4 +1,5 @@
 import { fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, expectComponentDefaults, screen } from "../../../Components/Utilities/Testing";
@@ -58,17 +59,34 @@ describe("Checkbox component", () => {
     expect(checkbox).toBeDisabled();
   });
 
-  it("clicking the container triggers the checkbox", () => {
+  it("clicking the label triggers the checkbox", () => {
     customRender(<Checkbox name="test-checkbox" />);
-
-    const container = screen.getByText("test-checkbox").closest("div")!.parentElement;
-    expect(container).not.toBeNull();
 
     const checkbox = screen.getByRole("checkbox");
     expect(checkbox).not.toBeChecked();
 
-    fireEvent.click(container!);
+    fireEvent.click(screen.getByText("test-checkbox"));
     expect(checkbox).toBeChecked();
+  });
+
+  it("stretches the label over the whole row, so a click anywhere on it toggles", () => {
+    customRender(<Checkbox name="test-checkbox" />);
+
+    expect(screen.getByText("test-checkbox")).toHaveClass("after:absolute", "after:inset-0");
+  });
+
+  it("is reached with Tab and toggled with Space", async () => {
+    const user = userEvent.setup();
+    customRender(<Checkbox name="test-checkbox" />);
+
+    const checkbox = screen.getByRole("checkbox");
+    await user.tab();
+    expect(checkbox).toHaveFocus();
+
+    await user.keyboard(" ");
+    expect(checkbox).toBeChecked();
+    await user.keyboard(" ");
+    expect(checkbox).not.toBeChecked();
   });
 
   it("has appropriate click handlers", () => {

@@ -1,6 +1,7 @@
 import { type EndpointCount, endpointsOf, isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { growthRatio, LINEAR_GROWTH_LIMIT } from "@/linearTime.test-utils";
 import { buildApiTree, TransactionsExplorerSidebar } from "./TransactionsExplorerSidebar";
@@ -108,6 +109,27 @@ describe("TransactionsExplorerSidebar", () => {
 
     fireEvent.click(open);
     expect(onToggleExpand).toHaveBeenCalledWith("users-api");
+  });
+
+  it("selects and toggles a node from the keyboard", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const onToggleExpand = vi.fn();
+    render(
+      <TransactionsExplorerSidebar endpoints={mockEndpoints} onSelect={onSelect} onToggleExpand={onToggleExpand} />,
+    );
+
+    await user.tab(); // the disclosure chevron
+    await user.tab(); // the row
+    expect(screen.getByText("products-api").closest("button")).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenLastCalledWith({ type: "api", apiName: "products-api", segments: [] });
+    expect(onToggleExpand).toHaveBeenCalledWith("products-api");
+
+    await user.keyboard(" ");
+    expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
   it("shows expanded nodes when in expandedNodes set", () => {

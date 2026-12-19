@@ -297,7 +297,7 @@ exports[`TransactionFiltersCard > renders the facets with their header 1`] = `
                     class="text-sm leading-6 flex-1 min-w-0"
                   >
                     <label
-                      class="font-medium text-gray-900 block cursor-pointer"
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
                       for="[id-9]-0"
                     >
                       <span
