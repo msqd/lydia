@@ -234,7 +234,12 @@ export function DateRangeSelector({
         <legend className="float-left mb-1 block p-0 text-sm font-medium leading-6 text-gray-900">{label}</legend>
       )}
       {error && (
-        <span id={errorId} className="float-right mb-1 text-xs leading-6 text-danger-600">
+        <span
+          id={errorId}
+          className={
+            label ? "float-right mb-1 text-xs leading-6 text-danger-600" : "block mb-1 text-xs text-danger-600"
+          }
+        >
           {error}
         </span>
       )}
