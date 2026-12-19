@@ -319,6 +319,10 @@ describe("buildApiTree", () => {
     ["blank", "   "],
     ["a no-break space", "\u00a0"],
     ["a C0 control", "\u0001"],
+    ["a no-break space then a C0 control", "\u00a0\u0001"],
+    ["a C0 control then a no-break space", "\u0001\u00a0"],
+    ["a C0 control between spaces", " \u001f "],
+    ["C0 controls and whitespace", "\t\u0000\n"],
     ["a number", 42],
     ["an object", {}],
   ])("groups an apiName that is %s under the unknown API", (_label, apiName) => {

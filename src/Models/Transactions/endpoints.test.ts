@@ -22,6 +22,10 @@ const NOT_A_NAME: [string, unknown][] = [
   ["spaces only", "  "],
   ["a no-break space only", "\u00a0"],
   ["a C0 control only", "\u0001"],
+  ["a no-break space then a C0 control", "\u00a0\u0001"],
+  ["a C0 control then a no-break space", "\u0001\u00a0"],
+  ["a C0 control between spaces", " \u001f "],
+  ["C0 controls and whitespace", "\t\u0000\n"],
   ["a number", 7],
   ["null", null],
   ["undefined", undefined],
@@ -36,6 +40,8 @@ describe("apiNameOf", () => {
   it.each([
     ["a name", "payments", "payments"],
     ["a name with surrounding spaces, kept verbatim", " payments ", " payments "],
+    // Neither whitespace nor a C0 control, so a name, invisible in the tree: #370.
+    ["a zero-width space only", "\u200b", "\u200b"],
   ])("%s", (_label, value, expected) => {
     expect(apiNameOf(value)).toBe(expected);
   });
