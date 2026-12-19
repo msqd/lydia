@@ -159,7 +159,9 @@ export const PickerHidesWhenScrolledOutPhone: Story = {
     );
     await waitFor(() => expect(list).not.toBeVisible());
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    for (const rect of rects) {
+    // Neither where the options were, nor where the list now floats, outside the box.
+    const now = [...list.querySelectorAll('[role="option"]')].map((option) => option.getBoundingClientRect());
+    for (const rect of [...rects, ...now]) {
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       await expect(hit?.closest('[role="option"]') ?? null).toBeNull();
     }
