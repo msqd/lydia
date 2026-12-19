@@ -1,4 +1,3 @@
-import { format, plugins } from "@vitest/pretty-format";
 import { generatedIdSerializer, stabilizeIds } from "./vitest.snapshot-ids";
 
 function html(markup: string): HTMLElement {
@@ -7,67 +6,67 @@ function html(markup: string): HTMLElement {
   return container;
 }
 
+const stabilized = (markup: string) => (stabilizeIds(html(markup)) as HTMLElement).innerHTML;
+
 describe("stabilizeIds", () => {
   it("numbers each distinct id in order of appearance", () => {
-    expect(stabilizeIds('<label for="_r_1f_"></label><input id="_r_1f_" aria-controls="_r_2a_-panel">')).toBe(
+    expect(stabilized('<label for="_r_1f_"></label><input id="_r_1f_" aria-controls="_r_2a_-panel">')).toBe(
       '<label for="[id-1]"></label><input id="[id-1]" aria-controls="[id-2]-panel">',
     );
   });
 
   it("does not depend on the counter value", () => {
-    expect(stabilizeIds('<p id="_r_0_">')).toBe(stabilizeIds('<p id="_r_zz_">'));
+    expect(stabilized('<p id="_r_0_"></p>')).toBe(stabilized('<p id="_r_zz_"></p>'));
   });
 
   it("replaces the id inside a Headless UI id", () => {
-    expect(stabilizeIds('<div id="headlessui-tabs-panel-_r_3_" aria-labelledby="headlessui-tabs-tab-12">')).toBe(
-      '<div id="headlessui-tabs-panel-[id-1]" aria-labelledby="headlessui-tabs-tab-[id-2]">',
+    expect(stabilized('<div aria-labelledby="headlessui-tabs-tab-12" id="headlessui-tabs-panel-_r_3_"></div>')).toBe(
+      '<div aria-labelledby="headlessui-tabs-tab-[id-1]" id="headlessui-tabs-panel-[id-2]"></div>',
     );
   });
 
   it("replaces every id of a list of ids", () => {
-    expect(stabilizeIds('<p aria-labelledby="_r_1_ _r_2_ _r_1_">')).toBe('<p aria-labelledby="[id-1] [id-2] [id-1]">');
+    expect(stabilized('<p aria-labelledby="_r_1_ _r_2_ _r_1_"></p>')).toBe(
+      '<p aria-labelledby="[id-1] [id-2] [id-1]"></p>',
+    );
   });
 
   it("replaces server-rendered ids", () => {
-    expect(stabilizeIds('<p id="_R_0_" for="_R_0H1_" aria-controls="«R2»">')).toBe(
-      '<p id="[id-1]" for="[id-2]" aria-controls="[id-3]">',
+    expect(stabilized('<p aria-controls="«R2»" for="_R_0H1_" id="_R_0_"></p>')).toBe(
+      '<p aria-controls="[id-1]" for="[id-2]" id="[id-3]"></p>',
     );
   });
 
   it("replaces the «r…» ids and leaves the React 18 `:r…:` ids alone", () => {
-    expect(stabilizeIds('<p id=":r1:" for="«r4»">')).toBe('<p id=":r1:" for="[id-1]">');
+    expect(stabilized('<p id=":r1:" for="«r4»"></p>')).toBe('<p id=":r1:" for="[id-1]"></p>');
   });
 
   it("replaces the ids of every attribute that refers to one", () => {
     expect(
-      stabilizeIds(
-        '<input form="_r_1_" list="_r_2_" aria-errormessage="_r_3_" aria-details="_r_4_">' +
-          '<button popovertarget="_r_5_">',
+      stabilized(
+        '<input aria-details="_r_1_" aria-errormessage="_r_2_" form="_r_3_" list="_r_4_">' +
+          '<button popovertarget="_r_5_"></button>',
       ),
     ).toBe(
-      '<input form="[id-1]" list="[id-2]" aria-errormessage="[id-3]" aria-details="[id-4]">' +
-        '<button popovertarget="[id-5]">',
+      '<input aria-details="[id-1]" aria-errormessage="[id-2]" form="[id-3]" list="[id-4]">' +
+        '<button popovertarget="[id-5]"></button>',
     );
   });
 
   it("leaves the headlessui data attributes alone", () => {
-    expect(stabilizeIds('<p data-headlessui-state="open">')).toBe('<p data-headlessui-state="open">');
+    expect(stabilized('<p data-headlessui-state="open"></p>')).toBe('<p data-headlessui-state="open"></p>');
   });
 
   it("leaves attributes that are not ids alone", () => {
-    expect(stabilizeIds('<a data-id="_r_1_" href="/orders/_r_1_" id="order_r_42_eu">')).toBe(
-      '<a data-id="_r_1_" href="/orders/_r_1_" id="order_r_42_eu">',
+    expect(stabilized('<a data-id="_r_1_" href="/orders/_r_1_" id="order_r_42_eu"></a>')).toBe(
+      '<a data-id="_r_1_" href="/orders/_r_1_" id="order_r_42_eu"></a>',
     );
   });
 
   it("leaves text alone, even text that looks like an id attribute", () => {
-    expect(stabilizeIds('<p id="_r_1_">see id="_r_9_" here, _r_1_ and order_r_42_eu</p>')).toBe(
+    expect(stabilized('<p id="_r_1_">see id="_r_9_" here, _r_1_ and order_r_42_eu</p>')).toBe(
       '<p id="[id-1]">see id="_r_9_" here, _r_1_ and order_r_42_eu</p>',
     );
-  });
-
-  it("leaves a string that holds no tag alone", () => {
-    expect(stabilizeIds('id="_r_1_"')).toBe('id="_r_1_"');
   });
 
   describe("as a snapshot serializer", () => {
@@ -120,51 +119,6 @@ describe("stabilizeIds", () => {
       `);
     });
 
-    it("numbers the ids of an array of elements once", () => {
-      const { children } = html('<label for="_r_1_">A</label><input id="_r_2_"><input id="_r_1_">');
-      expect([...children]).toMatchInlineSnapshot(`
-        [
-          <label
-            for="[id-1]"
-          >
-            A
-          </label>,
-          <input
-            id="[id-2]"
-          />,
-          <input
-            id="[id-1]"
-          />,
-        ]
-      `);
-    });
-
-    it("numbers the ids of an object of HTML strings once", () => {
-      expect({
-        a: '<label for="_r_1_">A</label>',
-        b: '<input id="_r_2_">',
-        c: '<input id="_r_1_">',
-      }).toMatchInlineSnapshot(`
-        {
-          "a": "<label for="[id-1]">A</label>",
-          "b": "<input id="[id-2]">",
-          "c": "<input id="[id-1]">",
-        }
-      `);
-    });
-
-    it("leaves text that looks like an id attribute alone", () => {
-      expect(html('<p id="_r_1_">see id="_r_9_" here</p>')).toMatchInlineSnapshot(`
-        <div>
-          <p
-            id="[id-1]"
-          >
-            see id="_r_9_" here
-          </p>
-        </div>
-      `);
-    });
-
     it("leaves a text node alone", () => {
       const element = document.createElement("p");
       element.textContent = "_r_1_ «r2» order_r_42_eu";
@@ -172,15 +126,6 @@ describe("stabilizeIds", () => {
         <p>
           _r_1_ «r2» order_r_42_eu
         </p>
-      `);
-    });
-
-    it("leaves the plain strings of an object alone", () => {
-      expect({ id: "_r_1_", label: "order_r_42_eu" }).toMatchInlineSnapshot(`
-        {
-          "id": "_r_1_",
-          "label": "order_r_42_eu",
-        }
       `);
     });
 
@@ -196,69 +141,39 @@ describe("stabilizeIds", () => {
       expect(element.innerHTML).toBe('<p id="_r_1_"></p>');
     });
 
-    class Owned {
-      constructor(readonly owner: object) {}
-    }
-
-    class List extends Array<number> {}
-
-    function argumentsOf(..._values: unknown[]): IArguments {
-      // biome-ignore lint/complexity/noArguments: the value under test
-      return arguments;
-    }
-
-    const noIdValues: [string, () => unknown][] = [
+    const nonDomValues: [string, unknown][] = [
+      ["a string with an id", '<div id="_r_1_"></div>'],
+      ["an object", { id: "_r_1_" }],
+      ["a Map", new Map([["id", "_r_1_"]])],
       [
-        "a cycle through a class instance",
-        () => {
-          const value: Record<string, unknown> = {};
-          value.owned = new Owned(value);
-          return value;
+        "an object with a getter",
+        {
+          get id() {
+            return "_r_1_";
+          },
         },
       ],
-      [
-        "a cycle through a Map",
-        () => {
-          const value: Record<string, unknown> = {};
-          value.map = new Map([["self", value]]);
-          return value;
-        },
-      ],
-      ["arguments", () => ({ args: argumentsOf(1, '<p id="main">') })],
-      ["a __proto__ own key from JSON.parse", () => JSON.parse('{"__proto__": {"a": 1}, "b": 2}')],
-      ["an Array subclass", () => [List.from([1, 2])]],
-      [
-        "a sparse array",
-        () => {
-          const sparse: number[] = [];
-          sparse[0] = 1;
-          sparse[2] = 3;
-          return { sparse };
-        },
-      ],
-      [
-        "a toJSON reading a non-enumerable property",
-        () => {
-          const value = {
-            toJSON(this: { hidden?: string }) {
-              return { hidden: this.hidden };
-            },
-          };
-          Object.defineProperty(value, "hidden", { value: "kept", enumerable: false });
-          return [value];
-        },
-      ],
+      ["an array of elements", [html('<p id="_r_1_"></p>')]],
     ];
 
-    it.each(noIdValues)("prints a value with no id as without the serializer: %s", (_name, make) => {
-      const defaults = Object.values(plugins);
-      expect(format(make(), { plugins: [generatedIdSerializer, ...defaults] })).toBe(
-        format(make(), { plugins: defaults }),
-      );
+    it.each(nonDomValues)("prints a value that is not a DOM tree as without the serializer: %s", (_name, value) => {
+      expect(generatedIdSerializer.test(value)).toBe(false);
     });
 
-    it("is applied to string snapshots", () => {
-      expect('<div id="_r_9_"></div>').toMatchInlineSnapshot(`"<div id="[id-1]"></div>"`);
+    it("prints a string snapshot as is", () => {
+      expect('<div id="_r_1_"></div>').toMatchInlineSnapshot(`"<div id="_r_1_"></div>"`);
+    });
+
+    it("prints a tree nested in another value as is", () => {
+      expect([html('<p id="_r_1_"></p>')]).toMatchInlineSnapshot(`
+        [
+          <div>
+            <p
+              id="_r_1_"
+            />
+          </div>,
+        ]
+      `);
     });
   });
 });
