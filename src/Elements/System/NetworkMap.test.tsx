@@ -62,4 +62,19 @@ describe("NetworkMap", () => {
 
     expect(screen.getAllByText(/○/)).toHaveLength(2);
   });
+
+  it("lets a consumer padding class set the map's padding", () => {
+    const { container } = render(<NetworkMap topology={sampleTopology} className="p-4" />);
+
+    const card = container.firstElementChild as HTMLElement;
+    expect(card).toHaveClass("p-4");
+    expect(card).not.toHaveClass("p-3");
+    expect(card.firstElementChild).not.toHaveClass("p-3");
+  });
+
+  it("pads the map with 12 px by default", () => {
+    const { container } = render(<NetworkMap topology={sampleTopology} />);
+
+    expect(container.firstElementChild).toHaveClass("p-3");
+  });
 });
