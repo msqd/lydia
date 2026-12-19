@@ -1,3 +1,4 @@
+import type { DefaultLabelFormatterCallbackParams } from "echarts";
 import { BarChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
@@ -20,8 +21,8 @@ export interface SummaryRateChartProps {
   color?: string;
 }
 
-// ECharts types the params of an axis tooltip formatter as a union this code does not narrow; the series shape is ours.
-const tooltipFormatter = (params: any[]) => {
+// An axis tooltip receives one entry per series.
+const tooltipFormatter = (params: DefaultLabelFormatterCallbackParams[]) => {
   const serie = params[0];
   let tooltipContent = `<strong>${escapeTooltipHtml(serie.name)}</strong><br/>`;
   tooltipContent += `<small>${escapeTooltipHtml(serie.value)}</small>`;

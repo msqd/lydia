@@ -73,6 +73,7 @@ export const ButtonGroup: FunctionComponent<ButtonGroupProps> = ({
   ...moreProps
 }) => {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: #258 (PR #398) turns this into a radio group, which removes the line
     <span
       role="group"
       className={twMerge("isolate inline-flex rounded-md shadow-xs", incomingSpanClassName)}

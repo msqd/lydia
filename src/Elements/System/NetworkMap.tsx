@@ -42,8 +42,7 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
   const proxyPositions = topology.proxies.map((proxy, index) => {
     const connectedEntrypoints = topology.connections
       .filter((conn) => conn.to === proxy.id && conn.type === "entrypoint-proxy")
-      .map((conn) => entrypointPositions.find((ep) => ep.id === conn.from)!)
-      .filter(Boolean);
+      .flatMap((conn) => entrypointPositions.find((ep) => ep.id === conn.from) ?? []);
 
     const avgY =
       connectedEntrypoints.length > 0
@@ -64,8 +63,7 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
   const endpointPositions = topology.endpoints.map((endpoint, index) => {
     const connectedProxies = topology.connections
       .filter((conn) => conn.to === endpoint.id && conn.type === "proxy-endpoint")
-      .map((conn) => proxyPositions.find((p) => p.id === conn.from)!)
-      .filter(Boolean);
+      .flatMap((conn) => proxyPositions.find((p) => p.id === conn.from) ?? []);
 
     const avgY =
       connectedProxies.length > 0

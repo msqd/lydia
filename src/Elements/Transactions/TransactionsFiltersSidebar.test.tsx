@@ -42,13 +42,13 @@ describe("TransactionsFiltersSidebar", () => {
     render(<TransactionsFiltersSidebar {...defaultProps} />);
 
     expect(screen.getByText("Filters")).toBeInTheDocument();
-    expect(screen.getByText("Time")).toBeInTheDocument();
-    expect(screen.getByText("Endpoint")).toBeInTheDocument();
-    expect(screen.getByText("Method")).toBeInTheDocument();
-    expect(screen.getByText("Status")).toBeInTheDocument();
-    expect(screen.getByText("Flags")).toBeInTheDocument();
-    expect(screen.getByText("Tags")).toBeInTheDocument();
-    expect(screen.getByText("Performance Index")).toBeInTheDocument();
+    expect(screen.getByText("Time", { ignore: "legend" })).toBeInTheDocument();
+    expect(screen.getByText("Endpoint", { ignore: "legend" })).toBeInTheDocument();
+    expect(screen.getByText("Method", { ignore: "legend" })).toBeInTheDocument();
+    expect(screen.getByText("Status", { ignore: "legend" })).toBeInTheDocument();
+    expect(screen.getByText("Flags", { ignore: "legend" })).toBeInTheDocument();
+    expect(screen.getByText("Tags", { ignore: "legend" })).toBeInTheDocument();
+    expect(screen.getByText("Performance Index", { ignore: "legend" })).toBeInTheDocument();
   });
 
   it("calls onResetFilters when reset button is clicked", () => {
@@ -69,7 +69,7 @@ describe("TransactionsFiltersSidebar", () => {
     render(<TransactionsFiltersSidebar {...defaultProps} />);
 
     // Find the checkbox by its text content instead of aria-label
-    const successOption = screen.getByText("2xx").closest("div")?.querySelector("input");
+    const successOption = screen.getByText("2xx", { ignore: "legend" }).closest("div")?.querySelector("input");
     if (successOption) {
       fireEvent.click(successOption);
       expect(defaultProps.onFiltersChange).toHaveBeenCalled();
@@ -129,7 +129,7 @@ describe("TransactionsFiltersSidebar", () => {
     render(<TransactionsFiltersSidebar {...propsWithFilters} />);
 
     // Check that the filter options are present
-    expect(screen.getByText("2xx")).toBeInTheDocument();
+    expect(screen.getByText("2xx", { ignore: "legend" })).toBeInTheDocument();
     expect(screen.getByText("GET")).toBeInTheDocument();
     expect(screen.getByText("/api/users")).toBeInTheDocument();
   });
@@ -147,13 +147,13 @@ describe("TransactionsFiltersSidebar", () => {
     render(<TransactionsFiltersSidebar {...defaultProps} />);
 
     // Check that all filter sections are rendered within Foldable components
-    const timeSection = screen.getByText("Time").closest("div");
-    const endpointSection = screen.getByText("Endpoint").closest("div");
-    const methodSection = screen.getByText("Method").closest("div");
-    const statusSection = screen.getByText("Status").closest("div");
-    const flagsSection = screen.getByText("Flags").closest("div");
-    const tagsSection = screen.getByText("Tags").closest("div");
-    const performanceSection = screen.getByText("Performance Index").closest("div");
+    const timeSection = screen.getByText("Time", { ignore: "legend" }).closest("div");
+    const endpointSection = screen.getByText("Endpoint", { ignore: "legend" }).closest("div");
+    const methodSection = screen.getByText("Method", { ignore: "legend" }).closest("div");
+    const statusSection = screen.getByText("Status", { ignore: "legend" }).closest("div");
+    const flagsSection = screen.getByText("Flags", { ignore: "legend" }).closest("div");
+    const tagsSection = screen.getByText("Tags", { ignore: "legend" }).closest("div");
+    const performanceSection = screen.getByText("Performance Index", { ignore: "legend" }).closest("div");
 
     expect(timeSection).toBeInTheDocument();
     expect(endpointSection).toBeInTheDocument();

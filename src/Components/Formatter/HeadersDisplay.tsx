@@ -44,11 +44,14 @@ export function HeadersDisplay({ headers, baseline, className, ...props }: Heade
         return (
           // Position is the only stable identity: the same name may legitimately appear many times.
           <div key={`${index}-${name}`} className={twMerge("flex", marker?.row)}>
-            {baseline && (
-              <span role={marker && "img"} aria-label={marker?.label} className="w-4 shrink-0 text-center">
-                {marker?.symbol}
-              </span>
-            )}
+            {baseline &&
+              (marker ? (
+                <span role="img" aria-label={marker.label} className="w-4 shrink-0 text-center">
+                  {marker.symbol}
+                </span>
+              ) : (
+                <span className="w-4 shrink-0 text-center" />
+              ))}
             <span className="text-gray-600 mr-2">{name}:</span>
             <span className="text-gray-900 break-all">{value}</span>
           </div>

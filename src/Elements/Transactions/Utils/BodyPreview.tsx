@@ -46,11 +46,14 @@ export function BodyPreview({ body, filename, mimeType, maxHeight = 384 }: BodyP
       {expanded ? (
         <CodeFormatter language="text" code={body} maxHeight={maxHeight} className="rounded-none border-0" />
       ) : (
+        // biome-ignore lint/a11y/useSemanticElements: a <section> cannot hold the text of a <pre>
         <pre
-          tabIndex={0}
           aria-label="Body preview"
           className="overflow-auto whitespace-pre-wrap break-all p-3 font-mono text-xs leading-5"
           style={{ maxHeight }}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable-region-focusable (axe) needs the tab stop
+          tabIndex={0}
+          role="region"
         >
           {body.slice(0, PREVIEW_SIZE)}
         </pre>
