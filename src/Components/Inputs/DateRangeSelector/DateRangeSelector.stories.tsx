@@ -395,6 +395,10 @@ export const LabelAndErrorRow: StoryObj = {
           );
         }
 
+        for (const part of Array.from(fieldset.children).filter((child) => child !== legend && child !== error)) {
+          await expect(box(part).width, `${where}: controls span the full width`).toBeCloseTo(frame.width, 0);
+        }
+
         if (legend) await expect(box(legend).left, `${where}: label at the left edge`).toBeCloseTo(frame.left, 0);
         if (legend && error)
           await expect(box(error).right, `${where}: error at the right edge`).toBeCloseTo(frame.right, 0);
