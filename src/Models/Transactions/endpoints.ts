@@ -1,3 +1,4 @@
+import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
 import { splitRequestTarget } from "@msqd/lydia/Models/Http/requestTarget";
 import { MAX_TREE_DEPTH } from "./treeDepth";
 import type { Transaction } from "./types";
@@ -24,8 +25,18 @@ export interface EndpointCount {
 
 const SCHEME_AND_HOST = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/i;
 
+/**
+ * The API name a raw value stands for, kept verbatim, or the unknown API when it is no name: not a string, or
+ * empty once spaces (Unicode ones, no-break included) and C0 controls are ignored. The one rule of the tree and
+ * of the in-memory wiring.
+ */
+export function apiNameOf(value: unknown): string {
+  const name = nonBlank(value);
+  return name !== undefined && name.trim() !== "" ? name : UNKNOWN_API;
+}
+
 export function apiOf(transaction: Transaction): string {
-  return transaction.apiName || UNKNOWN_API;
+  return apiNameOf(transaction.apiName);
 }
 
 /** Path segments of the request target: no query, no scheme or host. Never throws. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiOf, endpointsOf, isUnder, segmentsOf, UNKNOWN_API } from "./endpoints";
+import { apiNameOf, apiOf, endpointsOf, isUnder, segmentsOf, UNKNOWN_API } from "./endpoints";
 import { MAX_TREE_DEPTH } from "./treeDepth";
 import type { Transaction } from "./types";
 
@@ -16,6 +16,31 @@ const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
   ...overrides,
 });
 
+// Raw data may carry anything as an `apiName`: each of these is no API name at all.
+const NOT_A_NAME: [string, unknown][] = [
+  ["empty", ""],
+  ["spaces only", "  "],
+  ["a no-break space only", "\u00a0"],
+  ["a C0 control only", "\u0001"],
+  ["a number", 7],
+  ["null", null],
+  ["undefined", undefined],
+  ["an object", { name: "payments" }],
+];
+
+describe("apiNameOf", () => {
+  it.each(NOT_A_NAME)("%s is the unknown API", (_label, value) => {
+    expect(apiNameOf(value)).toBe(UNKNOWN_API);
+  });
+
+  it.each([
+    ["a name", "payments", "payments"],
+    ["a name with surrounding spaces, kept verbatim", " payments ", " payments "],
+  ])("%s", (_label, value, expected) => {
+    expect(apiNameOf(value)).toBe(expected);
+  });
+});
+
 describe("apiOf", () => {
   it.each([
     ["a named API", "users-api", "users-api"],
@@ -23,6 +48,25 @@ describe("apiOf", () => {
     ["an empty name", "", UNKNOWN_API],
   ])("%s", (_label, apiName, expected) => {
     expect(apiOf(transaction({ apiName }))).toBe(expected);
+  });
+});
+
+describe("an API name that is no name, for every user of the rule", () => {
+  const sel = { type: "api" as const, apiName: UNKNOWN_API, segments: [] };
+
+  it.each(NOT_A_NAME)("%s: apiOf, endpointsOf and isUnder agree on the unknown API", (_label, apiName) => {
+    const t = transaction({ url: "/api/x", apiName: apiName as string });
+    expect(apiOf(t)).toBe(UNKNOWN_API);
+    expect(endpointsOf([t])).toEqual([{ apiName: UNKNOWN_API, segments: ["api", "x"], count: 1 }]);
+    expect(isUnder(t, sel)).toBe(true);
+    expect(isUnder(t, { ...sel, apiName: "payments" })).toBe(false);
+  });
+
+  it("keeps a name with surrounding spaces verbatim, apart from the unnamed", () => {
+    const t = transaction({ apiName: " payments " });
+    expect(apiOf(t)).toBe(" payments ");
+    expect(isUnder(t, { ...sel, apiName: " payments " })).toBe(true);
+    expect(isUnder(t, { ...sel, apiName: "payments" })).toBe(false);
   });
 });
 

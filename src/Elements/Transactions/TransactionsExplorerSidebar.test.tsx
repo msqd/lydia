@@ -317,10 +317,16 @@ describe("buildApiTree", () => {
     ["undefined", undefined],
     ["an empty string", ""],
     ["blank", "   "],
+    ["a no-break space", "\u00a0"],
+    ["a C0 control", "\u0001"],
     ["a number", 42],
     ["an object", {}],
   ])("groups an apiName that is %s under the unknown API", (_label, apiName) => {
     expect(idsAndCounts([{ apiName, segments: ["x"], count: 3 }])).toEqual({ "unknown-api": 3, "unknown-api/x": 3 });
+  });
+
+  it("keeps a name with surrounding spaces verbatim", () => {
+    expect(idsAndCounts([{ apiName: " payments ", segments: [], count: 2 }])).toEqual({ " payments ": 2 });
   });
 
   it("sorts an unnamed API with the named ones without throwing", () => {
