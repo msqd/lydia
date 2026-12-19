@@ -69,7 +69,7 @@ describe("NetworkMap", () => {
     const card = container.firstElementChild as HTMLElement;
     expect(card).toHaveClass("p-4");
     expect(card).not.toHaveClass("p-3");
-    expect(card.firstElementChild).not.toHaveClass("p-3", "p-4");
+    expect(card.firstElementChild).not.toHaveClass("p-3");
   });
 
   it("pads the map with 12 px by default", () => {
