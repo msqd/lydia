@@ -223,6 +223,31 @@ describe("ContentRenderer", () => {
     });
   });
 
+  describe("a null source", () => {
+    const nullSource = null as unknown as undefined;
+
+    it.each([[null], [""], [undefined]])("renders an empty body for content %j", (content) => {
+      customRender(<ContentRenderer content={content as undefined} source={nullSource} />);
+      expect(screen.getByText("Empty body")).toBeInTheDocument();
+    });
+
+    it("renders a non-empty content unchanged", () => {
+      customRender(<ContentRenderer content="plain text" contentType="text" source={nullSource} />);
+      expect(screen.getByText("plain text")).toBeInTheDocument();
+    });
+
+    it.each([[null], [""], [undefined]])("still renders the source card of a source with content %j", (content) => {
+      customRender(
+        <ContentRenderer
+          content={content as undefined}
+          mediaType="application/pdf"
+          source={{ url: "https://x.test/a.pdf" }}
+        />,
+      );
+      expect(screen.getByRole("link", { name: /download/i })).toBeInTheDocument();
+    });
+  });
+
   describe("source", () => {
     const BIN = { url: "https://files.example.com/export.bin", size: 10485760 };
     const named = [header("Content-Disposition", 'attachment; filename="export.bin"')];

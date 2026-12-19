@@ -111,7 +111,7 @@ export function ContentRenderer({
   const sizeLabel = bytes === undefined ? undefined : `Size: ${formatFileSize(bytes)}`;
   const effectiveMediaType = nonBlank(mediaType) ?? nonBlank(contentTypeHeader);
 
-  if (source !== undefined && resolved.fromSource && contentType !== undefined) {
+  if (source != null && resolved.fromSource && contentType !== undefined) {
     return (
       <SourceContent
         kind={contentType}

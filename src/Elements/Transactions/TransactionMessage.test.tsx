@@ -157,6 +157,12 @@ describe("TransactionMessage body kind and source", () => {
     expect(screen.getByText("Body")).toBeInTheDocument();
   });
 
+  it.each([null, ""])("renders no body section for body %j and a null source", (body) => {
+    const raw = { headers: [], body, source: null } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} />);
+    expect(screen.queryByText("Body")).not.toBeInTheDocument();
+  });
+
   it("renders a source whose url is null", () => {
     const raw = { headers: [], source: { url: null } } as unknown as HttpMessage;
     render(<TransactionMessage title="Response" message={raw} defaultOpen={true} />);
