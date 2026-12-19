@@ -26,6 +26,7 @@
     "Components/Inputs/Sliders",
     "Components/Inputs/Textarea",
     "Components/Layouts",
+    "Components/Menu",
     "Components/NavBar",
     "Components/NavBar/Assets",
     "Components/Navigation",
