@@ -281,7 +281,7 @@ exports[`TransactionFiltersCard > renders the facets with their header 1`] = `
                 class="group relative flex items-center pr-14"
               >
                 <div
-                  class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                  class="relative flex gap-x-3 select-none w-auto min-w-0 [&.static]:relative cursor-pointer"
                 >
                   <div
                     class="flex h-6 items-center"
@@ -305,14 +305,19 @@ exports[`TransactionFiltersCard > renders the facets with their header 1`] = `
                       >
                         GET
                       </span>
-                      <span
-                        class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                      >
-                        543
-                      </span>
                     </label>
                   </div>
                 </div>
+                <label
+                  class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                  for="[id-9]-0"
+                >
+                  <span
+                    class="text-[11px] text-gray-500 font-light tabular-nums"
+                  >
+                    543
+                  </span>
+                </label>
               </div>
             </div>
           </div>

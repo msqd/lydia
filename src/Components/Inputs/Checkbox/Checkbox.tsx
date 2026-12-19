@@ -40,6 +40,8 @@ export function Checkbox({
       className={twMerge(
         "relative flex gap-x-3 select-none w-full",
         containerProps.className,
+        // The label's overlay is anchored to this container, so `static` (a consumer class) is read as `relative`.
+        "[&.static]:relative",
         disabled ? "" : "cursor-pointer",
       )}
     >

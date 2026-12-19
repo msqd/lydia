@@ -338,3 +338,42 @@ export const NestedWalkthrough: Story = {
     await expectFilters({});
   },
 };
+
+/**
+ * Every control of an option row receives its own click: the fold chevron, the checkbox, the name and count (the
+ * checkbox's label) and "only". Hit-tested in a browser at each control's centre, since jsdom does no hit testing;
+ * "only" is forced visible as hovering the row shows it.
+ */
+export const EachControlReceivesItsOwnClick: Story = {
+  tags: ["!dev", "!autodocs"],
+  args: nestedArgs,
+  // "only" is offered once something is ticked.
+  render: (args) => <NestedFacet {...args} initial={["500"]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const classBox = canvas.getByRole("checkbox", { name: /^4xx/ });
+    const chevron = canvas.getByRole("button", { name: "4xx codes" });
+    const box = canvas.getByRole("checkbox", { name: /^failure/ });
+    const row = box.closest<HTMLElement>(".group")!;
+    const only = within(row).getByRole("button", { name: "only" });
+    // The same state as hovering the row.
+    only.parentElement!.style.opacity = "1";
+
+    const hitAtCentre = (element: Element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2);
+    };
+    // A label's `for` names the input a click on it ticks.
+    const tickedBy = (hit: Element | null) => hit?.closest("label")?.htmlFor;
+
+    await expect(chevron.contains(hitAtCentre(chevron))).toBe(true);
+    await expect(only.contains(hitAtCentre(only))).toBe(true);
+    // The box sits under its label's overlay: a click on it reaches the input either way.
+    await expect(tickedBy(hitAtCentre(classBox))).toBe(classBox.id);
+    await expect(tickedBy(hitAtCentre(box))).toBe(box.id);
+    const name = within(row).getByText("failure");
+    await expect(tickedBy(hitAtCentre(name))).toBe(box.id);
+    const count = row.querySelectorAll("label")[1];
+    await expect(tickedBy(hitAtCentre(count))).toBe(box.id);
+  },
+};

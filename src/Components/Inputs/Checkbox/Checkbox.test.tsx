@@ -130,6 +130,13 @@ describe("Checkbox component", () => {
       defaultClasses: ["font-medium", "text-gray-900", "cursor-pointer", "label-class"],
     });
   });
+
+  it("reads a static container class as relative, so the label overlay stays on its row", () => {
+    customRender(<Checkbox name="test-checkbox" containerProps={{ className: "static" }} />);
+
+    const container = screen.getByText("test-checkbox").closest("div")?.parentElement;
+    expect(container).toHaveClass("static", "[&.static]:relative");
+  });
 });
 
 describe("Checkbox indeterminate", () => {

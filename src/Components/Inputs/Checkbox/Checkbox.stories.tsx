@@ -137,3 +137,47 @@ export const WithInteractionTest: Story = {
     expect(checkbox).not.toBeChecked();
   },
 };
+
+/**
+ * A click anywhere on the row ticks the box, whatever the container's classes: the label's overlay is anchored to
+ * the container, so a `static` class (read as `relative`) cannot let it spill over the row around it. Hit-tested
+ * in a browser, since jsdom does no hit testing.
+ */
+export const ClickAnywhereOnTheRow: Story = {
+  tags: ["!dev", "!autodocs"],
+  args: { name: "row-checkbox", label: "A row with a long enough label to hit" },
+  play: async ({ canvasElement }) => {
+    const box = within(canvasElement).getByRole("checkbox");
+    const row = box.closest<HTMLElement>(".relative")!;
+    const { left, right, top, bottom } = row.getBoundingClientRect();
+    const middle = (top + bottom) / 2;
+    for (const x of [left + 1, right - 1]) {
+      const hit = document.elementFromPoint(x, middle);
+      await expect(hit?.closest("label")?.htmlFor === box.id || hit === box).toBe(true);
+    }
+  },
+};
+
+/** A `static` container class keeps the overlay on its own row: the button beside it receives its own click. */
+export const StaticContainerKeepsNeighbourClickable: Story = {
+  tags: ["!dev", "!autodocs"],
+  args: { name: "static-checkbox", label: "Static container", containerProps: { className: "static w-auto min-w-0" } },
+  render: (args) => (
+    <div className="relative flex items-center gap-4 p-4">
+      <Checkbox {...args} />
+      <button type="button">neighbour</button>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole("button", { name: "neighbour" });
+    const { left, top, width, height } = button.getBoundingClientRect();
+    await expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(button);
+    // The row's own corner still ticks the box.
+    const box = canvas.getByRole("checkbox");
+    const container = box.closest<HTMLElement>("div.flex")!.parentElement!;
+    const rect = container.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.right - 1, rect.top + rect.height / 2);
+    await expect(hit?.closest("label")?.htmlFor).toBe(box.id);
+  },
+};
