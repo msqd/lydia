@@ -128,6 +128,38 @@ describe("JsonTreeView Component", () => {
   });
 });
 
+describe("JsonTreeView collapsed summary", () => {
+  // The row of a key: its name, the opening bracket and the summary of a collapsed value
+  const row = (key: string) => screen.getByText(`${key}:`).parentElement;
+
+  it.each([
+    ["array", [1, 2, 3], "[ 3 items ]"],
+    ["array of one", [1], "[ 1 item ]"],
+    ["empty array", [], "[ 0 items ]"],
+    ["object", { x: 1, y: 2 }, "{ 2 properties }"],
+    ["object of one key", { x: 1 }, "{ 1 property }"],
+    ["empty object", {}, "{ 0 properties }"],
+  ])("closes a collapsed %s with its own bracket and a count that agrees", (_label, value, summary) => {
+    render(<JsonTreeView data={{ value }} />);
+    expect(row("value")).toHaveTextContent(`value:${summary}`);
+  });
+
+  it("summarises arrays in objects and objects in arrays", () => {
+    render(<JsonTreeView data={[{ a: [1], b: 2 }, [{ c: 1 }]]} />);
+    expect(row("0")).toHaveTextContent("0:{ 2 properties }");
+    expect(row("1")).toHaveTextContent("1:[ 1 item ]");
+    fireEvent.click(row("0")?.querySelector("button") as HTMLElement);
+    expect(row("a")).toHaveTextContent("a:[ 1 item ]");
+  });
+
+  it("shows no summary once a node is expanded, and closes it with its bracket", () => {
+    const { container } = render(<JsonTreeView data={{ value: [1, 2] }} initiallyExpanded />);
+    expect(container).not.toHaveTextContent(/items/);
+    expect(container).not.toHaveTextContent(/propert/);
+    expect(container).toHaveTextContent(/\]\s*\}$/);
+  });
+});
+
 describe("JsonTreeView depth cap", () => {
   const nested = (levels: number) => JSON.parse("[".repeat(levels) + "]".repeat(levels));
 

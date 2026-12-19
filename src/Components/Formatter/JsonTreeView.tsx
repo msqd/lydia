@@ -231,12 +231,7 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
                 …
               </span>
             ) : (
-              !isExpanded && (
-                <span className="text-gray-500">
-                  {" "}
-                  {size} {nodeType === "object" ? "properties" : "items"} {"}"}
-                </span>
-              )
+              !isExpanded && <span className="text-gray-500"> {summary(nodeType, size)}</span>
             )}
           </span>
         ) : (
@@ -277,6 +272,12 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
       )}
     </div>
   );
+}
+
+// The count and closing bracket a collapsed node shows after its opening bracket
+function summary(nodeType: NodeType, size: number | null): string {
+  const one = size === 1;
+  return nodeType === "object" ? `${size} ${one ? "property" : "properties"} }` : `${size} ${one ? "item" : "items"} ]`;
 }
 
 // Helper function to determine the type of a JSON value
