@@ -52,8 +52,7 @@
         "noExplicitAny": "off"
       },
       "style": {
-        // Mostly test files and Storybook args, where a failed assertion is wanted.
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "error"
       },
       "complexity": {
         // ChartBarCalculator, ChartTooltipFormatter and TimeFormatter are public classes of static helpers.
@@ -90,6 +89,21 @@
         "!**/__snapshots__/**"
       ],
       "linter": { "rules": { "correctness": { "noComponentHookFactories": "error" } } }
+    },
+    {
+      // A `!` hides a possible `undefined` that crashes at run time: an error in shipped code. Tests and stories
+      // keep it, where a failed assertion is wanted. Same set as NOT_SHIPPED in scripts/not-shipped.ts.
+      "includes": [
+        "**/*.stories.*",
+        "**/*.test.*",
+        "**/*.test-d.*",
+        "**/*.bench.*",
+        "**/*.samples.*",
+        "**/*.test-utils.*",
+        "**/Testing.*",
+        "**/__snapshots__/**"
+      ],
+      "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
     }
   ],
   "javascript": {
