@@ -97,6 +97,36 @@ describe("SummaryPerformancesChart", () => {
   });
 
   describe("Tooltip", () => {
+    const tooltipFormatter = () => {
+      const calls = vi.mocked(ReactEChartsCore).mock.calls;
+      const { tooltip } = calls[calls.length - 1][0].option as {
+        tooltip: { formatter: (params: unknown) => string };
+      };
+      return tooltip.formatter;
+    };
+
+    it("shows the name, the value and the TPDEX rating of the first series", () => {
+      render(<SummaryPerformancesChart data={mockData} />);
+
+      expect(tooltipFormatter()([{ name: "10:05", value: 95 }, { name: "ignored", value: 1 }])).toBe(
+        "<strong>10:05</strong><br/><small>Average TPDEX: 95 (A)</small>",
+      );
+    });
+
+    it("throws on an empty series list, as before", () => {
+      render(<SummaryPerformancesChart data={mockData} />);
+
+      expect(() => tooltipFormatter()([])).toThrow(TypeError);
+    });
+
+    it("rates a missing value as the last rating, as before", () => {
+      render(<SummaryPerformancesChart data={mockData} />);
+
+      expect(tooltipFormatter()([{ name: "10:05" }])).toBe(
+        "<strong>10:05</strong><br/><small>Average TPDEX: undefined (G)</small>",
+      );
+    });
+
     it("escapes the name and the value", () => {
       render(<SummaryPerformancesChart data={mockData} />);
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
