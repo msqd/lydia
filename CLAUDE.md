@@ -24,3 +24,8 @@ descriptions, code comments or documentation.
   defect issue before the GO.
 - Does an issue need a package version that `minimumReleaseAge` (`pnpm-workspace.yaml`) still refuses on the first
   day of WORK? Install refuses it until then: the issue waits for a later sprint.
+- Does an issue, or an option offered for it, rest on how an API, a tool or a setting behaves (what a type can
+  express, how a tool resolves a path, whether a setting applies in the test runner)? Run it to check, never from
+  code, comments or docs alone.
+- Does an issue add a public field or prop fed by consumer data? Its criteria state what each absent or invalid value
+  does (missing, `null`, blank, wrong type).
