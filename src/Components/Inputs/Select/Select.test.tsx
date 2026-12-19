@@ -321,3 +321,21 @@ describe("Select trigger customisation", () => {
     expect(trigger()).not.toHaveClass("w-full", "px-2.5");
   });
 });
+
+describe("Select with other controls on the page", () => {
+  it("leaves them reachable while the list is open: the page is not made inert", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">neighbour</button>
+        <Select label="State" options={options} value="open" onChange={vi.fn()} />
+      </>,
+    );
+
+    await user.click(trigger());
+    await screen.findByRole("listbox");
+
+    expect(screen.getByRole("button", { name: "neighbour" })).toBeInTheDocument();
+    expect(screen.getByText("neighbour").closest("[aria-hidden], [inert]")).toBeNull();
+  });
+});

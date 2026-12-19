@@ -125,6 +125,7 @@ export function Select({
       </ListboxButton>
       <ListboxOptions
         anchor={{ to: "bottom start", gap: 4, padding: 8 }}
+        modal={false}
         className="z-50 max-h-64 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none"
       >
         {uniqueOptions.map((option) => (
