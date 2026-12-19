@@ -5,9 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
-  useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -55,44 +53,43 @@ function OptionContent({ option, reserveIcon }: { option: SelectOption; reserveI
   );
 }
 
-/** The share of the trigger that must stay visible, in its scroll containers and the viewport, for the list to stay. */
-const MIN_VISIBLE_TRIGGER = 0.5;
-
 /**
  * The list is portalled, so scrolling the trigger out of a clipping box (sideways, by keyboard or trackpad: no
  * pointer event) would leave it floating, hit-testable, outside the box. An intersection observer sees that
- * clipping, whatever the ancestor, and asks for the list to close.
+ * clipping, whatever the ancestor and the viewport included, and reports whether any part of the trigger shows.
  */
-function CloseWhenTriggerHidden({
+function WatchTriggerVisibility({
   open,
   triggerRef,
-  onHidden,
+  onHiddenChange,
 }: {
   open: boolean;
   triggerRef: RefObject<HTMLButtonElement | null>;
-  onHidden: () => void;
+  onHiddenChange: (hidden: boolean) => void;
 }) {
   useEffect(() => {
     const trigger = triggerRef.current;
     if (!open || !trigger || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const latest = entries[entries.length - 1];
-        if (latest && latest.intersectionRatio < MIN_VISIBLE_TRIGGER) onHidden();
-      },
-      { threshold: [0, MIN_VISIBLE_TRIGGER, 1] },
-    );
+    const observer = new IntersectionObserver((entries) => {
+      const latest = entries[entries.length - 1];
+      if (latest) onHiddenChange(!latest.isIntersecting);
+    });
     observer.observe(trigger);
-    return () => observer.disconnect();
-  }, [open, triggerRef, onHidden]);
+    return () => {
+      observer.disconnect();
+      onHiddenChange(false);
+    };
+  }, [open, triggerRef, onHiddenChange]);
   return null;
 }
 
 /**
  * A pick-one control following the WAI-ARIA listbox pattern, built on Headless UI's `Listbox`. The trigger looks
  * like a secondary `Button` with a chevron; the chosen option is tinted in the list. The list renders in a portal
- * anchored under the trigger (above it when there is no room), so no scrolling or `overflow-hidden` parent clips it;
- * it closes when its trigger scrolls out of view.
+ * anchored under the trigger (above it when there is no room), so no scrolling or `overflow-hidden` parent clips it.
+ * While its trigger is scrolled fully out of view (out of a scroll container or the viewport), the open list is
+ * hidden, not closed: transparent and out of hit testing, it shows again, anchored, when the trigger comes back.
+ * Focus inside it stays there (`visibility: hidden` would drop it on `body`), and no remount resets the select.
  */
 export function Select({
   options,
@@ -123,26 +120,10 @@ export function Select({
   const hasLabel = label.trim() !== "";
   const disabled = uniqueOptions.length === 0 || !onChange;
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLElement>(null);
-  // Headless UI 2.2.9 offers no way to close a Listbox from outside (no `close` in its slot, no close provider, its
-  // state machine not exported): a new key mounts it closed. The remount drops the list's focus on `body`, so focus
-  // held in the list goes back to the trigger, without scrolling it into view.
-  const [closeCount, setCloseCount] = useState(0);
-  const refocusTrigger = useRef(false);
-  const closeList = useCallback(() => {
-    refocusTrigger.current = listRef.current?.contains(document.activeElement) ?? false;
-    setCloseCount((count) => count + 1);
-  }, []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each remount, which `closeCount` keys.
-  useLayoutEffect(() => {
-    if (!refocusTrigger.current) return;
-    refocusTrigger.current = false;
-    triggerRef.current?.focus({ preventScroll: true });
-  }, [closeCount]);
+  const [triggerHidden, setTriggerHidden] = useState(false);
 
   return (
     <Listbox
-      key={closeCount}
       as="div"
       value={selected?.value ?? null}
       onChange={(next: string | null) => {
@@ -159,7 +140,7 @@ export function Select({
           ) : ariaLabel ? (
             <Label className="sr-only">{ariaLabel}</Label>
           ) : null}
-          <CloseWhenTriggerHidden open={open} triggerRef={triggerRef} onHidden={closeList} />
+          <WatchTriggerVisibility open={open} triggerRef={triggerRef} onHiddenChange={setTriggerHidden} />
           <ListboxButton
             ref={triggerRef}
             onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
@@ -191,10 +172,12 @@ export function Select({
             <ChevronUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-gray-400" />
           </ListboxButton>
           <ListboxOptions
-            ref={listRef}
             anchor={{ to: "bottom start", gap: 4, padding: 8 }}
             modal={false}
-            className="z-50 max-h-64 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none"
+            className={twMerge(
+              "z-50 max-h-64 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none",
+              triggerHidden && "pointer-events-none opacity-0",
+            )}
           >
             {uniqueOptions.map((option) => (
               <ListboxOption
