@@ -216,6 +216,56 @@ describe("ToastContext", () => {
     expect(result.current.toasts[1].title).toBe("Toast 3");
   });
 
+  it("never drops a persistent toast past the maxToasts limit", async () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ToastProvider maxToasts={2}>{children}</ToastProvider>
+    );
+    const { result } = renderHook(() => useToast(), { wrapper });
+
+    await act(async () => {
+      result.current.addToast({ type: "error", title: "Persistent", duration: 0 });
+    });
+    for (const title of ["Second", "Third", "Fourth"]) {
+      await act(async () => {
+        result.current.addToast({ type: "info", title });
+      });
+    }
+
+    expect(result.current.toasts.map((t) => t.title)).toEqual(["Persistent", "Fourth"]);
+  });
+
+  it("lets the stack grow rather than drop a persistent toast when every toast is persistent", async () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ToastProvider maxToasts={2}>{children}</ToastProvider>
+    );
+    const { result } = renderHook(() => useToast(), { wrapper });
+
+    for (const title of ["One", "Two", "Three"]) {
+      await act(async () => {
+        result.current.addToast({ type: "error", title, duration: 0 });
+      });
+    }
+
+    expect(result.current.toasts.map((t) => t.title)).toEqual(["One", "Two", "Three"]);
+  });
+
+  it("treats a defaultDuration of 0 as persistent", async () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ToastProvider maxToasts={1} defaultDuration={0}>
+        {children}
+      </ToastProvider>
+    );
+    const { result } = renderHook(() => useToast(), { wrapper });
+
+    for (const title of ["One", "Two"]) {
+      await act(async () => {
+        result.current.addToast({ type: "info", title });
+      });
+    }
+
+    expect(result.current.toasts).toHaveLength(2);
+  });
+
   it("uses defaultDuration for toasts", async () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ToastProvider defaultDuration={10000}>{children}</ToastProvider>

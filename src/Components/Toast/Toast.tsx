@@ -1,6 +1,6 @@
 import { Transition } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/20/solid";
-import type { ComponentProps, ReactElement } from "react";
+import type { ComponentProps, KeyboardEvent, ReactElement } from "react";
 import { Fragment, useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -94,6 +94,7 @@ export function Toast({
   onClose,
   show,
   className,
+  onKeyDown,
   ...props
 }: ToastProps) {
   // Local dismissal keeps the leave transition playing after a close click or the auto-close timer
@@ -124,6 +125,11 @@ export function Toast({
     setDismissed(true);
   };
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event);
+    if (event.key === "Escape" && !event.defaultPrevented) handleClose();
+  };
+
   return (
     <Transition
       show={isShowing}
@@ -147,13 +153,14 @@ export function Toast({
         aria-live="assertive"
         aria-atomic="true"
         {...props}
+        onKeyDown={handleKeyDown}
       >
         <div className="p-4">
           <div className="flex items-start">
             <div className={twMerge("flex-shrink-0", iconClasses[type])}>{icons[type]}</div>
             <div className="ml-3 flex-1 mr-2">
-              <p className="text-sm font-medium break-words">{title}</p>
-              {message && <p className="mt-1 text-sm opacity-90 break-words">{message}</p>}
+              <p className="text-sm font-medium wrap-anywhere">{title}</p>
+              {message && <p className="mt-1 text-sm opacity-90 wrap-anywhere">{message}</p>}
             </div>
             <div className="flex-shrink-0 flex">
               <button

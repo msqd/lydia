@@ -68,18 +68,12 @@ export function ToastProvider({
       const id = `toast-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
 
       setToasts((prevToasts) => {
-        // If we have reached the maximum number of toasts, remove the oldest one
-        const newToasts = prevToasts.length >= maxToasts ? prevToasts.slice(1) : prevToasts;
+        const newToast = { ...toast, id, show: true, duration: toast.duration ?? defaultDuration };
+        const next = [...prevToasts, newToast];
 
-        return [
-          ...newToasts,
-          {
-            ...toast,
-            id,
-            show: true,
-            duration: toast.duration ?? defaultDuration,
-          },
-        ];
+        // Over the limit, drop the oldest toast that would have expired anyway: a persistent one stays
+        const droppable = prevToasts.findIndex((t) => t.duration !== 0);
+        return next.length > maxToasts && droppable !== -1 ? next.filter((_, index) => index !== droppable) : next;
       });
 
       return id;

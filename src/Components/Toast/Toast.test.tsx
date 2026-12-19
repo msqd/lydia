@@ -188,4 +188,34 @@ describe("Toast Component", () => {
 
     expect(screen.getByRole("alert")).toHaveClass("custom-test-class");
   });
+
+  it("dismisses on Escape from the focused close button", () => {
+    render(<Toast id="esc" type="error" title="Persistent" duration={0} show={true} onClose={mockOnClose} />);
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Close notification" }), { key: "Escape" });
+
+    expect(mockOnClose).toHaveBeenCalledWith("esc");
+  });
+
+  it("keeps the toast on other keys and on an Escape its own onKeyDown handled", () => {
+    const onKeyDown = vi.fn((event: React.KeyboardEvent) => event.preventDefault());
+    render(
+      <Toast
+        id="esc"
+        type="error"
+        title="Persistent"
+        duration={0}
+        show={true}
+        onClose={mockOnClose}
+        onKeyDown={onKeyDown}
+      />,
+    );
+    const close = screen.getByRole("button", { name: "Close notification" });
+
+    fireEvent.keyDown(close, { key: "a" });
+    fireEvent.keyDown(close, { key: "Escape" });
+
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
+    expect(mockOnClose).not.toHaveBeenCalled();
+  });
 });
