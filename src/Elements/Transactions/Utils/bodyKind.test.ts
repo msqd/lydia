@@ -57,6 +57,23 @@ describe("resolveBody", () => {
     expect(resolved.kind).toBe("binary");
   });
 
+  describe("a source", () => {
+    it.each([[null], [""], [undefined]])("is absent when null, whatever the content (%j)", (content) => {
+      const resolved = resolveBody({ content: content as undefined, source: null as unknown as undefined });
+      expect(resolved).toEqual(resolveBody({ content: content as undefined }));
+      expect(resolved.fromSource).toBe(false);
+    });
+
+    it.each([[null], [""], [undefined]])("still decides a body from a non-null source with content %j", (content) => {
+      expect(resolveBody({ content: content as undefined, source: { url: "/a" } }).fromSource).toBe(true);
+    });
+
+    it("leaves a non-empty content unchanged when null", () => {
+      const resolved = resolveBody({ content: "x", source: null as unknown as undefined, contentType: "text" });
+      expect(resolved).toEqual(resolveBody({ content: "x", contentType: "text" }));
+    });
+  });
+
   it("does not preview a body too deeply nested to serialise", () => {
     const deep: Record<string, unknown> = {};
     let node = deep;

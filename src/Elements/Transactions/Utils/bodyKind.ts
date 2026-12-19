@@ -36,12 +36,12 @@ export interface ResolvedBody {
  * content, falls back on the `Content-Type` header, then on binary.
  */
 export function resolveBody({ content, contentType, mediaType, source, headers }: BodyInput): ResolvedBody {
-  // A raw JSON backend may send anything: a `null` content, a media type that is not a string or is blank
+  // A raw JSON backend may send anything: a `null` content or source, a media type that is not a string or is blank
   // counts as absent.
   const declared = nonBlank(mediaType);
   const kind = declared === undefined ? contentType : mediaTypeKind(declared);
 
-  if (source !== undefined && (content == null || content === "")) {
+  if (source != null && (content == null || content === "")) {
     const effectiveMediaType = declared ?? nonBlank(findHeader(headers, "Content-Type"));
     return {
       kind: kind ?? (effectiveMediaType === undefined ? "binary" : mediaTypeKind(effectiveMediaType)),
