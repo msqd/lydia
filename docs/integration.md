@@ -67,8 +67,8 @@ import "./index.css";
 ```
 
 - `theme.css` holds the fonts and the theme tokens (`@theme static`). It does not import Tailwind.
-- `components.css` is plain CSS for the few components that need it (date input, range slider, syntax
-  highlighting), written on the theme variables.
+- `components.css` is plain CSS for the few components that need it (date input, range slider, network map
+  scrollbar, syntax highlighting), written on the theme variables.
 - `components.css` also tells Tailwind to scan Lydia's compiled components for class names (an `@source`
   relative to the file itself), so you write no `@source` and no path to `node_modules`, in a monorepo too.
 - The fonts are loaded from the package by relative URLs: your bundler emits them with your assets.
