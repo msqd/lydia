@@ -98,11 +98,13 @@ export const ErrorFallback: FunctionComponent<ErrorFallbackProps> = ({
       {showDetails && (
         // A labelled region, as aria-label is prohibited on a bare <pre>; focusable so that keyboard users can scroll it
         // (axe scrollable-region-focusable).
+        // biome-ignore lint/a11y/useSemanticElements: a <section> cannot hold the text of a <pre>
         <pre
-          role="region"
-          tabIndex={0}
           aria-label="Error details"
           className="mt-6 max-h-48 overflow-auto rounded-sm bg-gray-100 p-3 text-left font-mono text-xs text-gray-800"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable-region-focusable (axe) needs the tab stop
+          tabIndex={0}
+          role="region"
         >
           {describeError(error)}
         </pre>

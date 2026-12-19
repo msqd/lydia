@@ -639,10 +639,14 @@ describe("DataTable", () => {
         ["textarea", () => <textarea data-testid="target" aria-label="Notes" />],
         [
           "[contenteditable]",
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: a contenteditable div is a control, its tab stop is the case
           () => <div data-testid="target" contentEditable suppressContentEditableWarning tabIndex={0} />,
         ],
+        // biome-ignore lint/a11y/useSemanticElements: a div standing in for the native control is the case under test
         ['role="button"', () => <div data-testid="target" role="button" tabIndex={0} />],
+        // biome-ignore lint/a11y/useSemanticElements: a div standing in for the native control is the case under test
         ['role="link"', () => <div data-testid="target" role="link" tabIndex={0} />],
+        // biome-ignore lint/a11y/useSemanticElements: a div standing in for the native control is the case under test
         ['role="checkbox"', () => <div data-testid="target" role="checkbox" aria-checked="false" tabIndex={0} />],
         ['role="switch"', () => <div data-testid="target" role="switch" aria-checked="false" tabIndex={0} />],
         ['role="menuitem"', () => <div data-testid="target" role="menuitem" tabIndex={0} />],
@@ -659,6 +663,7 @@ describe("DataTable", () => {
         ],
         [
           'contenteditable="false"',
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: a div with a tab stop that is not editable is the case
           () => <div data-testid="target" contentEditable={false} suppressContentEditableWarning tabIndex={0} />,
         ],
         [
@@ -669,6 +674,7 @@ describe("DataTable", () => {
               data-testid="target"
               {...({ contentEditable: "False" } as object)}
               suppressContentEditableWarning
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: a div with a tab stop that is not editable is the case
               tabIndex={0}
             />
           ),

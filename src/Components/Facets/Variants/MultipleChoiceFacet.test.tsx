@@ -28,7 +28,7 @@ describe("MultipleChoiceFacet", () => {
   it("renders with default props", () => {
     render(<MultipleChoiceFacet {...defaultProps} />);
 
-    expect(screen.getByText("Test Filter")).toBeInTheDocument();
+    expect(screen.getByText("Test Filter", { ignore: "legend" })).toBeInTheDocument();
     expect(screen.getByText("Option 1")).toBeInTheDocument();
     expect(screen.getByText("10")).toBeInTheDocument();
     expect(screen.getByText("Option 2")).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe("MultipleChoiceFacet", () => {
   it("can be rendered in closed state", () => {
     render(<MultipleChoiceFacet {...defaultProps} defaultOpen={false} />);
 
-    expect(screen.getByText("Test Filter")).toBeInTheDocument();
+    expect(screen.getByText("Test Filter", { ignore: "legend" })).toBeInTheDocument();
     // When closed, the checkboxes should not be visible
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
@@ -266,6 +266,7 @@ describe("MultipleChoiceFacet", () => {
     // "Option 1, checkbox, checked" and never says what is being narrowed.
     const group = screen.getByRole("group", { name: "Test Filter" });
     expect(within(group).getAllByRole("checkbox")).toHaveLength(3);
+    expect(group.tagName).toBe("FIELDSET");
   });
 });
 

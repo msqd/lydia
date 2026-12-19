@@ -222,13 +222,8 @@ export function MultipleChoiceFacet({
   const labelOf = (meta: FilterMeta) => meta.label || (meta.name === "NULL" && fallbackName ? fallbackName : meta.name);
 
   const renderCodes = (option: NestedOption, index: number, state: OptionState, folded: boolean) => (
-    <div
-      id={idOf(index, "codes")}
-      role="group"
-      aria-label={labelOf(option)}
-      hidden={folded}
-      className="space-y-2 ps-11 pt-2"
-    >
+    <fieldset id={idOf(index, "codes")} hidden={folded} className="min-w-0 space-y-2 ps-11 pt-2">
+      <legend className="sr-only">{labelOf(option)}</legend>
       {option.under.map((code, codeIndex) => (
         <OptionRow
           key={code.name}
@@ -241,7 +236,7 @@ export function MultipleChoiceFacet({
           onOnly={onlyFor(code.name, idOf(index, codeIndex))}
         />
       ))}
-    </div>
+    </fieldset>
   );
 
   /**
@@ -340,20 +335,16 @@ export function MultipleChoiceFacet({
        * reader announces "Option 1, checkbox, checked" and never says what is
        * being narrowed (WCAG 1.3.1).
        *
-       * `role="group"` rather than `radiogroup`, which is for a single choice.
-       * `aria-label` rather than `aria-labelledby`: the button's id is
-       * headlessui's and is not exposed, and `title` is a required string on
-       * this component, so labelling from it cannot go undefined.
+       * A `fieldset`, not a `radiogroup`, which is for a single choice. Its
+       * `legend` is visually hidden, as the title is already on the button, and
+       * `title` is a required string on this component, so the name cannot go
+       * undefined.
        */}
       {caption && <FacetCountsCaption id={idOf("caption")}>{caption}</FacetCountsCaption>}
-      <div
-        role="group"
-        aria-label={title}
-        aria-describedby={caption ? idOf("caption") : undefined}
-        className="space-y-2"
-      >
+      <fieldset aria-describedby={caption ? idOf("caption") : undefined} className="min-w-0 space-y-2">
+        <legend className="sr-only">{title}</legend>
         {options.map(renderOption)}
-      </div>
+      </fieldset>
     </Foldable>
   );
 }

@@ -125,6 +125,15 @@ describe("HeadersDisplay diff mode", () => {
     expect(screen.getAllByRole("img")).toHaveLength(4);
   });
 
+  it("names only the marked rows' gutters", () => {
+    const { container } = render(
+      <HeadersDisplay headers={[h("a", "same"), h("b", "new")]} baseline={[h("a", "same")]} />,
+    );
+
+    expect(container.querySelectorAll("[aria-label]")).toHaveLength(1);
+    expect(container.querySelectorAll("[aria-label]")[0]).toHaveAttribute("role", "img");
+  });
+
   it("tints removed and added rows only", () => {
     const { container } = render(
       <HeadersDisplay headers={[h("a", "1"), h("b", "2")]} baseline={[h("a", "1"), h("c", "3")]} />,

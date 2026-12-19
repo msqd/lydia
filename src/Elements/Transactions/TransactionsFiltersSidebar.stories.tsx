@@ -134,9 +134,9 @@ export const InteractiveExample: Story = {
 
     // Verify we can find the filter sections
     await waitFor(() => {
-      expect(canvas.getByText("Method")).toBeInTheDocument();
-      expect(canvas.getByText("Status")).toBeInTheDocument();
-      expect(canvas.getByText("Endpoint")).toBeInTheDocument();
+      expect(canvas.getByText("Method", { ignore: "legend" })).toBeInTheDocument();
+      expect(canvas.getByText("Status", { ignore: "legend" })).toBeInTheDocument();
+      expect(canvas.getByText("Endpoint", { ignore: "legend" })).toBeInTheDocument();
     });
   },
 };
