@@ -1,7 +1,7 @@
 import { Transition } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import type { ComponentProps, KeyboardEvent, ReactElement } from "react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export type ToastType = "success" | "error" | "warning" | "info";
@@ -107,23 +107,21 @@ export function Toast({
   }
   const isShowing = show && !dismissed;
 
+  // Stable, so a re-render never re-arms the auto-close timer
+  const handleClose = useCallback(() => {
+    setDismissed(true);
+  }, []);
+
   // Auto-close the toast after duration
   useEffect(() => {
     if (!isShowing || !duration) return;
 
-    const timer = setTimeout(() => {
-      handleClose();
-    }, duration);
+    const timer = setTimeout(handleClose, duration);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [isShowing, duration]);
-
-  // Handle closing the toast
-  const handleClose = () => {
-    setDismissed(true);
-  };
+  }, [isShowing, duration, handleClose]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);

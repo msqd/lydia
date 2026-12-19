@@ -129,6 +129,25 @@ describe("Toast Component", () => {
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps its dismiss timer running across re-renders", () => {
+    const { rerender } = render(
+      <Toast id="test-toast-1" type="success" title="Test Toast" show={true} duration={3000} onClose={mockOnClose} />,
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    rerender(
+      <Toast id="test-toast-1" type="success" title="Updated" show={true} duration={3000} onClose={mockOnClose} />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
   it("does not show when show is false", () => {
     const { container } = render(
       <Toast id="test-toast-1" type="success" title="Test Toast" show={false} onClose={mockOnClose} />,
