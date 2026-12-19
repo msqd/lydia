@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { MouseEvent, Ref } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { twMerge } from "tailwind-merge";
 import { type ChoiceInputProps, useChoiceInputId } from "../choiceInput";
@@ -34,10 +34,22 @@ export function Checkbox({
     if (inputRef.current) inputRef.current.indeterminate = indeterminate;
   }, [indeterminate]);
 
+  // A click on the container itself (its padding, its extra height, an empty grid track) lands outside the row the
+  // label's overlay covers: hand it to the input. A click inside the row targets the label or the input, never this.
+  const handleContainerClick = (event: MouseEvent<HTMLDivElement>) => {
+    containerProps.onClick?.(event);
+    if (event.target !== event.currentTarget) return;
+    inputRef.current?.click();
+    inputRef.current?.focus();
+  };
+
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut to the input, which the keyboard reaches itself
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the input takes Tab and Space on its own
     <div
       {...containerProps}
       className={twMerge("flex select-none w-full", containerProps.className, disabled ? "" : "cursor-pointer")}
+      onClick={handleContainerClick}
     >
       {/* The row the label's overlay covers: positioned here, out of reach of the consumer's container classes. */}
       <div className="relative flex flex-1 gap-x-3 min-w-0">

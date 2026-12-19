@@ -215,6 +215,8 @@ const ContainerPositionKeepsNeighbourClickable = (width: number): Story => ({
       const button = canvas.getByRole("button", { name: `${name} neighbour` });
       await expect(centre(button), name).toBe(button);
       const box = canvas.getByRole("checkbox", { name: `${name} box` });
+      await userEvent.click(button);
+      await expect(box, name).not.toBeChecked();
       await expect(centre(canvas.getByText(`${name} box`))?.closest("label")?.htmlFor, name).toBe(box.id);
     }
   },
@@ -227,5 +229,104 @@ export const ContainerPositionKeepsNeighbourClickableAt390: Story = {
 
 export const ContainerPositionKeepsNeighbourClickableAt1280: Story = {
   ...ContainerPositionKeepsNeighbourClickable(1280),
+  globals: { viewport: { value: "desktop1280" } },
+};
+
+/** Container layouts that leave room around the row, each with the point of a click outside the row. */
+const clickAreaCases: {
+  name: string;
+  containerProps: ComponentProps<"div">;
+  point: (container: DOMRect) => [number, number];
+}[] = [
+  { name: "p-4 padding", containerProps: { className: "p-4" }, point: ({ left, top }) => [left + 4, top + 4] },
+  {
+    name: "h-16 items-center, above the row",
+    containerProps: { className: "h-16 items-center" },
+    point: ({ left, top, width }) => [left + width / 2, top + 2],
+  },
+  {
+    name: "unfilled grid track",
+    containerProps: { className: "grid grid-cols-[1fr_6rem]" },
+    point: ({ right, top, height }) => [right - 4, top + height / 2],
+  },
+];
+
+const clickAreaChanges = fn();
+const clickAreaNeighbourClicks = fn();
+
+/**
+ * A click anywhere in the container ticks the box once and focuses it, the room the consumer's classes leave around
+ * the row included. A click on the box or the label ticks it once, and the button beside the container keeps its own.
+ */
+const ClickAnywhereInTheContainer = (width: number): Story => ({
+  tags: ["!dev", "!autodocs"],
+  args: { name: "click-area" },
+  parameters: { layout: "padded", viewport: testWidths },
+  render: () => (
+    <div className="space-y-4">
+      {clickAreaCases.map(({ name, containerProps }) => (
+        <div key={name} className="flex items-center gap-x-2">
+          <button type="button" onClick={() => clickAreaNeighbourClicks(name)}>
+            {name} neighbour
+          </button>
+          <Checkbox
+            name={name}
+            label={`${name} box`}
+            onChange={() => clickAreaChanges(name)}
+            containerProps={{ ...containerProps, "data-testid": `${name} container` } as ComponentProps<"div">}
+          />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(width);
+    const canvas = within(canvasElement);
+    const atCentre = (element: Element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2);
+    };
+    const changesOf = (name: string) => clickAreaChanges.mock.calls.filter(([changed]) => changed === name).length;
+    clickAreaChanges.mockClear();
+    clickAreaNeighbourClicks.mockClear();
+
+    for (const { name, point } of clickAreaCases) {
+      const box = canvas.getByRole("checkbox", { name: `${name} box` });
+      const container = canvas.getByTestId(`${name} container`);
+
+      const neighbour = canvas.getByRole("button", { name: `${name} neighbour` });
+      const onNeighbour = atCentre(neighbour);
+      await expect(onNeighbour, name).toBe(neighbour);
+      await userEvent.click(onNeighbour!);
+      await expect(clickAreaNeighbourClicks, name).toHaveBeenLastCalledWith(name);
+      await expect(box, name).not.toBeChecked();
+
+      const [x, y] = point(container.getBoundingClientRect());
+      const outsideTheRow = document.elementFromPoint(x, y);
+      // The point lies in the container itself, outside the row its label's overlay covers.
+      await expect(outsideTheRow, name).toBe(container);
+      await userEvent.click(outsideTheRow!);
+      await expect(box, name).toBeChecked();
+      await expect(box, name).toHaveFocus();
+      await expect(changesOf(name), name).toBe(1);
+
+      await userEvent.click(atCentre(box)!);
+      await expect(box, name).not.toBeChecked();
+      await expect(changesOf(name), name).toBe(2);
+
+      await userEvent.click(atCentre(canvas.getByText(`${name} box`))!);
+      await expect(box, name).toBeChecked();
+      await expect(changesOf(name), name).toBe(3);
+    }
+  },
+});
+
+export const ClickAnywhereInTheContainerAt390: Story = {
+  ...ClickAnywhereInTheContainer(390),
+  globals: { viewport: { value: "phone390" } },
+};
+
+export const ClickAnywhereInTheContainerAt1280: Story = {
+  ...ClickAnywhereInTheContainer(1280),
   globals: { viewport: { value: "desktop1280" } },
 };

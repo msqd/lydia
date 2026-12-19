@@ -1,6 +1,6 @@
 import { fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
+import { type ComponentProps, createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, expectComponentDefaults, screen } from "../../../Components/Utilities/Testing";
 import { Checkbox } from "./Checkbox";
@@ -73,6 +73,40 @@ describe("Checkbox component", () => {
     customRender(<Checkbox name="test-checkbox" />);
 
     expect(screen.getByText("test-checkbox")).toHaveClass("after:absolute", "after:inset-0");
+  });
+
+  it("ticks the box once and focuses it on a click on the container itself", () => {
+    const onChange = vi.fn();
+    const onClick = vi.fn();
+    customRender(
+      <Checkbox
+        name="test-checkbox"
+        onChange={onChange}
+        containerProps={{ className: "p-4", onClick, "data-testid": "container" } as ComponentProps<"div">}
+      />,
+    );
+
+    const checkbox = screen.getByRole("checkbox");
+    fireEvent.click(screen.getByTestId("container"));
+    expect(checkbox).toBeChecked();
+    expect(checkbox).toHaveFocus();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    // The consumer's handler still runs (once more for the input's click, as for a label's).
+    expect(onClick).toHaveBeenCalled();
+  });
+
+  it("ticks the box once on a click on the label or the box", () => {
+    const onChange = vi.fn();
+    customRender(<Checkbox name="test-checkbox" onChange={onChange} />);
+
+    const checkbox = screen.getByRole("checkbox");
+    fireEvent.click(screen.getByText("test-checkbox"));
+    expect(checkbox).toBeChecked();
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it("is reached with Tab and toggled with Space", async () => {
