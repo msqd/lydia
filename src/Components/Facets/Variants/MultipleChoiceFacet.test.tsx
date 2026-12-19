@@ -257,9 +257,6 @@ describe("MultipleChoiceFacet", () => {
     });
   });
 
-  // After the snapshots on purpose: they record headlessui's generated ids,
-  // which are numbered per render, so a test inserted above them renumbers
-  // every id and rewrites the snapshots for no reason of its own.
   it("groups the options under the facet title", () => {
     render(<MultipleChoiceFacet {...defaultProps} />);
 

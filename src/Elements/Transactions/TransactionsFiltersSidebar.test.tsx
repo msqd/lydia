@@ -199,8 +199,6 @@ describe("TransactionsFiltersSidebar", () => {
     expect(container.firstChild).toHaveAttribute("data-testid", "filters-sidebar");
   });
 
-  // After the snapshot tests: React's generated ids are part of the snapshots and depend on how
-  // many components rendered before them.
   it("offers no reset when the only bounds set are empty", () => {
     render(<TransactionsFiltersSidebar {...defaultProps} filters={{ time: { startDate: "", endDate: "" } }} />);
 

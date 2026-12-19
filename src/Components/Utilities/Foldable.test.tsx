@@ -111,10 +111,6 @@ describe("Foldable", () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
-  // After the snapshots on purpose: they record headlessui's generated ids,
-  // which are numbered per render, so a test inserted above them renumbers
-  // every id and rewrites the snapshots for no reason of its own.
-  //
   // The rail a Foldable sits in has its own heading, and only the consumer
   // knows what it is. Fixed at h5, a rail headed h2 produces h2 then h5 -- two
   // levels skipped, which axe reports as `heading-order` and WCAG 1.3.1 calls

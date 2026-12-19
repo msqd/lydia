@@ -167,9 +167,6 @@ describe("SingleChoiceFacet", () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
-  // After the snapshots on purpose: the snapshots record headlessui's generated
-  // ids, which are numbered per render, so a test inserted above them renumbers
-  // every id and rewrites both snapshots for no reason of its own.
   it("groups the options under the facet title", () => {
     render(<SingleChoiceFacet {...defaultProps} />);
 
