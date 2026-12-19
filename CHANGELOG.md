@@ -9,6 +9,54 @@ Versions 0.1.0 to 0.4.0 were internal releases consumed from git as `lydia`, nev
 
 <!-- towncrier release notes start -->
 
+## [0.10.0] - 2026-12-19
+
+### Breaking
+
+- `ExplorerPage` and `AlertsPage` no longer filter, sort, search or paginate: a consumer backed by a paginated API passes them one page of results. `useClientSideTransactions` stays the in-memory fallback.
+
+  Migrate `ExplorerPage`:
+
+  - Replace `transactions` (every transaction) with `endpoints`, the tree's counts per API and path (`{ apiName, segments, count }`; `endpointsOf(transactions)` from `@msqd/lydia/Models` derives them in memory; the `EndpointCount` type is exported from `@msqd/lydia/Models` and `@msqd/lydia/Elements/Transactions`), and `transactions`, now only the transactions of `selectedPath`, in the order to show.
+  - Pass the list props (`page`, `total`, `pageCount`, `itemsPerPage`, `onPageChange`, `isLoading`, `filters`, `search`, `onResetFilters`, `searchSlot`, `filtersSlot`, `favorites`, `onFavoriteChange`), which the page forwards to its list.
+  - A row click no longer opens the drawer by itself: 0.9 kept the selection in the page and found the detail in `transactions`. The drawer now opens on `selectedTransaction`, the full `DetailedTransaction`: fetch the detail when `onSelectTransaction` reports an id (an id to object change for a deep link: read the id from the URL, fetch, pass the object). `selectedTransactionId`, new in 0.10, only highlights the row. The drawer opens only on a controlled `selectedTransaction`: the `ControlledSelectedTransaction` story shows the wiring (`onSelectTransaction(id)`, load the detail, pass it as `selectedTransaction`). It follows the same rule as the other selection props: pass `null` from the first render (not `undefined`), then the object, then `null` to close; left `undefined` at the first render, the page ignores it and never opens the drawer.
+
+  Migrate `AlertsPage`: pass the selected alert's `transactions` and the same list props; fetch them when `onSelectAlert` reports the alert. The page used to build the search field and the filters itself: put them in `searchSlot` and `filtersSlot`. `Alert.transactions` is no longer read and is `@deprecated`.
+
+  `TransactionsExplorerSidebar` and `buildApiTree` take `endpoints` instead of `transactions`: wrap yours in `endpointsOf(...)`, or return the counts from your API. New exports: `endpointsOf`, `EndpointCount` and the `TransactionsListDataProps` type.
+
+  The tree reads `endpoints` as a server sends them: an `apiName` that is not a string, or is empty once whitespace and C0 controls are ignored, is `unknown-api` (`apiNameOf`), a `count` that is not a finite non-negative number is 0, and `segments` are split on `/` with empty ones dropped; an entry that is not an object is dropped. `{...useClientSideTransactions(rows)}` spreads onto either page: the fields only the hook returns (`facets`, `onFiltersChange`, `onSearchChange`, typed as the exported `ClientSideOnlyProps`) are ignored. `ExplorerPage` passes on only its list props and drops any other key, so a page object from your API can be spread onto it without reaching the DOM; `AlertsPage` forwards other props to its root element, so strip API-only keys before spreading a page object onto it.
+
+  ([#228](https://github.com/msqd/lydia/issues/228))
+
+### Added
+
+- Add `selectedPath`/`onSelectPath` and `selectedTransactionId`/`onSelectTransaction` (the id only highlights the row; the drawer opens on `selectedTransaction`, the full transaction, which follows the same rule) to `ExplorerPage`, and `selectedAlertId`/`onSelectAlert` to `AlertsPage`, so a consumer can deep-link to a selection. The mode is fixed at the first render, as for React inputs: a selection prop (`selectedTransaction` included) that is not `undefined` then is controlled for the page's life (`undefined` and `null` afterwards both mean no selection); omitted, the page keeps the selection itself, ignores later values and logs a development-only `console.error` the first time. The handler fires on every user selection in both modes. From a router, pass `null`, not `undefined`, for no selection (`param ?? null`; `null` too for `selectedTransaction` until the detail arrives): a value that arrives after the first render (the Next.js Pages Router before `isReady`) is ignored, with that warning. A server render of a deep link renders the page without its drawer, which opens once the page is hydrated. ([#227](https://github.com/msqd/lydia/issues/227))
+- Publish JS source maps in `dist`, with their sources embedded as `lydia://src/<file>` URLs, so stack traces in a consumer app point back at the Lydia sources in Vite dev and in Node with `--enable-source-maps`. ([#231](https://github.com/msqd/lydia/issues/231))
+- `HttpMessage` takes an optional `mediaType` and `source`; `TransactionMessage` renders a body given only as a `source`. ([#233](https://github.com/msqd/lydia/issues/233))
+- `Models/System` now also exports the topology types `NetworkTopology`, `NetworkConnection`, `NetworkEntrypoint`, `NetworkProxy`, `NetworkEndpoint` and `SystemDependency`, importable from `@msqd/lydia/Models/System`. `Elements/System` still re-exports them. ([#236](https://github.com/msqd/lydia/issues/236))
+- `apiNameOf(value)`, exported from `@msqd/lydia/Models` and the package root, is the rule the endpoint tree and the in-memory wiring share for an `apiName` from raw data: it returns the value verbatim, or `unknown-api` when the value is not a string, or is empty once whitespace and C0 controls are ignored. ([#371](https://github.com/msqd/lydia/issues/371))
+
+### Changed
+
+- Lydia is built with TypeScript 7. The emitted declarations are the same except for the exact type of the deprecated `TransactionsChart` and `SummaryPerformancesChart` (now `typeof` the current components) and the member order of two chart option unions. ([#161](https://github.com/msqd/lydia/issues/161))
+- `SystemPage` keeps every view mounted, the unselected ones hidden, so circuit breaker edits in the topology and the "Show more" and expand state of the settings survive a tab switch. ([#194](https://github.com/msqd/lydia/issues/194))
+- Dates, percents, durations and file sizes are written through one formatting module, in the viewer's locale. Counts follow it in the chart tooltips and the transactions chart's bar labels, in the JSON tree's show-more and remaining labels and its "N of M shown", and in the line count of the performance metrics. Every other count still prints raw, for instance the paginator, the explorer tree and facet counts, the alert count, stat cards and the collapsed JSON node summary. In the transactions list, a date under an hour old still reads as an English relative date (`5 minutes ago`). Durations gain a space before the unit (`1.2 s`, `120 ms`, where 0.9 printed `1.2s`, `120ms`), tenths of a millisecond below 1 ms, and minutes and hours from 60 s (`2 min 5 s`); an invalid duration reads `—`. Circuit-breaker, trend and file-size figures follow the locale too.
+
+  The public type of `WideBarChartProps.labelOption.formatter` and the return type of `createWideBarSeries` widen from `string` to `string | ((params) => string)`, so bar labels can follow the locale; existing string formatters still type-check. ([#213](https://github.com/msqd/lydia/issues/213))
+- `HttpMessage.contentType` is deprecated in favour of `mediaType`, which decides how the body is shown; it keeps working. ([#233](https://github.com/msqd/lydia/issues/233))
+- `TransactionsHistoryView` moves to `Elements/Charts`: import it from `@msqd/lydia/Elements/Charts`. `@msqd/lydia/Pages/Overview/Sections/Components` still re-exports it, `@deprecated`, until 1.0. ([#235](https://github.com/msqd/lydia/issues/235))
+- A downloaded body is named by one rule: the `Content-Disposition` filename, else `file` with the extension of its media type (`image/jpeg` gives `file.jpg`, an unknown type `file.bin`), for the preview, the PDF, the image and the file card alike. The visible names change: `body.txt` becomes `file.txt`, `image.png` becomes `file.<ext>` (`file.png` for a PNG), and a source card without a filename, once named `""`, is `file.<ext>`. A body typed as a page or a script (`text/html`, `application/xhtml+xml`, `application/javascript`, `text/javascript`, `application/x-javascript`, `application/ecmascript`, `text/ecmascript`, `image/svg+xml`) is named `file.txt` without a filename, and an image named from a data URL takes the type the data URL declares first. Every body size reads through the file-size formatter (`2 kB`), and a size of 0 reads `0 byte` instead of nothing. A size given on the message wins over `Content-Length`; `ContentRenderer` gains a `size` prop for it. A `null` or blank `Content-Disposition`, size or `Content-Length` counts as absent. ([#237](https://github.com/msqd/lydia/issues/237))
+
+### Fixed
+
+- A `Drawer` open at the first render no longer throws in a server render where `window` is defined (a jsdom test, for one): the server output leaves it out, and it opens once the page is hydrated. ([#227](https://github.com/msqd/lydia/issues/227))
+- A JSON object body over 2 MB now starts folded on the transaction detail page, as its preview shows; `TransactionMessage` and `ContentRenderer` share one rule for the kind of a body. ([#233](https://github.com/msqd/lydia/issues/233))
+- A `ContentRenderer` given a `null` source, as a JSON backend sends an absent one, no longer throws: it treats the source as absent, so a `null`, `undefined` or empty-string content renders "Empty body". ([#361](https://github.com/msqd/lydia/issues/361))
+- A transaction whose `apiName` is not a string, or is empty once whitespace (no-break space included) and C0 controls (U+0000 to U+001F) are ignored, is now grouped under `unknown-api`, in the endpoint tree and by `apiOf`, `endpointsOf` and `isUnder`. 0.9 grouped there only a falsy `apiName` (e.g. missing, `null`, `""`, `0`): its `apiOf` returned any other unchanged, so `"  "` or a name of only U+0001 had an API node of its own, possibly invisible, and a non-string name such as `42` could make the tree throw. ([#362](https://github.com/msqd/lydia/issues/362))
+- The small-screen `<select>` of a `Tabs` with a `linkComponent` now switches the tab: without an `onChange`, choosing a tab that has an `href` follows its link, as a click does. With an `onChange`, nothing changes: it still receives `via: "select"` and routes the select itself. ([#374](https://github.com/msqd/lydia/issues/374))
+- A collapsed array in the JSON tree now closes with `]` instead of `}`, and a count of one reads `1 property` or `1 item`. ([#375](https://github.com/msqd/lydia/issues/375))
+
 ## [0.9.0] - 2026-12-09
 
 ### Added
@@ -362,3 +410,4 @@ First release.
 [0.7.0]: https://github.com/msqd/lydia/releases/tag/v0.7.0
 [0.8.0]: https://github.com/msqd/lydia/releases/tag/v0.8.0
 [0.9.0]: https://github.com/msqd/lydia/releases/tag/v0.9.0
+[0.10.0]: https://github.com/msqd/lydia/releases/tag/v0.10.0
