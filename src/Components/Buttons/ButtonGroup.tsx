@@ -49,7 +49,7 @@ const optionClassName = ({
  */
 const GroupElement = forwardRef<HTMLSpanElement, ComponentProps<"span"> & { labelledBy?: string }>(
   ({ labelledBy, ...props }, ref) => (
-    <span ref={ref} {...props} aria-labelledby={labelledBy ?? props["aria-labelledby"]} />
+    <span ref={ref} role="radiogroup" {...props} aria-labelledby={labelledBy ?? props["aria-labelledby"]} />
   ),
 );
 GroupElement.displayName = "ButtonGroupElement";
