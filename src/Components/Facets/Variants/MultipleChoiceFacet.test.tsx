@@ -257,9 +257,6 @@ describe("MultipleChoiceFacet", () => {
     });
   });
 
-  // After the snapshots on purpose: they record headlessui's generated ids,
-  // which are numbered per render, so a test inserted above them renumbers
-  // every id and rewrites the snapshots for no reason of its own.
   it("groups the options under the facet title", () => {
     render(<MultipleChoiceFacet {...defaultProps} />);
 
@@ -280,10 +277,6 @@ describe("MultipleChoiceFacet", () => {
  * `h2` then `h5` -- two levels skipped, which is WCAG 1.3.1 and which axe
  * reports as `heading-order` -- and the consumer had nothing to pass to fix it.
  * The prop existed one layer down and was unreachable.
- *
- * Appended rather than inserted, because the snapshots above are keyed by
- * headlessui ids numbered per render: a test added higher up renumbers every
- * one of them.
  */
 describe("MultipleChoiceFacet in the document outline", () => {
   it("heads its title h5 when nothing says otherwise", () => {

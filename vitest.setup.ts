@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import "./vitest.snapshot-ids";
 
 // Polyfill ResizeObserver for HeadlessUI components
 global.ResizeObserver = class ResizeObserver {

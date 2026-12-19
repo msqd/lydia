@@ -13,12 +13,12 @@ exports[`Foldable > matches snapshot with default state 1`] = `
       class="pt-0 text-sm text-gray-900 flex min-w-0 grow whitespace-nowrap font-normal"
     >
       <button
-        aria-controls="headlessui-disclosure-panel-_r_g_"
+        aria-controls="headlessui-disclosure-panel-[id-1]"
         aria-expanded="true"
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-_r_f_"
+        id="headlessui-disclosure-button-[id-2]"
         type="button"
       >
         <span
@@ -49,7 +49,7 @@ exports[`Foldable > matches snapshot with default state 1`] = `
     class="mt-2 space-y-2"
     data-headlessui-state="open"
     data-open=""
-    id="headlessui-disclosure-panel-_r_g_"
+    id="headlessui-disclosure-panel-[id-1]"
   >
     <div>
       Test content
@@ -71,12 +71,12 @@ exports[`Foldable > matches snapshot with subtitle 1`] = `
       class="pt-0 text-sm text-gray-900 flex min-w-0 grow whitespace-nowrap font-normal"
     >
       <button
-        aria-controls="headlessui-disclosure-panel-_r_i_"
+        aria-controls="headlessui-disclosure-panel-[id-1]"
         aria-expanded="true"
         class="flex w-full items-start text-left cursor-pointer"
         data-headlessui-state="open"
         data-open=""
-        id="headlessui-disclosure-button-_r_h_"
+        id="headlessui-disclosure-button-[id-2]"
         type="button"
       >
         <span
@@ -112,7 +112,7 @@ exports[`Foldable > matches snapshot with subtitle 1`] = `
     class="mt-2 space-y-2"
     data-headlessui-state="open"
     data-open=""
-    id="headlessui-disclosure-panel-_r_i_"
+    id="headlessui-disclosure-panel-[id-1]"
   >
     <div>
       Test content
