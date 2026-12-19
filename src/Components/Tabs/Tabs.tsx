@@ -34,7 +34,8 @@ export interface TabsProps
   /**
    * Called with the new index and a {@link TabChangeDetails}. The second argument is additive: handlers taking
    * only the index keep working. With a `linkComponent`, a tab already routes through its link, so route in
-   * `onChange` only when `via` is `"select"`.
+   * `onChange` only when `via` is `"select"`. With a `linkComponent` and no `onChange`, the select of a tab that has an
+   * `href` follows its link instead, as a click on the tab does; with an `onChange`, the select only calls it.
    */
   onChange?: (index: number, details?: TabChangeDetails) => void;
   className?: string;
@@ -42,7 +43,8 @@ export interface TabsProps
   tabClassName?: string;
   /**
    * Component rendering the tabs that have an `href`, typically a router link. Tabs without an `href`
-   * render a `<button>`. With links, arrow keys only move focus; Enter, Space or a click activates the tab.
+   * render a `<button>`. Below 640 px, the select follows the link of the chosen tab unless `onChange` is given.
+   * With links, arrow keys only move focus; Enter, Space or a click activates the tab.
    * The link must forward `aria-controls` to the element it renders, as it must `href` and `className`.
    * The link must call its `onClick` before navigating, as router links do, so that `onChange` fires.
    * A Ctrl or Cmd click opens the link elsewhere but still selects the tab in the current window; a middle click
@@ -134,6 +136,16 @@ export const Tabs: FC<TabsProps> = ({
     onChange?.(index, { via });
   };
 
+  // The select has no link to follow: when the consumer gives no `onChange` to route it, click the link of the chosen
+  // tab (in the tab list, hidden below 640 px but in the DOM), as a tab click would.
+  const handleSelect = (index: number) => {
+    const tab = tabs[index];
+    const link =
+      linkComponent && !onChange && tab?.href ? document.getElementById(joinId("tab", prefix, tab.id)) : null;
+    if (link) link.click();
+    else handleChange(index, "select");
+  };
+
   return (
     <div className={twMerge("w-full max-w-3xl mx-auto", className)}>
       <TabGroup
@@ -149,7 +161,7 @@ export const Tabs: FC<TabsProps> = ({
               aria-label={selectLabel}
               className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 focus-visible:outline-primary-600 focus:outline-none"
               value={currentIndex}
-              onChange={(e) => handleChange(Number(e.target.value), "select")}
+              onChange={(e) => handleSelect(Number(e.target.value))}
             >
               {tabs.map((tab, index) => (
                 <option key={tab.id} value={index} disabled={tab.disabled}>
