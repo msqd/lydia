@@ -23,6 +23,7 @@
     "Components/Inputs/KeyboardShortcut",
     "Components/Inputs/Radio",
     "Components/Inputs/SearchInput",
+    "Components/Inputs/Select",
     "Components/Inputs/Sliders",
     "Components/Inputs/Textarea",
     "Components/Layouts",

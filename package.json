@@ -161,6 +161,11 @@
       "import": "./dist/Components/Inputs/SearchInput/index.js",
       "default": "./dist/Components/Inputs/SearchInput/index.js"
     },
+    "./Components/Inputs/Select": {
+      "types": "./dist/Components/Inputs/Select/index.d.ts",
+      "import": "./dist/Components/Inputs/Select/index.js",
+      "default": "./dist/Components/Inputs/Select/index.js"
+    },
     "./Components/Inputs/Sliders": {
       "types": "./dist/Components/Inputs/Sliders/index.d.ts",
       "import": "./dist/Components/Inputs/Sliders/index.js",
