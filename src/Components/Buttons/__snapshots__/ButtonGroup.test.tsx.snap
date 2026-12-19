@@ -1,26 +1,41 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`ButtonGroup > renders correctly with multiple buttons 1`] = `
+exports[`ButtonGroup > renders a named radio group with the current option checked 1`] = `
 <div>
   <span
+    aria-label="Choice"
     class="isolate inline-flex rounded-md shadow-xs"
-    role="group"
+    id="headlessui-radiogroup-[id-1]"
+    role="radiogroup"
   >
     <button
+      aria-checked="true"
       class="font-semibold cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 disabled:ring-gray-300 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed active:bg-primary-600 active:ring-primary-700 text-sm relative inline-flex items-center focus:z-10 px-3 py-2 rounded-none rounded-l-sm text-white bg-primary-600 hover:bg-primary-600 focus-visible:outline-primary-500 ring-1 ring-inset ring-primary-700"
-      type="button"
+      data-checked=""
+      data-headlessui-state="checked"
+      id="headlessui-radio-[id-2]"
+      role="radio"
+      tabindex="0"
     >
       Button 1
     </button>
     <button
+      aria-checked="false"
       class="font-semibold cursor-pointer shadow-xs bg-white text-gray-900 hover:bg-gray-50 focus-visible:outline-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 ring-1 ring-inset ring-gray-300 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed active:bg-gray-100 active:ring-gray-300 text-sm relative inline-flex items-center focus:z-10 px-3 py-2 rounded-none -ml-px"
-      type="button"
+      data-headlessui-state=""
+      id="headlessui-radio-[id-3]"
+      role="radio"
+      tabindex="-1"
     >
       Button 2
     </button>
     <button
+      aria-checked="false"
       class="font-semibold cursor-pointer shadow-xs bg-white text-gray-900 hover:bg-gray-50 focus-visible:outline-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 ring-1 ring-inset ring-gray-300 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed active:bg-gray-100 active:ring-gray-300 text-sm relative inline-flex items-center focus:z-10 px-3 py-2 rounded-none -ml-px rounded-r-sm"
-      type="button"
+      data-headlessui-state=""
+      id="headlessui-radio-[id-4]"
+      role="radio"
+      tabindex="-1"
     >
       Button 3
     </button>
