@@ -332,6 +332,8 @@ export const UsageExample: Story = {
 };
 
 const LONG_LABEL = "Date range applied to the transactions listed below, in the timezone of the server";
+const LONGER_LABEL =
+  "Date range applied to the transactions listed below, in the timezone of the server, including the retried and the cancelled ones too";
 const INVALID_RANGE: DateRange = { startDate: "2025-05-31", endDate: "2025-05-01" };
 const INVALID_HOURS: DateRange = {
   startDate: "2026-12-05T17:00",
@@ -340,24 +342,69 @@ const INVALID_HOURS: DateRange = {
   from: "2026-12-05T17:00:00+01:00",
   to: "2026-12-05T09:00:00+01:00",
 };
+// Equal bounds: "End date and time must be after the start", the longest error.
+const EMPTY_HOURS: DateRange = { startDate: "2026-12-05T09:00", endDate: "2026-12-05T09:00", preset: "custom" };
 
-const layoutCases: { name: string; props: DateRangeSelectorProps }[] = [
-  { name: "short label, error", props: { label: "Date Range", value: INVALID_RANGE } },
-  { name: "long label, error", props: { label: LONG_LABEL, value: INVALID_RANGE } },
-  { name: "long label, no error", props: { label: LONG_LABEL } },
-  { name: "no label, error", props: { value: INVALID_RANGE } },
-  { name: "no label, no error", props: {} },
-  { name: "hour precision, error", props: { label: "Time range", precision: "hour", value: INVALID_HOURS } },
+const layoutWidths = [240, 390, 1280] as const;
+type Width = (typeof layoutWidths)[number];
+/** Block height in px, label lines, error lines. */
+type Measure = [height: number, labelLines: number, errorLines: number];
+
+/**
+ * Each case's measure per container width (16px padding each side), recorded in Chromium, in Lato, from the 0.10
+ * component, whose label and error shared a flex row.
+ */
+const layoutCases: { name: string; dir?: "rtl"; props: DateRangeSelectorProps; before: Record<Width, Measure> }[] = [
+  {
+    name: "short label, error",
+    props: { label: "Date Range", value: INVALID_RANGE },
+    before: { 240: [98, 2, 2], 390: [74, 1, 1], 1280: [74, 1, 1] },
+  },
+  {
+    name: "long label, error",
+    props: { label: LONG_LABEL, value: INVALID_RANGE },
+    before: { 240: [146, 4, 4], 390: [98, 2, 2], 1280: [74, 1, 1] },
+  },
+  {
+    name: "longer label, error",
+    props: { label: LONGER_LABEL, value: INVALID_RANGE },
+    before: { 240: [194, 6, 7], 390: [122, 3, 4], 1280: [74, 1, 1] },
+  },
+  {
+    name: "long label, no error",
+    props: { label: LONG_LABEL },
+    before: { 240: [122, 3, 0], 390: [98, 2, 0], 1280: [74, 1, 0] },
+  },
+  {
+    name: "no label, error",
+    props: { value: INVALID_RANGE },
+    before: { 240: [66, 0, 1], 390: [66, 0, 1], 1280: [66, 0, 1] },
+  },
+  { name: "no label, no error", props: {}, before: { 240: [46, 0, 0], 390: [46, 0, 0], 1280: [46, 0, 0] } },
+  {
+    name: "hour precision, error",
+    props: { label: "Time range", precision: "hour", value: INVALID_HOURS },
+    before: { 240: [170, 2, 2], 390: [110, 1, 1], 1280: [110, 1, 1] },
+  },
+  {
+    name: "longest error, short label",
+    props: { label: "Time range", precision: "hour", value: EMPTY_HOURS },
+    before: { 240: [170, 2, 2], 390: [110, 1, 1], 1280: [110, 1, 1] },
+  },
+  {
+    name: "right-to-left, long label, error",
+    dir: "rtl",
+    props: { label: LONG_LABEL, value: INVALID_RANGE },
+    before: { 240: [146, 4, 4], 390: [98, 2, 2], 1280: [74, 1, 1] },
+  },
 ];
-
-const layoutWidths = [390, 1280];
 
 const LayoutCases = () => (
   <div className="flex flex-col gap-8">
     {layoutWidths.map((width) => (
       <div key={width} data-width={width} style={{ width }} className="flex max-w-none flex-col gap-4 bg-white p-4">
-        {layoutCases.map(({ name, props }) => (
-          <div key={name} data-case={name}>
+        {layoutCases.map(({ name, dir, props }) => (
+          <div key={name} data-case={name} dir={dir}>
             <DateRangeSelector startDatePlaceholder="Start date" endDatePlaceholder="End date" {...props} />
           </div>
         ))}
@@ -367,52 +414,58 @@ const LayoutCases = () => (
 );
 
 const box = (element: Element) => element.getBoundingClientRect();
+const lines = (element: Element | null | undefined) =>
+  element ? Math.round(box(element).height / Number.parseFloat(getComputedStyle(element).lineHeight)) : 0;
 
 /**
- * The label and the error share one row, the label wrapping beside the error whatever its length, and the controls
- * sit under the row (4px, plus 8px above an input). `main` laid them out as a flex row; `getBoundingClientRect` is the only way to see it, jsdom
- * does no layout.
+ * The label and the error share one row and shrink together, so a long label wraps beside a wrapping error: block
+ * height and line counts match the 0.10 layout at 240px, 390px and 1280px. jsdom does no layout, hence a story.
  */
 export const LabelAndErrorRow: StoryObj = {
   render: () => <LayoutCases />,
   parameters: { layout: "fullscreen" },
   play: async ({ canvasElement }) => {
+    // Lines depend on the glyph widths: measure in Lato, not in the fallback font.
+    await Promise.all([document.fonts.load('500 14px "Lato"'), document.fonts.load('400 12px "Lato"')]);
     for (const width of layoutWidths) {
-      for (const { name, props } of layoutCases) {
+      for (const { name, dir, props, before } of layoutCases) {
         const where = `${name} at ${width}px`;
-        const fieldset = canvasElement.querySelector(`[data-width="${width}"] [data-case="${name}"] fieldset`);
-        if (!fieldset) throw new Error(`${where}: no fieldset`);
-        const legend = fieldset.querySelector("legend");
-        const error = fieldset.querySelector("span[id]");
+        const cell = canvasElement.querySelector(`[data-width="${width}"] [data-case="${name}"]`) as HTMLElement;
+        const fieldset = within(cell).getByRole("group", props.label ? { name: props.label } : {});
+        await expect(fieldset.tagName, `${where}: a fieldset`).toBe("FIELDSET");
+        const legend = fieldset.querySelector(":scope > legend");
+        const label = props.label
+          ? [legend, ...Array.from(legend?.querySelectorAll("*") ?? [])].find(
+              (node) => node?.textContent === props.label,
+            )
+          : undefined;
+        if (props.label) await expect(label, `${where}: the label sits in the legend`).toBeDefined();
+        const errorId = fieldset.querySelector("input")?.getAttribute("aria-describedby");
+        const error = errorId ? document.getElementById(errorId) : null;
+
+        const [height, labelLines, errorLines] = before[width];
+        await expect(box(fieldset).height, `${where}: block height`).toBeCloseTo(height, 0);
+        await expect(lines(label), `${where}: label lines`).toBe(labelLines);
+        await expect(lines(error), `${where}: error lines`).toBe(errorLines);
+
         const frame = box(fieldset);
-
-        const headerBottom = Math.max(legend ? box(legend).bottom : 0, error ? box(error).bottom : 0);
-        const controls = fieldset.querySelector("button, input");
-        if (controls && (legend || error)) {
-          await expect(box(controls).top, `${where}: controls under the row`).toBeCloseTo(
-            headerBottom + (controls.matches("button") ? 4 : 12),
-            0,
-          );
+        const edge = (part: DOMRect, side: "start" | "end") =>
+          (side === "start") === (dir !== "rtl") ? [part.left, frame.left] : [part.right, frame.right];
+        if (label) {
+          const [at, frameAt] = edge(box(label), "start");
+          await expect(at, `${where}: label at the start edge`).toBeCloseTo(frameAt, 0);
         }
-
-        for (const part of Array.from(fieldset.children).filter((child) => child !== legend && child !== error)) {
-          await expect(box(part).width, `${where}: controls span the full width`).toBeCloseTo(frame.width, 0);
+        if (error) {
+          const [at, frameAt] = edge(box(error), label ? "end" : "start");
+          await expect(at, `${where}: error at the ${label ? "end" : "start"} edge`).toBeCloseTo(frameAt, 0);
         }
-
-        if (legend) await expect(box(legend).left, `${where}: label at the left edge`).toBeCloseTo(frame.left, 0);
-        if (legend && error)
-          await expect(box(error).right, `${where}: error at the right edge`).toBeCloseTo(frame.right, 0);
-        if (legend && error) {
-          const [label, message] = [box(legend), box(error)];
-          await expect(message.left, `${where}: error beside the label`).toBeGreaterThanOrEqual(label.right - 0.5);
-          await expect(message.top, `${where}: one row`).toBeLessThan(label.bottom);
-          await expect(label.top, `${where}: one row`).toBeLessThan(message.bottom);
+        if (label && error) {
+          const [text, message] = [box(label), box(error)];
+          const [start, end] = dir === "rtl" ? [message, text] : [text, message];
+          await expect(end.left, `${where}: error beside the label`).toBeGreaterThanOrEqual(start.right - 0.5);
+          await expect(message.top, `${where}: one row`).toBeLessThan(text.bottom);
+          await expect(text.top, `${where}: one row`).toBeLessThan(message.bottom);
         }
-        if (props.label === LONG_LABEL && width === 390) {
-          await expect(box(legend as Element).height, `${where}: the label wraps`).toBeGreaterThan(24);
-        }
-        if (!props.label && error)
-          await expect(box(error).left, `${where}: error alone at the left`).toBeCloseTo(frame.left, 0);
       }
     }
   },
