@@ -1,4 +1,4 @@
-import { act, render, renderHook } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import type React from "react";
 import { memo, useState } from "react";
 import { vi } from "vitest";
@@ -299,6 +299,122 @@ describe("ToastContext", () => {
     });
 
     expect(result.current.toasts[0].duration).toBe(3000);
+  });
+
+  describe("nested providers", () => {
+    const AddToast = ({ title }: { title: string }) => {
+      const { addToast } = useToast();
+      return (
+        <button type="button" onClick={() => addToast({ type: "info", title })}>
+          Add {title}
+        </button>
+      );
+    };
+
+    it("renders a single Notifications landmark whatever the nesting", () => {
+      render(
+        <ToastProvider>
+          <ToastProvider>
+            <ToastProvider>{null}</ToastProvider>
+          </ToastProvider>
+        </ToastProvider>,
+      );
+
+      expect(screen.getAllByRole("region", { name: "Notifications" })).toHaveLength(1);
+    });
+
+    it("shows a toast added from the inner provider in the single container", async () => {
+      render(
+        <ToastProvider>
+          <ToastProvider>
+            <AddToast title="Inner" />
+          </ToastProvider>
+        </ToastProvider>,
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByText("Add Inner"));
+      });
+
+      expect(screen.getByRole("region", { name: "Notifications" })).toHaveTextContent("Inner");
+    });
+
+    it("shares one stack between an outer and an inner consumer", async () => {
+      const Count = () => <output>{useToast().toasts.length}</output>;
+      render(
+        <ToastProvider>
+          <Count />
+          <ToastProvider>
+            <AddToast title="Inner" />
+          </ToastProvider>
+        </ToastProvider>,
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByText("Add Inner"));
+      });
+
+      expect(screen.getByRole("status")).toHaveTextContent("1");
+    });
+
+    it("keeps Alt+T and Escape working for a toast added from the inner provider", async () => {
+      render(
+        <ToastProvider>
+          <ToastProvider>
+            <AddToast title="Inner" />
+          </ToastProvider>
+        </ToastProvider>,
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByText("Add Inner"));
+      });
+
+      await act(async () => {
+        fireEvent.keyDown(document, { altKey: true, code: "KeyT" });
+      });
+      const close = screen.getByRole("region", { name: "Notifications" }).querySelector("button");
+      expect(close).toHaveFocus();
+
+      await act(async () => {
+        fireEvent.keyDown(close as HTMLElement, { key: "Escape" });
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+
+      expect(screen.getByRole("region", { name: "Notifications" })).not.toHaveTextContent("Inner");
+    });
+
+    it("ignores the options of an inner provider", () => {
+      const { getByTestId } = render(
+        <ToastProvider position="top-left">
+          <ToastProvider position="bottom-right">{null}</ToastProvider>
+        </ToastProvider>,
+      );
+
+      expect(getByTestId("toast-container")).toHaveClass("top-0", "left-0");
+    });
+
+    it("gives sibling providers each their own stack", async () => {
+      const Count = ({ name }: { name: string }) => <output aria-label={name}>{useToast().toasts.length}</output>;
+      render(
+        <>
+          <ToastProvider>
+            <Count name="first" />
+            <AddToast title="One" />
+          </ToastProvider>
+          <ToastProvider>
+            <Count name="second" />
+          </ToastProvider>
+        </>,
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByText("Add One"));
+      });
+
+      expect(screen.getByLabelText("first")).toHaveTextContent("1");
+      expect(screen.getByLabelText("second")).toHaveTextContent("0");
+      expect(screen.getAllByTestId("toast-container")).toHaveLength(2);
+    });
   });
 
   describe("Convenience hooks", () => {

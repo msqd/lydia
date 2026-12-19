@@ -152,6 +152,10 @@ removeToast(toastId);
 clearAllToasts();
 ```
 
+### Nested Providers
+
+A `ToastProvider` inside another one adds nothing: it reuses the outer provider's context and container, so the page keeps a single "Notifications" landmark. Toasts added from the inner one show in the outer container, and the inner provider's `defaultDuration`, `maxToasts` and `position` are ignored. Sibling providers stay independent, each with its own container.
+
 ### Custom Positioning
 
 ```tsx
