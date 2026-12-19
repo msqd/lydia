@@ -1,6 +1,7 @@
 import { Drawer } from "@msqd/lydia/Components/Dialog";
 import { DefaultLayout } from "@msqd/lydia/Components/Layouts/DefaultLayout";
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
+import { HeadingLevel } from "@msqd/lydia/Components/Typography";
 import { useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
 import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
 import { deriveTransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
@@ -71,7 +72,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // Generate more transaction data for better pagination demonstration
-const generateExtendedTransactions = (count: number): Transaction[] => {
+const generateExtendedTransactions = (count: number, random: () => number = Math.random): Transaction[] => {
   const baseTransactions = [
     {
       url: "/api/users/profile",
@@ -215,7 +216,7 @@ const generateExtendedTransactions = (count: number): Transaction[] => {
     const base = baseTransactions[baseIndex];
 
     // Add some variation to response times
-    const responseTimeVariation = Math.random() * 20 - 10; // ±10ms variation for more realistic cache hits
+    const responseTimeVariation = random() * 20 - 10; // ±10ms variation for more realistic cache hits
     const adjustedResponseTime = Math.max(10, base.responseTime + responseTimeVariation);
 
     // Create timestamp going backwards in time
@@ -270,8 +271,17 @@ export const WithCustomBackground: Story = {
   },
 };
 
-// Built once: a list regenerated on every render would redraw its durations at random on each click.
-const drawerTransactions = generateExtendedTransactions(95);
+// Each generation of the drawer list differs from the last (a counter, not a seed): a list regenerated on every
+// render would redraw its durations on each click, and the play test must see it every run. The jitter steps
+// the first rows' durations by a whole millisecond (13 to 21 ms for the 12 ms profile call), above the 10 ms floor.
+let drawerGeneration = 0;
+const generateDrawerTransactions = (): Transaction[] => {
+  const jitter = 0.55 + (drawerGeneration++ % 9) * 0.05;
+  return generateExtendedTransactions(95, () => jitter);
+};
+
+// Built once: a list regenerated on every render would redraw its durations on each click.
+const drawerTransactions = generateDrawerTransactions();
 
 // Interactive story with drawer functionality
 const TransactionsListWithDrawer = () => {
@@ -303,7 +313,12 @@ const TransactionsListWithDrawer = () => {
         position="right"
         backdrop={false}
       >
-        {selectedTransaction && <TransactionsDetailPage transaction={toDetailedTransaction(selectedTransaction)} />}
+        {selectedTransaction && (
+          // The drawer title is an h2: the detail's headings go below it.
+          <HeadingLevel level={2}>
+            <TransactionsDetailPage transaction={toDetailedTransaction(selectedTransaction)} />
+          </HeadingLevel>
+        )}
       </Drawer>
     </>
   );
@@ -313,7 +328,8 @@ const durationPattern = /^\d+([.,]\d)?\s(ms|s)$/;
 const normaliseSpaces = (text: string | null) => (text ?? "").replace(/\u00a0/g, " ");
 
 const openDrawerAndCompareDurations: NonNullable<Story["play"]> = async ({ canvas, userEvent }) => {
-  for (const url of ["/api/users/profile", "/api/reports/heavy"]) {
+  const urls = ["/api/users/profile", "/api/reports/heavy"];
+  for (const [index, url] of urls.entries()) {
     const row = (await canvas.findAllByText(url))[0].closest("tr");
     if (!row) throw new Error(`No row for ${url}`);
     const duration = normaliseSpaces(within(row).getByText(durationPattern).textContent);
@@ -331,7 +347,10 @@ const openDrawerAndCompareDurations: NonNullable<Story["play"]> = async ({ canva
     await expect(normaliseSpaces(within(selectedRow).getByText(durationPattern).textContent)).toBe(
       normaliseSpaces(field?.textContent ?? null),
     );
-    await userEvent.click(within(drawer).getByRole("button", { name: "Close drawer" }));
+    // The last row stays selected with its drawer open: the accessibility check runs on that state.
+    if (index < urls.length - 1) {
+      await userEvent.click(within(drawer).getByRole("button", { name: "Close drawer" }));
+    }
   }
 };
 
