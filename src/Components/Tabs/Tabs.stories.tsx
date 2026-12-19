@@ -29,12 +29,12 @@ const meta = {
     onChange: {
       action: "changed",
       description:
-        'Called with the new index and `{ via: "tab" | "select" }`. With a `linkComponent`, route here only when `via` is `"select"`: a tab routes through its link.',
+        'Called with the new index and `{ via: "tab" | "select" }`. With a `linkComponent`, route here only when `via` is `"select"`: a tab routes through its link. With a `linkComponent` and no `onChange`, the select follows the chosen tab\'s link; with an `onChange`, the select only calls it.',
     },
     linkComponent: {
       control: false,
       description:
-        "Component rendering the tabs that have an `href`, typically a router link. It must call its `onClick` before navigating. Arrow keys only move focus; pass `manual={false}` to let them select (calling `onChange`) without navigating. A Ctrl or Cmd click still selects the tab in the current window (a middle click does not). Enter and Space carry their modifiers into the click; whether a modified Enter opens a new tab is the browser's call (Firefox may treat a dispatched click as a plain one). Tabs without an `href` render a button.",
+        "Component rendering the tabs that have an `href`, typically a router link. Below 640 px, the select follows the link of the chosen tab unless `onChange` is given. It must call its `onClick` before navigating. Arrow keys only move focus; pass `manual={false}` to let them select (calling `onChange`) without navigating. A Ctrl or Cmd click still selects the tab in the current window (a middle click does not). Enter and Space carry their modifiers into the click; whether a modified Enter opens a new tab is the browser's call (Firefox may treat a dispatched click as a plain one). Tabs without an `href` render a button.",
     },
   },
 } satisfies Meta<typeof Tabs>;

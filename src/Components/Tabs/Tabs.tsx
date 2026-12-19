@@ -34,8 +34,8 @@ export interface TabsProps
   /**
    * Called with the new index and a {@link TabChangeDetails}. The second argument is additive: handlers taking
    * only the index keep working. With a `linkComponent`, a tab already routes through its link, so route in
-   * `onChange` only when `via` is `"select"`. Without an `onChange`, the select of a tab that has an `href` follows
-   * its link instead, as a click on the tab does (and reports nothing); with one, the select only calls it.
+   * `onChange` only when `via` is `"select"`. With a `linkComponent` and no `onChange`, the select of a tab that has an
+   * `href` follows its link instead, as a click on the tab does; with an `onChange`, the select only calls it.
    */
   onChange?: (index: number, details?: TabChangeDetails) => void;
   className?: string;
@@ -43,7 +43,8 @@ export interface TabsProps
   tabClassName?: string;
   /**
    * Component rendering the tabs that have an `href`, typically a router link. Tabs without an `href`
-   * render a `<button>`. Below 640 px, the select follows the link of the chosen tab unless `onChange` is given. With links, arrow keys only move focus; Enter, Space or a click activates the tab.
+   * render a `<button>`. Below 640 px, the select follows the link of the chosen tab unless `onChange` is given.
+   * With links, arrow keys only move focus; Enter, Space or a click activates the tab.
    * The link must forward `aria-controls` to the element it renders, as it must `href` and `className`.
    * The link must call its `onClick` before navigating, as router links do, so that `onChange` fires.
    * A Ctrl or Cmd click opens the link elsewhere but still selects the tab in the current window; a middle click
