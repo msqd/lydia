@@ -270,6 +270,9 @@ export const WithCustomBackground: Story = {
   },
 };
 
+// Built once: a list regenerated on every render would redraw its durations at random on each click.
+const drawerTransactions = generateExtendedTransactions(95);
+
 // Interactive story with drawer functionality
 const TransactionsListWithDrawer = () => {
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
@@ -288,7 +291,7 @@ const TransactionsListWithDrawer = () => {
         onTransactionSelect={handleTransactionSelect}
         isDrawerOpen={!!selectedTransaction}
         selectedId={selectedTransaction?.id ?? null}
-        transactions={generateExtendedTransactions(95)} // Rich data for interactive demo
+        transactions={drawerTransactions}
       />
 
       <Drawer
@@ -306,28 +309,36 @@ const TransactionsListWithDrawer = () => {
   );
 };
 
+const durationPattern = /^\d+([.,]\d)?\s(ms|s)$/;
+const normaliseSpaces = (text: string | null) => (text ?? "").replace(/\u00a0/g, " ");
+
+const openDrawerAndCompareDurations: NonNullable<Story["play"]> = async ({ canvas, userEvent }) => {
+  for (const url of ["/api/users/profile", "/api/reports/heavy"]) {
+    const row = (await canvas.findAllByText(url))[0].closest("tr");
+    if (!row) throw new Error(`No row for ${url}`);
+    const duration = normaliseSpaces(within(row).getByText(durationPattern).textContent);
+
+    await userEvent.click(row);
+    const drawer = (await canvas.findByRole("heading", { name: "Transaction Details" })).closest(
+      "[data-drawer-content]",
+    ) as HTMLElement;
+    await userEvent.click(within(drawer).getByRole("button", { name: new RegExp(url), expanded: false }));
+    const field = (await within(drawer).findByText("Duration")).nextElementSibling;
+    await expect(normaliseSpaces(field?.textContent ?? null)).toBe(duration);
+
+    // The click redraws the list: the highlighted row must still agree with the drawer.
+    const selectedRow = canvas.getByRole("row", { selected: true });
+    await expect(normaliseSpaces(within(selectedRow).getByText(durationPattern).textContent)).toBe(
+      normaliseSpaces(field?.textContent ?? null),
+    );
+    await userEvent.click(within(drawer).getByRole("button", { name: "Close drawer" }));
+  }
+};
+
 export const WithDrawerDetail: Story = {
   args: { transactions: [] },
   render: () => <TransactionsListWithDrawer />,
-  play: async ({ canvas, userEvent }) => {
-    for (const url of ["/api/users/profile", "/api/reports/heavy"]) {
-      const row = (await canvas.findAllByText(url))[0].closest("tr");
-      if (!row) throw new Error(`No row for ${url}`);
-      const duration =
-        within(row)
-          .getByText(/^\d+([.,]\d)?\s(ms|s)$/)
-          .textContent?.replace(/\u00a0/g, " ") ?? "";
-
-      await userEvent.click(row);
-      const drawer = (await canvas.findByRole("heading", { name: "Transaction Details" })).closest(
-        "[data-drawer-content]",
-      ) as HTMLElement;
-      await userEvent.click(within(drawer).getAllByRole("button")[1]);
-      const field = (await within(drawer).findByText("Duration")).nextElementSibling;
-      await expect(field).toHaveTextContent(duration);
-      await userEvent.click(within(drawer).getByRole("button", { name: "Close drawer" }));
-    }
-  },
+  play: openDrawerAndCompareDurations,
   parameters: {
     docs: {
       description: {
@@ -335,6 +346,18 @@ export const WithDrawerDetail: Story = {
           "Interactive transactions list that opens a medium-sized drawer on the right when a transaction is selected. Click on any transaction row to see the detailed view in the drawer.",
       },
     },
+  },
+};
+
+/** The same click-through on a 390 px phone, the width the play test is held to. */
+export const WithDrawerDetailNarrow: Story = {
+  ...WithDrawerDetail,
+  tags: ["!autodocs"],
+  parameters: { viewport: { options: { phone: { name: "Phone", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "phone" } },
+  play: async (context) => {
+    await expect(window.innerWidth).toBe(390);
+    await openDrawerAndCompareDurations(context);
   },
 };
 
