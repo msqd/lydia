@@ -77,4 +77,49 @@ describe("NetworkMap", () => {
 
     expect(container.firstElementChild).toHaveClass("p-3");
   });
+
+  describe("a connection from a node the topology does not hold", () => {
+    const topNodeOf = (name: string) => (screen.getByText(name).closest(".absolute") as HTMLElement).style.top;
+
+    const withGhost = (topology: NetworkTopology): NetworkTopology => ({
+      ...topology,
+      connections: [
+        { from: "ghost-entrypoint", to: "proxy-api", type: "entrypoint-proxy" },
+        {
+          from: "ghost-proxy",
+          to: "svc-orders",
+          type: "proxy-endpoint",
+          circuitBreaker: { status: "closed", failureRate: 0 },
+        },
+        ...topology.connections,
+      ],
+    });
+
+    it("renders without it, nodes placed as without that connection", () => {
+      const { unmount } = render(<NetworkMap topology={sampleTopology} />);
+      const expected = [topNodeOf("API Gateway"), topNodeOf("Order Service")];
+      unmount();
+
+      render(<NetworkMap topology={withGhost(sampleTopology)} />);
+
+      expect([topNodeOf("API Gateway"), topNodeOf("Order Service")]).toEqual(expected);
+    });
+
+    it("places a proxy whose only connection is dangling at its default row", () => {
+      const lone: NetworkTopology = {
+        entrypoints: [],
+        proxies: [{ id: "p", name: "Lone Proxy", implementation: "harp" }],
+        endpoints: [{ id: "e", name: "Lone Endpoint", url: "x:1", health: "healthy" }],
+        connections: [
+          { from: "nobody", to: "p", type: "entrypoint-proxy" },
+          { from: "nobody", to: "e", type: "proxy-endpoint", circuitBreaker: { status: "closed", failureRate: 0 } },
+        ],
+      };
+
+      render(<NetworkMap topology={lone} />);
+
+      expect(topNodeOf("Lone Proxy")).toBe("50px");
+      expect(topNodeOf("Lone Endpoint")).toBe("50px");
+    });
+  });
 });

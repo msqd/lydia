@@ -62,6 +62,22 @@ export const DependenciesTab: Story = { args: { ...allViews, selectedTab: "depen
 
 export const OnlyStorage: Story = { args: { storage: sampleStorage } };
 
+const emptyViews = { storage: { backend: "SQLite", url: "sqlite:///harp.db", counts: {} }, dependencies: [] };
+
+export const EmptyStorage: Story = {
+  args: { ...emptyViews, selectedTab: "storage" },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("No stored items")).toBeVisible();
+  },
+};
+
+export const EmptyDependencies: Story = {
+  args: { ...emptyViews, selectedTab: "dependencies" },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("No dependencies")).toBeVisible();
+  },
+};
+
 export const Narrow: Story = {
   args: allViews,
   decorators: [(Story) => <div style={{ width: narrowFrameWidth }}>{Story()}</div>],

@@ -3,6 +3,7 @@ import { escapeTooltipHtml } from "@msqd/lydia/Components/Charts/Utils/escapeToo
 import { ReactEChartsCore } from "@msqd/lydia/Components/Charts/Utils/ReactEChartsCore";
 import { TimeFormatter } from "@msqd/lydia/Components/Charts/Utils/TimeFormatter";
 import { getTpdexRating, tpdexScale } from "@msqd/lydia/Models/Tpdex";
+import type { DefaultLabelFormatterCallbackParams } from "echarts";
 import { LineChart } from "echarts/charts";
 import { GridComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import * as echarts from "echarts/core";
@@ -19,11 +20,11 @@ export interface SummaryPerformancesChartProps {
   data: { value: number; datetime: string }[];
 }
 
-// ECharts types the params of an axis tooltip formatter as a union this code does not narrow; the series shape is ours.
-const tooltipFormatter = (params: any[]) => {
+// An axis tooltip receives one entry per series; ECharts types a value as any data item, this series holds numbers.
+const tooltipFormatter = (params: DefaultLabelFormatterCallbackParams[]) => {
   const tpdexSerie = params[0];
   let tooltipContent = `<strong>${escapeTooltipHtml(tpdexSerie.name)}</strong><br/>`;
-  const rating = getTpdexRating(tpdexSerie.value);
+  const rating = getTpdexRating(tpdexSerie.value as number);
   tooltipContent += `<small>Average TPDEX: ${escapeTooltipHtml(tpdexSerie.value)} (${rating.label})</small>`;
   return tooltipContent;
 };
