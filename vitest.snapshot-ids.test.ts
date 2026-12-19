@@ -160,6 +160,76 @@ describe("stabilizeIds", () => {
       expect(generatedIdSerializer.test(value)).toBe(false);
     });
 
+    it("prints a tree holding a shadow root as without the serializer", () => {
+      const element = html('<p id="_r_1_"></p>');
+      element.attachShadow({ mode: "open" }).innerHTML = '<span id="_r_2_"></span>';
+      expect(generatedIdSerializer.test(element)).toBe(false);
+      expect(element).toMatchInlineSnapshot(`
+        <div>
+          #shadow-root
+            <span
+              id="_r_2_"
+            />
+          <p
+            id="_r_1_"
+          />
+        </div>
+      `);
+    });
+
+    it("prints a shadow root as without the serializer", () => {
+      const shadowRoot = document.createElement("div").attachShadow({ mode: "open" });
+      shadowRoot.innerHTML = '<span id="_r_1_"></span>';
+      expect(generatedIdSerializer.test(shadowRoot)).toBe(false);
+      expect(shadowRoot).toMatchInlineSnapshot(`ShadowRoot {}`);
+    });
+
+    it("prints a tree holding a defined custom element as without the serializer", () => {
+      let constructed = 0;
+      customElements.define(
+        "snapshot-ids-probe",
+        class ProbeElement extends HTMLElement {
+          constructor() {
+            super();
+            constructed += 1;
+          }
+        },
+      );
+      const element = html('<snapshot-ids-probe id="_r_1_"></snapshot-ids-probe>');
+      constructed = 0;
+      expect(generatedIdSerializer.test(element)).toBe(false);
+      expect(element).toMatchInlineSnapshot(`
+        <div>
+          <snapshot-ids-probe
+            id="_r_1_"
+          />
+        </div>
+      `);
+      expect(constructed).toBe(0);
+    });
+
+    it("numbers the ids of a tree from another realm", () => {
+      const iframe = document.createElement("iframe");
+      document.body.append(iframe);
+      try {
+        const otherDocument = iframe.contentDocument as Document;
+        const element = otherDocument.createElement("div");
+        element.innerHTML = '<label for="_r_1_">A</label>';
+        expect(element instanceof Element).toBe(false);
+        expect(element).toMatchInlineSnapshot(`
+          <div>
+            <label
+              for="[id-1]"
+            >
+              A
+            </label>
+          </div>
+        `);
+      } finally {
+        iframe.remove();
+      }
+    });
+
     it("prints a string snapshot as is", () => {
       expect('<div id="_r_1_"></div>').toMatchInlineSnapshot(`"<div id="_r_1_"></div>"`);
     });

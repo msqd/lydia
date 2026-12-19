@@ -9,7 +9,8 @@ type Serializer = Parameters<typeof expect.addSnapshotSerializer>[0];
  * elements (`for`, `aria-controls`) readable.
  *
  * Only the values of the attributes that carry an id or refer to one are rewritten, on a copy of the tree: text
- * and other attributes are left alone. Every other value is printed as without the serializer.
+ * and other attributes are left alone. Every other value is printed as without the serializer, and so is a tree
+ * the copy would misprint (see `isClonable`).
  */
 const ID_ATTRIBUTES = [
   "id",
@@ -33,8 +34,28 @@ const GENERATED_ID =
 
 type Tree = Element | DocumentFragment;
 
+const ELEMENT_NODE = 1;
+const DOCUMENT_FRAGMENT_NODE = 11;
+
+// By `nodeType`, not `instanceof`, so that a tree from another realm (an iframe's document) is recognised too.
 const isTree = (value: unknown): value is Tree =>
-  typeof Element !== "undefined" && (value instanceof Element || value instanceof DocumentFragment);
+  typeof value === "object" &&
+  value !== null &&
+  "nodeType" in value &&
+  (value.nodeType === ELEMENT_NODE || value.nodeType === DOCUMENT_FRAGMENT_NODE) &&
+  "querySelectorAll" in value;
+
+const elementsOf = (tree: Tree): Element[] =>
+  tree.nodeType === ELEMENT_NODE ? [tree as Element, ...tree.querySelectorAll("*")] : [...tree.querySelectorAll("*")];
+
+const isDefinedCustomElement = (element: Element) =>
+  element.ownerDocument.defaultView?.customElements.get(element.localName) !== undefined;
+
+// The copy would lose a shadow root (its subtree would vanish from the snapshot), a `ShadowRoot` cannot be cloned,
+// and cloning a defined custom element runs its constructor: such a tree is printed as without the serializer.
+const isClonable = (tree: Tree) =>
+  !("host" in tree) &&
+  elementsOf(tree).every((element) => element.shadowRoot === null && !isDefinedCustomElement(element));
 
 // A copy of the tree, its ids numbered once. Elements in document order, attributes in name order: the order
 // the snapshot prints them in.
@@ -49,8 +70,7 @@ export function stabilizeIds(tree: Tree): Tree {
     return placeholder;
   };
   const copy = tree.cloneNode(true) as Tree;
-  const elements = copy instanceof Element ? [copy, ...copy.querySelectorAll("*")] : [...copy.querySelectorAll("*")];
-  for (const element of elements) {
+  for (const element of elementsOf(copy)) {
     for (const name of element.getAttributeNames().sort()) {
       if (ID_ATTRIBUTES.includes(name)) {
         element.setAttribute(name, (element.getAttribute(name) ?? "").replace(GENERATED_ID, numbering));
@@ -65,7 +85,7 @@ export function stabilizeIds(tree: Tree): Tree {
 let printing = false;
 
 export const generatedIdSerializer: Serializer = {
-  test: (value: unknown) => !printing && isTree(value),
+  test: (value: unknown) => !printing && isTree(value) && isClonable(value),
   serialize: (value, config, indentation, depth, refs, printer) => {
     printing = true;
     try {
