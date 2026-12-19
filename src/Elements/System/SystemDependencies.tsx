@@ -27,7 +27,7 @@ export function SystemDependencies({ dependencies, className, ...props }: System
   if (!dependencies?.length) {
     return (
       <ul className={className} {...props}>
-        <li role="presentation" className="list-none">
+        <li className="list-none">
           <SystemEmptyState icon={CubeIcon}>No dependencies</SystemEmptyState>
         </li>
       </ul>

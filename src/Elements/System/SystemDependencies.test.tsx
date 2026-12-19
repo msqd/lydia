@@ -93,11 +93,10 @@ describe("SystemDependencies", () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
-  it("says there are no dependencies, in an empty list without items", () => {
+  it("says there are no dependencies, as the only entry of its list", () => {
     render(<SystemDependencies dependencies={[]} />);
 
-    expect(screen.getByText("No dependencies")).toBeInTheDocument();
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByRole("listitem")).toHaveTextContent("No dependencies");
   });
 
   it("hides the empty-state icon from assistive technology", () => {
