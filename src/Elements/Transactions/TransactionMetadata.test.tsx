@@ -189,6 +189,7 @@ describe("TransactionMetadata", () => {
     });
 
     expect(mockWriteText).toHaveBeenCalledWith("GET /api/users/123");
+    expect(await screen.findByText("Transaction URL copied to clipboard")).toBeInTheDocument();
 
     vi.restoreAllMocks();
   });
