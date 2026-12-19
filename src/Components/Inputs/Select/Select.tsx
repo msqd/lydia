@@ -7,6 +7,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -122,9 +123,22 @@ export function Select({
   const hasLabel = label.trim() !== "";
   const disabled = uniqueOptions.length === 0 || !onChange;
   const triggerRef = useRef<HTMLButtonElement>(null);
-  // Headless UI offers no way to close a Listbox from outside: a new key mounts it closed.
+  const listRef = useRef<HTMLElement>(null);
+  // Headless UI 2.2.9 offers no way to close a Listbox from outside (no `close` in its slot, no close provider, its
+  // state machine not exported): a new key mounts it closed. The remount drops the list's focus on `body`, so focus
+  // held in the list goes back to the trigger, without scrolling it into view.
   const [closeCount, setCloseCount] = useState(0);
-  const closeList = useCallback(() => setCloseCount((count) => count + 1), []);
+  const refocusTrigger = useRef(false);
+  const closeList = useCallback(() => {
+    refocusTrigger.current = listRef.current?.contains(document.activeElement) ?? false;
+    setCloseCount((count) => count + 1);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each remount, which `closeCount` keys.
+  useLayoutEffect(() => {
+    if (!refocusTrigger.current) return;
+    refocusTrigger.current = false;
+    triggerRef.current?.focus({ preventScroll: true });
+  }, [closeCount]);
 
   return (
     <Listbox
@@ -177,6 +191,7 @@ export function Select({
             <ChevronUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-gray-400" />
           </ListboxButton>
           <ListboxOptions
+            ref={listRef}
             anchor={{ to: "bottom start", gap: 4, padding: 8 }}
             modal={false}
             className="z-50 max-h-64 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none"
