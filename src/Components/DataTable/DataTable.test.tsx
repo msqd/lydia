@@ -165,9 +165,7 @@ describe("DataTable", () => {
     consoleErrorSpy.mockRestore();
   });
 
-  // New test for row selection
-  it("applies correct selection styling only to the selected row", () => {
-    // Select the second row (Miles Davis)
+  it("tints only the selected row, with the same slate-50 a hovered row gets", () => {
     const { container } = render(
       <DataTable types={types} columns={columns} rows={rows} selected={rows[1]} rowKey="id" />,
     );
@@ -175,13 +173,35 @@ describe("DataTable", () => {
     const tableRows = container.querySelectorAll("tbody tr");
     expect(tableRows.length).toBe(4);
 
-    // Check that only the second row has the bg-slate-100 class
-    expect(tableRows[1].className).toContain("bg-slate-100");
+    expect(tableRows[1].classList).toContain("bg-slate-50");
+    expect(tableRows[1].classList).not.toContain("bg-slate-100");
+    // Hovered rows keep the same tint: the bar alone tells selected from hovered.
+    for (const index of [0, 2, 3]) {
+      expect(tableRows[index].classList).not.toContain("bg-slate-50");
+      expect(tableRows[index].classList).toContain("hover:bg-slate-50");
+    }
+    expect(tableRows[1].classList).toContain("hover:bg-slate-50");
+  });
 
-    // Check that other rows don't have the selection class
-    expect(tableRows[0].className).not.toContain("bg-slate-100");
-    expect(tableRows[2].className).not.toContain("bg-slate-100");
-    expect(tableRows[3].className).not.toContain("bg-slate-100");
+  it("marks the selected row with a 4px primary bar on its first cell, and no other cell or row", () => {
+    const { container } = render(
+      <DataTable types={types} columns={columns} rows={rows} selected={rows[1]} rowKey="id" />,
+    );
+
+    const bar = "shadow-[inset_4px_0_0_var(--color-primary-600)]";
+    const tableRows = container.querySelectorAll("tbody tr");
+    const cells = tableRows[1].querySelectorAll("th, td");
+    expect(cells[0].classList).toContain(bar);
+    for (const cell of Array.from(cells).slice(1)) expect(cell.classList).not.toContain(bar);
+    for (const index of [0, 2, 3]) {
+      expect(tableRows[index].querySelector("th, td")?.classList).not.toContain(bar);
+    }
+  });
+
+  it("shows no bar when nothing is selected", () => {
+    const { container } = render(<DataTable types={types} columns={columns} rows={rows} rowKey="id" />);
+
+    expect(container.querySelector("tbody [class*='inset_4px']")).toBeNull();
   });
 
   // Edge case and robustness tests
@@ -230,10 +250,10 @@ describe("DataTable", () => {
     const tableRows = container.querySelectorAll("tbody tr");
 
     // Only the second row (with id=2) should be selected
-    expect(tableRows[1].className).toContain("bg-slate-100");
-    expect(tableRows[0].className).not.toContain("bg-slate-100");
-    expect(tableRows[2].className).not.toContain("bg-slate-100");
-    expect(tableRows[3].className).not.toContain("bg-slate-100");
+    expect(tableRows[1].classList).toContain("bg-slate-50");
+    expect(tableRows[0].classList).not.toContain("bg-slate-50");
+    expect(tableRows[2].classList).not.toContain("bg-slate-50");
+    expect(tableRows[3].classList).not.toContain("bg-slate-50");
   });
 
   /**

@@ -4,8 +4,8 @@ import { useCopyToClipboard } from "../Toast/useCopyToClipboard";
 import { Colors } from "./Colors";
 
 const copyMessages = {
-  copied: (hex: string) => ({ title: "Color copied", description: `${hex} copied to clipboard` }),
-  notCopied: (hex: string) => ({ title: "Copy failed", description: `Copy ${hex} by hand` }),
+  copied: (hex: string) => ({ title: "Color copied", message: `${hex} copied to clipboard` }),
+  notCopied: (hex: string) => ({ title: "Copy failed", message: `Copy ${hex} by hand` }),
 };
 
 const meta: Meta<typeof Colors> = {
