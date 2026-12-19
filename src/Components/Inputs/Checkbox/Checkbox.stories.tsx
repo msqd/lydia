@@ -149,11 +149,13 @@ export const ClickAnywhereOnTheRow: Story = {
   play: async ({ canvasElement }) => {
     const box = within(canvasElement).getByRole("checkbox");
     const row = box.closest<HTMLElement>(".relative")!;
-    const { left, right, top, bottom } = row.getBoundingClientRect();
+    const { right, top, bottom } = row.getBoundingClientRect();
     const middle = (top + bottom) / 2;
-    for (const x of [left + 1, right - 1]) {
+    // The gap between the box and its label is covered by nothing but the overlay.
+    const gap = box.getBoundingClientRect().right + 6;
+    for (const x of [gap, right - 1]) {
       const hit = document.elementFromPoint(x, middle);
-      await expect(hit?.closest("label")?.htmlFor === box.id || hit === box).toBe(true);
+      await expect(hit?.closest("label")?.htmlFor).toBe(box.id);
     }
   },
 };
