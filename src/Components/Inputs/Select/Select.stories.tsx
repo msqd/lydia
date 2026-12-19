@@ -294,6 +294,32 @@ export const ScrollOutKeepsFocusInList: Story = {
   },
 };
 
+/** Escape closes a hidden list as a shown one; opened again with its trigger in view, the list shows whole. */
+export const EscapeClosesHiddenList: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [scrollableRow],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    const list = await screen.findByRole("listbox");
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
+    await scrollTriggerOut(box, list);
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toHaveFocus();
+
+    box.scrollLeft = 0;
+    await userEvent.click(trigger);
+    await expect(await screen.findByRole("listbox")).toBeVisible();
+    await optionHitsOnList();
+  },
+};
+
 /** A list hiding on scroll-out while focus is elsewhere (moved away by a pointer user) leaves focus where it is. */
 export const ScrollOutLeavesOutsideFocus: Story = {
   args: { value: "half-open", options: iconOptions },
