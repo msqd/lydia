@@ -1,9 +1,8 @@
-import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
 import { splitRequestTarget } from "@msqd/lydia/Models/Http/requestTarget";
 import { MAX_TREE_DEPTH } from "./treeDepth";
 import type { Transaction } from "./types";
 
-/** Name under which transactions without an `apiName` are grouped. */
+/** Name under which transactions whose `apiName` is no name, as `apiNameOf` decides, are grouped. */
 export const UNKNOWN_API = "unknown-api";
 
 export type EndpointNodeType = "api" | "folder" | "endpoint";
@@ -25,16 +24,21 @@ export interface EndpointCount {
 
 const SCHEME_AND_HOST = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/i;
 
+// Whitespace as `\s` matches it and C0 controls, in any mix: one test, so no mix escapes both.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the range is the C0 control characters on purpose
+const NO_NAME = /^[\s\u0000-\u001f]*$/;
+
 /**
  * The API name a raw value stands for, kept verbatim, or the unknown API when it is no name: not a string, or
- * empty once spaces (Unicode ones, no-break included) and C0 controls are ignored. The one rule of the tree and
- * of the in-memory wiring.
+ * empty once whitespace (Unicode spaces, no-break included, and line terminators) and C0 controls (U+0000 to
+ * U+001F) are ignored, in any mix. Other invisible characters, such as a zero-width space, still make a name.
+ * The one rule of the tree and of the in-memory wiring.
  */
 export function apiNameOf(value: unknown): string {
-  const name = nonBlank(value);
-  return name !== undefined && name.trim() !== "" ? name : UNKNOWN_API;
+  return typeof value === "string" && !NO_NAME.test(value) ? value : UNKNOWN_API;
 }
 
+/** The API a transaction is listed under: its `apiName` through `apiNameOf`. */
 export function apiOf(transaction: Transaction): string {
   return apiNameOf(transaction.apiName);
 }
