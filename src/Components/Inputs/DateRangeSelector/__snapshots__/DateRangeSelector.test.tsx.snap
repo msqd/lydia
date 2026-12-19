@@ -2,9 +2,8 @@
 
 exports[`DateRangeSelector > renders with default props 1`] = `
 <div>
-  <div
-    class="w-full"
-    role="group"
+  <fieldset
+    class="w-full min-w-0"
   >
     <div
       class="grid grid-cols-2 gap-2"
@@ -78,6 +77,6 @@ exports[`DateRangeSelector > renders with default props 1`] = `
         </div>
       </div>
     </div>
-  </div>
+  </fieldset>
 </div>
 `;

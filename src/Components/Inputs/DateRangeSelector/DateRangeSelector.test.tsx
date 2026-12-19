@@ -234,7 +234,9 @@ describe("DateRangeSelector error", () => {
 
   it("names the pair of inputs by its label", () => {
     render(<DateRangeSelector label="Period" />);
-    expect(screen.getByRole("group", { name: "Period" })).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "Period" });
+    expect(group.tagName).toBe("FIELDSET");
+    expect(group.querySelector("legend")).toHaveTextContent("Period");
   });
 
   it("marks nothing invalid without an error", () => {

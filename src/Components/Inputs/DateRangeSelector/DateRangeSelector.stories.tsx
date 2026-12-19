@@ -140,9 +140,7 @@ const ControlledHourSelector = (args: DateRangeSelectorProps & { initial: DateRa
   return (
     <div className="w-[400px] max-w-[calc(100vw-2rem)] flex flex-col gap-3">
       <DateRangeSelector {...props} value={range} onChange={setRange} />
-      <pre className="p-2 bg-gray-50 rounded-md text-xs overflow-x-auto" aria-label="Emitted value">
-        {JSON.stringify(range, null, 2)}
-      </pre>
+      <pre className="p-2 bg-gray-50 rounded-md text-xs overflow-x-auto">{JSON.stringify(range, null, 2)}</pre>
     </div>
   );
 };

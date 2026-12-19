@@ -17,7 +17,7 @@ import { DATE_PRESET_LABELS, DEFAULT_DATE_PRESETS } from "./presets";
 
 export type { DatePrecision, DatePresetKey, DateRange } from "@msqd/lydia/Models/Filters";
 
-export interface DateRangeSelectorProps extends Omit<ComponentProps<"div">, "onChange"> {
+export interface DateRangeSelectorProps extends Omit<ComponentProps<"fieldset">, "onChange"> {
   /**
    * The label for the date range selector
    */
@@ -152,7 +152,6 @@ export function DateRangeSelector({
   disableFutureDates = false,
   ...props
 }: DateRangeSelectorProps) {
-  const labelId = useId();
   const value = normaliseValue(rawValue);
   const stored = resolveDateRange({ from: value.from, to: value.to });
   const storedInputs = stored.from && stored.to ? restoreInputs(precision, stored.from, stored.to) : undefined;
@@ -230,21 +229,16 @@ export function DateRangeSelector({
   const inputStep = precision === "hour" ? { step: 3600 } : {};
 
   return (
-    <div role="group" aria-labelledby={label ? labelId : undefined} className={twMerge("w-full", className)} {...props}>
-      {(label || error) && (
-        <div className="flex justify-between items-center mb-1">
-          {label && (
-            <span id={labelId} className="block text-sm font-medium leading-6 text-gray-900">
-              {label}
-            </span>
-          )}
-          {error && (
-            <span id={errorId} className="text-xs text-danger-600">
-              {error}
-            </span>
-          )}
-        </div>
+    <fieldset className={twMerge("w-full min-w-0", className)} {...props}>
+      {label && (
+        <legend className="float-left mb-1 block p-0 text-sm font-medium leading-6 text-gray-900">{label}</legend>
       )}
+      {error && (
+        <span id={errorId} className="float-right mb-1 text-xs leading-6 text-danger-600">
+          {error}
+        </span>
+      )}
+      {(label || error) && <div className="clear-both" />}
       {hasPresets && (
         <div className={twMerge("flex flex-wrap gap-2", showInputs && "mb-2")}>
           {presetKeys.map((key) => (
@@ -296,6 +290,6 @@ export function DateRangeSelector({
           />
         </div>
       )}
-    </div>
+    </fieldset>
   );
 }

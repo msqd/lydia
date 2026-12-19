@@ -51,9 +51,8 @@ exports[`DateRangeFacet > matches snapshot 1`] = `
     data-open=""
     id="headlessui-disclosure-panel-[id-1]"
   >
-    <div
-      class="w-full"
-      role="group"
+    <fieldset
+      class="w-full min-w-0"
     >
       <div
         class="grid grid-cols-2 gap-2"
@@ -127,7 +126,7 @@ exports[`DateRangeFacet > matches snapshot 1`] = `
           </div>
         </div>
       </div>
-    </div>
+    </fieldset>
   </div>
 </div>
 `;
@@ -208,9 +207,8 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
     data-open=""
     id="headlessui-disclosure-panel-[id-1]"
   >
-    <div
-      class="w-full"
-      role="group"
+    <fieldset
+      class="w-full min-w-0"
     >
       <div
         class="grid grid-cols-2 gap-2"
@@ -286,7 +284,7 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
           </div>
         </div>
       </div>
-    </div>
+    </fieldset>
   </div>
 </div>
 `;
