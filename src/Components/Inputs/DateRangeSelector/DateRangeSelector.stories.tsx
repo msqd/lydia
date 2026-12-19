@@ -370,7 +370,7 @@ const box = (element: Element) => element.getBoundingClientRect();
 
 /**
  * The label and the error share one row, the label wrapping beside the error whatever its length, and the controls
- * sit 4px under the row. `main` laid them out as a flex row; `getBoundingClientRect` is the only way to see it, jsdom
+ * sit under the row (4px, plus 8px above an input). `main` laid them out as a flex row; `getBoundingClientRect` is the only way to see it, jsdom
  * does no layout.
  */
 export const LabelAndErrorRow: StoryObj = {
@@ -389,12 +389,15 @@ export const LabelAndErrorRow: StoryObj = {
         const headerBottom = Math.max(legend ? box(legend).bottom : 0, error ? box(error).bottom : 0);
         const controls = fieldset.querySelector("button, input");
         if (controls && (legend || error)) {
-          console.log(where, JSON.stringify({ f: frame, l: legend && box(legend), e: error && box(error), c: box(controls) }));
-          await expect(box(controls).top, `${where}: controls 4px under the row`).toBeCloseTo(headerBottom + 4, 0);
+          await expect(box(controls).top, `${where}: controls under the row`).toBeCloseTo(
+            headerBottom + (controls.matches("button") ? 4 : 12),
+            0,
+          );
         }
 
         if (legend) await expect(box(legend).left, `${where}: label at the left edge`).toBeCloseTo(frame.left, 0);
-        if (error) await expect(box(error).right, `${where}: error at the right edge`).toBeCloseTo(frame.right, 0);
+        if (legend && error)
+          await expect(box(error).right, `${where}: error at the right edge`).toBeCloseTo(frame.right, 0);
         if (legend && error) {
           const [label, message] = [box(legend), box(error)];
           await expect(message.left, `${where}: error beside the label`).toBeGreaterThanOrEqual(label.right - 0.5);

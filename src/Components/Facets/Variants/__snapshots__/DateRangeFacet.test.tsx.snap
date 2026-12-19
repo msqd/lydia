@@ -52,10 +52,10 @@ exports[`DateRangeFacet > matches snapshot 1`] = `
     id="headlessui-disclosure-panel-[id-1]"
   >
     <fieldset
-      class="w-full min-w-0"
+      class="grid w-full min-w-0 grid-cols-[1fr_auto] items-center"
     >
       <div
-        class="grid grid-cols-2 gap-2"
+        class="col-span-full grid grid-cols-2 gap-2"
       >
         <div
           class="w-full"
@@ -208,10 +208,10 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
     id="headlessui-disclosure-panel-[id-1]"
   >
     <fieldset
-      class="w-full min-w-0"
+      class="grid w-full min-w-0 grid-cols-[1fr_auto] items-center"
     >
       <div
-        class="grid grid-cols-2 gap-2"
+        class="col-span-full grid grid-cols-2 gap-2"
       >
         <div
           class="w-full"
