@@ -208,6 +208,72 @@ describe("stabilizeIds", () => {
       expect(constructed).toBe(0);
     });
 
+    it("prints a tree holding a defined customized built-in as without the serializer", () => {
+      let constructed = 0;
+      customElements.define(
+        "snapshot-ids-button",
+        class ProbeButton extends HTMLButtonElement {
+          constructor() {
+            super();
+            constructed += 1;
+          }
+        },
+        { extends: "button" },
+      );
+      const element = html('<button is="snapshot-ids-button" id="_r_1_"></button>');
+      expect(constructed).toBe(1);
+      constructed = 0;
+      expect(generatedIdSerializer.test(element)).toBe(false);
+      expect(element).toMatchInlineSnapshot(`
+        <div>
+          <button
+            id="_r_1_"
+            is="snapshot-ids-button"
+          />
+        </div>
+      `);
+      expect(constructed).toBe(0);
+    });
+
+    it("numbers the ids of a top-level link", () => {
+      const link = html('<a href="https://example.com/" id="_r_1_">A</a>').firstElementChild;
+      expect(link).toMatchInlineSnapshot(`
+        <a
+          href="https://example.com/"
+          id="[id-1]"
+        >
+          A
+        </a>
+      `);
+    });
+
+    it("numbers the ids inside a top-level link", () => {
+      const link = html('<a href="/orders"><span id="_r_1_" aria-describedby="_r_2_">A</span></a>').firstElementChild;
+      expect(link).toMatchInlineSnapshot(`
+        <a
+          href="/orders"
+        >
+          <span
+            aria-describedby="[id-1]"
+            id="[id-2]"
+          >
+            A
+          </span>
+        </a>
+      `);
+    });
+
+    it("numbers the ids of a top-level image map area", () => {
+      const map = document.createElement("map");
+      map.innerHTML = '<area href="/orders" id="_r_1_">';
+      expect(map.firstElementChild).toMatchInlineSnapshot(`
+        <area
+          href="/orders"
+          id="[id-1]"
+        />
+      `);
+    });
+
     it("numbers the ids of a tree from another realm", () => {
       const iframe = document.createElement("iframe");
       document.body.append(iframe);

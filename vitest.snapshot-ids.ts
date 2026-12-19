@@ -48,13 +48,21 @@ const isTree = (value: unknown): value is Tree =>
 const elementsOf = (tree: Tree): Element[] =>
   tree.nodeType === ELEMENT_NODE ? [tree as Element, ...tree.querySelectorAll("*")] : [...tree.querySelectorAll("*")];
 
-const isDefinedCustomElement = (element: Element) =>
-  element.ownerDocument.defaultView?.customElements.get(element.localName) !== undefined;
+// An autonomous custom element (`<x-foo>`) or a customized built-in (`<button is="x-foo">`) whose name is defined.
+const isDefinedCustomElement = (element: Element) => {
+  const registry = element.ownerDocument.defaultView?.customElements;
+  const is = element.getAttribute("is");
+  return (
+    registry !== undefined &&
+    (registry.get(element.localName) !== undefined || (is !== null && registry.get(is) !== undefined))
+  );
+};
 
 // The copy would lose a shadow root (its subtree would vanish from the snapshot), a `ShadowRoot` cannot be cloned,
 // and cloning a defined custom element runs its constructor: such a tree is printed as without the serializer.
+// A `ShadowRoot` is the fragment with a `host`; an `<a>` or `<area>` element has one too (its URL's).
 const isClonable = (tree: Tree) =>
-  !("host" in tree) &&
+  !(tree.nodeType === DOCUMENT_FRAGMENT_NODE && "host" in tree) &&
   elementsOf(tree).every((element) => element.shadowRoot === null && !isDefinedCustomElement(element));
 
 // A copy of the tree, its ids numbered once. Elements in document order, attributes in name order: the order
