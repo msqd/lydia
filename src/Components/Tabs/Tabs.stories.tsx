@@ -284,7 +284,7 @@ const RouteLabel = ({ route }: { route: string }) => (
 /**
  * The router owns the location and `selectedIndex` derives from it. The link is the only thing that navigates:
  * a click, Enter or Space each navigate once through `linkComponent`, and `onChange` is not used for routing.
- * Arrow keys only move focus.
+ * Arrow keys only move focus. Below 640 px the select follows the link of the chosen tab, since no `onChange` routes it.
  */
 const RoutedTabs = () => {
   const { route, navigate, selectedIndex } = useRoute();
@@ -307,7 +307,15 @@ export const RoutedLinks: Story = {
     onRoute.mockClear();
     if (!isTabListShown()) {
       await expect(canvas.queryByRole("tab")).not.toBeInTheDocument();
-      await expect(canvas.getByRole("combobox", { name: "Select a tab" })).toHaveDisplayValue("Overview");
+      const select = canvas.getByRole("combobox", { name: "Select a tab" });
+      await expect(select).toHaveDisplayValue("Overview");
+
+      await userEvent.selectOptions(select, "Network");
+      await expect(onRoute).toHaveBeenCalledTimes(1);
+      await expect(onRoute).toHaveBeenLastCalledWith("/system/network");
+      await expect(select).toHaveDisplayValue("Network");
+      await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Network content");
+      await expect(canvas.getByText("/system/network")).toBeVisible();
       return;
     }
     const network = canvas.getByRole("tab", { name: "Network" });
@@ -336,9 +344,9 @@ export const RoutedLinks: Story = {
 };
 
 /**
- * On a small screen the tabs become a select, which has no link to follow. `onChange` says where a change comes from:
- * the consumer routes there only when `via` is `"select"`, and the link alone routes a tab click, so nothing
- * navigates twice.
+ * On a small screen the tabs become a select. Without `onChange` it follows the tab's link; with one, the consumer
+ * owns the select: `onChange` says where a change comes from, the consumer routes there only when `via` is
+ * `"select"`, and the link alone routes a tab click, so nothing navigates twice.
  */
 const SelectRoutedTabs = () => {
   const { route, navigate, selectedIndex } = useRoute();

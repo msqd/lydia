@@ -518,6 +518,84 @@ describe("Tabs link component", () => {
   });
 });
 
+describe("Tabs select with a link component", () => {
+  const mixedTabs = [
+    { id: "account", name: "My Account", href: "#account" },
+    { id: "company", name: "Company", href: "#company" },
+    { id: "notes", name: "Notes" },
+  ];
+
+  const setup = (props: Record<string, unknown> = {}) => {
+    const navigate = vi.fn();
+    const RouterLink: LinkComponentType = ({ href, onClick, ...rest }) => (
+      <a
+        href={href}
+        {...rest}
+        onClick={(event) => {
+          onClick?.(event);
+          event.preventDefault();
+          navigate(href);
+        }}
+      />
+    );
+    renderTabsComponent({ linkComponent: RouterLink, tabs: mixedTabs, ...props });
+    const select = screen.getByLabelText("Select a tab");
+    return { navigate, select };
+  };
+
+  it("follows the link of the chosen tab when no onChange is given", () => {
+    const { navigate, select } = setup({ selectedIndex: 0 });
+
+    fireEvent.change(select, { target: { value: "1" } });
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith("#company");
+  });
+
+  it("switches the tab when uncontrolled, navigating once", () => {
+    const { navigate, select } = setup();
+
+    fireEvent.change(select, { target: { value: "1" } });
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(select).toHaveValue("1");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Company Content");
+  });
+
+  it("leaves the navigation to onChange when one is given", () => {
+    const onChange = vi.fn();
+    const { navigate, select } = setup({ selectedIndex: 0, onChange });
+
+    fireEvent.change(select, { target: { value: "1" } });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(1, { via: "select" });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("switches a tab without an href in a set that mixes both", () => {
+    const { navigate, select } = setup();
+
+    fireEvent.change(select, { target: { value: "2" } });
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(select).toHaveValue("2");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Team Content");
+  });
+
+  it("leaves a controlled button tab set to its parent, with or without onChange", () => {
+    const onChange = vi.fn();
+    renderTabsComponent({ tabs: tabsWithoutHref, selectedIndex: 0, onChange });
+    renderTabsComponent({ tabs: tabsWithoutHref, selectedIndex: 0 });
+
+    for (const select of screen.getAllByLabelText("Select a tab")) {
+      fireEvent.change(select, { target: { value: "1" } });
+      expect(select).toHaveValue("0");
+    }
+    expect(onChange).toHaveBeenCalledWith(1, { via: "select" });
+  });
+});
+
 describe("Tabs panel wiring", () => {
   const items = [
     { id: "one", name: "One" },
