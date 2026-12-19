@@ -162,7 +162,6 @@ export const OnlyKeepsCountsStill: Story = {
   },
 };
 
-/** A name too long for the row is cut short; "only" and a 7-digit count keep their place. */
 /** Each count sits on its name's line: their boxes share one vertical centre. */
 export const CountSitsOnItsNameLine: Story = {
   tags: ["!dev", "!autodocs"],
@@ -180,6 +179,7 @@ export const CountSitsOnItsNameLine: Story = {
   },
 };
 
+/** A name too long for the row is cut short; "only" and a 7-digit count keep their place. */
 export const LongNameIsTruncated: Story = {
   args: {
     ...defaultArgs,
