@@ -29,7 +29,7 @@ const meta = {
     label: {
       control: "text",
       description:
-        "Names the group for assistive technology. A blank label falls back to the `aria-label` passed through; with neither, the accessibility check fails.",
+        "Names the group for assistive technology. Required by the type. A blank label falls back to the `aria-label` passed through.",
     },
     setCurrent: {
       action: "setCurrent",

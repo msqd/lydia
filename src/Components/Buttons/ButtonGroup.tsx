@@ -1,5 +1,5 @@
 import { Radio, RadioGroup } from "@headlessui/react";
-import type { ComponentProps, FunctionComponent } from "react";
+import { type ComponentProps, type FunctionComponent, forwardRef } from "react";
 import { twMerge } from "tailwind-merge";
 import { buttonClassName } from "./buttonClassName";
 
@@ -43,6 +43,17 @@ const optionClassName = ({
   });
 };
 
+/**
+ * The group element. Headless UI's `RadioGroup` always sets `aria-labelledby` itself (to nothing when it has no
+ * `Label` child) and so drops the consumer's: this one puts it back.
+ */
+const GroupElement = forwardRef<HTMLSpanElement, ComponentProps<"span"> & { labelledBy?: string }>(
+  ({ labelledBy, ...props }, ref) => (
+    <span ref={ref} {...props} aria-labelledby={labelledBy ?? props["aria-labelledby"]} />
+  ),
+);
+GroupElement.displayName = "ButtonGroupElement";
+
 export interface ButtonGroupProps extends Omit<ComponentProps<"span">, "defaultValue" | "onChange"> {
   buttonProps: ButtonGroupButtons;
   current: string;
@@ -60,12 +71,15 @@ export const ButtonGroup: FunctionComponent<ButtonGroupProps> = ({
   className: incomingSpanClassName,
   ...moreProps
 }) => {
-  const accessibleName = label.trim() === "" ? moreProps["aria-label"] : label;
+  // Untyped consumers may pass no label, null or a non-string: all count as blank.
+  const hasLabel = typeof label === "string" && label.trim() !== "";
+  const accessibleName = hasLabel ? label : moreProps["aria-label"];
   return (
     <RadioGroup
-      as="span"
+      as={GroupElement}
       {...moreProps}
       aria-label={accessibleName}
+      labelledBy={moreProps["aria-labelledby"]}
       value={current}
       onChange={setCurrent}
       className={twMerge("isolate inline-flex rounded-md shadow-xs", incomingSpanClassName)}

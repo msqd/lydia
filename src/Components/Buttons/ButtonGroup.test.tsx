@@ -138,6 +138,40 @@ describe("ButtonGroup", () => {
     expect(screen.getByRole("radiogroup", { name: "Fallback name" })).toBeInTheDocument();
   });
 
+  it.each([
+    ["missing", undefined],
+    ["null", null],
+    ["a number", 42],
+  ])("treats a %s label as blank and falls back to aria-label", (_case, label) => {
+    render(
+      <ButtonGroup
+        buttonProps={defaultButtonProps}
+        current="btn1"
+        setCurrent={mockSetCurrent}
+        // Untyped consumer code can pass anything.
+        label={label as unknown as string}
+        aria-label="Fallback name"
+      />,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Fallback name" })).toBeInTheDocument();
+  });
+
+  it("keeps a passed aria-labelledby when the label is blank", () => {
+    render(
+      <>
+        <h2 id="group-title">Referenced name</h2>
+        <ButtonGroup
+          buttonProps={defaultButtonProps}
+          current="btn1"
+          setCurrent={mockSetCurrent}
+          label=""
+          aria-labelledby="group-title"
+        />
+      </>,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Referenced name" })).toBeInTheDocument();
+  });
+
   it("prefers the label over a passed aria-label", () => {
     render(
       <ButtonGroup
