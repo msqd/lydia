@@ -19,40 +19,40 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
         Network topology showing traffic flow from ingresses through proxies to endpoints.
       </p>
       <div
-        class="bg-white ring-1 ring-gray-200 sm:rounded-sm p-6 overflow-visible"
+        class="bg-white ring-1 ring-gray-200 sm:rounded-sm p-3 overflow-visible"
       >
         <div
-          class="px-4 py-5 sm:p-6"
+          class=""
         >
           <div
-            class="relative w-full overflow-x-auto overflow-y-visible"
+            class="network-map-scroll relative w-full overflow-x-auto overflow-y-visible"
             style="min-height: 455px; padding-bottom: 120px;"
           >
             <div
               class="relative"
-              style="min-width: 800px; width: 100%; min-height: 455px;"
+              style="min-width: 1020px; width: 100%; min-height: 455px;"
             >
               <div
                 class="absolute top-2 text-sm font-semibold text-gray-700"
-                style="left: 30px;"
+                style="left: 0px;"
               >
                 Entrypoints
               </div>
               <div
                 class="absolute top-2 text-sm font-semibold text-gray-700"
-                style="left: 410px;"
+                style="left: 400px;"
               >
                 Proxies
               </div>
               <div
                 class="absolute top-2 text-sm font-semibold text-gray-700"
-                style="left: 790px;"
+                style="left: 800px;"
               >
                 Endpoints
               </div>
               <div
                 class="absolute"
-                style="left: 30px; top: 50px; width: 220px; height: 70px;"
+                style="left: 0px; top: 50px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-blue-50 border-blue-200"
@@ -81,7 +81,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 30px; top: 145px; width: 220px; height: 70px;"
+                style="left: 0px; top: 145px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-blue-50 border-blue-200"
@@ -110,7 +110,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 30px; top: 240px; width: 220px; height: 70px;"
+                style="left: 0px; top: 240px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-blue-50 border-blue-200"
@@ -139,7 +139,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 30px; top: 335px; width: 220px; height: 70px;"
+                style="left: 0px; top: 335px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-blue-50 border-blue-200"
@@ -168,7 +168,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 410px; top: 145px; width: 220px; height: 70px;"
+                style="left: 400px; top: 145px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-purple-50 border-purple-200"
@@ -196,7 +196,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 410px; top: 335px; width: 220px; height: 70px;"
+                style="left: 400px; top: 335px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-purple-50 border-purple-200"
@@ -224,7 +224,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 790px; top: 145px; width: 220px; height: 70px;"
+                style="left: 800px; top: 145px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
@@ -253,7 +253,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 790px; top: 145px; width: 220px; height: 70px;"
+                style="left: 800px; top: 145px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
@@ -282,7 +282,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 790px; top: 145px; width: 220px; height: 70px;"
+                style="left: 800px; top: 145px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
@@ -311,7 +311,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 790px; top: 335px; width: 220px; height: 70px;"
+                style="left: 800px; top: 335px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
@@ -360,7 +360,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                 </defs>
                 <g>
                   <path
-                    d="M 250 85 C 330 85, 330 180, 410 180"
+                    d="M 220 85 C 310 85, 310 180, 400 180"
                     fill="none"
                     marker-end="url(#arrowhead)"
                     opacity="0.8"
@@ -370,7 +370,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                 </g>
                 <g>
                   <path
-                    d="M 250 180 C 330 180, 330 180, 410 180"
+                    d="M 220 180 C 310 180, 310 180, 400 180"
                     fill="none"
                     marker-end="url(#arrowhead)"
                     opacity="0.8"
@@ -380,7 +380,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                 </g>
                 <g>
                   <path
-                    d="M 250 275 C 330 275, 330 180, 410 180"
+                    d="M 220 275 C 310 275, 310 180, 400 180"
                     fill="none"
                     marker-end="url(#arrowhead)"
                     opacity="0.8"
@@ -390,7 +390,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                 </g>
                 <g>
                   <path
-                    d="M 250 370 C 330 370, 330 370, 410 370"
+                    d="M 220 370 C 310 370, 310 370, 400 370"
                     fill="none"
                     marker-end="url(#arrowhead)"
                     opacity="0.8"
@@ -400,7 +400,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                 </g>
                 <g>
                   <path
-                    d="M 630 180 C 710 180, 710 180, 790 180"
+                    d="M 620 180 C 710 180, 710 180, 800 180"
                     fill="none"
                     marker-end="url(#arrowhead)"
                     opacity="0.8"
@@ -452,7 +452,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                 </g>
                 <g>
                   <path
-                    d="M 630 180 C 710 180, 710 180, 790 180"
+                    d="M 620 180 C 710 180, 710 180, 800 180"
                     fill="none"
                     marker-end="url(#arrowhead)"
                     opacity="0.8"
@@ -504,7 +504,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                 </g>
                 <g>
                   <path
-                    d="M 630 180 C 710 180, 710 180, 790 180"
+                    d="M 620 180 C 710 180, 710 180, 800 180"
                     fill="none"
                     marker-end="url(#arrowhead)"
                     opacity="0.8"
@@ -556,7 +556,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                 </g>
                 <g>
                   <path
-                    d="M 630 370 C 710 370, 710 370, 790 370"
+                    d="M 620 370 C 710 370, 710 370, 800 370"
                     fill="none"
                     marker-end="url(#arrowhead)"
                     opacity="0.8"

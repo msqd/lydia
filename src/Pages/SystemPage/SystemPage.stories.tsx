@@ -85,3 +85,17 @@ export const WithTabsNarrow: Story = {
     await WithTabs.play?.(context);
   },
 };
+
+/** A 390 px phone, the width the topology map is held to: the map scrolls inside its box, the page does not. */
+export const TopologyNarrow: Story = {
+  parameters: { viewport: { options: { phone: { name: "Phone", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "phone" } },
+  tags: ["!autodocs"],
+  play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(narrowFrameWidth);
+    const page = document.documentElement;
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
+    const box = canvasElement.querySelector<HTMLElement>(".network-map-scroll");
+    await expect(box?.scrollWidth).toBeGreaterThan(box?.clientWidth ?? 0);
+  },
+};
