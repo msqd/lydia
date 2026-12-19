@@ -1,14 +1,7 @@
-import {
-  Disclosure,
-  DisclosureButton,
-  DisclosurePanel,
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuItems,
-} from "@headlessui/react";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react";
 import { Bars3Icon, Cog6ToothIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { twMerge } from "tailwind-merge";
+import { Menu } from "../Menu";
 import { DefaultLink, type LinkComponentType } from "../Navigation";
 import { DefaultAvatar } from "./Assets/defaultAvatar";
 
@@ -146,31 +139,21 @@ export function NavBar({
 
               {/* Profile dropdown, signed in only */}
               {user && (
-                <Menu as="div" className="relative ml-3">
-                  <div>
-                    <MenuButton className="relative flex max-w-xs items-center rounded-full bg-primary-500 text-sm text-white focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary-500 focus:outline-hidden cursor-pointer">
-                      <span className="absolute -inset-1.5" />
-                      <span className="sr-only">Open user menu</span>
-                      {user.avatar ?? <DefaultAvatar />}
-                    </MenuButton>
-                  </div>
-                  <MenuItems
-                    transition
-                    className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black/5 transition focus:outline-hidden data-closed:scale-95 data-closed:transform data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-75 data-leave:ease-in"
-                  >
-                    {userNavigation.map((item) => (
-                      <MenuItem key={item.name}>
-                        <LinkComponent
-                          href={item.href}
-                          onClick={item.onClick}
-                          className="block px-4 py-2 text-sm text-gray-500 data-focus:bg-gray-100 data-focus:outline-hidden"
-                        >
-                          {item.name}
-                        </LinkComponent>
-                      </MenuItem>
-                    ))}
-                  </MenuItems>
-                </Menu>
+                <div className="ml-3">
+                  <Menu
+                    align="right"
+                    triggerClassName="relative flex max-w-xs items-center rounded-full bg-primary-500 text-sm text-white focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary-500 focus:outline-hidden cursor-pointer"
+                    trigger={
+                      <>
+                        <span className="absolute -inset-1.5" />
+                        <span className="sr-only">Open user menu</span>
+                        {user.avatar ?? <DefaultAvatar />}
+                      </>
+                    }
+                    items={userNavigation.map(({ name, href, onClick }) => ({ label: name, href, onClick }))}
+                    linkComponent={LinkComponent}
+                  />
+                </div>
               )}
             </div>
           </div>

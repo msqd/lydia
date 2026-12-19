@@ -176,6 +176,11 @@
       "import": "./dist/Components/Layouts/index.js",
       "default": "./dist/Components/Layouts/index.js"
     },
+    "./Components/Menu": {
+      "types": "./dist/Components/Menu/index.d.ts",
+      "import": "./dist/Components/Menu/index.js",
+      "default": "./dist/Components/Menu/index.js"
+    },
     "./Components/NavBar": {
       "types": "./dist/Components/NavBar/index.d.ts",
       "import": "./dist/Components/NavBar/index.js",

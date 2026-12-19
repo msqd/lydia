@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type LinkComponentType, NavBar } from "./NavBar";
 
@@ -176,6 +177,41 @@ describe("NavBar", () => {
       fireEvent.click(item);
 
       expect(onClick).toHaveBeenCalledOnce();
+    });
+
+    it("opens the user menu by keyboard and reaches each item", async () => {
+      const keys = userEvent.setup();
+      render(
+        <NavBar
+          user={user}
+          userNavigation={[
+            { name: "Your Profile", href: "/profile" },
+            { name: "Settings", href: "/settings" },
+            { name: "Sign out", href: "/logout" },
+          ]}
+        />,
+      );
+      const menuButton = screen.getByRole("button", { name: "Open user menu" });
+      const activeItem = () => {
+        const id = screen.getByRole("menu").getAttribute("aria-activedescendant");
+        return id ? document.getElementById(id) : null;
+      };
+
+      await keys.tab();
+      await keys.tab();
+      expect(menuButton).toHaveFocus();
+      await keys.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(activeItem()).not.toBeNull();
+        expect(screen.getByRole("menu")).not.toHaveAttribute("data-transition");
+      });
+
+      expect(activeItem()).toHaveTextContent("Your Profile");
+      await keys.keyboard("{ArrowDown}");
+      expect(activeItem()).toHaveTextContent("Settings");
+      await keys.keyboard("{ArrowDown}");
+      expect(activeItem()).toHaveTextContent("Sign out");
+      expect(activeItem()).toHaveAttribute("href", "/logout");
     });
 
     it("routes a user item through linkComponent and runs its onClick, in the mobile menu", () => {

@@ -10,6 +10,7 @@ export * from "./Facets";
 export * from "./Formatter";
 export * from "./Inputs";
 export * from "./Layouts";
+export * from "./Menu";
 export * from "./NavBar";
 export * from "./Navigation";
 export * from "./Tabs";
