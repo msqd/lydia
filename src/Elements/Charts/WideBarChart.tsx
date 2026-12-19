@@ -2,6 +2,7 @@ import type { BarConfiguration } from "@msqd/lydia/Components/Charts/Utils/Chart
 import { type ChartColors, chartColorTokens } from "@msqd/lydia/Components/Charts/Utils/ChartColors";
 import { resolveThemeColors } from "@msqd/lydia/Components/Charts/Utils/ThemeColor";
 import type { OverviewTransaction } from "@msqd/lydia/Models";
+import type { BarSeriesOption } from "echarts/charts";
 
 export interface WideBarChartProps {
   data: OverviewTransaction[];
@@ -12,7 +13,7 @@ export interface WideBarChartProps {
     formatter: string | ((params: { value?: unknown }) => string);
     fontSize: number;
     color?: string;
-    rich: Record<string, any>;
+    rich: NonNullable<NonNullable<BarSeriesOption["label"]>["rich"]>;
   };
   /** Series colours. Omitted, they are read from the theme tokens when the series are built. */
   colors?: ChartColors;

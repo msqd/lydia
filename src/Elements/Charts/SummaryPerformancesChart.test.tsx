@@ -108,9 +108,12 @@ describe("SummaryPerformancesChart", () => {
     it("shows the name, the value and the TPDEX rating of the first series", () => {
       render(<SummaryPerformancesChart data={mockData} />);
 
-      expect(tooltipFormatter()([{ name: "10:05", value: 95 }, { name: "ignored", value: 1 }])).toBe(
-        "<strong>10:05</strong><br/><small>Average TPDEX: 95 (A)</small>",
-      );
+      expect(
+        tooltipFormatter()([
+          { name: "10:05", value: 95 },
+          { name: "ignored", value: 1 },
+        ]),
+      ).toBe("<strong>10:05</strong><br/><small>Average TPDEX: 95 (A)</small>");
     });
 
     it("throws on an empty series list, as before", () => {

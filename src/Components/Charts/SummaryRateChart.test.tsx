@@ -263,9 +263,12 @@ describe("SummaryRateChart", () => {
     it("shows the name and the value of the first series", () => {
       render(<SummaryRateChart data={createMockData(3)} />);
 
-      expect(tooltipFormatter()([{ name: "10:05", value: 42 }, { name: "ignored", value: 1 }])).toBe(
-        "<strong>10:05</strong><br/><small>42</small>",
-      );
+      expect(
+        tooltipFormatter()([
+          { name: "10:05", value: 42 },
+          { name: "ignored", value: 1 },
+        ]),
+      ).toBe("<strong>10:05</strong><br/><small>42</small>");
     });
 
     it("throws on an empty series list, as before", () => {
