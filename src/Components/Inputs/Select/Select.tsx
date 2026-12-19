@@ -42,7 +42,8 @@ function OptionContent({ option, reserveIcon }: { option: SelectOption; reserveI
 
 /**
  * A pick-one control following the WAI-ARIA listbox pattern, built on Headless UI's `Listbox`. The trigger looks
- * like a secondary `Button` with a chevron; the chosen option is tinted in the list.
+ * like a secondary `Button` with a chevron; the chosen option is tinted in the list. The list renders in a portal
+ * anchored under the trigger (above it when there is no room), so no scrolling or `overflow-hidden` parent clips it.
  */
 export function Select({
   options,
@@ -113,7 +114,10 @@ export function Select({
         </span>
         <ChevronUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-gray-400" />
       </ListboxButton>
-      <ListboxOptions className="absolute left-0 z-10 mt-1 max-h-64 w-full overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none">
+      <ListboxOptions
+        anchor={{ to: "bottom start", gap: 4, padding: 8 }}
+        className="z-50 max-h-64 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none"
+      >
         {uniqueOptions.map((option) => (
           <ListboxOption
             key={option.value}

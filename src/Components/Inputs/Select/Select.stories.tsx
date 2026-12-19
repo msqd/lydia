@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { Select, type SelectOption } from "./Select";
 
 const stateOptions: SelectOption[] = [
@@ -62,10 +62,7 @@ export const OpenWithIcons: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /State/ }));
-    await expect(within(canvasElement).getByRole("option", { name: "Half-Open" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(await screen.findByRole("option", { name: "Half-Open" })).toHaveAttribute("aria-selected", "true");
   },
 };
 
@@ -73,3 +70,39 @@ export const OpenNarrow: Story = {
   ...OpenWithIcons,
   globals: { viewport: { value: "mobile1" } },
 };
+
+const insideBox = (overflow: string, boxClass: string): Story => ({
+  args: { value: "half-open", options: iconOptions },
+  decorators: [
+    (Story) => (
+      <div data-testid="box" className={`${overflow} ${boxClass} rounded-sm border border-dashed border-gray-400 p-2`}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box").getBoundingClientRect();
+    await userEvent.click(canvas.getByRole("button", { name: /State/ }));
+    const list = await screen.findByRole("listbox");
+    await expect(canvas.getByTestId("box")).not.toContainElement(list);
+    await waitFor(() => {
+      const rect = list.getBoundingClientRect();
+      expect(rect.height).toBeGreaterThan(0);
+      expect(rect.bottom).toBeGreaterThan(box.bottom);
+      expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);
+      expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
+    });
+    const options = await screen.findAllByRole("option");
+    for (const option of options) {
+      const rect = option.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      await expect(option.contains(hit)).toBe(true);
+    }
+  },
+});
+
+/** The list is taller than the box and still shows whole: it renders in a portal, outside the clipping box. */
+export const InsideOverflowHidden: Story = insideBox("overflow-hidden", "h-14 w-64");
+
+export const InsideOverflowXAuto: Story = insideBox("overflow-x-auto", "h-14 w-64");

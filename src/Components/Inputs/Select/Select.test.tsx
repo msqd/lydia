@@ -35,9 +35,9 @@ describe("Select", () => {
 
       await user.click(trigger());
 
-      const items = screen.getAllByRole("option");
+      const items = await screen.findAllByRole("option");
       expect(items.map((item) => item.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]);
-      expect(screen.getByRole("listbox")).toHaveAttribute("aria-labelledby", trigger().id);
+      expect(await screen.findByRole("listbox")).toHaveAttribute("aria-labelledby", trigger().id);
     });
 
     it("moves with ArrowDown and ArrowUp, and picks with Enter", async () => {
@@ -47,13 +47,13 @@ describe("Select", () => {
 
       await user.tab();
       await user.keyboard("{ArrowDown}");
-      expect(screen.getByRole("option", { name: "Closed" })).toHaveAttribute("data-focus");
+      expect(await screen.findByRole("option", { name: "Closed" })).toHaveAttribute("data-focus");
 
       await user.keyboard("{ArrowDown}");
-      expect(screen.getByRole("option", { name: "Half-Open" })).toHaveAttribute("data-focus");
+      expect(await screen.findByRole("option", { name: "Half-Open" })).toHaveAttribute("data-focus");
 
       await user.keyboard("{ArrowDown}{ArrowUp}");
-      expect(screen.getByRole("option", { name: "Half-Open" })).toHaveAttribute("data-focus");
+      expect(await screen.findByRole("option", { name: "Half-Open" })).toHaveAttribute("data-focus");
 
       await user.keyboard("{Enter}");
       expect(onChange).toHaveBeenCalledWith("half-open");
@@ -67,10 +67,10 @@ describe("Select", () => {
       await user.tab();
       await user.keyboard("{ArrowDown}");
       await user.keyboard("{End}");
-      expect(screen.getByRole("option", { name: "Open" })).toHaveAttribute("data-focus");
+      expect(await screen.findByRole("option", { name: "Open" })).toHaveAttribute("data-focus");
 
       await user.keyboard("{Home}");
-      expect(screen.getByRole("option", { name: "Closed" })).toHaveAttribute("data-focus");
+      expect(await screen.findByRole("option", { name: "Closed" })).toHaveAttribute("data-focus");
     });
 
     it("opens with Space and picks with Space", async () => {
@@ -80,7 +80,7 @@ describe("Select", () => {
 
       await user.tab();
       await user.keyboard(" ");
-      expect(screen.getByRole("listbox")).toBeInTheDocument();
+      expect(await screen.findByRole("listbox")).toBeInTheDocument();
 
       await user.keyboard("{ArrowDown}");
       await user.keyboard(" ");
@@ -109,7 +109,7 @@ describe("Select", () => {
       await user.tab();
       await user.keyboard("{Enter}");
 
-      expect(screen.getByRole("listbox")).toBeInTheDocument();
+      expect(await screen.findByRole("listbox")).toBeInTheDocument();
       expect(trigger()).toHaveAttribute("aria-expanded", "true");
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -122,7 +122,7 @@ describe("Select", () => {
       await user.tab();
       await user.keyboard("{ArrowUp}");
 
-      expect(screen.getByRole("listbox")).toBeInTheDocument();
+      expect(await screen.findByRole("listbox")).toBeInTheDocument();
       expect(onChange).not.toHaveBeenCalled();
     });
 
@@ -132,7 +132,7 @@ describe("Select", () => {
       render(<Select label="State" options={options} value="closed" onChange={onChange} />);
 
       await user.click(trigger());
-      await user.click(screen.getByRole("option", { name: "Open" }));
+      await user.click(await screen.findByRole("option", { name: "Open" }));
 
       expect(onChange).toHaveBeenCalledWith("open");
     });
@@ -153,8 +153,8 @@ describe("Select", () => {
 
       await user.click(trigger());
 
-      expect(screen.getByRole("option", { name: "Closed" })).toBeInTheDocument();
-      expect(screen.getByRole("option", { name: "Half-Open" })).toBeInTheDocument();
+      expect(await screen.findByRole("option", { name: "Closed" })).toBeInTheDocument();
+      expect(await screen.findByRole("option", { name: "Half-Open" })).toBeInTheDocument();
     });
   });
 
@@ -168,7 +168,7 @@ describe("Select", () => {
       await user.click(trigger());
 
       for (const name of ["Closed", "Half-Open", "Open"]) {
-        const item = screen.getByRole("option", { name });
+        const item = await screen.findByRole("option", { name });
         expect(item.querySelectorAll("[aria-hidden='true']")).toHaveLength(1);
         expect(item.firstElementChild).toHaveAttribute("aria-hidden", "true");
       }
@@ -183,7 +183,46 @@ describe("Select", () => {
 
       await user.click(trigger());
 
-      expect(screen.getByRole("listbox").querySelectorAll("[aria-hidden='true']")).toHaveLength(0);
+      expect((await screen.findByRole("listbox")).querySelectorAll("[aria-hidden='true']")).toHaveLength(0);
+    });
+  });
+
+  describe("portal", () => {
+    it.each([
+      ["overflow-hidden", "overflow-hidden"],
+      ["overflow-x-auto", "overflow-x-auto"],
+    ])("renders the list outside a %s parent, anchored to the trigger", async (_name, overflow) => {
+      const user = userEvent.setup();
+      render(
+        <div data-testid="box" className={overflow}>
+          <Select label="State" options={options} value="closed" onChange={vi.fn()} />
+        </div>,
+      );
+
+      await user.click(trigger());
+      const list = await screen.findByRole("listbox");
+
+      expect(screen.getByTestId("box")).not.toContainElement(list);
+      expect(document.body).toContainElement(list);
+      expect(list).toHaveAttribute("aria-labelledby", trigger().id);
+      expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("keeps the options reachable by keyboard from a portalled list", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <div className="overflow-hidden">
+          <Select label="State" options={options} value="closed" onChange={onChange} />
+        </div>,
+      );
+
+      await user.tab();
+      await user.keyboard("{Enter}");
+      await screen.findByRole("listbox");
+      await user.keyboard("{ArrowDown}{Enter}");
+
+      expect(onChange).toHaveBeenCalledWith("half-open");
     });
   });
 
@@ -210,7 +249,7 @@ describe("Select", () => {
 
       await user.click(trigger());
 
-      for (const item of screen.getAllByRole("option")) {
+      for (const item of await screen.findAllByRole("option")) {
         expect(item).toHaveAttribute("aria-selected", "false");
       }
     });
@@ -235,7 +274,7 @@ describe("Select", () => {
 
       await user.click(trigger());
 
-      expect(screen.getAllByRole("option")).toHaveLength(1);
+      expect(await screen.findAllByRole("option")).toHaveLength(1);
     });
 
     it("does not warn without equal values", () => {
