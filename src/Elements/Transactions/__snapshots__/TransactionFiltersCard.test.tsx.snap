@@ -313,7 +313,7 @@ exports[`TransactionFiltersCard > renders the facets with their header 1`] = `
                   </div>
                 </div>
                 <label
-                  class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                  class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                   for="[id-9]-0"
                 >
                   <span

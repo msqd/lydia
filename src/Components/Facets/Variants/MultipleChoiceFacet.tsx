@@ -99,8 +99,9 @@ function OptionRow({
         onChange={onChange}
       />
       {count !== undefined && (
-        // A second label of the input: the count still names it and a click on it still ticks it.
-        <label htmlFor={id} className="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer">
+        // A second label of the input: the count still names it and a click on it still ticks it. A flex box with
+        // the row's line height, so the count's box is the one it had inside the checkbox's label.
+        <label htmlFor={id} className="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer">
           <FacetCount count={count} className="tabular-nums" />
         </label>
       )}

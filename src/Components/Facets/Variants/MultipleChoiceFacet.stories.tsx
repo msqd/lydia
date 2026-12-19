@@ -163,6 +163,23 @@ export const OnlyKeepsCountsStill: Story = {
 };
 
 /** A name too long for the row is cut short; "only" and a 7-digit count keep their place. */
+/** Each count sits on its name's line: their boxes share one vertical centre. */
+export const CountSitsOnItsNameLine: Story = {
+  tags: ["!dev", "!autodocs"],
+  args: defaultArgs,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const centre = (element: Element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      return (top + bottom) / 2;
+    };
+    for (const { name, count } of methodOptions) {
+      const nameCentre = centre(canvas.getByText(name));
+      await expect(Math.abs(centre(canvas.getByText(String(count))) - nameCentre), name).toBeLessThanOrEqual(0.5);
+    }
+  },
+};
+
 export const LongNameIsTruncated: Story = {
   args: {
     ...defaultArgs,

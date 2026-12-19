@@ -250,7 +250,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-7]-0"
               >
                 <span
@@ -296,7 +296,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-7]-1"
               >
                 <span
@@ -407,7 +407,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-10]-0"
               >
                 <span
@@ -453,7 +453,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-10]-1"
               >
                 <span
@@ -587,7 +587,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   </div>
                 </div>
                 <label
-                  class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                  class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                   for="[id-13]-0"
                 >
                   <span
@@ -640,7 +640,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                     </div>
                   </div>
                   <label
-                    class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                    class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                     for="[id-13]-0-0"
                   >
                     <span
@@ -711,7 +711,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   </div>
                 </div>
                 <label
-                  class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                  class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                   for="[id-13]-1"
                 >
                   <span
@@ -764,7 +764,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                     </div>
                   </div>
                   <label
-                    class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                    class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                     for="[id-13]-1-0"
                   >
                     <span
@@ -877,7 +877,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-16]-0"
               >
                 <span
@@ -988,7 +988,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-19]-0"
               >
                 <span
@@ -1099,7 +1099,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-22]-0"
               >
                 <span
@@ -1654,7 +1654,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-7]-0"
               >
                 <span
@@ -1700,7 +1700,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-7]-1"
               >
                 <span
@@ -1847,7 +1847,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-10]-0"
               >
                 <span
@@ -1904,7 +1904,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-10]-1"
               >
                 <span
@@ -2074,7 +2074,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   </div>
                 </div>
                 <label
-                  class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                  class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                   for="[id-13]-0"
                 >
                   <span
@@ -2127,7 +2127,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                     </div>
                   </div>
                   <label
-                    class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                    class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                     for="[id-13]-0-0"
                   >
                     <span
@@ -2208,7 +2208,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   </div>
                 </div>
                 <label
-                  class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                  class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                   for="[id-13]-1"
                 >
                   <span
@@ -2271,7 +2271,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                     </div>
                   </div>
                   <label
-                    class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                    class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                     for="[id-13]-1-0"
                   >
                     <span
@@ -2394,7 +2394,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-16]-0"
               >
                 <span
@@ -2531,7 +2531,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-19]-0"
               >
                 <span
@@ -2667,7 +2667,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
               <label
-                class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
                 for="[id-22]-0"
               >
                 <span

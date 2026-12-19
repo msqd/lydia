@@ -99,7 +99,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           </div>
         </div>
         <label
-          class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+          class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
           for="[id-3]-0"
         >
           <span
@@ -145,7 +145,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           </div>
         </div>
         <label
-          class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+          class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
           for="[id-3]-1"
         >
           <span
@@ -191,7 +191,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           </div>
         </div>
         <label
-          class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+          class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
           for="[id-3]-2"
         >
           <span
@@ -331,7 +331,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
           </div>
         </div>
         <label
-          class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+          class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
           for="[id-3]-0"
         >
           <span
@@ -388,7 +388,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
           </div>
         </div>
         <label
-          class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+          class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
           for="[id-3]-1"
         >
           <span
@@ -444,7 +444,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
           </div>
         </div>
         <label
-          class="absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
+          class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
           for="[id-3]-2"
         >
           <span
