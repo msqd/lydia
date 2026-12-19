@@ -18,7 +18,9 @@ function Fixture({
         <button type="button">inside</button>
       </div>
       <button type="button">outside</button>
-      <button type="button" className="keep">ignored</button>
+      <button type="button" className="keep">
+        ignored
+      </button>
     </div>
   );
 }

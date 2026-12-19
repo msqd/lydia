@@ -20,11 +20,13 @@ const iconColours: Record<StatusTone, string> = {
   default: "text-gray-500",
 };
 
-const stateOptions: SelectOption[] = Object.entries(circuitBreakerStatusMap).map(([status, { color, icon, label }]) => ({
-  value: status,
-  label,
-  icon: <span className={iconColours[color]}>{icon}</span>,
-}));
+const stateOptions: SelectOption[] = Object.entries(circuitBreakerStatusMap).map(
+  ([status, { color, icon, label }]) => ({
+    value: status,
+    label,
+    icon: <span className={iconColours[color]}>{icon}</span>,
+  }),
+);
 
 function CompactSummary({ circuitBreaker }: Pick<CircuitBreakerStatusProps, "circuitBreaker">) {
   const config = circuitBreakerStatusMap[circuitBreaker.status];

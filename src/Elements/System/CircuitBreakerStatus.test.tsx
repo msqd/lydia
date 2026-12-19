@@ -130,7 +130,7 @@ describe("CircuitBreakerStatus picker, both editable modes", () => {
     expect(trigger).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("listbox")).toBeInTheDocument();
-    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    await user.keyboard("{ArrowDown}{Enter}");
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith("half-open");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
@@ -171,17 +171,20 @@ describe("CircuitBreakerStatus picker, both editable modes", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it.each(modes)("re-picking the current status with Enter twice calls onChange with it in %s mode", async (_mode, compact) => {
-    const { user, onChange } = setup(compact, "half-open");
+  it.each(modes)(
+    "re-picking the current status with Enter twice calls onChange with it in %s mode",
+    async (_mode, compact) => {
+      const { user, onChange } = setup(compact, "half-open");
 
-    await user.tab();
-    await user.keyboard("{Enter}");
-    await screen.findByRole("listbox");
-    await user.keyboard("{Enter}");
+      await user.tab();
+      await user.keyboard("{Enter}");
+      await screen.findByRole("listbox");
+      await user.keyboard("{Enter}");
 
-    expect(onChange).toHaveBeenCalledExactlyOnceWith("half-open");
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-  });
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("half-open");
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    },
+  );
 
   it.each(modes)("closes the list on an outside click in %s mode", async (_mode, compact) => {
     const user = userEvent.setup();
@@ -199,17 +202,20 @@ describe("CircuitBreakerStatus picker, both editable modes", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it.each(modes)("keeps the list open when pressing inside it, and still selects the item in %s mode", async (_mode, compact) => {
-    const { user, onChange, trigger } = setup(compact);
-    await user.click(trigger);
-    const option = await screen.findByRole("option", { name: /Half-Open/ });
+  it.each(modes)(
+    "keeps the list open when pressing inside it, and still selects the item in %s mode",
+    async (_mode, compact) => {
+      const { user, onChange, trigger } = setup(compact);
+      await user.click(trigger);
+      const option = await screen.findByRole("option", { name: /Half-Open/ });
 
-    await user.pointer({ keys: "[MouseLeft>]", target: option });
-    expect(screen.getByRole("listbox")).toBeInTheDocument();
-    await user.pointer({ keys: "[/MouseLeft]", target: option });
+      await user.pointer({ keys: "[MouseLeft>]", target: option });
+      expect(screen.getByRole("listbox")).toBeInTheDocument();
+      await user.pointer({ keys: "[/MouseLeft]", target: option });
 
-    expect(onChange).toHaveBeenCalledExactlyOnceWith("half-open");
-  });
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("half-open");
+    },
+  );
 
   it.each(modes)("does not submit an enclosing form on a click or a pick in %s mode", async (_mode, compact) => {
     const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
@@ -221,7 +227,7 @@ describe("CircuitBreakerStatus picker, both editable modes", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /Circuit breaker state/ }));
-    await user.click(await screen.findByRole("option", { name: /Open/ }));
+    await user.click(await screen.findByRole("option", { name: "Open" }));
     await user.tab({ shift: true });
     await user.keyboard("{Enter}");
 
@@ -254,14 +260,14 @@ describe("CircuitBreakerStatus closed rendering", () => {
   it("compact, read-only", () => {
     const { container } = render(<CircuitBreakerStatus circuitBreaker={circuitBreaker} compact />);
     expect(container.innerHTML).toMatchInlineSnapshot(
-      `"<div class="flex items-center space-x-1"><span data-testid="badge-warning" class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 text-xs px-1 py-0">◐</span><span class="text-xs text-gray-600">12.8%</span></div>"`,
+      `"<span class="flex items-center space-x-1"><span data-testid="badge-warning" class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 text-xs px-1 py-0">◐</span><span class="text-xs font-normal text-gray-600">12.8%</span></span>"`,
     );
   });
 
   it("compact, editable", () => {
     const { container } = render(<CircuitBreakerStatus circuitBreaker={circuitBreaker} compact editable />);
     expect(container.innerHTML).toMatchInlineSnapshot(
-      `"<div class="relative"><button class="flex items-center space-x-1 bg-white border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50 transition-colors cursor-pointer"><span data-testid="badge-warning" class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 text-xs px-1 py-0">◐</span><span class="text-xs text-gray-600">12.8%</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon" class="w-3 h-3 text-gray-400"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"></path></svg></button></div>"`,
+      `"<div class="relative w-fit" data-headlessui-state=""><label class="sr-only" for="headlessui-listbox-button-_r_9g_" id="headlessui-label-_r_9f_" data-headlessui-state="">Circuit breaker state</label><button class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs" id="headlessui-listbox-button-_r_9g_" type="button" aria-haspopup="listbox" aria-expanded="false" data-headlessui-state="" aria-labelledby="headlessui-label-_r_9f_ headlessui-listbox-button-_r_9g_"><span class="flex min-w-0 flex-1 items-center gap-2"><span class="flex items-center space-x-1"><span data-testid="badge-warning" class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 text-xs px-1 py-0">◐</span><span class="text-xs font-normal text-gray-600">12.8%</span></span></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" data-slot="icon" class="size-4 shrink-0 text-gray-400"><path fill-rule="evenodd" d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd"></path></svg></button></div>"`,
     );
   });
 
@@ -275,7 +281,7 @@ describe("CircuitBreakerStatus closed rendering", () => {
   it("full, editable", () => {
     const { container } = render(<CircuitBreakerStatus circuitBreaker={circuitBreaker} editable />);
     expect(container.innerHTML).toMatchInlineSnapshot(
-      `"<div class="space-y-1"><div class="flex items-center space-x-2"><span class="text-sm font-medium text-gray-700">Circuit Breaker</span><div class="relative"><button class="flex items-center space-x-1 cursor-pointer"><span data-testid="badge-warning" class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 px-2 py-1 text-xs">◐ Half-Open</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon" class="w-4 h-4 text-gray-400"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"></path></svg></button></div></div><div class="text-xs text-gray-500"><div>Testing recovery</div><div>Failure rate: 12.8%</div></div></div>"`,
+      `"<div class="space-y-1"><div class="flex items-center space-x-2"><span class="text-sm font-medium text-gray-700">Circuit Breaker</span><div class="relative w-40" data-headlessui-state=""><label class="sr-only" for="headlessui-listbox-button-_r_9n_" id="headlessui-label-_r_9m_" data-headlessui-state="">Circuit breaker state</label><button class="flex w-full items-center gap-2 rounded-sm bg-white px-2.5 py-1.5 text-left text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400" id="headlessui-listbox-button-_r_9n_" type="button" aria-haspopup="listbox" aria-expanded="false" data-headlessui-state="" aria-labelledby="headlessui-label-_r_9m_ headlessui-listbox-button-_r_9n_"><span class="flex min-w-0 flex-1 items-center gap-2"><span aria-hidden="true" class="inline-flex size-4 shrink-0 items-center justify-center"><span class="text-warning-600">◐</span></span><span class="truncate">Half-Open</span></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" data-slot="icon" class="size-4 shrink-0 text-gray-400"><path fill-rule="evenodd" d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd"></path></svg></button></div></div><div class="text-xs text-gray-500"><div>Testing recovery</div><div>Failure rate: 12.8%</div></div></div>"`,
     );
   });
 });

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { NetworkMap } from "./NetworkMap";
 import { sampleTopology } from "./NetworkMap.samples";
 import { narrowFrameWidth } from "./System.samples";
@@ -77,4 +77,49 @@ export const Narrow: Story = {
     box.scrollLeft = box.scrollWidth;
     await expect(within(box).getByText("Endpoints")).toBeInTheDocument();
   },
+};
+
+const viewports = {
+  options: {
+    phone: { name: "Phone, 390 px", styles: { width: "390px", height: "844px" } },
+    desktop: { name: "Desktop, 1280 px", styles: { width: "1280px", height: "800px" } },
+  },
+};
+
+/** The state list opens whole, outside the map's scroll box, whatever the width. */
+const picksWithinTheScrollBox: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const trigger = canvas.getAllByRole("button", { name: /Circuit breaker state/ })[0];
+  trigger.scrollIntoView({ block: "center", inline: "center" });
+  await userEvent.click(trigger);
+  const list = await screen.findByRole("listbox");
+  const box = scrollBox(canvasElement);
+  await expect(box).not.toContainElement(list);
+  // No band under the map: the box is as tall as the map inside it.
+  const map = box.firstElementChild as HTMLElement;
+  await expect(box.getBoundingClientRect().height - map.getBoundingClientRect().height).toBeLessThan(24);
+  await waitFor(() => {
+    const rect = list.getBoundingClientRect();
+    expect(rect.height).toBeGreaterThan(0);
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
+    expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);
+  });
+  for (const option of await screen.findAllByRole("option")) {
+    const rect = option.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    await expect(option.contains(hit)).toBe(true);
+  }
+};
+
+export const PickerOpenPhone: Story = {
+  parameters: { viewport: viewports },
+  globals: { viewport: { value: "phone" } },
+  play: picksWithinTheScrollBox,
+};
+
+export const PickerOpenDesktop: Story = {
+  parameters: { viewport: viewports },
+  globals: { viewport: { value: "desktop" } },
+  play: picksWithinTheScrollBox,
 };

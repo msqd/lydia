@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, screen, userEvent, within } from "storybook/test";
 import { CircuitBreakerStatus } from "./CircuitBreakerStatus";
 
 const meta: Meta<typeof CircuitBreakerStatus> = {
@@ -86,3 +87,13 @@ export const EditableCompact: Story = {
     },
   },
 };
+
+const openPicker: Story["play"] = async ({ canvasElement }) => {
+  await userEvent.click(within(canvasElement).getByRole("button", { name: /Circuit breaker state/ }));
+  await expect(await screen.findByRole("option", { name: "Closed" })).toHaveAttribute("aria-selected", "true");
+};
+
+/** The list stays open for the accessibility run. */
+export const EditableOpen: Story = { ...EditableClosed, play: openPicker };
+
+export const EditableCompactOpen: Story = { ...EditableCompact, play: openPicker };
