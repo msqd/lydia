@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import React from "react";
-import { expect } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { Checkbox } from "../Inputs/Checkbox";
 import type { BaseRow, Column } from "./DataTable";
 import { columnsFor, DataTable } from "./DataTable";
@@ -197,6 +197,25 @@ export const ControlsInRows: Story = {
         ),
       }),
     },
+  },
+  // The controls beside the checkbox get their own click: the checkbox's label overlay stays on its own row.
+  play: async ({ canvasElement }) => {
+    const row = within(canvasElement).getAllByRole("row")[1];
+    const box = within(row).getByRole("checkbox", { name: "Favourite" });
+    const atCentre = (element: Element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2);
+    };
+    const follow = within(row).getByRole("button", { name: "Follow" });
+    await expect(atCentre(follow)).toBe(follow);
+    const profile = within(row).getByRole("link", { name: "Profile" });
+    await expect(atCentre(profile)).toBe(profile);
+    await userEvent.click(follow);
+    await expect(box).not.toBeChecked();
+    await userEvent.click(atCentre(within(row).getByText("Favourite"))!);
+    await expect(box).toBeChecked();
+    await userEvent.click(atCentre(box)!);
+    await expect(box).not.toBeChecked();
   },
 };
 
