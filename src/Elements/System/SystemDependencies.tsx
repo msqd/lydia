@@ -1,9 +1,11 @@
+import { CubeIcon } from "@heroicons/react/24/solid";
 import type { SystemDependency } from "@msqd/lydia/Models/System";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
+import { SystemEmptyState } from "./SystemEmptyState";
 
 export interface SystemDependenciesProps extends ComponentProps<"ul"> {
-  /** Packages in any order; the list is sorted by name here. */
+  /** Packages in any order; the list is sorted by name here. Empty, `null` or missing: "No dependencies" shows instead. */
   dependencies: SystemDependency[];
 }
 
@@ -22,6 +24,15 @@ function withKeys(dependencies: SystemDependency[]) {
 
 /** Two columns on large screens, one below; columns flow top to bottom so the sort reads down. */
 export function SystemDependencies({ dependencies, className, ...props }: SystemDependenciesProps) {
+  if (!dependencies?.length) {
+    return (
+      <ul className={className} {...props}>
+        <li className="list-none">
+          <SystemEmptyState icon={CubeIcon}>No dependencies</SystemEmptyState>
+        </li>
+      </ul>
+    );
+  }
   return (
     <ul className={twMerge("columns-1 gap-x-8 lg:columns-2", className)} {...props}>
       {withKeys([...dependencies].sort(byName)).map(({ key, name, version }) => (
