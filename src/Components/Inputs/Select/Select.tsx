@@ -1,6 +1,6 @@
 import { Label, Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/16/solid";
-import { type ComponentProps, type ReactNode, useEffect, useMemo } from "react";
+import { type ComponentProps, type KeyboardEvent, type ReactNode, useEffect, useMemo } from "react";
 import { twMerge } from "tailwind-merge";
 import { isDevelopment } from "../../Utilities/useSelection";
 
@@ -27,10 +27,10 @@ export interface SelectProps
   placeholder?: string;
 }
 
-function OptionContent({ option }: { option: SelectOption }) {
+function OptionContent({ option, reserveIcon }: { option: SelectOption; reserveIcon: boolean }) {
   return (
     <>
-      {option.icon ? (
+      {reserveIcon ? (
         <span aria-hidden="true" className="inline-flex size-4 shrink-0 items-center justify-center">
           {option.icon}
         </span>
@@ -67,6 +67,7 @@ export function Select({
   }, [hasDuplicates]);
 
   const selected = uniqueOptions.find((option) => option.value === value) ?? null;
+  const hasIcons = uniqueOptions.some((option) => option.icon);
   const hasLabel = label.trim() !== "";
   const disabled = uniqueOptions.length === 0 || !onChange;
 
@@ -87,6 +88,13 @@ export function Select({
         <Label className="sr-only">{ariaLabel}</Label>
       ) : null}
       <ListboxButton
+        onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
+          // Headless UI ignores Enter on the closed trigger; the listbox pattern opens the list.
+          if (event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.click();
+          }
+        }}
         className={twMerge(
           "flex w-full items-center gap-2 rounded-sm bg-white px-2.5 py-1.5 text-left text-sm font-semibold text-gray-900",
           "shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50",
@@ -98,7 +106,7 @@ export function Select({
           {uniqueOptions.length === 0 ? (
             "No options"
           ) : selected ? (
-            <OptionContent option={selected} />
+            <OptionContent option={selected} reserveIcon={hasIcons} />
           ) : (
             <span className="truncate font-normal text-gray-500">{placeholder}</span>
           )}
@@ -112,7 +120,7 @@ export function Select({
             value={option.value}
             className="flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-gray-900 data-focus:bg-gray-100 data-selected:bg-primary-50 data-selected:font-semibold data-selected:text-primary-900"
           >
-            <OptionContent option={option} />
+            <OptionContent option={option} reserveIcon={hasIcons} />
           </ListboxOption>
         ))}
       </ListboxOptions>
