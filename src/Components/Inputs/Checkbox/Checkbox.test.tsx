@@ -98,7 +98,7 @@ describe("Checkbox component", () => {
       tagName: "LABEL",
     });
 
-    const container = label.closest("div")?.parentElement;
+    const container = label.closest("div")?.parentElement?.parentElement;
     expect(container).toHaveClass("cursor-pointer");
   });
 
@@ -113,29 +113,23 @@ describe("Checkbox component", () => {
     customRender(
       <Checkbox
         name="test-checkbox"
-        containerProps={{ className: "container-class" }}
+        containerProps={{ className: "container-class", style: { position: "static" } }}
         labelProps={{ className: "label-class" }}
       />,
     );
 
-    const container = screen.getByText("test-checkbox").closest("div")?.parentElement;
+    const container = screen.getByText("test-checkbox").closest("div")?.parentElement?.parentElement;
     expectComponentDefaults({
       element: container as HTMLElement,
-      defaultClasses: ["relative", "flex", "gap-x-3", "select-none", "container-class"],
+      defaultClasses: ["flex", "select-none", "container-class"],
     });
+    expect(container).toHaveStyle({ position: "static" });
 
     const label = screen.getByText("test-checkbox");
     expectComponentDefaults({
       element: label,
       defaultClasses: ["font-medium", "text-gray-900", "cursor-pointer", "label-class"],
     });
-  });
-
-  it("reads a static container class as relative, so the label overlay stays on its row", () => {
-    customRender(<Checkbox name="test-checkbox" containerProps={{ className: "static" }} />);
-
-    const container = screen.getByText("test-checkbox").closest("div")?.parentElement;
-    expect(container).toHaveClass("static", "[&.static]:relative");
   });
 });
 

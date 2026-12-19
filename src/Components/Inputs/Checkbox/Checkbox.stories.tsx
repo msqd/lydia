@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { Checkbox } from "./Checkbox";
 
@@ -139,47 +139,93 @@ export const WithInteractionTest: Story = {
 };
 
 /**
- * A click anywhere on the row ticks the box, whatever the container's classes: the label's overlay is anchored to
- * the container, so a `static` class (read as `relative`) cannot let it spill over the row around it. Hit-tested
- * in a browser, since jsdom does no hit testing.
+ * A click anywhere on the row ticks the box: the container `containerProps` styles, the gap between box and label
+ * included. Hit-tested in a browser, since jsdom does no hit testing.
  */
 export const ClickAnywhereOnTheRow: Story = {
   tags: ["!dev", "!autodocs"],
   args: { name: "row-checkbox", label: "A row with a long enough label to hit" },
   play: async ({ canvasElement }) => {
     const box = within(canvasElement).getByRole("checkbox");
-    const row = box.closest<HTMLElement>(".relative")!;
-    const { right, top, bottom } = row.getBoundingClientRect();
+    // The checkbox's own root: the container `containerProps` reaches.
+    const row = canvasElement.firstElementChild!;
+    const { left, right, top, bottom } = row.getBoundingClientRect();
     const middle = (top + bottom) / 2;
     // The gap between the box and its label is covered by nothing but the overlay.
     const gap = box.getBoundingClientRect().right + 6;
-    for (const x of [gap, right - 1]) {
-      const hit = document.elementFromPoint(x, middle);
+    for (const [x, y] of [
+      [gap, middle],
+      [right - 1, middle],
+      [right - 1, top + 1],
+      [left + 1, bottom - 1],
+    ]) {
+      const hit = document.elementFromPoint(x, y);
       await expect(hit?.closest("label")?.htmlFor).toBe(box.id);
     }
   },
 };
 
-/** A `static` container class keeps the overlay on its own row: the button beside it receives its own click. */
-export const StaticContainerKeepsNeighbourClickable: Story = {
+/** The ways a consumer's container classes or style can set its position, each beside a button of its own. */
+const containerCases: { name: string; containerProps: ComponentProps<"div"> }[] = [
+  { name: "sm:static", containerProps: { className: "sm:static" } },
+  { name: "max-sm:static", containerProps: { className: "max-sm:static" } },
+  { name: "!static", containerProps: { className: "!static" } },
+  { name: "style static", containerProps: { style: { position: "static" } } },
+  { name: "contents", containerProps: { className: "contents" } },
+  { name: "static", containerProps: { className: "static" } },
+  { name: "absolute", containerProps: { className: "absolute" } },
+  { name: "fixed", containerProps: { className: "fixed w-auto" } },
+  { name: "sticky", containerProps: { className: "sticky" } },
+];
+
+const testWidths = {
+  options: {
+    phone390: { name: "390 px", styles: { width: "390px", height: "844px" }, type: "mobile" },
+    desktop1280: { name: "1280 px", styles: { width: "1280px", height: "800px" }, type: "desktop" },
+  },
+} as const;
+
+/**
+ * Whatever position the consumer gives the container, the label's overlay stays on the checkbox's own row: the
+ * button beside it receives its own click, and the label still ticks the box.
+ */
+const ContainerPositionKeepsNeighbourClickable = (width: number): Story => ({
   tags: ["!dev", "!autodocs"],
-  args: { name: "static-checkbox", label: "Static container", containerProps: { className: "static w-auto min-w-0" } },
-  render: (args) => (
-    <div className="relative flex items-center gap-4 p-4">
-      <Checkbox {...args} />
-      <button type="button">neighbour</button>
+  args: { name: "positioned" },
+  parameters: { layout: "padded", viewport: testWidths },
+  render: () => (
+    <div>
+      {containerCases.map(({ name, containerProps }) => (
+        // Tall enough to hold an absolute or fixed row under its button.
+        <div key={name} className="relative h-16">
+          <button type="button">{name} neighbour</button>
+          <Checkbox name={name} label={`${name} box`} containerProps={containerProps} />
+        </div>
+      ))}
     </div>
   ),
   play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(width);
     const canvas = within(canvasElement);
-    const button = canvas.getByRole("button", { name: "neighbour" });
-    const { left, top, width, height } = button.getBoundingClientRect();
-    await expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(button);
-    // The row's own corner still ticks the box.
-    const box = canvas.getByRole("checkbox");
-    const container = box.closest<HTMLElement>("div.flex")!.parentElement!;
-    const rect = container.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.right - 1, rect.top + rect.height / 2);
-    await expect(hit?.closest("label")?.htmlFor).toBe(box.id);
+    const centre = (element: Element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2);
+    };
+    for (const { name } of containerCases) {
+      const button = canvas.getByRole("button", { name: `${name} neighbour` });
+      await expect(centre(button), name).toBe(button);
+      const box = canvas.getByRole("checkbox", { name: `${name} box` });
+      await expect(centre(canvas.getByText(`${name} box`))?.closest("label")?.htmlFor, name).toBe(box.id);
+    }
   },
+});
+
+export const ContainerPositionKeepsNeighbourClickableAt390: Story = {
+  ...ContainerPositionKeepsNeighbourClickable(390),
+  globals: { viewport: { value: "phone390" } },
+};
+
+export const ContainerPositionKeepsNeighbourClickableAt1280: Story = {
+  ...ContainerPositionKeepsNeighbourClickable(1280),
+  globals: { viewport: { value: "desktop1280" } },
 };

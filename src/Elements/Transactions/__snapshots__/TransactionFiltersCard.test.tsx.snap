@@ -281,31 +281,35 @@ exports[`TransactionFiltersCard > renders the facets with their header 1`] = `
                 class="group relative flex items-center pr-14"
               >
                 <div
-                  class="relative flex gap-x-3 select-none w-auto min-w-0 [&.static]:relative cursor-pointer"
+                  class="flex select-none w-auto min-w-0 cursor-pointer"
                 >
                   <div
-                    class="flex h-6 items-center"
+                    class="relative flex flex-1 gap-x-3 min-w-0"
                   >
-                    <input
-                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                      id="[id-9]-0"
-                      name="[id-9]-0"
-                      type="checkbox"
-                    />
-                  </div>
-                  <div
-                    class="text-sm leading-6 flex-1 min-w-0"
-                  >
-                    <label
-                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
-                      for="[id-9]-0"
+                    <div
+                      class="flex h-6 items-center"
                     >
-                      <span
-                        class="block truncate"
+                      <input
+                        class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                        id="[id-9]-0"
+                        name="[id-9]-0"
+                        type="checkbox"
+                      />
+                    </div>
+                    <div
+                      class="text-sm leading-6 flex-1 min-w-0"
+                    >
+                      <label
+                        class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                        for="[id-9]-0"
                       >
-                        GET
-                      </span>
-                    </label>
+                        <span
+                          class="block truncate"
+                        >
+                          GET
+                        </span>
+                      </label>
+                    </div>
                   </div>
                 </div>
                 <label
