@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import { expectNoSidewaysScroll } from "./System.play.samples";
 import { longVersion, narrowFrameWidth, sampleDependencies } from "./System.samples";
 import { SystemDependencies } from "./SystemDependencies";
@@ -18,6 +19,9 @@ export const Default: Story = {};
 
 export const Empty: Story = {
   args: { dependencies: [] },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("No dependencies")).toBeVisible();
+  },
 };
 
 export const Narrow: Story = {

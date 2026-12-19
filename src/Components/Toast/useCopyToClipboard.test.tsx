@@ -1,4 +1,5 @@
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import { ToastProvider } from "./ToastContext";
@@ -6,8 +7,8 @@ import { useCopyToClipboard } from "./useCopyToClipboard";
 
 function Copier() {
   const copy = useCopyToClipboard({
-    copied: (text) => ({ title: "Copied", description: `${text} copied` }),
-    notCopied: (text) => ({ title: "Not copied", description: `Copy it by hand: ${text}` }),
+    copied: (text) => ({ title: "Copied", message: `${text} copied` }),
+    notCopied: (text) => ({ title: "Not copied", message: `Copy it by hand: ${text}` }),
   });
   return (
     <button type="button" onClick={() => copy("abc")}>
@@ -62,5 +63,45 @@ describe("useCopyToClipboard", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe("callback identity", () => {
+    const wrapper = ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider>;
+    const messages = () => ({
+      copied: () => ({ title: "Copied", message: "done" }),
+      notCopied: () => ({ title: "Not copied", message: "by hand" }),
+    });
+
+    it("returns the same callback across renders with the same messages", () => {
+      const fixed = messages();
+      const { result, rerender } = renderHook(() => useCopyToClipboard(fixed), { wrapper });
+      const first = result.current;
+
+      rerender();
+
+      expect(result.current).toBe(first);
+    });
+
+    it("returns the same callback when the messages object is rebuilt around the same functions", () => {
+      const { copied, notCopied } = messages();
+      const { result, rerender } = renderHook(() => useCopyToClipboard({ copied, notCopied }), { wrapper });
+      const first = result.current;
+
+      rerender();
+
+      expect(result.current).toBe(first);
+    });
+
+    it("returns a new callback when a message changes", () => {
+      const { result, rerender } = renderHook((props: ReturnType<typeof messages>) => useCopyToClipboard(props), {
+        wrapper,
+        initialProps: messages(),
+      });
+      const first = result.current;
+
+      rerender(messages());
+
+      expect(result.current).not.toBe(first);
+    });
   });
 });

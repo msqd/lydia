@@ -17,7 +17,7 @@ import { DATE_PRESET_LABELS, DEFAULT_DATE_PRESETS } from "./presets";
 
 export type { DatePrecision, DatePresetKey, DateRange } from "@msqd/lydia/Models/Filters";
 
-export interface DateRangeSelectorProps extends Omit<ComponentProps<"div">, "onChange"> {
+export interface DateRangeSelectorProps extends Omit<ComponentProps<"fieldset">, "onChange"> {
   /**
    * The label for the date range selector
    */
@@ -229,21 +229,25 @@ export function DateRangeSelector({
   const inputType = precision === "hour" ? "datetime-local" : "date";
   const inputStep = precision === "hour" ? { step: 3600 } : {};
 
+  const errorMessage = error && (
+    <span id={errorId} className="text-xs text-danger-600">
+      {error}
+    </span>
+  );
+
   return (
-    <div role="group" aria-labelledby={label ? labelId : undefined} className={twMerge("w-full", className)} {...props}>
-      {(label || error) && (
-        <div className="flex justify-between items-center mb-1">
-          {label && (
-            <span id={labelId} className="block text-sm font-medium leading-6 text-gray-900">
-              {label}
-            </span>
-          )}
-          {error && (
-            <span id={errorId} className="text-xs text-danger-600">
-              {error}
-            </span>
-          )}
-        </div>
+    // The legend is the flex row, so the label and the error shrink together; `aria-labelledby` keeps the error out
+    // of the group's name.
+    <fieldset aria-labelledby={label ? labelId : undefined} className={twMerge("w-full min-w-0", className)} {...props}>
+      {label ? (
+        <legend className="mb-1 flex w-full items-center justify-between">
+          <span id={labelId} className="block text-sm font-medium leading-6 text-gray-900">
+            {label}
+          </span>
+          {errorMessage}
+        </legend>
+      ) : (
+        error && <div className="mb-1 flex">{errorMessage}</div>
       )}
       {hasPresets && (
         <div className={twMerge("flex flex-wrap gap-2", showInputs && "mb-2")}>
@@ -296,6 +300,6 @@ export function DateRangeSelector({
           />
         </div>
       )}
-    </div>
+    </fieldset>
   );
 }

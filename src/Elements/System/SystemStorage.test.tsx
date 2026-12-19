@@ -37,9 +37,34 @@ describe("SystemStorage", () => {
     expect(screen.getByText("12")).toBeInTheDocument();
   });
 
-  it("renders no card without counts", () => {
+  it("says there are no stored items and keeps the backend line without counts", () => {
     render(<SystemStorage backend="SQLite" url="sqlite:///harp.db" counts={{}} />);
 
+    expect(screen.getByText("No stored items")).toBeInTheDocument();
+    expect(screen.getByText("SQLite")).toBeInTheDocument();
+    expect(screen.getByText("sqlite:///harp.db")).toBeInTheDocument();
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+
+  it("hides the empty-state icon from assistive technology", () => {
+    const { container } = render(<SystemStorage backend="SQLite" url="sqlite:///harp.db" counts={{}} />);
+
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it.each([null, undefined])("shows the empty state, not a crash, when counts is %s", (missing) => {
+    render(
+      <SystemStorage backend="SQLite" url="sqlite:///harp.db" counts={missing as unknown as Record<string, number>} />,
+    );
+
+    expect(screen.getByText("No stored items")).toBeInTheDocument();
+    expect(screen.getByText("SQLite")).toBeInTheDocument();
+  });
+
+  it("does not show the empty state next to counts, a zero count included", () => {
+    render(<SystemStorage backend="SQLite" url="sqlite:///harp.db" counts={{ transactions: 0 }} />);
+
+    expect(screen.queryByText("No stored items")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "transactions" })).toBeInTheDocument();
   });
 });

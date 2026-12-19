@@ -15,9 +15,12 @@ export interface NetworkMapProps {
   className?: string;
 }
 
+// The columns start at the content edge of the card: the card's own padding is the only margin.
+const columnsPadding = 0;
+
 // Calculate node positions for DAG layout
 function calculateNodePositions(containerWidth: number, topology: NetworkTopology) {
-  const padding = 30;
+  const padding = columnsPadding;
   const availableWidth = containerWidth - padding * 2;
   const columnWidth = availableWidth / 3; // Divide available width into 3 equal columns
   const nodeWidth = Math.min(220, columnWidth - 20); // Max 220px, but adapt to container
@@ -39,8 +42,7 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
   const proxyPositions = topology.proxies.map((proxy, index) => {
     const connectedEntrypoints = topology.connections
       .filter((conn) => conn.to === proxy.id && conn.type === "entrypoint-proxy")
-      .map((conn) => entrypointPositions.find((ep) => ep.id === conn.from)!)
-      .filter(Boolean);
+      .flatMap((conn) => entrypointPositions.find((ep) => ep.id === conn.from) ?? []);
 
     const avgY =
       connectedEntrypoints.length > 0
@@ -61,8 +63,7 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
   const endpointPositions = topology.endpoints.map((endpoint, index) => {
     const connectedProxies = topology.connections
       .filter((conn) => conn.to === endpoint.id && conn.type === "proxy-endpoint")
-      .map((conn) => proxyPositions.find((p) => p.id === conn.from)!)
-      .filter(Boolean);
+      .flatMap((conn) => proxyPositions.find((p) => p.id === conn.from) ?? []);
 
     const avgY =
       connectedProxies.length > 0
@@ -107,8 +108,13 @@ export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
     [positions],
   );
 
-  const padding = 30;
+  const padding = columnsPadding;
   const columnWidth = (containerWidth - padding * 2) / 3;
+  // The map is as wide as its last column ends: narrower boxes scroll, wider ones show everything.
+  const contentWidth = Math.max(
+    0,
+    ...[...positions.entrypoints, ...positions.proxies, ...positions.endpoints].map((p) => p.x + p.width),
+  );
 
   const handleCircuitBreakerChange = (from: string, to: string, newStatus: CircuitBreakerState) => {
     setConnections((prevConnections) =>
@@ -122,12 +128,12 @@ export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
   };
 
   return (
-    <Card className={`p-6 ${className} overflow-visible`}>
+    <Card hasDefaultPadding={false} className={`p-3 ${className} overflow-visible`}>
       <div
-        className="relative w-full overflow-x-auto overflow-y-visible"
+        className="network-map-scroll relative w-full overflow-x-auto overflow-y-visible"
         style={{ minHeight: totalHeight, paddingBottom: "120px" }}
       >
-        <div className="relative" style={{ minWidth: 800, width: "100%", minHeight: totalHeight }}>
+        <div className="relative" style={{ minWidth: contentWidth, width: "100%", minHeight: totalHeight }}>
           {/* Column headers */}
           <div className="absolute top-2 text-sm font-semibold text-gray-700" style={{ left: padding }}>
             Entrypoints

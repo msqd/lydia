@@ -93,9 +93,33 @@ describe("SystemDependencies", () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
-  it("renders an empty list without items", () => {
+  it("says there are no dependencies, as the only entry of its list", () => {
     render(<SystemDependencies dependencies={[]} />);
 
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByRole("listitem")).toHaveTextContent("No dependencies");
+  });
+
+  it("hides the empty-state icon from assistive technology", () => {
+    const { container } = render(<SystemDependencies dependencies={[]} />);
+
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("keeps the props given to the list when it is empty", () => {
+    render(<SystemDependencies dependencies={[]} aria-label="Packages" className="mt-4" />);
+
+    expect(screen.getByRole("list", { name: "Packages" })).toHaveClass("mt-4");
+  });
+
+  it.each([null, undefined])("shows the empty state, not a crash, when dependencies is %s", (missing) => {
+    render(<SystemDependencies dependencies={missing as unknown as []} />);
+
+    expect(screen.getByText("No dependencies")).toBeInTheDocument();
+  });
+
+  it("does not show the empty state next to packages", () => {
+    render(<SystemDependencies dependencies={sampleDependencies} />);
+
+    expect(screen.queryByText("No dependencies")).not.toBeInTheDocument();
   });
 });

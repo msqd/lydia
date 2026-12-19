@@ -1,0 +1,28 @@
+/*
+ * Plain CSS in the components layer, scoped to `network-map-scroll`, the box in which the network map scrolls
+ * sideways. The scrollbar is drawn by the page, not the system: an overlay scrollbar (phones, macOS) fades out
+ * and leaves a clipped-looking map with no hint that there is more.
+ */
+@layer components {
+  .network-map-scroll::-webkit-scrollbar {
+    height: 0.5rem;
+  }
+
+  .network-map-scroll::-webkit-scrollbar-track {
+    background: var(--color-gray-100);
+    border-radius: 9999px;
+  }
+
+  .network-map-scroll::-webkit-scrollbar-thumb {
+    background: var(--color-gray-400);
+    border-radius: 9999px;
+  }
+
+  /* Firefox: no `::-webkit-scrollbar`; where it exists, these properties would switch the rules above off. */
+  @supports not selector(::-webkit-scrollbar) {
+    .network-map-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-gray-400) var(--color-gray-100);
+    }
+  }
+}

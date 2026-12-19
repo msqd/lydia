@@ -157,7 +157,8 @@ function TreeNodeComponent({
 }) {
   const isExpanded = expandedNodes.has(node.id);
   const isSelected = selected !== null && sameNode(selected, selectionOf(node));
-  const hasChildren = node.children && node.children.length > 0;
+  const children = node.children ?? [];
+  const hasChildren = children.length > 0;
 
   const handleClick = () => {
     onSelect(selectionOf(node));
@@ -230,7 +231,7 @@ function TreeNodeComponent({
 
       {hasChildren && isExpanded && (
         <div>
-          {node.children!.map((child) => (
+          {children.map((child) => (
             <TreeNodeComponent
               key={child.id}
               node={child}

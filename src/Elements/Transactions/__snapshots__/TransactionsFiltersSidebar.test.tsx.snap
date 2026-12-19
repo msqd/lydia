@@ -73,9 +73,8 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
           data-open=""
           id="headlessui-disclosure-panel-[id-1]"
         >
-          <div
-            class="w-full"
-            role="group"
+          <fieldset
+            class="w-full min-w-0"
           >
             <div
               class="grid grid-cols-2 gap-2"
@@ -149,7 +148,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -208,12 +207,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-7]-caption"
-            aria-label="Endpoint"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Endpoint
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -288,7 +290,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -347,12 +349,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-10]-caption"
-            aria-label="Method"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Method
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -427,7 +432,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -486,12 +491,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-13]-caption"
-            aria-label="Status"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Status
+            </legend>
             <div>
               <div
                 class="group relative flex items-center pr-14"
@@ -552,13 +560,16 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   </div>
                 </div>
               </div>
-              <div
-                aria-label="2xx"
-                class="space-y-2 ps-11 pt-2"
+              <fieldset
+                class="min-w-0 space-y-2 ps-11 pt-2"
                 hidden=""
                 id="[id-13]-0-codes"
-                role="group"
               >
+                <legend
+                  class="sr-only"
+                >
+                  2xx
+                </legend>
                 <div
                   class="group relative flex items-center pr-14"
                 >
@@ -596,7 +607,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                     </div>
                   </div>
                 </div>
-              </div>
+              </fieldset>
             </div>
             <div>
               <div
@@ -658,13 +669,16 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   </div>
                 </div>
               </div>
-              <div
-                aria-label="4xx"
-                class="space-y-2 ps-11 pt-2"
+              <fieldset
+                class="min-w-0 space-y-2 ps-11 pt-2"
                 hidden=""
                 id="[id-13]-1-codes"
-                role="group"
               >
+                <legend
+                  class="sr-only"
+                >
+                  4xx
+                </legend>
                 <div
                   class="group relative flex items-center pr-14"
                 >
@@ -702,9 +716,9 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                     </div>
                   </div>
                 </div>
-              </div>
+              </fieldset>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -763,12 +777,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-16]-caption"
-            aria-label="Cache Status"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Cache Status
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -806,7 +823,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -865,12 +882,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-19]-caption"
-            aria-label="Flags"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Flags
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -908,7 +928,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -967,12 +987,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-22]-caption"
-            aria-label="Tags"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Tags
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -1010,7 +1033,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                 </div>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -1350,9 +1373,8 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           data-open=""
           id="headlessui-disclosure-panel-[id-1]"
         >
-          <div
-            class="w-full"
-            role="group"
+          <fieldset
+            class="w-full min-w-0"
           >
             <div
               class="grid grid-cols-2 gap-2"
@@ -1428,7 +1450,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -1512,12 +1534,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-7]-caption"
-            aria-label="Endpoint"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Endpoint
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -1603,7 +1628,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </button>
               </span>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -1687,12 +1712,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-10]-caption"
-            aria-label="Method"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Method
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -1789,7 +1817,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </button>
               </span>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -1873,12 +1901,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-13]-caption"
-            aria-label="Status"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Status
+            </legend>
             <div>
               <div
                 class="group relative flex items-center pr-14"
@@ -1940,12 +1971,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   </div>
                 </div>
               </div>
-              <div
-                aria-label="2xx"
-                class="space-y-2 ps-11 pt-2"
+              <fieldset
+                class="min-w-0 space-y-2 ps-11 pt-2"
                 id="[id-13]-0-codes"
-                role="group"
               >
+                <legend
+                  class="sr-only"
+                >
+                  2xx
+                </legend>
                 <div
                   class="group relative flex items-center pr-14"
                 >
@@ -1994,7 +2028,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                     </button>
                   </span>
                 </div>
-              </div>
+              </fieldset>
             </div>
             <div>
               <div
@@ -2066,13 +2100,16 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   </button>
                 </span>
               </div>
-              <div
-                aria-label="4xx"
-                class="space-y-2 ps-11 pt-2"
+              <fieldset
+                class="min-w-0 space-y-2 ps-11 pt-2"
                 hidden=""
                 id="[id-13]-1-codes"
-                role="group"
               >
+                <legend
+                  class="sr-only"
+                >
+                  4xx
+                </legend>
                 <div
                   class="group relative flex items-center pr-14"
                 >
@@ -2120,9 +2157,9 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                     </button>
                   </span>
                 </div>
-              </div>
+              </fieldset>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -2181,12 +2218,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-16]-caption"
-            aria-label="Cache Status"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Cache Status
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -2224,7 +2264,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -2308,12 +2348,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-19]-caption"
-            aria-label="Flags"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Flags
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -2352,7 +2395,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </div>
               </div>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div
@@ -2436,12 +2479,15 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           >
             Counts cover all transactions
           </p>
-          <div
+          <fieldset
             aria-describedby="[id-22]-caption"
-            aria-label="Tags"
-            class="space-y-2"
-            role="group"
+            class="min-w-0 space-y-2"
           >
+            <legend
+              class="sr-only"
+            >
+              Tags
+            </legend>
             <div
               class="group relative flex items-center pr-14"
             >
@@ -2489,7 +2535,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 </button>
               </span>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
       <div

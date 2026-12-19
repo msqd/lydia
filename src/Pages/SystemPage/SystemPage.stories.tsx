@@ -62,6 +62,22 @@ export const DependenciesTab: Story = { args: { ...allViews, selectedTab: "depen
 
 export const OnlyStorage: Story = { args: { storage: sampleStorage } };
 
+const emptyViews = { storage: { backend: "SQLite", url: "sqlite:///harp.db", counts: {} }, dependencies: [] };
+
+export const EmptyStorage: Story = {
+  args: { ...emptyViews, selectedTab: "storage" },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("No stored items")).toBeVisible();
+  },
+};
+
+export const EmptyDependencies: Story = {
+  args: { ...emptyViews, selectedTab: "dependencies" },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("No dependencies")).toBeVisible();
+  },
+};
+
 export const Narrow: Story = {
   args: allViews,
   decorators: [(Story) => <div style={{ width: narrowFrameWidth }}>{Story()}</div>],
@@ -83,5 +99,19 @@ export const WithTabsNarrow: Story = {
   play: async (context) => {
     await expect(isTabListShown()).toBe(false);
     await WithTabs.play?.(context);
+  },
+};
+
+/** A 390 px phone, the width the topology map is held to: the map scrolls inside its box, the page does not. */
+export const TopologyNarrow: Story = {
+  parameters: { viewport: { options: { phone: { name: "Phone", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "phone" } },
+  tags: ["!autodocs"],
+  play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(narrowFrameWidth);
+    const page = document.documentElement;
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
+    const box = canvasElement.querySelector<HTMLElement>(".network-map-scroll");
+    await expect(box?.scrollWidth).toBeGreaterThan(box?.clientWidth ?? 0);
   },
 };

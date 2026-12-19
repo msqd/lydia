@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 declare const process: { env: { NODE_ENV?: string } };
 
 /** As React decides it: anything but a production build, and false where `process` is not defined at all. */
-function isDevelopment(): boolean {
+export function isDevelopment(): boolean {
   try {
     return process.env.NODE_ENV !== "production";
   } catch {

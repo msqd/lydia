@@ -31,6 +31,12 @@ describe("body too large to format", () => {
     expect(highlight).not.toHaveBeenCalled();
   });
 
+  it("is a named region a keyboard can scroll", () => {
+    customRender(<ContentRenderer content={bigHtml} contentType="html" />);
+
+    expect(screen.getByRole("region", { name: "Body preview" })).toHaveAttribute("tabindex", "0");
+  });
+
   it("offers the whole body as plain text and goes back", () => {
     const highlight = vi.spyOn(refractor, "highlight");
     const { container } = customRender(<ContentRenderer content={bigHtml} contentType="html" />);

@@ -48,28 +48,26 @@
       },
       "suspicious": {
         "noArrayIndexKey": "warn",
-        // Typing debt: each `any` needs a real type.
-        "noExplicitAny": "off"
+        "noExplicitAny": "error"
       },
       "style": {
-        // Mostly test files and Storybook args, where a failed assertion is wanted.
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "error"
       },
       "complexity": {
         // ChartBarCalculator, ChartTooltipFormatter and TimeFormatter are public classes of static helpers.
         "noStaticOnlyClass": "off"
       },
       "a11y": {
+        "useSemanticElements": "error",
+        "noNoninteractiveTabindex": "error",
+        "useAriaPropsSupportedByRole": "error",
+        "noRedundantRoles": "error",
         // Accessibility debt: each fix changes the rendered markup or the behaviour, and needs a design call.
         "useButtonType": "off",
         "noSvgWithoutTitle": "off",
-        "useSemanticElements": "off",
         "useKeyWithClickEvents": "off",
-        "noNoninteractiveTabindex": "off",
         "noStaticElementInteractions": "off",
-        "useAriaPropsSupportedByRole": "off",
-        "useValidAnchor": "off",
-        "noRedundantRoles": "off"
+        "useValidAnchor": "off"
       }
     }
   },
@@ -90,6 +88,23 @@
         "!**/__snapshots__/**"
       ],
       "linter": { "rules": { "correctness": { "noComponentHookFactories": "error" } } }
+    },
+    {
+      // Tests, stories and their helpers cast fixtures, mock browser APIs and assert with `!`: `any` and `!` there
+      // are no hole in shipped code, where both are errors. Same globs as NOT_SHIPPED in scripts/not-shipped.ts.
+      "includes": [
+        "**/*.stories.*",
+        "**/*.test.*",
+        "**/*.test-d.*",
+        "**/*.bench.*",
+        "**/*.samples.*",
+        "**/*.test-utils.*",
+        "**/Testing.*",
+        "**/__snapshots__/**"
+      ],
+      "linter": {
+        "rules": { "suspicious": { "noExplicitAny": "off" }, "style": { "noNonNullAssertion": "off" } }
+      }
     }
   ],
   "javascript": {

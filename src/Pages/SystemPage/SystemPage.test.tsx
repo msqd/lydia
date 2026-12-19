@@ -1,6 +1,6 @@
 import { sampleTopology } from "@msqd/lydia/Elements/System/NetworkMap.samples";
 import { sampleDependencies, sampleSettings, sampleStorage } from "@msqd/lydia/Elements/System/System.samples";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SystemPage } from "./SystemPage";
@@ -110,6 +110,20 @@ describe("SystemPage", () => {
       render(<SystemPage topology={sampleTopology} storage={sampleStorage} />);
 
       expect(tabNames()).toEqual(["Topology", "Storage"]);
+    });
+
+    it("shows each empty state in its own tab", () => {
+      render(
+        <SystemPage
+          topology={sampleTopology}
+          storage={{ backend: "SQLite", url: "sqlite:///harp.db", counts: {} }}
+          dependencies={[]}
+          selectedTab="storage"
+        />,
+      );
+
+      expect(within(screen.getByRole("tabpanel", { name: "Storage" })).getByText("No stored items")).toBeVisible();
+      expect(screen.getByText("No dependencies")).not.toBeVisible();
     });
 
     it("renders an empty dependency list as a tab", () => {

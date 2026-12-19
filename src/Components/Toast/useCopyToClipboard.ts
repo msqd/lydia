@@ -1,8 +1,9 @@
+import { useCallback } from "react";
 import { useErrorToast, useSuccessToast } from "./ToastContext";
 
 interface CopyMessage {
   title: string;
-  description: string;
+  message: string;
 }
 
 interface CopyMessages {
@@ -20,14 +21,17 @@ export function useCopyToClipboard({ copied, notCopied }: CopyMessages) {
   const success = useSuccessToast();
   const error = useErrorToast();
 
-  return async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      const message = copied(text);
-      success(message.title, message.description);
-    } catch {
-      const message = notCopied(text);
-      error(message.title, message.description, { duration: 0 });
-    }
-  };
+  return useCallback(
+    async (text: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        const { title, message } = copied(text);
+        success(title, message);
+      } catch {
+        const { title, message } = notCopied(text);
+        error(title, message, { duration: 0 });
+      }
+    },
+    [copied, notCopied, success, error],
+  );
 }
