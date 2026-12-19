@@ -9,8 +9,9 @@ That rule is the [presentation boundary](./presentation-boundary.md); this docum
 
 ## The four tiers
 
-From smallest to largest. Composition only ever flows **downward** — a tier composes the tiers
-below it, never a sibling or a tier above.
+From smallest to largest. Composition never flows **upward** — a tier composes the tiers below it
+and, within the same tier, its siblings (see [Composing a sibling](#composing-a-sibling)), never a
+tier above.
 
 | Tier | Lives in | Knows about the product? | Is a whole screen? | Example |
 | --- | --- | --- | --- | --- |
@@ -47,6 +48,22 @@ Two pages never share a folder: a Page that needs what another Page renders take
 Element (`TransactionsList`, shown by `TransactionsListPage`, `ExplorerPage` and `AlertsPage`).
 `src/layers.test.ts` fails on a file under `Pages/<A>/` that imports `Pages/<B>/`.
 
+## Composing a sibling
+
+A tier may import from its own tier, bar one case: a Page never imports another Page.
+The import rule itself, as `src/layers.test.ts` enforces it, is in the
+[presentation boundary](./presentation-boundary.md#enforcement).
+
+Compose a sibling when the piece you need is already a whole, named part of the same tier, and
+duplicating it would fork one intent in two (see *One home per intent* below). One example per tier:
+
+| Tier | Composing a sibling is fine when… | Example |
+| --- | --- | --- |
+| **Component** | a Component is built from a smaller domain-agnostic one | `FacetListCard` wraps a `Card` |
+| **Element** | a domain-aware block shows another one as part of itself | `DurationDisplay` composes the Elements `TpdexBadge` and `CacheIndicator` |
+| **Section** | a Section of a Page reuses another Section of the same Page | none yet; same folder, so the test lets it through |
+| **Page** | never: a Page takes what another Page renders from an Element | `Pages/<A>/` importing `Pages/<B>/` fails; the shared part is an Element |
+
 ## Where does X live? — the decision
 
 1. **Is it a whole screen / route?** → **Page** (`Pages/`).
@@ -68,8 +85,9 @@ the [presentation boundary](./presentation-boundary.md), not choosing a tier.
   competes with the top-level `Components/`. If a "page-local component" turns out to be reusable,
   promote it to a real `Component` or `Element`; if it's domain-agnostic, it was a `Component` all
   along.
-- **Composition flows down only.** Page → Section → Element → Component. A Component never imports
-  an Element; an Element never imports a Section or Page.
+- **Composition never flows up.** Page → Section → Element → Component. A Component never imports
+  an Element; an Element never imports a Section or Page. Same-tier imports are allowed, except
+  Page to Page.
   The one exception is two deprecated re-export files, `Components/Charts/deprecated.ts` and
   `Components/Facets/Variants/deprecated.ts`, exempt by exact path in `src/layers.test.ts` and removed at 1.0.
 - **Sample/mock data is not part of a tier.** It lives in a co-located `*.samples.ts(x)` (no module

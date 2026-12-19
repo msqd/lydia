@@ -163,6 +163,9 @@ const SKELETON_ROWS = 5;
 /** A 10 000-row table switching to loading must not draw 10 000 pulsing rows. */
 const MAX_SKELETON_ROWS = 10;
 const skeletonRowClasses = "h-10";
+// The selected row's 4 px primary bar, drawn inside its first cell: the row is `bg-slate-50` like a hovered
+// one, the bar alone says "selected".
+const selectedBarClasses = "shadow-[inset_4px_0_0_var(--color-primary-600)]";
 const emptyCellClasses = "h-50 px-2 text-center text-sm font-normal text-gray-500";
 
 function LoadingRows({ columnCount, count }: { columnCount: number; count: number }) {
@@ -402,7 +405,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
                   onRowClick
                     ? "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
                     : "",
-                  isSelected(row) ? "bg-slate-100" : "",
+                  isSelected(row) ? "bg-slate-50" : "",
                 ]
                   .filter(Boolean)
                   .join(" ")}
@@ -420,7 +423,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
                     <Cell
                       key={index}
                       scope={colType.rowHeader ? "row" : undefined}
-                      className={`${tdClasses} ${colType.className ?? ""}`}
+                      className={`${tdClasses} ${colType.className ?? ""}${index === 0 && isSelected(row) ? ` ${selectedBarClasses}` : ""}`}
                       {...colProps}
                     >
                       {formatRowValue<TRow, TComputed>(colType, row, name)}

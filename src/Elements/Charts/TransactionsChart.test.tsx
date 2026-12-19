@@ -158,6 +158,56 @@ describe("TransactionsChart", () => {
     });
   });
 
+  describe("Tooltip", () => {
+    const tooltipFormatter = () => {
+      const calls = vi.mocked(ReactEChartsCore).mock.calls;
+      const { tooltip } = calls[calls.length - 1][0].option as {
+        tooltip: { formatter: (params: unknown) => string };
+      };
+      return tooltip.formatter;
+    };
+    const data = [
+      { datetime: "2024-01-01T00:00:00Z", count: 100, errors: 5, cached: 25 },
+      { datetime: "2024-01-01T01:00:00Z", count: 200, errors: 20, cached: 50 },
+    ];
+
+    it("details the transactions of the hovered bar with separate bars", () => {
+      render(<TransactionsChart data={data} />);
+
+      expect(
+        tooltipFormatter()([
+          { name: "00:00", value: 100, dataIndex: 0 },
+          { name: "00:00", value: 5, dataIndex: 0 },
+          { name: "00:00", value: 25, dataIndex: 0 },
+        ]),
+      ).toBe(
+        "<strong>00:00</strong><br/><small>Transactions: 100<br/>Cached: 25 (25.0%)<br/>Errors: 5 (5.0%)<br/></small>",
+      );
+    });
+
+    it("details the transactions of the hovered bar with unified bars", () => {
+      render(<TransactionsChart data={Array.from({ length: 200 }, (_, i) => ({ ...data[i % 2] }))} />);
+
+      expect(tooltipFormatter()([{ name: "01:00", value: 1, dataIndex: 1 }])).toBe(
+        "<strong>01:00</strong><br/><small>Transactions: 200<br/>Cached: 50 (25.0%)<br/>Errors: 20 (10.0%)<br/></small>",
+      );
+    });
+
+    it("says so when the hovered bar has no data", () => {
+      render(<TransactionsChart data={Array.from({ length: 200 }, (_, i) => ({ ...data[i % 2] }))} />);
+
+      expect(tooltipFormatter()([{ name: "01:00", value: 1 }])).toBe(
+        "<strong>01:00</strong><br/><small>No data available</small>",
+      );
+    });
+
+    it("throws on a missing value with separate bars, as before", () => {
+      render(<TransactionsChart data={data} />);
+
+      expect(() => tooltipFormatter()([])).toThrow(TypeError);
+    });
+  });
+
   describe("Edge Cases", () => {
     it("handles data with zero counts", () => {
       const mockData = [

@@ -132,6 +132,22 @@ describe("TransactionsExplorerSidebar", () => {
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
+  it("renders a node without children as a leaf, even when it is marked expanded", () => {
+    const onToggleExpand = vi.fn();
+    render(
+      <TransactionsExplorerSidebar
+        endpoints={[{ apiName: "solo-api", segments: [], count: 4 }]}
+        expandedNodes={new Set(["solo-api"])}
+        onToggleExpand={onToggleExpand}
+      />,
+    );
+
+    expect(screen.getByText("solo-api")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "solo-api" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("solo-api"));
+    expect(onToggleExpand).not.toHaveBeenCalled();
+  });
+
   it("shows expanded nodes when in expandedNodes set", () => {
     const expandedNodes = new Set(["users-api"]);
     render(<TransactionsExplorerSidebar endpoints={mockEndpoints} expandedNodes={expandedNodes} />);

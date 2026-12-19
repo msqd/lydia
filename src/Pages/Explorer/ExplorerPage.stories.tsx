@@ -262,11 +262,14 @@ export const WithSimpleStructure: Story = {
 export const DeepLinkedTransaction: Story = {
   args: {
     ...WithSimpleStructure.args,
+    initialPath: { type: "api", apiName: "users-api", segments: [] },
     initialTransactionId: "tx002",
   },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("Transaction Details")).toBeVisible();
+    // The row of the deep-linked transaction is selected, so axe checks its text on the selected tint.
+    await expect(body.getAllByRole("row", { selected: true })).toHaveLength(1);
   },
   parameters: {
     docs: {

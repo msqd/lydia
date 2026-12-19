@@ -252,6 +252,37 @@ describe("SummaryRateChart", () => {
   });
 
   describe("Tooltip", () => {
+    const tooltipFormatter = () => {
+      const calls = vi.mocked(ReactEChartsCore).mock.calls;
+      const { tooltip } = calls[calls.length - 1][0].option as {
+        tooltip: { formatter: (params: unknown) => string };
+      };
+      return tooltip.formatter;
+    };
+
+    it("shows the name and the value of the first series", () => {
+      render(<SummaryRateChart data={createMockData(3)} />);
+
+      expect(
+        tooltipFormatter()([
+          { name: "10:05", value: 42 },
+          { name: "ignored", value: 1 },
+        ]),
+      ).toBe("<strong>10:05</strong><br/><small>42</small>");
+    });
+
+    it("throws on an empty series list, as before", () => {
+      render(<SummaryRateChart data={createMockData(3)} />);
+
+      expect(() => tooltipFormatter()([])).toThrow(TypeError);
+    });
+
+    it("reads a missing value as undefined, as before", () => {
+      render(<SummaryRateChart data={createMockData(3)} />);
+
+      expect(tooltipFormatter()([{ name: "10:05" }])).toBe("<strong>10:05</strong><br/><small>undefined</small>");
+    });
+
     it("escapes the name and the value", () => {
       render(<SummaryRateChart data={createMockData(3)} />);
       const calls = vi.mocked(ReactEChartsCore).mock.calls;

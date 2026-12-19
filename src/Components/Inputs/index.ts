@@ -8,5 +8,6 @@ export * from "./InputIcon";
 export * from "./KeyboardShortcut";
 export * from "./Radio";
 export * from "./SearchInput";
+export * from "./Select";
 export * from "./Sliders";
 export * from "./Textarea";

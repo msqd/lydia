@@ -6,13 +6,14 @@ import { ReactEChartsCore } from "@msqd/lydia/Components/Charts/Utils/ReactEChar
 import { TimeFormatter } from "@msqd/lydia/Components/Charts/Utils/TimeFormatter";
 import type { OverviewTransaction } from "@msqd/lydia/Models";
 import { formatCount } from "@msqd/lydia/Models/Formatting";
+import type { DefaultLabelFormatterCallbackParams } from "echarts";
 import { BarChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useMemo } from "react";
 import { defaultEchartOptions } from "../../Settings";
-import { ChartTooltipFormatter } from "./ChartTooltipFormatter";
+import { ChartTooltipFormatter, type SplitTooltipParams } from "./ChartTooltipFormatter";
 import { createThinBarSeries } from "./ThinBarChart";
 import { createWideBarSeries } from "./WideBarChart";
 
@@ -74,8 +75,9 @@ export const TransactionsChart = ({ data, timeRange }: TransactionsChartProps) =
         ...defaultEchartOptions.tooltip,
         formatter: barConfig.useSplitBars
           ? ChartTooltipFormatter.formatSplitBarsTooltip
-          : // Same ECharts params as the other tooltip formatters: a series list this code does not narrow.
-            (params: any[]) => ChartTooltipFormatter.formatUnifiedBarsTooltip(params, data),
+          : // ECharts types a value as any data item, these series hold numbers.
+            (params: DefaultLabelFormatterCallbackParams[]) =>
+              ChartTooltipFormatter.formatUnifiedBarsTooltip(params as SplitTooltipParams[], data),
       },
       series: createSeries(),
     };
