@@ -179,6 +179,24 @@ describe("NavBar", () => {
       expect(onClick).toHaveBeenCalledOnce();
     });
 
+    it("disables the user menu button of a signed-in user with no userNavigation", () => {
+      render(<NavBar user={user} />);
+
+      expect(screen.getByRole("button", { name: "Open user menu" })).toBeDisabled();
+    });
+
+    it("keeps the user menu button enabled when userNavigation has items", () => {
+      render(<NavBar user={user} userNavigation={[{ name: "Sign out", href: "/logout" }]} />);
+
+      expect(screen.getByRole("button", { name: "Open user menu" })).toBeEnabled();
+    });
+
+    it("shows the not-allowed cursor on the disabled user menu button", () => {
+      render(<NavBar user={user} />);
+
+      expect(screen.getByRole("button", { name: "Open user menu" })).toHaveClass("data-disabled:cursor-not-allowed");
+    });
+
     it("opens the user menu by keyboard and reaches each item", async () => {
       const keys = userEvent.setup();
       render(

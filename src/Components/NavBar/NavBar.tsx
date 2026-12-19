@@ -142,7 +142,7 @@ export function NavBar({
                 <div className="ml-3">
                   <Menu
                     align="right"
-                    triggerClassName="relative flex max-w-xs items-center rounded-full bg-primary-500 text-sm text-white focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary-500 focus:outline-hidden cursor-pointer"
+                    triggerClassName="relative flex max-w-xs items-center rounded-full bg-primary-500 text-sm text-white focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary-500 focus:outline-hidden cursor-pointer data-disabled:cursor-not-allowed"
                     trigger={
                       <>
                         <span className="absolute -inset-1.5" />
