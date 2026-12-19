@@ -58,16 +58,16 @@
         "noStaticOnlyClass": "off"
       },
       "a11y": {
+        "useSemanticElements": "error",
+        "noNoninteractiveTabindex": "error",
+        "useAriaPropsSupportedByRole": "error",
+        "noRedundantRoles": "error",
         // Accessibility debt: each fix changes the rendered markup or the behaviour, and needs a design call.
         "useButtonType": "off",
         "noSvgWithoutTitle": "off",
-        "useSemanticElements": "off",
         "useKeyWithClickEvents": "off",
-        "noNoninteractiveTabindex": "off",
         "noStaticElementInteractions": "off",
-        "useAriaPropsSupportedByRole": "off",
-        "useValidAnchor": "off",
-        "noRedundantRoles": "off"
+        "useValidAnchor": "off"
       }
     }
   },

@@ -137,7 +137,7 @@ export const OnlyKeepsCountsStill: Story = {
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     const rowOf = (name: string) =>
-      canvas.getByRole("checkbox", { name: new RegExp(name) }).closest<HTMLElement>("[role=group] > div")!;
+      canvas.getByRole("checkbox", { name: new RegExp(name) }).closest<HTMLElement>("fieldset > div")!;
     const edges = (row: HTMLElement, name: string, count: number) => ({
       name: within(row).getByText(name).getBoundingClientRect(),
       count: within(row).getByText(String(count)).getBoundingClientRect(),
@@ -181,7 +181,7 @@ export const LongNameIsTruncated: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const row = canvas.getByRole("checkbox", { name: /far too long/ }).closest<HTMLElement>("[role=group] > div")!;
+    const row = canvas.getByRole("checkbox", { name: /far too long/ }).closest<HTMLElement>("fieldset > div")!;
     const name = within(row).getByText(/far too long/);
     const only = within(row).getByRole("button", { name: "only" }).getBoundingClientRect();
     const count = within(row).getByText("1234567").getBoundingClientRect();
@@ -261,7 +261,7 @@ export const WithDescriptions: Story = {
   render: (args) => <NestedFacet {...args} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("4xx")).toHaveAttribute("title", "Client Error");
+    await expect(canvas.getByText("4xx", { ignore: "legend" })).toHaveAttribute("title", "Client Error");
     await expect(canvas.getByRole("checkbox", { name: /^4xx/ })).toHaveAccessibleDescription("Client Error");
   },
 };

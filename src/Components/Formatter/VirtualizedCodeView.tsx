@@ -66,13 +66,15 @@ export const VirtualizedCodeView = memo<VirtualizedCodeViewProps>(
     // a group rather than a region, since a page holds several and a landmark
     // per code block would crowd the landmark list.
     return (
+      // biome-ignore lint/a11y/useSemanticElements: a named group on a scroll box, not a fieldset
       <div
         className={`overflow-auto ${className}`}
         style={{ height: containerHeight }}
         onScroll={onScroll}
-        tabIndex={0}
-        role="group"
         aria-label="Code"
+        role="group"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable-region-focusable (axe) needs the tab stop
+        tabIndex={0}
       >
         <div style={isVirtualized ? { height: totalHeight, position: "relative" } : undefined}>
           <div style={isVirtualized ? { transform: `translateY(${offsetY}px)` } : undefined}>{visibleLines}</div>

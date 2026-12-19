@@ -57,12 +57,15 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
     >
       Counts cover all transactions
     </p>
-    <div
+    <fieldset
       aria-describedby="[id-3]-caption"
-      aria-label="Test Filter"
-      class="space-y-2"
-      role="group"
+      class="min-w-0 space-y-2"
     >
+      <legend
+        class="sr-only"
+      >
+        Test Filter
+      </legend>
       <div
         class="group relative flex items-center pr-14"
       >
@@ -174,7 +177,7 @@ exports[`MultipleChoiceFacet > matches snapshot 1`] = `
           </div>
         </div>
       </div>
-    </div>
+    </fieldset>
   </div>
 </div>
 `;
@@ -261,12 +264,15 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
     >
       Counts cover all transactions
     </p>
-    <div
+    <fieldset
       aria-describedby="[id-3]-caption"
-      aria-label="Test Filter"
-      class="space-y-2"
-      role="group"
+      class="min-w-0 space-y-2"
     >
+      <legend
+        class="sr-only"
+      >
+        Test Filter
+      </legend>
       <div
         class="group relative flex items-center pr-14"
       >
@@ -410,7 +416,7 @@ exports[`MultipleChoiceFacet > matches snapshot with filters applied 1`] = `
           </button>
         </span>
       </div>
-    </div>
+    </fieldset>
   </div>
 </div>
 `;

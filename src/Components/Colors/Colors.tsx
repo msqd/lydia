@@ -181,7 +181,6 @@ export const Colors: FunctionComponent<ColorsProps> = ({
     <div className="overflow-x-auto">
       <table
         className={twMerge("min-w-full border-collapse bg-white shadow-sm rounded-lg", className)}
-        role="table"
         aria-label="Color palette table"
         {...moreProps}
       >
