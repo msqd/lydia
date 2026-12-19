@@ -74,10 +74,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
           id="headlessui-disclosure-panel-[id-1]"
         >
           <fieldset
-            class="grid w-full min-w-0 grid-cols-[1fr_auto] items-center"
+            class="w-full min-w-0"
           >
             <div
-              class="col-span-full grid grid-cols-2 gap-2"
+              class="grid grid-cols-2 gap-2"
             >
               <div
                 class="w-full"
@@ -1374,10 +1374,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           id="headlessui-disclosure-panel-[id-1]"
         >
           <fieldset
-            class="grid w-full min-w-0 grid-cols-[1fr_auto] items-center"
+            class="w-full min-w-0"
           >
             <div
-              class="col-span-full grid grid-cols-2 gap-2"
+              class="grid grid-cols-2 gap-2"
             >
               <div
                 class="w-full"

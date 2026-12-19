@@ -152,6 +152,7 @@ export function DateRangeSelector({
   disableFutureDates = false,
   ...props
 }: DateRangeSelectorProps) {
+  const labelId = useId();
   const value = normaliseValue(rawValue);
   const stored = resolveDateRange({ from: value.from, to: value.to });
   const storedInputs = stored.from && stored.to ? restoreInputs(precision, stored.from, stored.to) : undefined;
@@ -228,19 +229,28 @@ export function DateRangeSelector({
   const inputType = precision === "hour" ? "datetime-local" : "date";
   const inputStep = precision === "hour" ? { step: 3600 } : {};
 
+  const errorMessage = error && (
+    <span id={errorId} className="text-xs text-danger-600">
+      {error}
+    </span>
+  );
+
   return (
-    <fieldset className={twMerge("grid w-full min-w-0 grid-cols-[1fr_auto] items-center", className)} {...props}>
-      {/* Floated, the legend is an ordinary grid item (a rendered legend is not), so label and error share a row. */}
-      {label && (
-        <legend className="float-left mb-1 block p-0 text-sm font-medium leading-6 text-gray-900">{label}</legend>
-      )}
-      {error && (
-        <span id={errorId} className={twMerge("mb-1 text-xs text-danger-600", label ? "col-start-2" : "col-span-full")}>
-          {error}
-        </span>
+    // The legend is the flex row, so the label and the error shrink together; `aria-labelledby` keeps the error out
+    // of the group's name.
+    <fieldset aria-labelledby={label ? labelId : undefined} className={twMerge("w-full min-w-0", className)} {...props}>
+      {label ? (
+        <legend className="mb-1 flex w-full items-center justify-between">
+          <span id={labelId} className="block text-sm font-medium leading-6 text-gray-900">
+            {label}
+          </span>
+          {errorMessage}
+        </legend>
+      ) : (
+        error && <div className="mb-1 flex">{errorMessage}</div>
       )}
       {hasPresets && (
-        <div className={twMerge("col-span-full flex flex-wrap gap-2", showInputs && "mb-2")}>
+        <div className={twMerge("flex flex-wrap gap-2", showInputs && "mb-2")}>
           {presetKeys.map((key) => (
             <Button
               key={key}
@@ -263,13 +273,7 @@ export function DateRangeSelector({
         </div>
       )}
       {showInputs && (
-        <div
-          className={
-            precision === "hour"
-              ? "col-span-full grid grid-cols-1 sm:grid-cols-2 gap-2"
-              : "col-span-full grid grid-cols-2 gap-2"
-          }
-        >
+        <div className={precision === "hour" ? "grid grid-cols-1 sm:grid-cols-2 gap-2" : "grid grid-cols-2 gap-2"}>
           <Input
             type={inputType}
             {...inputStep}

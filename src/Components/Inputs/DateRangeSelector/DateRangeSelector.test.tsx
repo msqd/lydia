@@ -239,6 +239,17 @@ describe("DateRangeSelector error", () => {
     expect(group.querySelector("legend")).toHaveTextContent("Period");
   });
 
+  it("keeps the error out of the group's name, though the legend holds it", () => {
+    render(<DateRangeSelector label="Period" value={reversed} />);
+    const group = screen.getByRole("group", { name: "Period" });
+    expect(group.querySelector("legend")).toHaveTextContent("Start date cannot be after end date");
+  });
+
+  it("leaves the group unnamed without a label", () => {
+    render(<DateRangeSelector value={reversed} />);
+    expect(screen.getByRole("group")).not.toHaveAccessibleName();
+  });
+
   it("marks nothing invalid without an error", () => {
     render(<DateRangeSelector label="Period" />);
     for (const input of screen.getAllByLabelText(/date/i)) {
