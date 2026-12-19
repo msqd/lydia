@@ -15,8 +15,8 @@ import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
 const copyMessages = {
-  copied: () => ({ title: "Copied", description: "Transaction URL copied to clipboard" }),
-  notCopied: (text: string) => ({ title: "Transaction URL not copied", description: `Copy it by hand: ${text}` }),
+  copied: () => ({ title: "Copied", message: "Transaction URL copied to clipboard" }),
+  notCopied: (text: string) => ({ title: "Transaction URL not copied", message: `Copy it by hand: ${text}` }),
 };
 
 export interface TransactionMetadataProps extends ComponentProps<"div"> {
