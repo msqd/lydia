@@ -48,8 +48,7 @@
       },
       "suspicious": {
         "noArrayIndexKey": "warn",
-        // Typing debt: each `any` needs a real type.
-        "noExplicitAny": "off"
+        "noExplicitAny": "error"
       },
       "style": {
         // Mostly test files and Storybook args, where a failed assertion is wanted.
@@ -90,6 +89,21 @@
         "!**/__snapshots__/**"
       ],
       "linter": { "rules": { "correctness": { "noComponentHookFactories": "error" } } }
+    },
+    {
+      // Tests, stories and their helpers cast fixtures and mock browser APIs; `any` there is no type hole in
+      // shipped code. Same globs as NOT_SHIPPED in scripts/not-shipped.ts.
+      "includes": [
+        "**/*.stories.*",
+        "**/*.test.*",
+        "**/*.test-d.*",
+        "**/*.bench.*",
+        "**/*.samples.*",
+        "**/*.test-utils.*",
+        "**/Testing.*",
+        "**/__snapshots__/**"
+      ],
+      "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
     }
   ],
   "javascript": {
