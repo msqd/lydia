@@ -6,10 +6,10 @@ import {
   FolderOpenIcon,
 } from "@heroicons/react/24/outline";
 import {
+  apiNameOf,
   type EndpointCount,
   type EndpointNodeType,
   type Selection,
-  UNKNOWN_API,
 } from "@msqd/lydia/Models/Transactions/endpoints";
 import { MAX_TREE_DEPTH } from "@msqd/lydia/Models/Transactions/treeDepth";
 import { type ComponentProps, useMemo, useState } from "react";
@@ -72,7 +72,7 @@ const isEndpointObject = (endpoint: unknown): endpoint is Record<string, unknown
 function normalizeEndpoint(endpoint: Record<string, unknown>): EndpointCount {
   const { apiName, segments, count } = endpoint;
   return {
-    apiName: typeof apiName === "string" && apiName.trim() !== "" ? apiName : UNKNOWN_API,
+    apiName: apiNameOf(apiName),
     segments: Array.isArray(segments)
       ? segments.flatMap((segment) => (typeof segment === "string" ? segment.split("/").filter(Boolean) : []))
       : [],
