@@ -583,6 +583,20 @@ describe("Tabs select with a link component", () => {
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Team Content");
   });
 
+  it("does not follow the link of plain anchors, without linkComponent, but switches the tab", () => {
+    renderTabsComponent({ tabs: mixedTabs });
+    const anchor = document.querySelector<HTMLAnchorElement>('a[href="#company"]')!;
+    const followed = vi.fn((event: Event) => event.preventDefault());
+    anchor.addEventListener("click", followed);
+    const select = screen.getByLabelText("Select a tab");
+
+    fireEvent.change(select, { target: { value: "1" } });
+
+    expect(followed).not.toHaveBeenCalled();
+    expect(select).toHaveValue("1");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Company Content");
+  });
+
   it("leaves a controlled button tab set to its parent, with or without onChange", () => {
     const onChange = vi.fn();
     renderTabsComponent({ tabs: tabsWithoutHref, selectedIndex: 0, onChange });
