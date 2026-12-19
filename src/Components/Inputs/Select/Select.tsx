@@ -75,10 +75,8 @@ function WatchTriggerVisibility({
       if (latest) onHiddenChange(!latest.isIntersecting);
     });
     observer.observe(trigger);
-    return () => {
-      observer.disconnect();
-      onHiddenChange(false);
-    };
+    // The observer's first answer, one frame after opening, sets the state left by a previous opening.
+    return () => observer.disconnect();
   }, [open, triggerRef, onHiddenChange]);
   return null;
 }
