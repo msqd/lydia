@@ -1,6 +1,16 @@
 import { Label, Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/16/solid";
-import { type ComponentProps, type KeyboardEvent, type ReactNode, useEffect, useMemo } from "react";
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { twMerge } from "tailwind-merge";
 import { isDevelopment } from "../../Utilities/useSelection";
 
@@ -44,10 +54,44 @@ function OptionContent({ option, reserveIcon }: { option: SelectOption; reserveI
   );
 }
 
+/** The share of the trigger that must stay visible, in its scroll containers and the viewport, for the list to stay. */
+const MIN_VISIBLE_TRIGGER = 0.5;
+
+/**
+ * The list is portalled, so scrolling the trigger out of a clipping box (sideways, by keyboard or trackpad: no
+ * pointer event) would leave it floating, hit-testable, outside the box. An intersection observer sees that
+ * clipping, whatever the ancestor, and asks for the list to close.
+ */
+function CloseWhenTriggerHidden({
+  open,
+  triggerRef,
+  onHidden,
+}: {
+  open: boolean;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  onHidden: () => void;
+}) {
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (!open || !trigger || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const latest = entries[entries.length - 1];
+        if (latest && latest.intersectionRatio < MIN_VISIBLE_TRIGGER) onHidden();
+      },
+      { threshold: [0, MIN_VISIBLE_TRIGGER, 1] },
+    );
+    observer.observe(trigger);
+    return () => observer.disconnect();
+  }, [open, triggerRef, onHidden]);
+  return null;
+}
+
 /**
  * A pick-one control following the WAI-ARIA listbox pattern, built on Headless UI's `Listbox`. The trigger looks
  * like a secondary `Button` with a chevron; the chosen option is tinted in the list. The list renders in a portal
- * anchored under the trigger (above it when there is no room), so no scrolling or `overflow-hidden` parent clips it.
+ * anchored under the trigger (above it when there is no room), so no scrolling or `overflow-hidden` parent clips it;
+ * it closes when its trigger scrolls out of view.
  */
 export function Select({
   options,
@@ -77,9 +121,14 @@ export function Select({
   const hasIcons = uniqueOptions.some((option) => option.icon);
   const hasLabel = label.trim() !== "";
   const disabled = uniqueOptions.length === 0 || !onChange;
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // Headless UI offers no way to close a Listbox from outside: a new key mounts it closed.
+  const [closeCount, setCloseCount] = useState(0);
+  const closeList = useCallback(() => setCloseCount((count) => count + 1), []);
 
   return (
     <Listbox
+      key={closeCount}
       as="div"
       value={selected?.value ?? null}
       onChange={(next: string | null) => {
@@ -89,55 +138,61 @@ export function Select({
       {...containerProps}
       className={twMerge("relative", className)}
     >
-      {hasLabel ? (
-        <Label className="block text-sm text-gray-500 mb-1">{label}</Label>
-      ) : ariaLabel ? (
-        <Label className="sr-only">{ariaLabel}</Label>
-      ) : null}
-      <ListboxButton
-        onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
-          // Headless UI ignores Enter on the closed trigger; the listbox pattern opens the list.
-          if (event.key === "Enter") {
-            event.preventDefault();
-            event.currentTarget.click();
-          }
-        }}
-        className={twMerge(
-          "flex w-full items-center gap-2 rounded-sm bg-white px-2.5 py-1.5 text-left text-sm font-semibold text-gray-900",
-          "shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50",
-          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900",
-          "disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400",
-          triggerClassName,
-        )}
-      >
-        <span className="flex min-w-0 flex-1 items-center gap-2">
-          {uniqueOptions.length === 0 ? (
-            "No options"
-          ) : renderValue ? (
-            renderValue(selected)
-          ) : selected ? (
-            <OptionContent option={selected} reserveIcon={hasIcons} />
-          ) : (
-            <span className="truncate font-normal text-gray-500">{placeholder}</span>
-          )}
-        </span>
-        <ChevronUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-gray-400" />
-      </ListboxButton>
-      <ListboxOptions
-        anchor={{ to: "bottom start", gap: 4, padding: 8 }}
-        modal={false}
-        className="z-50 max-h-64 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none"
-      >
-        {uniqueOptions.map((option) => (
-          <ListboxOption
-            key={option.value}
-            value={option.value}
-            className="flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-gray-900 data-focus:bg-gray-100 data-selected:bg-primary-50 data-selected:font-semibold data-selected:text-primary-900"
+      {({ open }) => (
+        <>
+          {hasLabel ? (
+            <Label className="block text-sm text-gray-500 mb-1">{label}</Label>
+          ) : ariaLabel ? (
+            <Label className="sr-only">{ariaLabel}</Label>
+          ) : null}
+          <CloseWhenTriggerHidden open={open} triggerRef={triggerRef} onHidden={closeList} />
+          <ListboxButton
+            ref={triggerRef}
+            onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
+              // Headless UI ignores Enter on the closed trigger; the listbox pattern opens the list.
+              if (event.key === "Enter") {
+                event.preventDefault();
+                event.currentTarget.click();
+              }
+            }}
+            className={twMerge(
+              "flex w-full items-center gap-2 rounded-sm bg-white px-2.5 py-1.5 text-left text-sm font-semibold text-gray-900",
+              "shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50",
+              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900",
+              "disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400",
+              triggerClassName,
+            )}
           >
-            <OptionContent option={option} reserveIcon={hasIcons} />
-          </ListboxOption>
-        ))}
-      </ListboxOptions>
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              {uniqueOptions.length === 0 ? (
+                "No options"
+              ) : renderValue ? (
+                renderValue(selected)
+              ) : selected ? (
+                <OptionContent option={selected} reserveIcon={hasIcons} />
+              ) : (
+                <span className="truncate font-normal text-gray-500">{placeholder}</span>
+              )}
+            </span>
+            <ChevronUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-gray-400" />
+          </ListboxButton>
+          <ListboxOptions
+            anchor={{ to: "bottom start", gap: 4, padding: 8 }}
+            modal={false}
+            className="z-50 max-h-64 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none"
+          >
+            {uniqueOptions.map((option) => (
+              <ListboxOption
+                key={option.value}
+                value={option.value}
+                className="flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-gray-900 data-focus:bg-gray-100 data-selected:bg-primary-50 data-selected:font-semibold data-selected:text-primary-900"
+              >
+                <OptionContent option={option} reserveIcon={hasIcons} />
+              </ListboxOption>
+            ))}
+          </ListboxOptions>
+        </>
+      )}
     </Listbox>
   );
 }

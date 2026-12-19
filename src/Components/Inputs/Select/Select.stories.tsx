@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { Dialog } from "../../Dialog/Dialog";
+import { Drawer } from "../../Dialog/Drawer";
 import { Select, type SelectOption } from "./Select";
 
 const stateOptions: SelectOption[] = [
@@ -138,4 +140,134 @@ export const FlipsAboveAtTheBottom: Story = {
       expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(trigger.getBoundingClientRect().top);
     });
   },
+};
+
+/** A wide row in a narrow sideways-scrolling box: the trigger starts visible and can be scrolled out of view. */
+const scrollableRow = (Story: () => ReactNode) => (
+  <div data-testid="box" className="w-64 overflow-x-auto rounded-sm border border-dashed border-gray-400 p-2">
+    <div className="flex w-[900px] items-start gap-4">
+      <div className="w-56 shrink-0">
+        <Story />
+      </div>
+      <p className="w-[600px] shrink-0 text-sm text-gray-500">Scroll sideways: the state picker leaves the box.</p>
+    </div>
+  </div>
+);
+
+const optionHitsOnList = async () => {
+  for (const option of await screen.findAllByRole("option")) {
+    const rect = option.getBoundingClientRect();
+    await expect(
+      option.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)),
+    ).toBe(true);
+  }
+};
+
+/** Scrolling the box until the trigger is out of view closes the list: no option keeps the hit outside the box. */
+export const ClosesWhenTriggerScrollsOut: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [scrollableRow],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    await optionHitsOnList();
+    const rects = (await screen.findAllByRole("option")).map((option) => option.getBoundingClientRect());
+
+    box.scrollLeft = box.scrollWidth;
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await expect(canvas.getByRole("button", { name: /State/ })).toHaveAttribute("aria-expanded", "false");
+    for (const rect of rects) {
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      await expect(hit?.closest('[role="option"]') ?? null).toBeNull();
+    }
+
+    // Back in view, the trigger opens a whole list again.
+    box.scrollLeft = 0;
+    await userEvent.click(canvas.getByRole("button", { name: /State/ }));
+    await screen.findByRole("listbox");
+    await optionHitsOnList();
+  },
+};
+
+/** The page scrolling with the trigger still in view keeps the list open and anchored under it. */
+export const StaysOpenOnPageScroll: Story = {
+  args: { value: "half-open", options: iconOptions },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="h-[200vh] w-64 p-4 pt-24">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    window.scrollTo(0, 40);
+    await waitFor(() => expect(window.scrollY).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(list.getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().bottom),
+    );
+    await expect(screen.getByRole("listbox")).toBe(list);
+    await expect(Math.abs(list.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom)).toBeLessThan(12);
+    await optionHitsOnList();
+    window.scrollTo(0, 0);
+  },
+};
+
+const picksInOverlay: Story["play"] = async ({ canvasElement }) => {
+  await userEvent.click(within(canvasElement).getByRole("button", { name: "Open" }));
+  const dialog = await screen.findByRole("dialog");
+  const trigger = within(dialog).getByRole("button", { name: /State/ });
+  // A drawer slides in: wait until its content is in the viewport.
+  await waitFor(() => expect(trigger.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth));
+  await userEvent.click(trigger);
+  await screen.findByRole("listbox");
+  await optionHitsOnList();
+  await userEvent.click(await screen.findByRole("option", { name: "Open" }));
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  await expect(trigger).toHaveTextContent("Open");
+  await expect(screen.getByRole("dialog")).toBeInTheDocument();
+};
+
+export const InsideDialog: Story = {
+  args: { value: "half-open", options: iconOptions },
+  render: function Render(args) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [value, setValue] = useState(args.value);
+    return (
+      <>
+        <button type="button" onClick={() => setIsOpen(true)}>
+          Open
+        </button>
+        <Dialog isOpen={isOpen} onClose={() => setIsOpen(false)} title="Dialog">
+          <Select {...args} value={value} onChange={setValue} />
+        </Dialog>
+      </>
+    );
+  },
+  play: picksInOverlay,
+};
+
+export const InsideDrawer: Story = {
+  args: { value: "half-open", options: iconOptions },
+  parameters: { layout: "fullscreen" },
+  render: function Render(args) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [value, setValue] = useState(args.value);
+    return (
+      <>
+        <button type="button" onClick={() => setIsOpen(true)}>
+          Open
+        </button>
+        <Drawer isOpen={isOpen} onClose={() => setIsOpen(false)} title="Drawer">
+          <Select {...args} value={value} onChange={setValue} />
+        </Drawer>
+      </>
+    );
+  },
+  play: picksInOverlay,
 };

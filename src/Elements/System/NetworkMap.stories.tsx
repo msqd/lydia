@@ -123,3 +123,29 @@ export const PickerOpenDesktop: Story = {
   globals: { viewport: { value: "desktop" } },
   play: picksWithinTheScrollBox,
 };
+
+/** Scrolling the map sideways until the trigger leaves the box closes the list: no option keeps the hit. */
+export const PickerClosesWhenScrolledOutPhone: Story = {
+  parameters: { viewport: viewports },
+  globals: { viewport: { value: "phone" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = scrollBox(canvasElement);
+    const trigger = canvas.getAllByRole("button", { name: /Circuit breaker state/ })[0];
+    trigger.scrollIntoView({ block: "center", inline: "center" });
+    await userEvent.click(trigger);
+    await screen.findByRole("listbox");
+    const rects = (await screen.findAllByRole("option")).map((option) => option.getBoundingClientRect());
+
+    // Scroll the trigger out of the box without any pointer event, as a keyboard or a trackpad does.
+    box.scrollLeft = 0;
+    await waitFor(() =>
+      expect(trigger.getBoundingClientRect().left).toBeGreaterThanOrEqual(box.getBoundingClientRect().right),
+    );
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    for (const rect of rects) {
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      await expect(hit?.closest('[role="option"]') ?? null).toBeNull();
+    }
+  },
+};
