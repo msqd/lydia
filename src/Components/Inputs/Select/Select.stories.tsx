@@ -69,6 +69,15 @@ export const OpenWithIcons: Story = {
 export const OpenNarrow: Story = {
   ...OpenWithIcons,
   globals: { viewport: { value: "mobile1" } },
+  play: async (context) => {
+    await OpenWithIcons.play?.(context);
+    const list = await screen.findByRole("listbox");
+    await waitFor(() => {
+      const rect = list.getBoundingClientRect();
+      expect(rect.left).toBeGreaterThanOrEqual(0);
+      expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
+    });
+  },
 };
 
 const insideBox = (overflow: string, boxClass: string): Story => ({
@@ -86,8 +95,10 @@ const insideBox = (overflow: string, boxClass: string): Story => ({
     await userEvent.click(canvas.getByRole("button", { name: /State/ }));
     const list = await screen.findByRole("listbox");
     await expect(canvas.getByTestId("box")).not.toContainElement(list);
+    const trigger = canvas.getByRole("button", { name: /State/ }).getBoundingClientRect();
     await waitFor(() => {
       const rect = list.getBoundingClientRect();
+      expect(rect.width).toBeGreaterThanOrEqual(trigger.width);
       expect(rect.height).toBeGreaterThan(0);
       expect(rect.bottom).toBeGreaterThan(box.bottom);
       expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);
@@ -106,3 +117,25 @@ const insideBox = (overflow: string, boxClass: string): Story => ({
 export const InsideOverflowHidden: Story = insideBox("overflow-hidden", "h-14 w-64");
 
 export const InsideOverflowXAuto: Story = insideBox("overflow-x-auto", "h-14 w-64");
+
+/** At the bottom of the viewport the list flips above the trigger. */
+export const FlipsAboveAtTheBottom: Story = {
+  args: { value: "half-open", options: iconOptions },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="fixed bottom-2 left-2 w-64">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await waitFor(() => {
+      expect(list.getBoundingClientRect().height).toBeGreaterThan(0);
+      expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(trigger.getBoundingClientRect().top);
+    });
+  },
+};
