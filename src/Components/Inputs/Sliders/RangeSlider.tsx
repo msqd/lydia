@@ -264,6 +264,7 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
             const isWithinRange = markValue >= minValue && markValue <= maxValue;
 
             return (
+              // biome-ignore lint/suspicious/noArrayIndexKey: marks are consumer data, two may share a value
               <div key={index} style={{ position: "absolute", left: `${markPos}%`, top: "50%" }}>
                 <Mark markClassName={markClassName} className={isWithinRange ? "bg-primary-200" : undefined} />
                 {markLabel && <Label>{markLabel}</Label>}

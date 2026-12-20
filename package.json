@@ -364,7 +364,7 @@
     "changelog": "node scripts/build-changelog.mjs",
     "release-notes": "node scripts/release-notes.mjs",
     "check": "biome check --write && pnpm types",
-    "check-ci": "biome ci",
+    "check-ci": "biome ci --error-on-warnings",
     "dev": "storybook dev -p 6006 --no-open --host localhost",
     "format": "biome format --write",
     "lint": "biome lint --write",

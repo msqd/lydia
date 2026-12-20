@@ -170,8 +170,10 @@ const emptyCellClasses = "h-50 px-2 text-center text-sm font-normal text-gray-50
 
 function LoadingRows({ columnCount, count }: { columnCount: number; count: number }) {
   return Array.from({ length: count }, (_, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows are identical placeholders with no identity
     <tr key={index} className={skeletonRowClasses}>
       {Array.from({ length: columnCount }, (_, cell) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: skeleton cells are identical placeholders with no identity
         <td key={cell} className="px-2">
           <div aria-hidden="true" className="h-3 rounded bg-gray-200 motion-safe:animate-pulse" />
         </td>
@@ -421,7 +423,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
                   const Cell = colType.rowHeader ? "th" : "td";
                   return (
                     <Cell
-                      key={index}
+                      key={colName}
                       scope={colType.rowHeader ? "row" : undefined}
                       className={`${tdClasses} ${colType.className ?? ""}${index === 0 && isSelected(row) ? ` ${selectedBarClasses}` : ""}`}
                       {...colProps}

@@ -52,7 +52,7 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
         next page
       </button>
       {transactions.slice(0, 3).map((tx, i) => (
-        <div key={i} data-testid={`transaction-${i}`}>
+        <div key={tx.id} data-testid={`transaction-${i}`}>
           {tx.url} - {tx.apiName}
         </div>
       ))}

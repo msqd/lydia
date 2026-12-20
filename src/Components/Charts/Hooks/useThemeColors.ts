@@ -75,7 +75,7 @@ const useThemeVersion = () => useSyncExternalStore(subscribe, getVersion, getVer
 export function useThemeColors<T extends Record<string, string>>(tokens: T): ThemeColors<T> {
   const themeVersion = useThemeVersion();
 
-  // `themeVersion` is not read: it changes when the theme does, which is when to resolve again.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `themeVersion` is not read, it changes when the theme does, which is when to resolve again
   return useMemo(() => resolveThemeColors(tokens), [tokens, themeVersion]);
 }
 
@@ -83,5 +83,6 @@ export function useThemeColors<T extends Record<string, string>>(tokens: T): The
 export function useThemeColor(color: string | undefined): string | undefined {
   const themeVersion = useThemeVersion();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `themeVersion` is not read, it changes when the theme does, which is when to resolve again
   return useMemo(() => (color?.startsWith("--") ? resolveThemeColor(color) : color), [color, themeVersion]);
 }
