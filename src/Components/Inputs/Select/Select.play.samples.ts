@@ -6,9 +6,9 @@ const padding = 8;
 
 /**
  * Waits until the open list sits at its trigger, within 1 px, and inside the screen sideways (`padding` from its
- * edges): its left edge on the trigger's when that fits (bottom-start), else its right edge on the trigger's when that
- * fits (bottom-end), else pinned on screen as near the trigger's left edge as it can, over the trigger; its top `gap` under the trigger, or its bottom
- * `gap` above it when flipped.
+ * edges): its start edge on the trigger's when that fits (the left edge, the right one when the trigger reads right to
+ * left), else its other edge on the trigger's when that fits, else pinned on screen as near the trigger's start edge as
+ * it can, over the trigger; its top `gap` under the trigger, or its bottom `gap` above it when flipped.
  */
 export const expectListAtTrigger = async (list: HTMLElement, trigger: HTMLElement) => {
   await waitFor(() => {
@@ -16,13 +16,16 @@ export const expectListAtTrigger = async (list: HTMLElement, trigger: HTMLElemen
     const by = trigger.getBoundingClientRect();
     const right = document.documentElement.clientWidth - padding;
     const fits = (left: number) => left >= padding && left + at.width <= right;
+    const rtl = getComputedStyle(trigger).direction === "rtl";
+    const start = rtl ? by.right - at.width : by.left;
+    const end = rtl ? by.left : by.right - at.width;
     expect(at.left).toBeGreaterThanOrEqual(padding - 1);
     expect(at.right).toBeLessThanOrEqual(right + 1);
-    if (fits(by.left)) expect(Math.abs(at.left - by.left)).toBeLessThanOrEqual(1);
-    else if (fits(by.right - at.width)) expect(Math.abs(at.right - by.right)).toBeLessThanOrEqual(1);
+    if (fits(start)) expect(Math.abs(at.left - start)).toBeLessThanOrEqual(1);
+    else if (fits(end)) expect(Math.abs(at.left - end)).toBeLessThanOrEqual(1);
     else {
-      // Pinned as close to the trigger's left edge as the screen allows, so over the trigger while any of it shows.
-      expect(Math.abs(at.left - Math.max(padding, Math.min(by.left, right - at.width)))).toBeLessThanOrEqual(1);
+      // Pinned as close to the trigger's start edge as the screen allows, so over the trigger while any of it shows.
+      expect(Math.abs(at.left - Math.max(padding, Math.min(start, right - at.width)))).toBeLessThanOrEqual(1);
       if (by.left < right && by.right > padding) {
         expect(at.left).toBeLessThan(by.right);
         expect(at.right).toBeGreaterThan(by.left);

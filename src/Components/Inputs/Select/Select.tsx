@@ -88,14 +88,14 @@ const padding = 8;
 
 /**
  * Keeps the open list at its trigger and on screen (`padding` from its edges): `gap` under the trigger, or above it
- * when it does not fit below and there is more room above, its height capped to that room. Sideways, its left edge on
- * the trigger's when it fits (bottom-start), else its right edge on the trigger's (bottom-end), else, neither fitting,
- * pinned on screen as close to the trigger's left edge as it can: still over part of the trigger. Its width is that of
- * its longest option, capped to the screen's. Not Headless UI's `anchor`: it slides the list sideways to keep it on
- * screen whatever fits, so at a screen edge the list stayed put while its trigger scrolled past it. Placed every
- * frame while open, as floating-ui's `animationFrame` mode does: a scroll of any ancestor or of the window, a resize
- * and a layout shift all move the trigger, and none is missed. The list is `fixed`, in viewport coordinates: its
- * portal sits in `body` or in a Headless UI dialog, neither transformed.
+ * when it does not fit below and there is more room above, its height capped to that room. Sideways, its start edge on
+ * the trigger's when it fits (the left edge, the right one when the trigger reads right to left), else its other edge
+ * on the trigger's, else, neither fitting, pinned on screen as close to the trigger's start edge as it can: still over
+ * part of the trigger. Its width is that of its longest option, at least the trigger's, capped to the screen's. Not
+ * Headless UI's `anchor`: it slides the list sideways to keep it on screen whatever fits, so at a screen edge the list
+ * stayed put while its trigger scrolled past it. Placed every frame while open, as floating-ui's `animationFrame` mode
+ * does: a scroll of any ancestor or of the window, a resize and a layout shift all move the trigger, and none is
+ * missed. The list is `fixed`, placed relative to its containing block, wherever the portal target puts it.
  */
 function FollowTrigger({
   triggerRef,
@@ -116,15 +116,26 @@ function FollowTrigger({
       const flip = list.scrollHeight > below && above > below;
       list.style.maxHeight = `min(16rem, ${Math.max(0, flip ? above : below)}px)`;
       list.style.maxWidth = `${Math.max(0, clientWidth - 2 * padding)}px`;
-      const width = list.offsetWidth;
+      // Set here, not left to Headless UI's `--button-width`, which arrives a render late: the first frame painted
+      // would place a narrower list, then jump.
+      list.style.minWidth = `${at.width}px`;
+      // At 0, 0 the list shows where its containing block starts: the viewport's corner, unless an ancestor's
+      // transform, filter, `contain` or `will-change` makes that ancestor the containing block.
+      list.style.left = "0px";
+      list.style.top = "0px";
+      const origin = list.getBoundingClientRect();
+      const width = origin.width;
       const fits = (left: number) => left >= padding && left + width <= clientWidth - padding;
-      const left = fits(at.left)
-        ? at.left
-        : fits(at.right - width)
-          ? at.right - width
-          : Math.max(padding, Math.min(at.left, clientWidth - padding - width));
-      list.style.left = `${left}px`;
-      list.style.top = `${flip ? at.top - gap - list.offsetHeight : at.bottom + gap}px`;
+      const rtl = getComputedStyle(trigger).direction === "rtl";
+      const start = rtl ? at.right - width : at.left;
+      const end = rtl ? at.left : at.right - width;
+      const left = fits(start)
+        ? start
+        : fits(end)
+          ? end
+          : Math.max(padding, Math.min(start, clientWidth - padding - width));
+      list.style.left = `${left - origin.left}px`;
+      list.style.top = `${(flip ? at.top - gap - origin.height : at.bottom + gap) - origin.top}px`;
     };
     const follow = () => {
       place();
@@ -239,7 +250,7 @@ export function Select({
             portal
             modal={false}
             className={twMerge(
-              "fixed z-50 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none",
+              "fixed z-50 overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none",
               triggerHidden && "pointer-events-none opacity-0",
             )}
           >
