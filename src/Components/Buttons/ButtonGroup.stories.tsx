@@ -153,6 +153,7 @@ const enterSubmitsNothing = async (
     option.focus();
     await userEvent.keyboard("{Enter}");
     await expect(canvas.getByRole("radio", { checked: true })).toHaveAccessibleName(name);
+    await expect(option).toHaveFocus();
   }
   await expect(args.setCurrent).toHaveBeenLastCalledWith("messages");
   await expect(submits.count()).toBe(0);
@@ -194,5 +195,52 @@ export const EnterInNativeFormWithoutSubmitButton: Story = {
   render: (args) => <FormHarness {...args} hasSubmitButton={false} />,
   play: async ({ canvasElement, canvas, args }) => {
     await enterSubmitsNothing(canvasElement, canvas, args, nativeSubmits(canvasElement));
+  },
+};
+
+const keyDownSpies = { group: fn(), ancestor: fn() };
+
+/**
+ * Enter and Ctrl/Cmd+Enter on an option reach the group's own `onKeyDown`, an ancestor's and the document's, as at
+ * v0.10.0 (a dialog confirming on Enter, a form saving on Ctrl+Enter), and still submit nothing.
+ */
+export const EnterReachesKeyDownListeners: Story = {
+  render: (args) => (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the ancestor only listens to keys bubbling from the options.
+    <div onKeyDown={(event) => keyDownSpies.ancestor(event.key, event.ctrlKey, event.metaKey)}>
+      <FormHarness
+        {...args}
+        hasSubmitButton
+        onKeyDown={(event) => keyDownSpies.group(event.key, event.ctrlKey, event.metaKey)}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement, canvas }) => {
+    keyDownSpies.group.mockClear();
+    keyDownSpies.ancestor.mockClear();
+    const documentSpy = fn();
+    const onDocumentKeyDown = (event: KeyboardEvent) => documentSpy(event.key, event.ctrlKey, event.metaKey);
+    document.addEventListener("keydown", onDocumentKeyDown);
+    const submits = nativeSubmits(canvasElement);
+    try {
+      const option = canvas.getByRole("radio", { name: "Settings" });
+      option.focus();
+      await userEvent.keyboard("{Enter}");
+      await expect(option).toBeChecked();
+      await expect(option).toHaveFocus();
+      await userEvent.keyboard("{Control>}{Enter}{/Control}");
+      await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+      for (const spy of [keyDownSpies.group, keyDownSpies.ancestor, documentSpy]) {
+        await expect(spy).toHaveBeenCalledWith("Enter", false, false);
+        await expect(spy).toHaveBeenCalledWith("Enter", true, false);
+        await expect(spy).toHaveBeenCalledWith("Enter", false, true);
+      }
+      await expect(submits.count()).toBe(0);
+      await userEvent.keyboard("{ArrowRight}");
+      await expect(keyDownSpies.group).toHaveBeenLastCalledWith("ArrowRight", false, false);
+      await expect(canvas.getByRole("radio", { name: "Messages" })).toBeChecked();
+    } finally {
+      document.removeEventListener("keydown", onDocumentKeyDown);
+    }
   },
 };
