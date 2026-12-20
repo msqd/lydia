@@ -1,5 +1,5 @@
 import { Radio, RadioGroup } from "@headlessui/react";
-import { type ComponentProps, type FunctionComponent, forwardRef } from "react";
+import { type ComponentProps, type FunctionComponent, forwardRef, type KeyboardEvent } from "react";
 import { twMerge } from "tailwind-merge";
 import { buttonClassName } from "./buttonClassName";
 
@@ -90,6 +90,11 @@ export const ButtonGroup: FunctionComponent<ButtonGroupProps> = ({
           <Radio
             as="button"
             type="button"
+            // Headless UI's group submits the form on Enter, as a native radio does with a submit button. An option
+            // is a button: Enter only selects it (the click it fires), never submits.
+            onKeyDown={(event: KeyboardEvent) => {
+              if (event.key === "Enter") event.stopPropagation();
+            }}
             key={key}
             value={key}
             className={optionClassName({

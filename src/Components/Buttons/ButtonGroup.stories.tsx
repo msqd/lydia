@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ComponentProps } from "react";
+import type { ComponentProps, FormEvent } from "react";
 import { useState } from "react";
 import { expect, fn, userEvent } from "storybook/test";
 import { ButtonGroup, type ButtonGroupButtons } from "./ButtonGroup";
@@ -121,5 +121,78 @@ export const NamedByAriaLabel: Story = {
   render: InteractiveButtonGroup,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("radiogroup", { name: "Time range" })).toBeInTheDocument();
+  },
+};
+
+/**
+ * Enter on an option selects it and never submits the enclosing form, with or without a submit button, as at v0.10.0
+ * (a native radio would submit it when the form has a submit button).
+ */
+const FormHarness = ({
+  hasSubmitButton,
+  onReactSubmit,
+  ...args
+}: ComponentProps<typeof ButtonGroup> & { hasSubmitButton: boolean; onReactSubmit?: (event: FormEvent) => void }) => (
+  <form onSubmit={onReactSubmit}>
+    <InteractiveButtonGroup {...args} />
+    {hasSubmitButton ? <button type="submit">Send</button> : null}
+  </form>
+);
+
+/** Presses Enter on each option in turn and counts the `submit` events the form emits meanwhile. */
+const enterSubmitsNothing = async (
+  canvasElement: HTMLElement,
+  canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"],
+  args: { setCurrent: (key: string) => void },
+  submits: { count: () => number },
+): Promise<void> => {
+  const form = canvasElement.querySelector("form");
+  await expect(form).not.toBeNull();
+  for (const name of ["Profile", "Settings", "Messages"]) {
+    const option = canvas.getByRole("radio", { name });
+    option.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("radio", { checked: true })).toHaveAccessibleName(name);
+  }
+  await expect(args.setCurrent).toHaveBeenLastCalledWith("messages");
+  await expect(submits.count()).toBe(0);
+};
+
+const nativeSubmits = (canvasElement: HTMLElement) => {
+  let count = 0;
+  canvasElement.querySelector("form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    count += 1;
+  });
+  return { count: () => count };
+};
+
+export const EnterInReactFormWithSubmitButton: Story = {
+  render: (args) => <FormHarness {...args} hasSubmitButton onReactSubmit={(event) => event.preventDefault()} />,
+  play: async ({ canvasElement, canvas, args }) => {
+    const submits = nativeSubmits(canvasElement);
+    await enterSubmitsNothing(canvasElement, canvas, args, submits);
+  },
+};
+
+export const EnterInReactFormWithoutSubmitButton: Story = {
+  render: (args) => <FormHarness {...args} hasSubmitButton={false} onReactSubmit={(event) => event.preventDefault()} />,
+  play: async ({ canvasElement, canvas, args }) => {
+    const submits = nativeSubmits(canvasElement);
+    await enterSubmitsNothing(canvasElement, canvas, args, submits);
+  },
+};
+
+export const EnterInNativeFormWithSubmitButton: Story = {
+  render: (args) => <FormHarness {...args} hasSubmitButton />,
+  play: async ({ canvasElement, canvas, args }) => {
+    await enterSubmitsNothing(canvasElement, canvas, args, nativeSubmits(canvasElement));
+  },
+};
+
+export const EnterInNativeFormWithoutSubmitButton: Story = {
+  render: (args) => <FormHarness {...args} hasSubmitButton={false} />,
+  play: async ({ canvasElement, canvas, args }) => {
+    await enterSubmitsNothing(canvasElement, canvas, args, nativeSubmits(canvasElement));
   },
 };
