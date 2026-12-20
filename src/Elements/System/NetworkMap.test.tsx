@@ -1,5 +1,6 @@
 import type { NetworkTopology } from "@msqd/lydia/Models/System";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { NetworkMap } from "./NetworkMap";
 import { sampleTopology } from "./NetworkMap.samples";
@@ -9,6 +10,12 @@ vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
   const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
   return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
 });
+
+const pickOpenOnFirstEdge = async () => {
+  const user = userEvent.setup();
+  await user.click(screen.getByText("1.2%"));
+  await user.click(await screen.findByRole("option", { name: "Open" }));
+};
 
 const failureRates = () => screen.getAllByText(/^\d+\.\d%$/).map((el) => el.textContent);
 
@@ -30,10 +37,9 @@ describe("NetworkMap", () => {
     expect(failureRates()).toEqual(["1.2%", "9.9%", "15.3%", "2.1%"]);
   });
 
-  it("keeps the current edges when re-rendered with the same topology", () => {
+  it("keeps the current edges when re-rendered with the same topology", async () => {
     const { rerender } = render(<NetworkMap topology={sampleTopology} />);
-    fireEvent.click(screen.getByText("1.2%"));
-    fireEvent.click(screen.getByText("Open"));
+    await pickOpenOnFirstEdge();
     expect(screen.getAllByText(/○/)).toHaveLength(2);
 
     rerender(<NetworkMap topology={sampleTopology} />);
@@ -41,10 +47,9 @@ describe("NetworkMap", () => {
     expect(screen.getAllByText(/○/)).toHaveLength(2);
   });
 
-  it("resets the local edits when re-rendered with a new connections array of equal content", () => {
+  it("resets the local edits when re-rendered with a new connections array of equal content", async () => {
     const { rerender } = render(<NetworkMap topology={sampleTopology} />);
-    fireEvent.click(screen.getByText("1.2%"));
-    fireEvent.click(screen.getByText("Open"));
+    await pickOpenOnFirstEdge();
     expect(screen.getAllByText(/○/)).toHaveLength(2);
 
     rerender(<NetworkMap topology={{ ...sampleTopology, connections: [...sampleTopology.connections] }} />);
@@ -52,10 +57,9 @@ describe("NetworkMap", () => {
     expect(screen.getAllByText(/○/)).toHaveLength(1);
   });
 
-  it("keeps the local edits when re-rendered with a new topology object reusing the same connections", () => {
+  it("keeps the local edits when re-rendered with a new topology object reusing the same connections", async () => {
     const { rerender } = render(<NetworkMap topology={sampleTopology} />);
-    fireEvent.click(screen.getByText("1.2%"));
-    fireEvent.click(screen.getByText("Open"));
+    await pickOpenOnFirstEdge();
     expect(screen.getAllByText(/○/)).toHaveLength(2);
 
     rerender(<NetworkMap topology={{ ...sampleTopology }} />);
@@ -76,6 +80,13 @@ describe("NetworkMap", () => {
     const { container } = render(<NetworkMap topology={sampleTopology} />);
 
     expect(container.firstElementChild).toHaveClass("p-3");
+  });
+
+  it("reserves no band under the map for the picker's list", () => {
+    const { container } = render(<NetworkMap topology={sampleTopology} />);
+
+    const scrollBox = container.querySelector<HTMLElement>(".network-map-scroll");
+    expect(scrollBox?.style.paddingBottom).toBe("");
   });
 
   describe("a connection from a node the topology does not hold", () => {

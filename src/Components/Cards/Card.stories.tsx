@@ -104,7 +104,9 @@ export const WithComplexContent: Story = {
     ),
     footer: (
       <div className="flex justify-end">
-        <button className="text-sm text-blue-600 hover:text-blue-800">View Details</button>
+        <button type="button" className="text-sm text-blue-600 hover:text-blue-800">
+          View Details
+        </button>
       </div>
     ),
   },

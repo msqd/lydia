@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { Dialog } from "../../Dialog/Dialog";
+import { Drawer } from "../../Dialog/Drawer";
 import { Select, type SelectOption } from "./Select";
 
 const stateOptions: SelectOption[] = [
@@ -137,5 +139,373 @@ export const FlipsAboveAtTheBottom: Story = {
       expect(list.getBoundingClientRect().height).toBeGreaterThan(0);
       expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(trigger.getBoundingClientRect().top);
     });
+  },
+};
+
+/** A wide row in a narrow sideways-scrolling box: the trigger starts visible and can be scrolled out of view. */
+const scrollableRow = (Story: () => ReactNode) => (
+  <div data-testid="box" className="w-64 overflow-x-auto rounded-sm border border-dashed border-gray-400 p-2">
+    <div className="flex w-[900px] items-start gap-4">
+      <div className="w-56 shrink-0">
+        <Story />
+      </div>
+      <p className="w-[600px] shrink-0 text-sm text-gray-500">Scroll sideways: the state picker leaves the box.</p>
+    </div>
+  </div>
+);
+
+const optionHitsOnList = async () => {
+  for (const option of await screen.findAllByRole("option")) {
+    const rect = option.getBoundingClientRect();
+    await expect(
+      option.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)),
+    ).toBe(true);
+  }
+};
+
+/** No option takes a hit, neither where they were (`rects`) nor where they are now. */
+const noOptionHit = async (list: HTMLElement, rects: DOMRect[]) => {
+  const now = [...list.querySelectorAll('[role="option"]')].map((option) => option.getBoundingClientRect());
+  for (const rect of [...rects, ...now]) {
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    await expect(hit?.closest('[role="option"]') ?? null).toBeNull();
+  }
+};
+
+/** Scrolls the box to its far end, the trigger fully out of view, and waits for the open list to hide. */
+const scrollTriggerOut = async (box: HTMLElement, list: HTMLElement) => {
+  box.scrollLeft = box.scrollWidth;
+  await waitFor(() => expect(list).not.toBeVisible());
+};
+
+/** Waits a few frames, long enough for the intersection observer to have answered. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+
+/**
+ * Scrolling the box until the trigger is out of view hides the list (no option keeps the hit outside the box); it
+ * stays open and shows again, anchored under the trigger, once the trigger is back.
+ */
+export const HidesWhileTriggerScrolledOut: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [scrollableRow],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await optionHitsOnList();
+    const rects = (await screen.findAllByRole("option")).map((option) => option.getBoundingClientRect());
+
+    await scrollTriggerOut(box, list);
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await noOptionHit(list, rects);
+
+    box.scrollLeft = 0;
+    await waitFor(() => expect(list).toBeVisible());
+    await expect(screen.getByRole("listbox")).toBe(list);
+    await waitFor(() =>
+      expect(Math.abs(list.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom)).toBeLessThan(12),
+    );
+    await optionHitsOnList();
+  },
+};
+
+/** A trigger 40% visible at the edge of its scroll box opens its list, which stays open. */
+export const OpensOnPartlyVisibleTriggerInBox: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [scrollableRow],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    const { right, width } = trigger.getBoundingClientRect();
+    box.scrollLeft = right - (box.getBoundingClientRect().left + box.clientLeft) - 0.4 * width;
+    await waitFor(() => {
+      const shown = box.getBoundingClientRect().left + box.clientLeft;
+      expect(trigger.getBoundingClientRect().right - shown).toBeCloseTo(0.4 * width, 0);
+    });
+
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await settle();
+    await expect(list).toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await optionHitsOnList();
+  },
+};
+
+/** A trigger 40% visible at the bottom of the screen opens its list (above it), which stays open. */
+export const OpensOnPartlyVisibleTriggerBelowViewport: Story = {
+  args: { value: "half-open", options: iconOptions, label: "", "aria-label": "State" },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div data-testid="anchor" className="fixed left-2 w-64">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    const { height } = trigger.getBoundingClientRect();
+    canvas.getByTestId("anchor").style.top = `${window.innerHeight - 0.4 * height}px`;
+    await waitFor(() => expect(window.innerHeight - trigger.getBoundingClientRect().top).toBeCloseTo(0.4 * height, 0));
+
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await settle();
+    await expect(list).toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await optionHitsOnList();
+  },
+};
+
+/**
+ * A keyboard user's trigger scrolling out of view: focus stays in the hidden list, never on `body` (WCAG 2.4.3), and
+ * nothing scrolls the trigger back. Back in view, the list shows with focus still in it and picks by keyboard.
+ */
+export const ScrollOutKeepsFocusInList: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [scrollableRow],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    const list = await screen.findByRole("listbox");
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
+
+    await scrollTriggerOut(box, list);
+    await settle();
+    await expect(list.contains(document.activeElement)).toBe(true);
+    await expect(box.scrollLeft).toBe(box.scrollWidth - box.clientWidth);
+
+    box.scrollLeft = 0;
+    await waitFor(() => expect(list).toBeVisible());
+    await expect(list.contains(document.activeElement)).toBe(true);
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await expect(trigger).toHaveTextContent("Open");
+    await expect(trigger).toHaveFocus();
+  },
+};
+
+/** Escape closes a hidden list as a shown one; opened again with its trigger in view, the list shows whole. */
+export const EscapeClosesHiddenList: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [scrollableRow],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    const list = await screen.findByRole("listbox");
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
+    await scrollTriggerOut(box, list);
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toHaveFocus();
+
+    box.scrollLeft = 0;
+    await userEvent.click(trigger);
+    await expect(await screen.findByRole("listbox")).toBeVisible();
+    await optionHitsOnList();
+  },
+};
+
+/** A list hiding on scroll-out while focus is elsewhere (moved away by a pointer user) leaves focus where it is. */
+export const ScrollOutLeavesOutsideFocus: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [
+    scrollableRow,
+    (Story) => (
+      <>
+        <Story />
+        <input aria-label="Notes" className="mt-4 rounded-sm border border-gray-300 px-2 py-1" />
+      </>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    await userEvent.click(canvas.getByRole("button", { name: /State/ }));
+    const list = await screen.findByRole("listbox");
+    const notes = canvas.getByRole("textbox", { name: "Notes" });
+    notes.focus();
+    await expect(screen.getByRole("listbox")).toBe(list);
+
+    await scrollTriggerOut(box, list);
+    await settle();
+    await expect(notes).toHaveFocus();
+    box.scrollLeft = 0;
+    await waitFor(() => expect(list).toBeVisible());
+    await expect(notes).toHaveFocus();
+  },
+};
+
+/** Hiding and showing the list remounts nothing: a `ref` passed to the container is attached once, ids stay. */
+export const RefAttachedOnceAcrossScrolls: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [scrollableRow],
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    const [calls] = useState<string[]>([]);
+    return (
+      <Select
+        {...args}
+        value={value}
+        onChange={setValue}
+        data-testid="select"
+        data-ref-calls=""
+        ref={(node: HTMLDivElement | null) => {
+          calls.push(node ? "attach" : "detach");
+          const target = node ?? document.querySelector<HTMLElement>('[data-testid="select"]');
+          target?.setAttribute("data-ref-calls", calls.join(" "));
+        }}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const container = canvas.getByTestId("select");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    const id = trigger.id;
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+
+    for (let round = 0; round < 2; round++) {
+      await scrollTriggerOut(box, list);
+      box.scrollLeft = 0;
+      await waitFor(() => expect(list).toBeVisible());
+    }
+    await expect(canvas.getByTestId("select")).toBe(container);
+    await expect(container).toHaveAttribute("data-ref-calls", "attach");
+    await expect(canvas.getByRole("button", { name: /State/ })).toBe(trigger);
+    await expect(trigger.id).toBe(id);
+  },
+};
+
+/** The page scrolling with the trigger still in view keeps the list open and anchored under it. */
+export const StaysOpenOnPageScroll: Story = {
+  args: { value: "half-open", options: iconOptions },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="h-[200vh] w-64 p-4 pt-24">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    window.scrollTo(0, 40);
+    await waitFor(() => expect(window.scrollY).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(list.getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().bottom),
+    );
+    await expect(screen.getByRole("listbox")).toBe(list);
+    await expect(Math.abs(list.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom)).toBeLessThan(12);
+    await optionHitsOnList();
+    window.scrollTo(0, 0);
+  },
+};
+
+const picksInOverlay: Story["play"] = async ({ canvasElement }) => {
+  await userEvent.click(within(canvasElement).getByRole("button", { name: "Open" }));
+  const dialog = await screen.findByRole("dialog");
+  const trigger = within(dialog).getByRole("button", { name: /State/ });
+  // A drawer slides in: wait until its content is in the viewport.
+  await waitFor(() => expect(trigger.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth));
+  await userEvent.click(trigger);
+  await screen.findByRole("listbox");
+  await optionHitsOnList();
+  await userEvent.click(await screen.findByRole("option", { name: "Open" }));
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  await expect(trigger).toHaveTextContent("Open");
+  await expect(screen.getByRole("dialog")).toBeInTheDocument();
+  await expect(dialog.contains(document.activeElement)).toBe(true);
+};
+
+export const InsideDialog: Story = {
+  args: { value: "half-open", options: iconOptions },
+  render: function Render(args) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [value, setValue] = useState(args.value);
+    return (
+      <>
+        <button type="button" onClick={() => setIsOpen(true)}>
+          Open
+        </button>
+        <Dialog isOpen={isOpen} onClose={() => setIsOpen(false)} title="Dialog">
+          <Select {...args} value={value} onChange={setValue} />
+        </Dialog>
+      </>
+    );
+  },
+  play: picksInOverlay,
+};
+
+export const InsideDrawer: Story = {
+  args: { value: "half-open", options: iconOptions },
+  parameters: { layout: "fullscreen" },
+  render: function Render(args) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [value, setValue] = useState(args.value);
+    return (
+      <>
+        <button type="button" onClick={() => setIsOpen(true)}>
+          Open
+        </button>
+        <Drawer isOpen={isOpen} onClose={() => setIsOpen(false)} title="Drawer">
+          <Select {...args} value={value} onChange={setValue} />
+        </Drawer>
+      </>
+    );
+  },
+  play: picksInOverlay,
+};
+
+/** Inside a dialog, a keyboard user's trigger scrolling out of view keeps focus in the hidden list: in the dialog. */
+export const ScrollOutInsideDialogKeepsFocus: Story = {
+  args: { value: "half-open", options: iconOptions },
+  render: function Render(args) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [value, setValue] = useState(args.value);
+    return (
+      <>
+        <button type="button" onClick={() => setIsOpen(true)}>
+          Open
+        </button>
+        <Dialog isOpen={isOpen} onClose={() => setIsOpen(false)} title="Dialog">
+          {scrollableRow(() => (
+            <Select {...args} value={value} onChange={setValue} />
+          ))}
+        </Dialog>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Open" }));
+    const dialog = await screen.findByRole("dialog");
+    const trigger = within(dialog).getByRole("button", { name: /State/ });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    const list = await screen.findByRole("listbox");
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
+
+    await scrollTriggerOut(within(dialog).getByTestId("box"), list);
+    await settle();
+    await expect(list.contains(document.activeElement)).toBe(true);
+    await expect(screen.getByRole("dialog")).toBe(dialog);
   },
 };

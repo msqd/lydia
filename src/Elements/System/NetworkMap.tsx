@@ -131,7 +131,7 @@ export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
     <Card hasDefaultPadding={false} className={`p-3 ${className} overflow-visible`}>
       <div
         className="network-map-scroll relative w-full overflow-x-auto overflow-y-visible"
-        style={{ minHeight: totalHeight, paddingBottom: "120px" }}
+        style={{ minHeight: totalHeight }}
       >
         <div className="relative" style={{ minWidth: contentWidth, width: "100%", minHeight: totalHeight }}>
           {/* Column headers */}

@@ -301,3 +301,41 @@ describe("Select", () => {
     });
   });
 });
+
+describe("Select trigger customisation", () => {
+  it("renderValue replaces the trigger's content with the chosen option, or null", () => {
+    const renderValue = vi.fn((selected: SelectOption | null) => <b>{selected?.label ?? "none"}</b>);
+    const { rerender } = render(
+      <Select label="State" options={options} value="open" onChange={vi.fn()} renderValue={renderValue} />,
+    );
+    expect(trigger()).toHaveTextContent("Open");
+
+    rerender(<Select label="State" options={options} value={null} onChange={vi.fn()} renderValue={renderValue} />);
+    expect(trigger()).toHaveTextContent("none");
+  });
+
+  it("triggerClassName overrides the trigger's classes", () => {
+    render(<Select label="State" options={options} value="open" onChange={vi.fn()} triggerClassName="w-auto px-1" />);
+
+    expect(trigger()).toHaveClass("w-auto", "px-1");
+    expect(trigger()).not.toHaveClass("w-full", "px-2.5");
+  });
+});
+
+describe("Select with other controls on the page", () => {
+  it("leaves them reachable while the list is open: the page is not made inert", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">neighbour</button>
+        <Select label="State" options={options} value="open" onChange={vi.fn()} />
+      </>,
+    );
+
+    await user.click(trigger());
+    await screen.findByRole("listbox");
+
+    expect(screen.getByRole("button", { name: "neighbour" })).toBeInTheDocument();
+    expect(screen.getByText("neighbour").closest("[aria-hidden], [inert]")).toBeNull();
+  });
+});

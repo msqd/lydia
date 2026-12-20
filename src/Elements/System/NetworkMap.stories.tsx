@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { NetworkMap } from "./NetworkMap";
 import { sampleTopology } from "./NetworkMap.samples";
 import { narrowFrameWidth } from "./System.samples";
@@ -76,5 +76,101 @@ export const Narrow: Story = {
     // Every node stays reachable by scrolling.
     box.scrollLeft = box.scrollWidth;
     await expect(within(box).getByText("Endpoints")).toBeInTheDocument();
+  },
+};
+
+const viewports = {
+  options: {
+    phone: { name: "Phone, 390 px", styles: { width: "390px", height: "844px" } },
+    desktop: { name: "Desktop, 1280 px", styles: { width: "1280px", height: "800px" } },
+  },
+};
+
+const optionsTakeTheHit = async (list: HTMLElement) => {
+  for (const option of within(list).getAllByRole("option")) {
+    const rect = option.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    await expect(option.contains(hit)).toBe(true);
+  }
+};
+
+/** Each of the four state lists opens whole, outside the map's scroll box, whatever the width. */
+const picksWithinTheScrollBox: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const box = scrollBox(canvasElement);
+  // No band under the map: the box is as tall as the map inside it.
+  const map = box.firstElementChild as HTMLElement;
+  await expect(box.getBoundingClientRect().height - map.getBoundingClientRect().height).toBeLessThan(24);
+  const triggers = canvas.getAllByRole("button", { name: /Circuit breaker state/ });
+  await expect(triggers).toHaveLength(4);
+  for (const trigger of triggers) {
+    trigger.scrollIntoView({ block: "center", inline: "center" });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expect(box).not.toContainElement(list);
+    await waitFor(() => {
+      const rect = list.getBoundingClientRect();
+      expect(rect.height).toBeGreaterThan(0);
+      expect(rect.left).toBeGreaterThanOrEqual(0);
+      expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
+      expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);
+    });
+    await optionsTakeTheHit(list);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  }
+};
+
+export const PickerOpenPhone: Story = {
+  parameters: { viewport: viewports },
+  globals: { viewport: { value: "phone" } },
+  play: picksWithinTheScrollBox,
+};
+
+export const PickerOpenDesktop: Story = {
+  parameters: { viewport: viewports },
+  globals: { viewport: { value: "desktop" } },
+  play: picksWithinTheScrollBox,
+};
+
+/**
+ * Scrolling the map sideways until the trigger leaves the box hides the open list: no option keeps the hit. Scrolled
+ * back, the list shows again under its trigger.
+ */
+export const PickerHidesWhenScrolledOutPhone: Story = {
+  parameters: { viewport: viewports },
+  globals: { viewport: { value: "phone" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = scrollBox(canvasElement);
+    const trigger = canvas.getAllByRole("button", { name: /Circuit breaker state/ })[0];
+    trigger.scrollIntoView({ block: "center", inline: "center" });
+    const scrolledIn = box.scrollLeft;
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    const rects = within(list)
+      .getAllByRole("option")
+      .map((option) => option.getBoundingClientRect());
+
+    // Scroll the trigger out of the box without any pointer event, as a keyboard or a trackpad does.
+    box.scrollLeft = 0;
+    await waitFor(() =>
+      expect(trigger.getBoundingClientRect().left).toBeGreaterThanOrEqual(box.getBoundingClientRect().right),
+    );
+    await waitFor(() => expect(list).not.toBeVisible());
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    // Neither where the options were, nor where the list now floats, outside the box.
+    const now = [...list.querySelectorAll('[role="option"]')].map((option) => option.getBoundingClientRect());
+    for (const rect of [...rects, ...now]) {
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      await expect(hit?.closest('[role="option"]') ?? null).toBeNull();
+    }
+
+    box.scrollLeft = scrolledIn;
+    await waitFor(() => expect(list).toBeVisible());
+    await waitFor(() =>
+      expect(Math.abs(list.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom)).toBeLessThan(12),
+    );
+    await optionsTakeTheHit(list);
   },
 };
