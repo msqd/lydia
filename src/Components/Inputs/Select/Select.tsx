@@ -200,10 +200,17 @@ export function Select({
           <ListboxButton
             ref={triggerRef}
             onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
-              // Headless UI ignores Enter on the closed trigger; the listbox pattern opens the list.
+              // Headless UI answers Enter on the closed trigger by submitting the enclosing form, and the click the
+              // browser makes of Enter opens nothing once a mouse pressed the trigger (its toggle ignores a click
+              // while the last pointer was a mouse). Its Space handler opens the list, so the trigger reads Enter as
+              // Space: this handler runs first, and Headless UI's right after it on the same element. Everything
+              // else, the native event and every other element's handler, keeps seeing Enter.
               if (event.key === "Enter") {
-                event.preventDefault();
-                event.currentTarget.click();
+                const trigger = event.currentTarget;
+                Object.defineProperty(event, "key", {
+                  configurable: true,
+                  get: () => (event.currentTarget === trigger ? " " : "Enter"),
+                });
               }
             }}
             className={twMerge(
