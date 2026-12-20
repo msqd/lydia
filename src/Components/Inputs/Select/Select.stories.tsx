@@ -509,3 +509,131 @@ export const ScrollOutInsideDialogKeepsFocus: Story = {
     await expect(screen.getByRole("dialog")).toBe(dialog);
   },
 };
+
+const triggerOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("button", { name: /State/ });
+
+/** Enter on the focused, closed trigger opens the list on the chosen option, then Escape closes it back to the trigger. */
+const opensOnEnter = async (trigger: HTMLElement) => {
+  await expect(trigger).toHaveFocus();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await userEvent.keyboard("{Enter}");
+  const list = await screen.findByRole("listbox");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(within(list).getByRole("option", { name: "Half-Open" })).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  await expect(trigger).toHaveFocus();
+};
+
+/** Enter opens the list when focus came by Tab. */
+export const EnterOpensAfterTab: Story = {
+  args: { value: "half-open" },
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    await opensOnEnter(triggerOf(canvasElement));
+  },
+};
+
+/** Enter opens the list again after a pick with the mouse, focus back on the trigger. */
+export const EnterOpensAfterMousePick: Story = {
+  args: { value: "closed" },
+  play: async ({ canvasElement }) => {
+    const trigger = triggerOf(canvasElement);
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole("option", { name: "Half-Open" }));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await opensOnEnter(trigger);
+  },
+};
+
+/** Enter opens the list again after the mouse opened it and Escape closed it. */
+export const EnterOpensAfterMouseOpenThenEscape: Story = {
+  args: { value: "half-open" },
+  play: async ({ canvasElement }) => {
+    const trigger = triggerOf(canvasElement);
+    await userEvent.click(trigger);
+    await screen.findByRole("listbox");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await opensOnEnter(trigger);
+  },
+};
+
+/** Enter opens the list when focus came by a script. */
+export const EnterOpensAfterProgrammaticFocus: Story = {
+  args: { value: "half-open" },
+  play: async ({ canvasElement }) => {
+    const trigger = triggerOf(canvasElement);
+    trigger.focus();
+    await opensOnEnter(trigger);
+  },
+};
+
+/** Space still opens the list after a mouse pick. */
+export const SpaceOpensAfterMousePick: Story = {
+  args: { value: "closed" },
+  play: async ({ canvasElement }) => {
+    const trigger = triggerOf(canvasElement);
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole("option", { name: "Half-Open" }));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await userEvent.keyboard(" ");
+    await screen.findByRole("listbox");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  },
+};
+
+const inForm = (withSubmitButton: boolean): Story => ({
+  args: { value: "half-open" },
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    const [reactSubmits, setReactSubmits] = useState(0);
+    return (
+      <form
+        data-testid="form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setReactSubmits((count) => count + 1);
+        }}
+      >
+        <Select {...args} value={value} onChange={setValue} />
+        {withSubmitButton ? <button type="submit">Send</button> : <input aria-label="Name" />}
+        <output data-testid="react-submits">{reactSubmits}</output>
+      </form>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const form = within(canvasElement).getByTestId("form");
+    let nativeSubmits = 0;
+    form.addEventListener("submit", () => {
+      nativeSubmits += 1;
+    });
+    const trigger = triggerOf(canvasElement);
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("listbox");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await expect(trigger).toHaveFocus();
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole("option", { name: "Open" }));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await opensOnEnterIn(trigger, "Open");
+    await expect(nativeSubmits).toBe(0);
+    await expect(within(canvasElement).getByTestId("react-submits")).toHaveTextContent("0");
+  },
+});
+
+const opensOnEnterIn = async (trigger: HTMLElement, chosen: string) => {
+  await userEvent.keyboard("{Enter}");
+  const list = await screen.findByRole("listbox");
+  await expect(within(list).getByRole("option", { name: chosen })).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  await expect(trigger).toHaveFocus();
+};
+
+/** Enter on the trigger opens the list and never submits the form, a submit button or not. */
+export const EnterDoesNotSubmitFormWithSubmitButton: Story = inForm(true);
+
+export const EnterDoesNotSubmitFormWithoutSubmitButton: Story = inForm(false);

@@ -114,6 +114,25 @@ describe("Select", () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
+    it("opens the closed trigger with Enter after a mouse pick, without submitting its form", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+      render(
+        <form onSubmit={onSubmit}>
+          <Select label="State" options={options} value="closed" onChange={() => {}} />
+          <button type="submit">Send</button>
+        </form>,
+      );
+
+      await user.click(trigger());
+      await user.click(await screen.findByRole("option", { name: "Open" }));
+      expect(trigger()).toHaveFocus();
+      await user.keyboard("{Enter}");
+
+      expect(await screen.findByRole("listbox")).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
     it("opens the closed trigger with ArrowUp", async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
