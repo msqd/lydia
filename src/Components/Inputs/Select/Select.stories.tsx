@@ -637,3 +637,46 @@ const opensOnEnterIn = async (trigger: HTMLElement, chosen: string) => {
 export const EnterDoesNotSubmitFormWithSubmitButton: Story = inForm(true);
 
 export const EnterDoesNotSubmitFormWithoutSubmitButton: Story = inForm(false);
+
+/** Enter on the closed trigger reaches the listeners around the Select as the one real Enter, nothing else. */
+export const EnterReachesListenersAsEnterOnly: Story = {
+  args: { value: "half-open" },
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    const [seen, setSeen] = useState<string[]>([]);
+    return (
+      // biome-ignore lint/a11y/noStaticElementInteractions: records the keys that bubble up from the Select
+      <div data-testid="ancestor" onKeyDown={(event) => setSeen((keys) => [...keys, event.key])}>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: a consumer's element around the Select */}
+        <div onKeyDown={(event) => setSeen((keys) => [...keys, `around:${event.key}`])}>
+          <Select {...args} value={value} onChange={setValue} />
+        </div>
+        <output data-testid="seen">{seen.join(",")}</output>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const documentSeen: string[] = [];
+    const record = (phase: string) => (event: Event) => {
+      const { key } = event as KeyboardEvent;
+      documentSeen.push(`${phase}:${key}`);
+    };
+    const capture = record("capture");
+    const bubble = record("bubble");
+    document.addEventListener("keydown", capture, true);
+    document.addEventListener("keydown", bubble);
+    try {
+      await userEvent.click(triggerOf(canvasElement));
+      await userEvent.click(await screen.findByRole("option", { name: "Open" }));
+      await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+      documentSeen.length = 0;
+      await userEvent.keyboard("{Enter}");
+      await screen.findByRole("listbox");
+      await expect(documentSeen).toEqual(["capture:Enter", "bubble:Enter"]);
+      await expect(within(canvasElement).getByTestId("seen")).toHaveTextContent(/^around:Enter,Enter$/);
+    } finally {
+      document.removeEventListener("keydown", capture, true);
+      document.removeEventListener("keydown", bubble);
+    }
+  },
+};
