@@ -95,6 +95,7 @@ describe("NetworkMap", () => {
     const title = container.querySelector("svg > title");
     expect(title?.textContent).toBe("Connections");
     expect(title?.parentElement).not.toHaveAttribute("aria-hidden");
+    expect(screen.getAllByRole("button", { name: "Circuit breaker state" }).length).toBeGreaterThan(0);
   });
 
   describe("a connection from a node the topology does not hold", () => {
