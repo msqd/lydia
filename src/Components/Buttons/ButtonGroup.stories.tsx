@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent } from "storybook/test";
 import { ButtonGroup, type ButtonGroupButtons } from "./ButtonGroup";
 
 const defaultButtons: ButtonGroupButtons = [
@@ -26,6 +26,11 @@ const meta = {
       control: "text",
       description: "The key of the currently selected button.",
     },
+    label: {
+      control: "text",
+      description:
+        "Names the group for assistive technology. Required by the type. A blank label falls back to the `aria-label` passed through.",
+    },
     setCurrent: {
       action: "setCurrent",
       description: "Callback function invoked when a button is clicked. Passes the key of the clicked button.",
@@ -34,6 +39,7 @@ const meta = {
   args: {
     buttonProps: defaultButtons,
     current: defaultButtons[0].key,
+    label: "Section",
     setCurrent: fn(), // Default mock for setCurrent action
   },
 } satisfies Meta<typeof ButtonGroup>;
@@ -65,6 +71,16 @@ export const Default: Story = {
   //   current: defaultButtons[1].key,
   // },
   render: InteractiveButtonGroup,
+  play: async ({ canvas, args }) => {
+    const group = canvas.getByRole("radiogroup", { name: "Section" });
+    await expect(group).toBeInTheDocument();
+    await expect(canvas.getByRole("radio", { checked: true })).toHaveAccessibleName("Profile");
+
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(args.setCurrent).toHaveBeenLastCalledWith("settings");
+    await expect(canvas.getByRole("radio", { checked: true })).toHaveAccessibleName("Settings");
+  },
 };
 
 export const AnotherSelected: Story = {
@@ -94,4 +110,16 @@ export const MoreButtons: Story = {
     current: "three",
   },
   render: InteractiveButtonGroup,
+};
+
+/** A blank `label` falls back to the `aria-label` passed through. */
+export const NamedByAriaLabel: Story = {
+  args: {
+    label: "",
+    "aria-label": "Time range",
+  },
+  render: InteractiveButtonGroup,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("radiogroup", { name: "Time range" })).toBeInTheDocument();
+  },
 };

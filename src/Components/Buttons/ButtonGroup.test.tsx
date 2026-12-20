@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ButtonGroup, type ButtonGroupButtons } from "./ButtonGroup";
 
@@ -14,28 +15,27 @@ describe("ButtonGroup", () => {
     mockSetCurrent.mockClear();
   });
 
-  it("renders correctly with multiple buttons", () => {
+  it("renders a named radio group with the current option checked", () => {
     const { container } = render(
-      <ButtonGroup buttonProps={defaultButtonProps} current="btn1" setCurrent={mockSetCurrent} />,
+      <ButtonGroup buttonProps={defaultButtonProps} current="btn1" setCurrent={mockSetCurrent} label="Choice" />,
     );
 
-    const wrapper = screen.getByRole("group"); // Now explicitly added to the span
+    const wrapper = screen.getByRole("radiogroup", { name: "Choice" });
     expect(wrapper).toBeInTheDocument();
     expect(wrapper).toHaveClass("isolate", "inline-flex", "rounded-md", "shadow-xs");
 
-    expect(screen.getByText("Button 1")).toBeInTheDocument();
-    expect(screen.getByText("Button 2")).toBeInTheDocument();
-    expect(screen.getByText("Button 3")).toBeInTheDocument();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByRole("radio", { checked: true })).toHaveAccessibleName("Button 1");
+    expect(screen.getByRole("radio", { name: "Button 2", checked: false })).toBeInTheDocument();
 
     // Snapshot test
     expect(container).toMatchSnapshot();
   });
 
-  it("calls setCurrent with the correct key when a button is clicked", () => {
-    render(<ButtonGroup buttonProps={defaultButtonProps} current="btn1" setCurrent={mockSetCurrent} />);
+  it("calls setCurrent with the correct key when a button is clicked", async () => {
+    render(<ButtonGroup buttonProps={defaultButtonProps} current="btn1" setCurrent={mockSetCurrent} label="Choice" />);
 
-    const button2 = screen.getByText("Button 2");
-    fireEvent.click(button2);
+    await userEvent.click(screen.getByRole("radio", { name: "Button 2" }));
     expect(mockSetCurrent).toHaveBeenCalledTimes(1);
     expect(mockSetCurrent).toHaveBeenCalledWith("btn2");
   });
@@ -46,6 +46,7 @@ describe("ButtonGroup", () => {
         buttonProps={defaultButtonProps}
         current="btn2" // Button 2 is current
         setCurrent={mockSetCurrent}
+        label="Choice"
       />,
     );
 
@@ -65,6 +66,7 @@ describe("ButtonGroup", () => {
         buttonProps={defaultButtonProps}
         current="btn2" // Button 2 is current
         setCurrent={mockSetCurrent}
+        label="Choice"
       />,
     );
 
@@ -77,7 +79,7 @@ describe("ButtonGroup", () => {
   });
 
   it("applies correct positional styling for a group of three buttons", () => {
-    render(<ButtonGroup buttonProps={defaultButtonProps} current="btn1" setCurrent={mockSetCurrent} />);
+    render(<ButtonGroup buttonProps={defaultButtonProps} current="btn1" setCurrent={mockSetCurrent} label="Choice" />);
 
     const button1 = screen.getByText("Button 1");
     const button2 = screen.getByText("Button 2");
@@ -100,7 +102,7 @@ describe("ButtonGroup", () => {
 
   it("applies correct positional styling for a single button", () => {
     const singleButtonProps: ButtonGroupButtons = [{ key: "single", title: "Single" }];
-    render(<ButtonGroup buttonProps={singleButtonProps} current="single" setCurrent={mockSetCurrent} />);
+    render(<ButtonGroup buttonProps={singleButtonProps} current="single" setCurrent={mockSetCurrent} label="Choice" />);
 
     const singleButton = screen.getByText("Single");
     expect(singleButton).toHaveClass("rounded-none");
@@ -115,10 +117,100 @@ describe("ButtonGroup", () => {
         buttonProps={defaultButtonProps}
         current="btn1"
         setCurrent={mockSetCurrent}
+        label="Choice"
         className="custom-group-class"
       />,
     );
-    const wrapper = screen.getByRole("group");
+    const wrapper = screen.getByRole("radiogroup");
     expect(wrapper).toHaveClass("shadow-xs", "custom-group-class");
+  });
+
+  it("names the group from aria-label when the label is blank", () => {
+    render(
+      <ButtonGroup
+        buttonProps={defaultButtonProps}
+        current="btn1"
+        setCurrent={mockSetCurrent}
+        label="  "
+        aria-label="Fallback name"
+      />,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Fallback name" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["null", null],
+    ["a number", 42],
+  ])("treats a %s label as blank and falls back to aria-label", (_case, label) => {
+    render(
+      <ButtonGroup
+        buttonProps={defaultButtonProps}
+        current="btn1"
+        setCurrent={mockSetCurrent}
+        // Untyped consumer code can pass anything.
+        label={label as unknown as string}
+        aria-label="Fallback name"
+      />,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Fallback name" })).toBeInTheDocument();
+  });
+
+  it("keeps a passed aria-labelledby when the label is blank", () => {
+    render(
+      <>
+        <h2 id="group-title">Referenced name</h2>
+        <ButtonGroup
+          buttonProps={defaultButtonProps}
+          current="btn1"
+          setCurrent={mockSetCurrent}
+          label=""
+          aria-labelledby="group-title"
+        />
+      </>,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Referenced name" })).toBeInTheDocument();
+  });
+
+  it("prefers the label over a passed aria-label", () => {
+    render(
+      <ButtonGroup
+        buttonProps={defaultButtonProps}
+        current="btn1"
+        setCurrent={mockSetCurrent}
+        label="Choice"
+        aria-label="Ignored"
+      />,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Choice" })).toBeInTheDocument();
+  });
+
+  it("is one tab stop on the current option", async () => {
+    render(
+      <>
+        <button type="button">Before</button>
+        <ButtonGroup buttonProps={defaultButtonProps} current="btn2" setCurrent={mockSetCurrent} label="Choice" />
+        <button type="button">After</button>
+      </>,
+    );
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(screen.getByRole("radio", { name: "Button 2" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
+  });
+
+  it("moves and selects with the arrow keys, wrapping around", async () => {
+    render(<ButtonGroup buttonProps={defaultButtonProps} current="btn1" setCurrent={mockSetCurrent} label="Choice" />);
+    await userEvent.tab();
+    expect(screen.getByRole("radio", { name: "Button 1" })).toHaveFocus();
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(mockSetCurrent).toHaveBeenLastCalledWith("btn2");
+    expect(screen.getByRole("radio", { name: "Button 2" })).toHaveFocus();
+
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(mockSetCurrent).toHaveBeenLastCalledWith("btn3");
+    expect(screen.getByRole("radio", { name: "Button 3" })).toHaveFocus();
   });
 });

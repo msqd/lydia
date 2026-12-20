@@ -34,7 +34,7 @@ export const HistorySection = ({ timeRange, onTimeRangeChange, transactions, end
     <>
       <div className="flex justify-end my-2">
         <H2 className="grow">History</H2>
-        <ButtonGroup buttonProps={buttonProps} current={timeRange} setCurrent={onTimeRangeChange} />
+        <ButtonGroup label="Time range" buttonProps={buttonProps} current={timeRange} setCurrent={onTimeRangeChange} />
       </div>
 
       <Card className="mb-4">
