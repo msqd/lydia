@@ -234,6 +234,7 @@ describe("upwardImports", () => {
     ["Settings.ts", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
     ["Components/Cards/a.tsx", 'import { A } from "@/Models/Http/body";'],
     ["Components/Cards/a.tsx", "const m = await import(`../Badges`);"],
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the string is source code under test, a dynamic import
     ["Components/Cards/a.tsx", "const m = await import(`../Badges/${name}`);"],
     ["Pages/Alerts/a.tsx", 'import { A } from "../..";'],
     ["Pages/Alerts/a.tsx", 'import { A } from "@/index";'],

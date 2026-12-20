@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "../Buttons/Button";
 import type { ToastType } from "./Toast";
 import { Toast } from "./Toast";
@@ -234,7 +234,6 @@ export const AutoDismiss: StoryObj<typeof Toast> = {
   render: () => {
     const DismissDemo = () => {
       const [isVisible, setIsVisible] = useState(true);
-      const [resetCount, setResetCount] = useState(0);
 
       const handleClose = () => {
         setIsVisible(false);
@@ -242,12 +241,7 @@ export const AutoDismiss: StoryObj<typeof Toast> = {
 
       const handleReset = () => {
         setIsVisible(true);
-        setResetCount((prev) => prev + 1);
       };
-
-      useEffect(() => {
-        setIsVisible(true);
-      }, [resetCount]);
 
       return (
         <div className="space-y-4">

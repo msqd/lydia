@@ -116,6 +116,7 @@ export function Paginator({
               if (typeof i === "string") {
                 return (
                   <span
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the position is the identity, so focus stays on the same button when the page changes
                     key={index}
                     className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-inset ring-gray-300 focus:outline-offset-0"
                   >
@@ -126,6 +127,7 @@ export function Paginator({
                 const isCurrent = i === currentPage;
                 return (
                   <button
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the position is the identity, so focus stays on the same button when the page changes
                     key={index}
                     type="button"
                     disabled={!setPage}

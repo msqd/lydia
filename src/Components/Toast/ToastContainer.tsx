@@ -62,9 +62,8 @@ export function ToastContainer({ position = "top-right", className, children }: 
   }, []);
 
   return (
-    <div
+    <section
       ref={containerRef}
-      role="region"
       aria-label="Notifications"
       data-testid="toast-container"
       className={twMerge(
@@ -75,6 +74,6 @@ export function ToastContainer({ position = "top-right", className, children }: 
       aria-live="polite"
     >
       {children}
-    </div>
+    </section>
   );
 }

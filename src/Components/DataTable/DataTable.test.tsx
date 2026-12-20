@@ -266,6 +266,17 @@ describe("DataTable", () => {
    * requires a grid to be named — which is why it survived: a clean
    * accessibility run stays clean either way.
    */
+  it("keeps each column's cells when the columns are reordered", () => {
+    const { rerender } = render(<DataTable types={types} columns={["firstName", "lastName"]} rows={rows} />);
+    const lastNameHeader = screen.getByRole("columnheader", { name: "Last name" });
+    const lastNameCell = screen.getAllByText("Coltrane")[0];
+
+    rerender(<DataTable types={types} columns={["lastName", "firstName"]} rows={rows} />);
+
+    expect(screen.getByRole("columnheader", { name: "Last name" })).toBe(lastNameHeader);
+    expect(screen.getAllByText("Coltrane")[0]).toBe(lastNameCell);
+  });
+
   describe("the table's own attributes", () => {
     it("can be given an accessible name", () => {
       render(<DataTable types={types} columns={columns} rows={rows} aria-label="Musicians" />);

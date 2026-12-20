@@ -36,6 +36,7 @@ const ColorCell: FunctionComponent<ColorItemProps> = ({ name, bgClass, onCopy, c
   const colorRef = useRef<HTMLDivElement>(null);
   const [hex, setHex] = useState<string>("");
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `bgClass` is not read, a new class means a new computed colour to read back
   useEffect(() => {
     if (colorRef.current) {
       setHex(convertToHex(window.getComputedStyle(colorRef.current).backgroundColor));

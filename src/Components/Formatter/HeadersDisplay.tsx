@@ -42,7 +42,7 @@ export function HeadersDisplay({ headers, baseline, className, ...props }: Heade
       {rows.map(({ name, value, status }, index) => {
         const marker = status === "unchanged" ? undefined : MARKERS[status];
         return (
-          // Position is the only stable identity: the same name may legitimately appear many times.
+          // biome-ignore lint/suspicious/noArrayIndexKey: position is the only stable identity, the same name may legitimately appear many times
           <div key={`${index}-${name}`} className={twMerge("flex", marker?.row)}>
             {baseline &&
               (marker ? (
