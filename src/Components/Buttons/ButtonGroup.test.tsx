@@ -213,4 +213,39 @@ describe("ButtonGroup", () => {
     expect(mockSetCurrent).toHaveBeenLastCalledWith("btn3");
     expect(screen.getByRole("radio", { name: "Button 3" })).toHaveFocus();
   });
+
+  describe("inside a form", () => {
+    const renderInForm = () => {
+      const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+      render(
+        <form onSubmit={onSubmit}>
+          <ButtonGroup buttonProps={defaultButtonProps} current="btn1" setCurrent={mockSetCurrent} label="Choice" />
+        </form>,
+      );
+      return onSubmit;
+    };
+
+    it("renders every option as a non-submitting button", () => {
+      renderInForm();
+      for (const radio of screen.getAllByRole("radio")) {
+        expect(radio).toHaveAttribute("type", "button");
+      }
+    });
+
+    it("submits nothing when an option is clicked", async () => {
+      const onSubmit = renderInForm();
+      await userEvent.click(screen.getByRole("radio", { name: "Button 2" }));
+      expect(mockSetCurrent).toHaveBeenCalledWith("btn2");
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("submits nothing when an option is chosen with the arrows or Space", async () => {
+      const onSubmit = renderInForm();
+      await userEvent.tab();
+      await userEvent.keyboard("{ArrowRight}{ArrowLeft}{ArrowDown}{ArrowUp}");
+      await userEvent.keyboard(" ");
+      expect(mockSetCurrent).toHaveBeenCalled();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+  });
 });

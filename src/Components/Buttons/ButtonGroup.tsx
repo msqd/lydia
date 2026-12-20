@@ -1,5 +1,5 @@
 import { Radio, RadioGroup } from "@headlessui/react";
-import { type ComponentProps, type FunctionComponent, forwardRef } from "react";
+import { type ComponentProps, type FunctionComponent, forwardRef, type KeyboardEventHandler } from "react";
 import { twMerge } from "tailwind-merge";
 import { buttonClassName } from "./buttonClassName";
 
@@ -46,12 +46,26 @@ const optionClassName = ({
 /**
  * The group element. Headless UI's `RadioGroup` always sets `aria-labelledby` itself (to nothing when it has no
  * `Label` child) and so drops the consumer's: this one puts it back.
+ *
+ * Headless UI's own `onKeyDown` submits the enclosing form on Enter, as a native radio does with a submit button. An
+ * option is a button: Enter only clicks it, which selects it, and bubbles on untouched. So Enter skips that handler
+ * alone; the consumer's `onKeyDown` (`consumerKeyDown`) still gets every key, first, as at v0.10.0.
  */
-const GroupElement = forwardRef<HTMLSpanElement, ComponentProps<"span"> & { labelledBy?: string }>(
-  ({ labelledBy, ...props }, ref) => (
-    <span ref={ref} role="radiogroup" {...props} aria-labelledby={labelledBy ?? props["aria-labelledby"]} />
-  ),
-);
+const GroupElement = forwardRef<
+  HTMLSpanElement,
+  ComponentProps<"span"> & { labelledBy?: string; consumerKeyDown?: KeyboardEventHandler<HTMLSpanElement> }
+>(({ labelledBy, consumerKeyDown, onKeyDown, ...props }, ref) => (
+  <span
+    ref={ref}
+    role="radiogroup"
+    {...props}
+    aria-labelledby={labelledBy ?? props["aria-labelledby"]}
+    onKeyDown={(event) => {
+      consumerKeyDown?.(event);
+      if (event.key !== "Enter") onKeyDown?.(event);
+    }}
+  />
+));
 GroupElement.displayName = "ButtonGroupElement";
 
 export interface ButtonGroupProps extends Omit<ComponentProps<"span">, "defaultValue" | "onChange"> {
@@ -69,6 +83,7 @@ export const ButtonGroup: FunctionComponent<ButtonGroupProps> = ({
   setCurrent,
   label,
   className: incomingSpanClassName,
+  onKeyDown,
   ...moreProps
 }) => {
   // Untyped consumers may pass no label, null or a non-string: all count as blank.
@@ -80,6 +95,7 @@ export const ButtonGroup: FunctionComponent<ButtonGroupProps> = ({
       {...moreProps}
       aria-label={accessibleName}
       labelledBy={moreProps["aria-labelledby"]}
+      consumerKeyDown={onKeyDown}
       value={current}
       onChange={setCurrent}
       className={twMerge("isolate inline-flex rounded-md shadow-xs", incomingSpanClassName)}
@@ -89,6 +105,7 @@ export const ButtonGroup: FunctionComponent<ButtonGroupProps> = ({
         return (
           <Radio
             as="button"
+            type="button"
             key={key}
             value={key}
             className={optionClassName({

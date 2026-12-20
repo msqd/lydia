@@ -16,6 +16,7 @@ exports[`ButtonGroup > renders a named radio group with the current option check
       id="headlessui-radio-[id-2]"
       role="radio"
       tabindex="0"
+      type="button"
     >
       Button 1
     </button>
@@ -26,6 +27,7 @@ exports[`ButtonGroup > renders a named radio group with the current option check
       id="headlessui-radio-[id-3]"
       role="radio"
       tabindex="-1"
+      type="button"
     >
       Button 2
     </button>
@@ -36,6 +38,7 @@ exports[`ButtonGroup > renders a named radio group with the current option check
       id="headlessui-radio-[id-4]"
       role="radio"
       tabindex="-1"
+      type="button"
     >
       Button 3
     </button>
