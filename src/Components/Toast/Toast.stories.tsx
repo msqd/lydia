@@ -132,10 +132,15 @@ export const ToastPositions: StoryObj<typeof ToastContainer> = {
       { position: "bottom-center", label: "Bottom Center" },
     ];
 
-    const ToastPositionDemo = () => {
-      const [selectedPosition, setSelectedPosition] = useState<
-        "top-right" | "top-left" | "bottom-right" | "bottom-left" | "top-center" | "bottom-center"
-      >("top-right");
+    type Position = (typeof positions)[number]["position"];
+
+    const ToastPositionDemo = ({
+      selectedPosition,
+      onSelect,
+    }: {
+      selectedPosition: Position;
+      onSelect: (position: Position) => void;
+    }) => {
       const successToast = useSuccessToast();
 
       const showToast = () => {
@@ -155,7 +160,7 @@ export const ToastPositions: StoryObj<typeof ToastContainer> = {
                       id={pos.position}
                       name="position"
                       checked={selectedPosition === pos.position}
-                      onChange={() => setSelectedPosition(pos.position)}
+                      onChange={() => onSelect(pos.position)}
                       className="mr-2"
                     />
                     <label htmlFor={pos.position}>{pos.label}</label>
@@ -165,19 +170,21 @@ export const ToastPositions: StoryObj<typeof ToastContainer> = {
             </div>
             <Button onClick={showToast}>Show Toast at {selectedPosition}</Button>
           </div>
-
-          <ToastContainer position={selectedPosition}>
-            {/* Toast components will be rendered here by the ToastProvider */}
-          </ToastContainer>
         </div>
       );
     };
 
-    return (
-      <ToastProvider>
-        <ToastPositionDemo />
-      </ToastProvider>
-    );
+    const ToastPositionStory = () => {
+      const [selectedPosition, setSelectedPosition] = useState<Position>("top-right");
+
+      return (
+        <ToastProvider position={selectedPosition}>
+          <ToastPositionDemo selectedPosition={selectedPosition} onSelect={setSelectedPosition} />
+        </ToastProvider>
+      );
+    };
+
+    return <ToastPositionStory />;
   },
   parameters: {
     layout: "fullscreen",
@@ -268,4 +275,34 @@ export const AutoDismiss: StoryObj<typeof Toast> = {
 
     return <DismissDemo />;
   },
+};
+
+const longMessage =
+  "The export of the transactions failed after 4 retries. ".repeat(12) +
+  "https://example.com/a/very/long/path/without/any/break/opportunity/that/a/narrow/screen/cannot/fit/in/one/line/at/all";
+
+export const LongMessage: StoryObj<typeof Toast> = {
+  render: () => (
+    <ToastContainer>
+      <Toast
+        id="long-toast"
+        type="error"
+        title="Export failed"
+        message={longMessage}
+        duration={0}
+        show={true}
+        onClose={() => {}}
+      />
+      <Toast
+        id="second-toast"
+        type="info"
+        title="Second"
+        message={longMessage}
+        duration={0}
+        show={true}
+        onClose={() => {}}
+      />
+    </ToastContainer>
+  ),
+  parameters: { layout: "fullscreen" },
 };

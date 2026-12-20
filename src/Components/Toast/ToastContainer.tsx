@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { twMerge } from "tailwind-merge";
 import type { ToastPosition } from "./Toast";
 
@@ -31,6 +32,7 @@ const positionStyles: Record<ToastPosition, string> = {
 /**
  * Container component for toast notifications.
  * Use to position and organize toast notifications on the screen.
+ * It is a "Notifications" landmark; Alt+T moves focus to the first toast's close button.
  *
  * @example
  * ```tsx
@@ -41,11 +43,32 @@ const positionStyles: Record<ToastPosition, string> = {
  * ```
  */
 export function ToastContainer({ position = "top-right", className, children }: ToastContainerProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const focusToasts = (event: KeyboardEvent) => {
+      // `code`, not `key`: Alt+T types a symbol on some layouts
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.code !== "KeyT") return;
+
+      const target = containerRef.current?.querySelector<HTMLElement>("button");
+      if (!target) return;
+
+      event.preventDefault();
+      target.focus();
+    };
+
+    document.addEventListener("keydown", focusToasts);
+    return () => document.removeEventListener("keydown", focusToasts);
+  }, []);
+
   return (
     <div
+      ref={containerRef}
+      role="region"
+      aria-label="Notifications"
       data-testid="toast-container"
       className={twMerge(
-        "fixed z-50 p-4 flex flex-col space-y-4 pointer-events-none max-h-screen overflow-hidden",
+        "fixed z-50 p-4 flex flex-col space-y-4 pointer-events-none max-h-dvh max-w-full overflow-y-auto",
         positionStyles[position],
         className,
       )}

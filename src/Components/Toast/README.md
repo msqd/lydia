@@ -10,8 +10,8 @@ A lightweight, customizable toast notification system for React applications.
 - 🧠 Context-based state management
 - 📍 Customizable position (top/bottom, left/right/center)
 - 🎬 Smooth enter/exit animations
-- ♿ Accessible design with proper ARIA attributes
-- 🔢 Stack management (limit number of visible toasts)
+- ♿ Accessible design: a "Notifications" landmark, Alt+T to reach the toasts, Escape to dismiss
+- 🔢 Stack management (limit number of visible toasts; persistent toasts are never dropped)
 
 ## Installation
 
@@ -103,7 +103,8 @@ You can customize the toast provider with the following props:
   // The default duration for toasts in milliseconds (default: 5000)
   defaultDuration={3000}
   
-  // Maximum number of toasts to show at once (default: 5)
+  // Maximum number of toasts to show at once (default: 5). Past it the oldest auto-dismissing
+  // toast is dropped; a persistent one (duration 0) never is, so the stack can exceed the limit
   maxToasts={3}
   
   // Position of the toast container (default: "top-right")
@@ -151,6 +152,10 @@ removeToast(toastId);
 clearAllToasts();
 ```
 
+### Nested Providers
+
+A `ToastProvider` inside another one adds nothing: it reuses the outer provider's context and container, so the page keeps a single "Notifications" landmark. Toasts added from the inner one show in the outer container, and the inner provider's `defaultDuration`, `maxToasts` and `position` are ignored. Sibling providers stay independent, each with its own container.
+
 ### Custom Positioning
 
 ```tsx
@@ -166,3 +171,9 @@ Available positions:
 - `bottom-right`
 - `bottom-left`
 - `bottom-center`
+
+## Keyboard
+
+The toast container is a `region` labelled "Notifications", so landmark navigation reaches it. **Alt+T** moves focus
+from anywhere in the page to the close button of the first toast; **Escape**, with focus inside a toast, dismisses it
+with its leave animation. A message that is too long wraps, and a stack taller than the screen scrolls.

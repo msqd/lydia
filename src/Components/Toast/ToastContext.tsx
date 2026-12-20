@@ -52,8 +52,19 @@ export interface ToastProviderProps {
  *   message: "Operation completed successfully",
  * });
  * ```
+ *
+ * Providers nest: an inner one adds nothing, its toasts show in the outermost provider's container and its
+ * `defaultDuration`, `maxToasts` and `position` are ignored.
  */
-export function ToastProvider({
+export function ToastProvider(props: ToastProviderProps) {
+  // One "Notifications" landmark per page: a provider nested in another reuses the outer one's container and
+  // context, and its own options are ignored
+  if (useContext(ToastContext) !== undefined) return props.children;
+
+  return <RootToastProvider {...props} />;
+}
+
+function RootToastProvider({
   children,
   defaultDuration = 5000,
   maxToasts = 5,
@@ -68,18 +79,12 @@ export function ToastProvider({
       const id = `toast-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
 
       setToasts((prevToasts) => {
-        // If we have reached the maximum number of toasts, remove the oldest one
-        const newToasts = prevToasts.length >= maxToasts ? prevToasts.slice(1) : prevToasts;
+        const newToast = { ...toast, id, show: true, duration: toast.duration ?? defaultDuration };
+        const next = [...prevToasts, newToast];
 
-        return [
-          ...newToasts,
-          {
-            ...toast,
-            id,
-            show: true,
-            duration: toast.duration ?? defaultDuration,
-          },
-        ];
+        // Over the limit, drop the oldest toast that would have expired anyway: a persistent one stays
+        const droppable = prevToasts.findIndex((t) => t.duration !== 0);
+        return next.length > maxToasts && droppable !== -1 ? next.filter((_, index) => index !== droppable) : next;
       });
 
       return id;
