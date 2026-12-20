@@ -107,26 +107,65 @@ function FollowTrigger({
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
     if (!list || !trigger) return;
+    // Live: they cost no layout while nothing changed.
+    const listStyle = getComputedStyle(list);
+    const triggerStyle = getComputedStyle(trigger);
+    // The containing block's scale: the list's rect is in viewport pixels, its computed size in that block's. Read
+    // again only when the rect's size changes, which a change of scale does.
+    const scale = { width: -1, height: -1, x: 1, y: 1 };
+    // What this effect last wrote: a frame that would write the same writes nothing, so an idle list costs no layout.
+    const written = new Map<string, string>();
+    const write = (property: "maxHeight" | "maxWidth" | "minWidth", value: string) => {
+      if (written.get(property) === value) return false;
+      written.set(property, value);
+      list.style[property] = value;
+      return true;
+    };
+    // The position, in the containing block's pixels. Its origin, recovered from the laid-out box, carries the layout's
+    // rounding (1/64 px): a move under a hundredth of a pixel is that rounding, not a move.
+    const position = { left: 0, top: 0 };
+    const moveTo = (left: number, top: number) => {
+      if (Math.abs(left - position.left) >= 0.01) {
+        position.left = left;
+        list.style.left = `${left}px`;
+      }
+      if (Math.abs(top - position.top) >= 0.01) {
+        position.top = top;
+        list.style.top = `${top}px`;
+      }
+    };
+    // Set once: from then on each frame derives where the containing block (the viewport, or an ancestor with a
+    // transform, filter, `contain` or `will-change`) starts, and its scale, from the list's box, without writing first.
+    list.style.left = "0px";
+    list.style.top = "0px";
     let frame = 0;
     const place = () => {
       const at = trigger.getBoundingClientRect();
       const { clientWidth, clientHeight } = document.documentElement;
+      let box = list.getBoundingClientRect();
+      if (box.width !== scale.width || box.height !== scale.height) {
+        scale.width = box.width;
+        scale.height = box.height;
+        scale.x = box.width / Number.parseFloat(listStyle.width) || 1;
+        scale.y = box.height / Number.parseFloat(listStyle.height) || 1;
+      }
+      const { x: scaleX, y: scaleY } = scale;
       const below = clientHeight - at.bottom - gap - padding;
       const above = at.top - gap - padding;
-      const flip = list.scrollHeight > below && above > below;
-      list.style.maxHeight = `min(16rem, ${Math.max(0, flip ? above : below)}px)`;
-      list.style.maxWidth = `${Math.max(0, clientWidth - 2 * padding)}px`;
+      const flip = list.scrollHeight * scaleY > below && above > below;
       // Set here, not left to Headless UI's `--button-width`, which arrives a render late: the first frame painted
       // would place a narrower list, then jump.
-      list.style.minWidth = `${at.width}px`;
-      // At 0, 0 the list shows where its containing block starts: the viewport's corner, unless an ancestor's
-      // transform, filter, `contain` or `will-change` makes that ancestor the containing block.
-      list.style.left = "0px";
-      list.style.top = "0px";
-      const origin = list.getBoundingClientRect();
-      const width = origin.width;
+      const resized = [
+        write("maxHeight", `min(16rem, ${Math.max(0, flip ? above : below) / scaleY}px)`),
+        write("maxWidth", `${Math.max(0, clientWidth - 2 * padding) / scaleX}px`),
+        write("minWidth", `${at.width / scaleX}px`),
+      ].includes(true);
+      if (resized) box = list.getBoundingClientRect();
+      const originX = box.left - position.left * scaleX;
+      const originY = box.top - position.top * scaleY;
+      const width = box.width;
       const fits = (left: number) => left >= padding && left + width <= clientWidth - padding;
-      const rtl = getComputedStyle(trigger).direction === "rtl";
+      const rtl = triggerStyle.direction === "rtl";
       const start = rtl ? at.right - width : at.left;
       const end = rtl ? at.left : at.right - width;
       const left = fits(start)
@@ -134,8 +173,8 @@ function FollowTrigger({
         : fits(end)
           ? end
           : Math.max(padding, Math.min(start, clientWidth - padding - width));
-      list.style.left = `${left - origin.left}px`;
-      list.style.top = `${(flip ? at.top - gap - origin.height : at.bottom + gap) - origin.top}px`;
+      const top = flip ? at.top - gap - box.height : at.bottom + gap;
+      moveTo((left - originX) / scaleX, (top - originY) / scaleY);
     };
     const follow = () => {
       place();

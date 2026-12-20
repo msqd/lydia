@@ -250,15 +250,15 @@ export const RightToLeftAlignsToTheRightEdge: Story = {
 };
 
 /**
- * Left and right of the open list on every frame from the one it first paints in until `count` frames later; a frame
- * where it is not laid out yet (no width) is left out.
+ * Left, right and top of the open list on every frame from the one it first paints in until `count` frames later; a
+ * frame where it is not laid out yet (no width) is left out.
  */
 const listFrames = (count: number) =>
-  new Promise<{ left: number; right: number }[]>((resolve) => {
-    const frames: { left: number; right: number }[] = [];
+  new Promise<{ left: number; right: number; top: number }[]>((resolve) => {
+    const frames: { left: number; right: number; top: number }[] = [];
     const sample = (list: Element) => {
       const rect = list.getBoundingClientRect();
-      if (rect.width > 0) frames.push({ left: rect.left, right: rect.right });
+      if (rect.width > 0) frames.push({ left: rect.left, right: rect.right, top: rect.top });
     };
     const observer = new MutationObserver(() => {
       const list = document.querySelector('[role="listbox"]');
@@ -725,10 +725,12 @@ export const InsideDrawer: Story = {
 
 /**
  * A transform on the overlay's root, the list's portal target, makes it the containing block of the `fixed` list:
- * placed in viewport coordinates, the list would land 16 px right and 24 px low of its trigger. It still sits at its
- * trigger. `fixed inset-0` gives the root a size: without it, the root is 0 px tall and clips the whole overlay.
+ * placed in viewport coordinates, the list would land off its trigger (16 px right and 24 px low for a translation;
+ * scaled, its offsets shrink with the root, up to 125 px off at half size). It sits at its trigger from the first
+ * frame it paints in, at least as wide as the trigger, and writes nothing once settled. `fixed inset-0` gives the root
+ * a size: without it, the root is 0 px tall and clips the whole overlay.
  */
-const inTransformedOverlay = (Overlay: typeof Dialog | typeof Drawer): Story => ({
+const inTransformedOverlay = (Overlay: typeof Dialog | typeof Drawer, transform: string): Story => ({
   args: { value: "half-open", options: iconOptions },
   parameters: { layout: "fullscreen" },
   render: function Render(args) {
@@ -743,7 +745,7 @@ const inTransformedOverlay = (Overlay: typeof Dialog | typeof Drawer): Story => 
           isOpen={isOpen}
           onClose={() => setIsOpen(false)}
           title="Transformed"
-          className="fixed inset-0 translate-x-4 translate-y-6 scale-100"
+          className={`fixed inset-0 ${transform}`}
         >
           <Select {...args} value={value} onChange={setValue} />
         </Overlay>
@@ -755,16 +757,60 @@ const inTransformedOverlay = (Overlay: typeof Dialog | typeof Drawer): Story => 
     const dialog = await screen.findByRole("dialog");
     const trigger = within(dialog).getByRole("button", { name: /State/ });
     await waitFor(() => expect(trigger.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth));
+    await settle();
+    const frames = listFrames(6);
     await userEvent.click(trigger);
+    const painted = await frames;
     const list = await screen.findByRole("listbox");
     await expectListAtTrigger(list, trigger);
+    const at = list.getBoundingClientRect();
+    for (const frame of painted) {
+      await expect(Math.abs(frame.left - at.left)).toBeLessThanOrEqual(1);
+      await expect(Math.abs(frame.top - at.top)).toBeLessThanOrEqual(1);
+    }
+    await expect(at.width).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().width - 1);
     await optionHitsOnList();
+    await expectIdleFramesWriteNothing(list);
   },
 });
 
-export const InsideTransformedDialog: Story = inTransformedOverlay(Dialog);
+export const InsideTransformedDialog: Story = inTransformedOverlay(Dialog, "translate-x-4 translate-y-6 scale-100");
 
-export const InsideTransformedDrawer: Story = inTransformedOverlay(Drawer);
+export const InsideTransformedDrawer: Story = inTransformedOverlay(Drawer, "translate-x-4 translate-y-6 scale-100");
+
+export const InsideDialogScaled95: Story = inTransformedOverlay(Dialog, "scale-95");
+
+export const InsideDialogScaled50: Story = inTransformedOverlay(Dialog, "scale-50");
+
+export const InsideDrawerScaled95: Story = inTransformedOverlay(Drawer, "scale-95");
+
+export const InsideDrawerScaled50: Story = inTransformedOverlay(Drawer, "scale-50");
+
+/** Once settled, 30 frames change nothing in the list's `style`. */
+const expectIdleFramesWriteNothing = async (list: HTMLElement) => {
+  await settle();
+  const writes: (string | null)[] = [];
+  const observer = new MutationObserver(() => writes.push(list.getAttribute("style")));
+  observer.observe(list, { attributes: true, attributeFilter: ["style"] });
+  for (let frame = 0; frame < 30; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  observer.disconnect();
+  await expect(writes).toEqual([]);
+};
+
+/**
+ * Open and nothing moving, the list's frames write nothing to it: no style change, so no layout forced on the next
+ * frame's read. The list still sits at its trigger.
+ */
+export const IdleFramesWriteNothing: Story = {
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    await expectIdleFramesWriteNothing(list);
+    await expectListAtTrigger(list, trigger);
+  },
+};
 
 /** Inside a dialog, a keyboard user's trigger scrolling out of view keeps focus in the hidden list: in the dialog. */
 export const ScrollOutInsideDialogKeepsFocus: Story = {
