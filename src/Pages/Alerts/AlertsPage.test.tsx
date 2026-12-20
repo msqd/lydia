@@ -234,6 +234,20 @@ describe("AlertsPage", () => {
     expect(searchField()).toHaveValue("");
   });
 
+  it("lists the unfiltered transactions of each alert it switches to", () => {
+    const count = () => screen.getByText(/Transactions: \d+ of \d+/).textContent;
+    render(<ClientSideAlertsPage alerts={sampleAlerts} />);
+    fireEvent.click(screen.getByText(sampleAlerts[1].name));
+    const unfiltered = count();
+
+    fireEvent.click(screen.getByText(sampleAlerts[0].name));
+    fireEvent.change(searchField(), { target: { value: "no transaction matches this" } });
+    expect(count()).not.toBe(unfiltered);
+
+    fireEvent.click(screen.getByText(sampleAlerts[1].name));
+    expect(count()).toBe(unfiltered);
+  });
+
   describe("controlled selection", () => {
     it("opens the drawer on the alert whose id is given", async () => {
       render(<AlertsPage alerts={sampleAlerts} selectedAlertId="1" />);
