@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -81,10 +82,115 @@ function WatchTriggerVisibility({
   return null;
 }
 
+/** Space between the trigger and the list, and the least space kept between the list and the screen's edges. */
+const gap = 4;
+const padding = 8;
+
+/**
+ * Keeps the open list at its trigger and on screen (`padding` from its edges): `gap` under the trigger, or above it
+ * when it does not fit below and there is more room above, its height capped to that room. Sideways, its start edge on
+ * the trigger's when it fits (the left edge, the right one when the trigger reads right to left), else its other edge
+ * on the trigger's, else, neither fitting, pinned on screen as close to the trigger's start edge as it can: still over
+ * part of the trigger. Its width is that of its longest option, at least the trigger's, capped to the screen's. Not
+ * Headless UI's `anchor`: it slides the list sideways to keep it on screen whatever fits, so at a screen edge the list
+ * stayed put while its trigger scrolled past it. Placed every frame while open, as floating-ui's `animationFrame` mode
+ * does: a scroll of any ancestor or of the window, a resize and a layout shift all move the trigger, and none is
+ * missed. The list is `fixed`, placed relative to its containing block, wherever the portal target puts it.
+ */
+function FollowTrigger({
+  triggerRef,
+  list,
+}: {
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  list: HTMLElement | null;
+}) {
+  useLayoutEffect(() => {
+    const trigger = triggerRef.current;
+    if (!list || !trigger) return;
+    // Live: they cost no layout while nothing changed.
+    const listStyle = getComputedStyle(list);
+    const triggerStyle = getComputedStyle(trigger);
+    // The containing block's scale: the list's rect is in viewport pixels, its computed size in that block's. Read
+    // again only when the rect's size changes, which a change of scale does.
+    const scale = { width: -1, height: -1, x: 1, y: 1 };
+    // What this effect last wrote: a frame that would write the same writes nothing, so an idle list costs no layout.
+    const written = new Map<string, string>();
+    const write = (property: "maxHeight" | "maxWidth" | "minWidth", value: string) => {
+      if (written.get(property) === value) return false;
+      written.set(property, value);
+      list.style[property] = value;
+      return true;
+    };
+    // The position, in the containing block's pixels. Its origin, recovered from the laid-out box, carries the layout's
+    // rounding (1/64 px): a move under a hundredth of a pixel is that rounding, not a move.
+    const position = { left: 0, top: 0 };
+    const moveTo = (left: number, top: number) => {
+      if (Math.abs(left - position.left) >= 0.01) {
+        position.left = left;
+        list.style.left = `${left}px`;
+      }
+      if (Math.abs(top - position.top) >= 0.01) {
+        position.top = top;
+        list.style.top = `${top}px`;
+      }
+    };
+    // Set once: from then on each frame derives where the containing block (the viewport, or an ancestor with a
+    // transform, filter, `contain` or `will-change`) starts, and its scale, from the list's box, without writing first.
+    list.style.left = "0px";
+    list.style.top = "0px";
+    let frame = 0;
+    const place = () => {
+      const at = trigger.getBoundingClientRect();
+      const { clientWidth, clientHeight } = document.documentElement;
+      let box = list.getBoundingClientRect();
+      if (box.width !== scale.width || box.height !== scale.height) {
+        scale.width = box.width;
+        scale.height = box.height;
+        scale.x = box.width / Number.parseFloat(listStyle.width) || 1;
+        scale.y = box.height / Number.parseFloat(listStyle.height) || 1;
+      }
+      const { x: scaleX, y: scaleY } = scale;
+      const below = clientHeight - at.bottom - gap - padding;
+      const above = at.top - gap - padding;
+      const flip = list.scrollHeight * scaleY > below && above > below;
+      // Set here, not left to Headless UI's `--button-width`, which arrives a render late: the first frame painted
+      // would place a narrower list, then jump.
+      const resized = [
+        write("maxHeight", `min(16rem, ${Math.max(0, flip ? above : below) / scaleY}px)`),
+        write("maxWidth", `${Math.max(0, clientWidth - 2 * padding) / scaleX}px`),
+        write("minWidth", `${at.width / scaleX}px`),
+      ].includes(true);
+      if (resized) box = list.getBoundingClientRect();
+      const originX = box.left - position.left * scaleX;
+      const originY = box.top - position.top * scaleY;
+      const width = box.width;
+      const fits = (left: number) => left >= padding && left + width <= clientWidth - padding;
+      const rtl = triggerStyle.direction === "rtl";
+      const start = rtl ? at.right - width : at.left;
+      const end = rtl ? at.left : at.right - width;
+      const left = fits(start)
+        ? start
+        : fits(end)
+          ? end
+          : Math.max(padding, Math.min(start, clientWidth - padding - width));
+      const top = flip ? at.top - gap - box.height : at.bottom + gap;
+      moveTo((left - originX) / scaleX, (top - originY) / scaleY);
+    };
+    const follow = () => {
+      place();
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => cancelAnimationFrame(frame);
+  }, [triggerRef, list]);
+  return null;
+}
+
 /**
  * A pick-one control following the WAI-ARIA listbox pattern, built on Headless UI's `Listbox`. The trigger looks
  * like a secondary `Button` with a chevron; the chosen option is tinted in the list. The list renders in a portal
- * anchored under the trigger (above it when there is no room), so no scrolling or `overflow-hidden` parent clips it.
+ * under the trigger (above it when there is no room), following it as anything scrolls, so no scrolling or
+ * `overflow-hidden` parent clips it.
  * While its trigger is scrolled fully out of view (out of a scroll container or the viewport), the open list is
  * hidden, not closed: transparent and out of hit testing, it shows again, anchored, when the trigger comes back.
  * Focus inside it stays there (`visibility: hidden` would drop it on `body`), and no remount resets the select.
@@ -119,6 +225,7 @@ export function Select({
   const disabled = uniqueOptions.length === 0 || !onChange;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [triggerHidden, setTriggerHidden] = useState(false);
+  const [list, setList] = useState<HTMLElement | null>(null);
 
   return (
     <Listbox
@@ -138,6 +245,7 @@ export function Select({
           ) : ariaLabel ? (
             <Label className="sr-only">{ariaLabel}</Label>
           ) : null}
+          <FollowTrigger triggerRef={triggerRef} list={list} />
           <WatchTriggerVisibility open={open} triggerRef={triggerRef} onHiddenChange={setTriggerHidden} />
           <ListboxButton
             ref={triggerRef}
@@ -177,10 +285,11 @@ export function Select({
             <ChevronUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-gray-400" />
           </ListboxButton>
           <ListboxOptions
-            anchor={{ to: "bottom start", gap: 4, padding: 8 }}
+            ref={setList}
+            portal
             modal={false}
             className={twMerge(
-              "z-50 max-h-64 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none",
+              "fixed z-50 overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none",
               triggerHidden && "pointer-events-none opacity-0",
             )}
           >

@@ -4,6 +4,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { Dialog } from "../../Dialog/Dialog";
 import { Drawer } from "../../Dialog/Drawer";
 import { Select, type SelectOption } from "./Select";
+import { expectListAtTrigger } from "./Select.play.samples";
 
 const stateOptions: SelectOption[] = [
   { value: "closed", label: "Closed" },
@@ -142,6 +143,168 @@ export const FlipsAboveAtTheBottom: Story = {
   },
 };
 
+const manyOptions: SelectOption[] = Array.from({ length: 30 }, (_, index) => ({
+  value: `option-${index + 1}`,
+  label: `Option ${index + 1}`,
+}));
+
+/** Thirty options: the list is at most 16rem tall, stays on screen and scrolls. */
+export const ManyOptionsFitTheScreen: Story = {
+  args: { options: manyOptions, value: "option-1" },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="fixed top-24 left-8 w-64">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    const rect = list.getBoundingClientRect();
+    await expect(rect.height).toBeLessThanOrEqual(16 * 16 + 1);
+    await expect(rect.bottom).toBeLessThanOrEqual(document.documentElement.clientHeight - 8 + 1);
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+  },
+};
+
+const longOptions: SelectOption[] = [
+  ...stateOptions,
+  { value: "forced", label: "Forced open by the operator for maintenance" },
+];
+
+/**
+ * A trigger near the right edge of the screen with a long option: the list does not fit to the trigger's right, so its
+ * right edge sits on the trigger's (bottom-end) and the long option shows whole.
+ */
+export const LongOptionAtTheRightEdge: Story = {
+  args: {
+    options: longOptions,
+    value: "closed",
+  },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="fixed top-8 right-4 w-40">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    await expect(Math.abs(list.getBoundingClientRect().right - trigger.getBoundingClientRect().right)).toBeLessThan(1);
+    const label = within(screen.getByRole("option", { name: /Forced open/ })).getByText(/Forced open/);
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+    const rect = label.getBoundingClientRect();
+    await expect(rect.left).toBeGreaterThanOrEqual(0);
+    await expect(rect.right).toBeLessThanOrEqual(document.documentElement.clientWidth);
+    await optionHitsOnList();
+  },
+};
+
+/**
+ * Right to left, the list's right edge sits on the trigger's when it fits (`centred`); near the screen's left edge
+ * (`at-left`), where it does not, its left edge sits on the trigger's.
+ */
+export const RightToLeftAlignsToTheRightEdge: Story = {
+  args: { options: longOptions, value: "closed" },
+  parameters: { layout: "fullscreen" },
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    return (
+      <div dir="rtl">
+        {[
+          ["centred", "fixed top-8 left-[calc(50%-5rem)] w-40"],
+          ["at-left", "fixed top-40 left-4 w-40"],
+        ].map(([name, position]) => (
+          <div key={name} data-testid={name} className={position}>
+            <Select {...args} label={`State ${name}`} value={value} onChange={setValue} />
+          </div>
+        ))}
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    for (const [name, edge] of [
+      ["centred", "right"],
+      ["at-left", "left"],
+    ] as const) {
+      const trigger = within(within(canvasElement).getByTestId(name)).getByRole("button");
+      await userEvent.click(trigger);
+      const list = await screen.findByRole("listbox");
+      await expectListAtTrigger(list, trigger);
+      await expect(list.getBoundingClientRect().width).toBeGreaterThan(trigger.getBoundingClientRect().width + 20);
+      await expect(Math.abs(list.getBoundingClientRect()[edge] - trigger.getBoundingClientRect()[edge])).toBeLessThan(
+        1,
+      );
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    }
+  },
+};
+
+/**
+ * Left, right and top of the open list on every frame from the one it first paints in until `count` frames later; a
+ * frame where it is not laid out yet (no width) is left out.
+ */
+const listFrames = (count: number) =>
+  new Promise<{ left: number; right: number; top: number }[]>((resolve) => {
+    const frames: { left: number; right: number; top: number }[] = [];
+    const sample = (list: Element) => {
+      const rect = list.getBoundingClientRect();
+      if (rect.width > 0) frames.push({ left: rect.left, right: rect.right, top: rect.top });
+    };
+    const observer = new MutationObserver(() => {
+      const list = document.querySelector('[role="listbox"]');
+      if (!list) return;
+      observer.disconnect();
+      sample(list);
+      let left = count;
+      const next = () => {
+        sample(list);
+        if (--left > 0) requestAnimationFrame(next);
+        else resolve(frames);
+      };
+      requestAnimationFrame(next);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+
+/**
+ * A trigger 4 px from the screen's left edge: the list is pinned 8 px from it from the first frame it paints on, wide
+ * as the trigger at least; it never jumps sideways on opening.
+ */
+export const NoJumpOnOpeningAtTheLeftEdge: Story = {
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="fixed top-8 left-1 w-40">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    const frames = listFrames(6);
+    await userEvent.click(trigger);
+    const painted = await frames;
+    await expect(painted.length).toBeGreaterThanOrEqual(2);
+    for (const frame of painted) {
+      await expect(Math.abs(frame.left - painted[0].left)).toBeLessThanOrEqual(1);
+      await expect(Math.abs(frame.right - painted[0].right)).toBeLessThanOrEqual(1);
+    }
+    const list = screen.getByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    await expect(list.getBoundingClientRect().left).toBeCloseTo(8, 0);
+  },
+};
+
 /** A wide row in a narrow sideways-scrolling box: the trigger starts visible and can be scrolled out of view. */
 const scrollableRow = (Story: () => ReactNode) => (
   <div data-testid="box" className="w-64 overflow-x-auto rounded-sm border border-dashed border-gray-400 p-2">
@@ -207,6 +370,57 @@ export const HidesWhileTriggerScrolledOut: Story = {
     await waitFor(() =>
       expect(Math.abs(list.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom)).toBeLessThan(12),
     );
+    await optionHitsOnList();
+  },
+};
+
+/**
+ * The box scrolled sideways by any amount with the list open: the list moves with its trigger, every time, and stays
+ * on screen (`expectListAtTrigger`).
+ */
+export const FollowsTriggerInScrollBox: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [scrollableRow],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    for (const offset of [24, 80, 40, 120, 0]) {
+      box.scrollLeft = offset;
+      await waitFor(() => expect(box.scrollLeft).toBe(offset));
+      await expectListAtTrigger(list, trigger);
+    }
+    await optionHitsOnList();
+  },
+};
+
+/** The same in a box that scrolls vertically: the list stays under its trigger. */
+export const FollowsTriggerInVerticalScrollBox: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [
+    (Story) => (
+      <div data-testid="box" className="h-40 w-64 overflow-y-auto rounded-sm border border-dashed border-gray-400 p-2">
+        <p className="h-24 text-sm text-gray-500">Scroll down: the state picker moves up.</p>
+        <Story />
+        <div className="h-64" />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    for (const offset of [16, 48, 8, 0]) {
+      box.scrollTop = offset;
+      await waitFor(() => expect(box.scrollTop).toBe(offset));
+      await expectListAtTrigger(list, trigger);
+    }
     await optionHitsOnList();
   },
 };
@@ -408,15 +622,49 @@ export const StaysOpenOnPageScroll: Story = {
     const trigger = within(canvasElement).getByRole("button", { name: /State/ });
     await userEvent.click(trigger);
     const list = await screen.findByRole("listbox");
-    window.scrollTo(0, 40);
-    await waitFor(() => expect(window.scrollY).toBeGreaterThan(0));
-    await waitFor(() =>
-      expect(list.getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().bottom),
-    );
+    for (const offset of [40, 12, 64]) {
+      window.scrollTo(0, offset);
+      await waitFor(() => expect(window.scrollY).toBe(offset));
+      await expectListAtTrigger(list, trigger);
+    }
     await expect(screen.getByRole("listbox")).toBe(list);
-    await expect(Math.abs(list.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom)).toBeLessThan(12);
     await optionHitsOnList();
     window.scrollTo(0, 0);
+  },
+};
+
+/**
+ * The window resized with the list open (the frame the story runs in, narrowed then restored): the trigger, held at
+ * the right edge, moves and the list follows it.
+ */
+export const FollowsTriggerOnWindowResize: Story = {
+  args: { value: "half-open", options: iconOptions },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="fixed top-16 right-8 w-64">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const frame = window.frameElement as HTMLElement | null;
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    if (!frame) return;
+    const width = frame.style.width;
+    const before = trigger.getBoundingClientRect().left;
+    try {
+      frame.style.width = `${window.innerWidth - 200}px`;
+      await waitFor(() => expect(trigger.getBoundingClientRect().left).toBeLessThan(before - 50));
+      await expectListAtTrigger(list, trigger);
+    } finally {
+      frame.style.width = width;
+    }
+    await waitFor(() => expect(trigger.getBoundingClientRect().left).toBeCloseTo(before, 0));
+    await expectListAtTrigger(list, trigger);
   },
 };
 
@@ -473,6 +721,95 @@ export const InsideDrawer: Story = {
     );
   },
   play: picksInOverlay,
+};
+
+/**
+ * A transform on the overlay's root, the list's portal target, makes it the containing block of the `fixed` list:
+ * placed in viewport coordinates, the list would land off its trigger (16 px right and 24 px low for a translation;
+ * scaled, its offsets shrink with the root, up to 125 px off at half size). It sits at its trigger from the first
+ * frame it paints in, at least as wide as the trigger, and writes nothing once settled. `fixed inset-0` gives the root
+ * a size: without it, the root is 0 px tall and clips the whole overlay.
+ */
+const inTransformedOverlay = (Overlay: typeof Dialog | typeof Drawer, transform: string): Story => ({
+  args: { value: "half-open", options: iconOptions },
+  parameters: { layout: "fullscreen" },
+  render: function Render(args) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [value, setValue] = useState(args.value);
+    return (
+      <>
+        <button type="button" onClick={() => setIsOpen(true)}>
+          Open
+        </button>
+        <Overlay
+          isOpen={isOpen}
+          onClose={() => setIsOpen(false)}
+          title="Transformed"
+          className={`fixed inset-0 ${transform}`}
+        >
+          <Select {...args} value={value} onChange={setValue} />
+        </Overlay>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Open" }));
+    const dialog = await screen.findByRole("dialog");
+    const trigger = within(dialog).getByRole("button", { name: /State/ });
+    await waitFor(() => expect(trigger.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth));
+    await settle();
+    const frames = listFrames(6);
+    await userEvent.click(trigger);
+    const painted = await frames;
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    const at = list.getBoundingClientRect();
+    for (const frame of painted) {
+      await expect(Math.abs(frame.left - at.left)).toBeLessThanOrEqual(1);
+      await expect(Math.abs(frame.top - at.top)).toBeLessThanOrEqual(1);
+    }
+    await expect(at.width).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().width - 1);
+    await optionHitsOnList();
+    await expectIdleFramesWriteNothing(list);
+  },
+});
+
+export const InsideTransformedDialog: Story = inTransformedOverlay(Dialog, "translate-x-4 translate-y-6 scale-100");
+
+export const InsideTransformedDrawer: Story = inTransformedOverlay(Drawer, "translate-x-4 translate-y-6 scale-100");
+
+export const InsideDialogScaled95: Story = inTransformedOverlay(Dialog, "scale-95");
+
+export const InsideDialogScaled50: Story = inTransformedOverlay(Dialog, "scale-50");
+
+export const InsideDrawerScaled95: Story = inTransformedOverlay(Drawer, "scale-95");
+
+export const InsideDrawerScaled50: Story = inTransformedOverlay(Drawer, "scale-50");
+
+/** Once settled, 30 frames change nothing in the list's `style`. */
+const expectIdleFramesWriteNothing = async (list: HTMLElement) => {
+  await settle();
+  const writes: (string | null)[] = [];
+  const observer = new MutationObserver(() => writes.push(list.getAttribute("style")));
+  observer.observe(list, { attributes: true, attributeFilter: ["style"] });
+  for (let frame = 0; frame < 30; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  observer.disconnect();
+  await expect(writes).toEqual([]);
+};
+
+/**
+ * Open and nothing moving, the list's frames write nothing to it: no style change, so no layout forced on the next
+ * frame's read. The list still sits at its trigger.
+ */
+export const IdleFramesWriteNothing: Story = {
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    await expectIdleFramesWriteNothing(list);
+    await expectListAtTrigger(list, trigger);
+  },
 };
 
 /** Inside a dialog, a keyboard user's trigger scrolling out of view keeps focus in the hidden list: in the dialog. */

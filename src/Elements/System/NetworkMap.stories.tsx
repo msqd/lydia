@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expectListAtTrigger } from "../../Components/Inputs/Select/Select.play.samples";
 import { NetworkMap } from "./NetworkMap";
 import { sampleTopology } from "./NetworkMap.samples";
 import { narrowFrameWidth } from "./System.samples";
@@ -173,4 +174,47 @@ export const PickerHidesWhenScrolledOutPhone: Story = {
     );
     await optionsTakeTheHit(list);
   },
+};
+
+/**
+ * A picker opened at the right edge of the map, partly visible, then the map scrolled sideways to several offsets, by
+ * both ways: at each, the list is attached to its picker, under it, by the placement `expectListAtTrigger` names, and
+ * fully on screen; never left behind where it opened. Out of view, it is hidden there; back, it shows there.
+ */
+const listFollowsPickerOnScroll: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const box = scrollBox(canvasElement);
+  const trigger = canvas.getAllByRole("button", { name: /Circuit breaker state/ })[0];
+  const shown = () => box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
+  // 30 px of the picker show at the box's right edge.
+  box.scrollLeft += trigger.getBoundingClientRect().left - (shown() - 30);
+  await waitFor(() => expect(shown() - trigger.getBoundingClientRect().left).toBeCloseTo(30, 0));
+  await userEvent.click(trigger);
+  const list = await screen.findByRole("listbox");
+  await expectListAtTrigger(list, trigger);
+  const opened = box.scrollLeft;
+  for (const delta of [-20, 74, 148, 30, -60, 0]) {
+    box.scrollLeft = opened + delta;
+    await waitFor(() => expect(box.scrollLeft).toBe(opened + delta));
+    await expectListAtTrigger(list, trigger);
+    const rect = list.getBoundingClientRect();
+    await expect(rect.top).toBeGreaterThanOrEqual(0);
+    await expect(rect.bottom).toBeLessThanOrEqual(document.documentElement.clientHeight);
+    if (trigger.getBoundingClientRect().left < shown()) await waitFor(() => expect(list).toBeVisible());
+  }
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+};
+
+export const PickerFollowsScrollPhone: Story = {
+  parameters: { viewport: viewports },
+  globals: { viewport: { value: "phone" } },
+  play: listFollowsPickerOnScroll,
+};
+
+/** The desktop map, in a narrower card so that it scrolls sideways. */
+export const PickerFollowsScrollDesktop: Story = {
+  parameters: { viewport: viewports },
+  globals: { viewport: { value: "desktop" } },
+  decorators: [(Story) => <div style={{ width: 640 }}>{Story()}</div>],
+  play: listFollowsPickerOnScroll,
 };
