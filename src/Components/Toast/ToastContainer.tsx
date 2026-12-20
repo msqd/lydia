@@ -43,7 +43,7 @@ const positionStyles: Record<ToastPosition, string> = {
  * ```
  */
 export function ToastContainer({ position = "top-right", className, children }: ToastContainerProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const focusToasts = (event: KeyboardEvent) => {

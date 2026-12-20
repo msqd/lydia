@@ -256,16 +256,6 @@ describe("DataTable", () => {
     expect(tableRows[3].classList).not.toContain("bg-slate-50");
   });
 
-  /**
-   * The table underneath is a `<table>`, and a caller should be able to say so.
-   *
-   * Nothing could be passed to it: no `aria-label`, no `id`, no `className`.
-   * A grid with no accessible name is announced as an unlabelled "grid" to
-   * anyone listing the tables on a page, and a product with two of them cannot
-   * tell them apart. It is not a violation a tool will report — no axe rule
-   * requires a grid to be named — which is why it survived: a clean
-   * accessibility run stays clean either way.
-   */
   it("keeps each column's cells when the columns are reordered", () => {
     const { rerender } = render(<DataTable types={types} columns={["firstName", "lastName"]} rows={rows} />);
     const lastNameHeader = screen.getByRole("columnheader", { name: "Last name" });
@@ -277,6 +267,16 @@ describe("DataTable", () => {
     expect(screen.getAllByText("Coltrane")[0]).toBe(lastNameCell);
   });
 
+  /**
+   * The table underneath is a `<table>`, and a caller should be able to say so.
+   *
+   * Nothing could be passed to it: no `aria-label`, no `id`, no `className`.
+   * A grid with no accessible name is announced as an unlabelled "grid" to
+   * anyone listing the tables on a page, and a product with two of them cannot
+   * tell them apart. It is not a violation a tool will report — no axe rule
+   * requires a grid to be named — which is why it survived: a clean
+   * accessibility run stays clean either way.
+   */
   describe("the table's own attributes", () => {
     it("can be given an accessible name", () => {
       render(<DataTable types={types} columns={columns} rows={rows} aria-label="Musicians" />);
