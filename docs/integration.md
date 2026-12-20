@@ -314,7 +314,7 @@ Every transaction field Lydia renders (URL, headers, bodies, tags, names) comes 
 - An in-memory image body becomes `<img src="data:image/...">` and a PDF body `<iframe src="data:application/pdf...">`.
 - The `source.url` you give for a body you keep elsewhere becomes `<img src>` (images, SVG included, drawn by `<img>` only) and `<a href download>`. Lydia makes no request: the browser does, on the image or the click. `source.url` is filtered by an internal check that keeps `http`, `https`, `blob` and relative URLs, protocol-relative ones included: once leading and trailing controls and spaces and every tab and newline are removed, a URL whose first two characters are each `/` or `\` points to any host, on `http`, `https` and `file:` pages; `//host/path`, `\\host/path`, `/\host/path`, `\/host/path` and `/<TAB>/host/path` all do. A `source.url` that is `javascript:`, `data:` or `file:`, or empty or made only of spaces and control characters (up to U+0020), is never an `href` or an image `src`: a "Download unavailable" notice replaces the link. Other blank-looking URLs, such as one made of a no-break space (U+00A0), U+3000 or U+200B alone, are not refused.
 
-Links elsewhere (`NavBar`, `Tabs`, `SummarySection`) use the `href` or `to` you pass.
+Links elsewhere (`NavBar`, `Menu`, `Tabs`, `SummarySection`, `ErrorFallback`) use the `href`, `to` or `homeHref` you pass, unfiltered: a `Menu` item's `href` (the `NavBar` user menu's included) goes through `linkComponent` as given.
 
 ### Serving captured bodies
 
