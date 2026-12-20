@@ -195,11 +195,10 @@ function TreeNodeComponent({
     <div>
       <div
         className={twMerge(
-          "flex items-center px-2 py-1 cursor-pointer hover:bg-gray-100 rounded text-sm",
+          "relative flex items-center px-2 py-1 cursor-pointer hover:bg-gray-100 rounded text-sm",
           isSelected && "bg-info-50 hover:bg-info-100",
         )}
         style={{ paddingLeft: `${level * 1.5 + 0.5}rem` }}
-        onClick={handleClick}
       >
         {hasChildren && (
           // Named by its node, with the state in `aria-expanded` rather than in
@@ -209,7 +208,7 @@ function TreeNodeComponent({
             onClick={handleToggle}
             aria-label={node.name}
             aria-expanded={isExpanded}
-            className="p-0.5 hover:bg-gray-200 rounded mr-1"
+            className="relative z-10 p-0.5 hover:bg-gray-200 rounded mr-1"
           >
             {isExpanded ? (
               <ChevronDownIcon className="h-3 w-3" aria-hidden="true" />
@@ -220,13 +219,18 @@ function TreeNodeComponent({
         )}
         {!hasChildren && <div className="w-5 mr-1" />}
 
-        <div className="flex items-center space-x-2 flex-1">
+        {/* The button's `after` covers the whole row, so a click anywhere on it selects the node. */}
+        <button
+          type="button"
+          onClick={handleClick}
+          className="flex min-w-0 flex-1 items-center space-x-2 text-left after:absolute after:inset-0"
+        >
           {getIcon()}
           <span className={twMerge("truncate", isSelected && "font-medium")}>{node.name}</span>
           {node.transactionCount !== undefined && (
             <span className="text-[11px] text-gray-600 font-light ml-auto">{node.transactionCount}</span>
           )}
-        </div>
+        </button>
       </div>
 
       {hasChildren && isExpanded && (

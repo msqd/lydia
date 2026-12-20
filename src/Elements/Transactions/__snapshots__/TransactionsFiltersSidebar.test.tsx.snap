@@ -220,75 +220,93 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-7]-0"
-                    name="[id-7]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-7]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-7]-0"
+                      name="[id-7]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-7]-0"
                     >
-                      /api/users
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      245
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        /api/users
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-7]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  245
+                </span>
+              </label>
             </div>
             <div
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-7]-1"
-                    name="[id-7]-1"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-7]-1"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-7]-1"
+                      name="[id-7]-1"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-7]-1"
                     >
-                      /api/orders
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      189
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        /api/orders
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-7]-1"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  189
+                </span>
+              </label>
             </div>
           </fieldset>
         </div>
@@ -362,75 +380,93 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-10]-0"
-                    name="[id-10]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-10]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-10]-0"
+                      name="[id-10]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-10]-0"
                     >
-                      GET
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      543
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        GET
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-10]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  543
+                </span>
+              </label>
             </div>
             <div
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-10]-1"
-                    name="[id-10]-1"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-10]-1"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-10]-1"
+                      name="[id-10]-1"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-10]-1"
                     >
-                      POST
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      234
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        POST
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-10]-1"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  234
+                </span>
+              </label>
             </div>
           </fieldset>
         </div>
@@ -527,38 +563,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   </svg>
                 </button>
                 <div
-                  class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                  class="flex select-none w-auto min-w-0 cursor-pointer"
                 >
                   <div
-                    class="flex h-6 items-center"
+                    class="relative flex flex-1 gap-x-3 min-w-0"
                   >
-                    <input
-                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                      id="[id-13]-0"
-                      name="[id-13]-0"
-                      type="checkbox"
-                    />
-                  </div>
-                  <div
-                    class="text-sm leading-6 flex-1 min-w-0"
-                  >
-                    <label
-                      class="font-medium text-gray-900 block cursor-pointer"
-                      for="[id-13]-0"
+                    <div
+                      class="flex h-6 items-center"
                     >
-                      <span
-                        class="block truncate"
+                      <input
+                        class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                        id="[id-13]-0"
+                        name="[id-13]-0"
+                        type="checkbox"
+                      />
+                    </div>
+                    <div
+                      class="text-sm leading-6 flex-1 min-w-0"
+                    >
+                      <label
+                        class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                        for="[id-13]-0"
                       >
-                        2xx
-                      </span>
-                      <span
-                        class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                      >
-                        756
-                      </span>
-                    </label>
+                        <span
+                          class="block truncate"
+                        >
+                          2xx
+                        </span>
+                      </label>
+                    </div>
                   </div>
                 </div>
+                <label
+                  class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                  for="[id-13]-0"
+                >
+                  <span
+                    class="text-[11px] text-gray-500 font-light tabular-nums"
+                  >
+                    756
+                  </span>
+                </label>
               </div>
               <fieldset
                 class="min-w-0 space-y-2 ps-11 pt-2"
@@ -574,38 +619,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   class="group relative flex items-center pr-14"
                 >
                   <div
-                    class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                    class="flex select-none w-auto min-w-0 cursor-pointer"
                   >
                     <div
-                      class="flex h-6 items-center"
+                      class="relative flex flex-1 gap-x-3 min-w-0"
                     >
-                      <input
-                        class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                        id="[id-13]-0-0"
-                        name="[id-13]-0-0"
-                        type="checkbox"
-                      />
-                    </div>
-                    <div
-                      class="text-sm leading-6 flex-1 min-w-0"
-                    >
-                      <label
-                        class="font-medium text-gray-900 block cursor-pointer"
-                        for="[id-13]-0-0"
+                      <div
+                        class="flex h-6 items-center"
                       >
-                        <span
-                          class="block truncate"
+                        <input
+                          class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                          id="[id-13]-0-0"
+                          name="[id-13]-0-0"
+                          type="checkbox"
+                        />
+                      </div>
+                      <div
+                        class="text-sm leading-6 flex-1 min-w-0"
+                      >
+                        <label
+                          class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                          for="[id-13]-0-0"
                         >
-                          200
-                        </span>
-                        <span
-                          class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                        >
-                          756
-                        </span>
-                      </label>
+                          <span
+                            class="block truncate"
+                          >
+                            200
+                          </span>
+                        </label>
+                      </div>
                     </div>
                   </div>
+                  <label
+                    class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                    for="[id-13]-0-0"
+                  >
+                    <span
+                      class="text-[11px] text-gray-500 font-light tabular-nums"
+                    >
+                      756
+                    </span>
+                  </label>
                 </div>
               </fieldset>
             </div>
@@ -636,38 +690,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   </svg>
                 </button>
                 <div
-                  class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                  class="flex select-none w-auto min-w-0 cursor-pointer"
                 >
                   <div
-                    class="flex h-6 items-center"
+                    class="relative flex flex-1 gap-x-3 min-w-0"
                   >
-                    <input
-                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                      id="[id-13]-1"
-                      name="[id-13]-1"
-                      type="checkbox"
-                    />
-                  </div>
-                  <div
-                    class="text-sm leading-6 flex-1 min-w-0"
-                  >
-                    <label
-                      class="font-medium text-gray-900 block cursor-pointer"
-                      for="[id-13]-1"
+                    <div
+                      class="flex h-6 items-center"
                     >
-                      <span
-                        class="block truncate"
+                      <input
+                        class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                        id="[id-13]-1"
+                        name="[id-13]-1"
+                        type="checkbox"
+                      />
+                    </div>
+                    <div
+                      class="text-sm leading-6 flex-1 min-w-0"
+                    >
+                      <label
+                        class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                        for="[id-13]-1"
                       >
-                        4xx
-                      </span>
-                      <span
-                        class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                      >
-                        123
-                      </span>
-                    </label>
+                        <span
+                          class="block truncate"
+                        >
+                          4xx
+                        </span>
+                      </label>
+                    </div>
                   </div>
                 </div>
+                <label
+                  class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                  for="[id-13]-1"
+                >
+                  <span
+                    class="text-[11px] text-gray-500 font-light tabular-nums"
+                  >
+                    123
+                  </span>
+                </label>
               </div>
               <fieldset
                 class="min-w-0 space-y-2 ps-11 pt-2"
@@ -683,38 +746,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                   class="group relative flex items-center pr-14"
                 >
                   <div
-                    class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                    class="flex select-none w-auto min-w-0 cursor-pointer"
                   >
                     <div
-                      class="flex h-6 items-center"
+                      class="relative flex flex-1 gap-x-3 min-w-0"
                     >
-                      <input
-                        class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                        id="[id-13]-1-0"
-                        name="[id-13]-1-0"
-                        type="checkbox"
-                      />
-                    </div>
-                    <div
-                      class="text-sm leading-6 flex-1 min-w-0"
-                    >
-                      <label
-                        class="font-medium text-gray-900 block cursor-pointer"
-                        for="[id-13]-1-0"
+                      <div
+                        class="flex h-6 items-center"
                       >
-                        <span
-                          class="block truncate"
+                        <input
+                          class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                          id="[id-13]-1-0"
+                          name="[id-13]-1-0"
+                          type="checkbox"
+                        />
+                      </div>
+                      <div
+                        class="text-sm leading-6 flex-1 min-w-0"
+                      >
+                        <label
+                          class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                          for="[id-13]-1-0"
                         >
-                          404
-                        </span>
-                        <span
-                          class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                        >
-                          123
-                        </span>
-                      </label>
+                          <span
+                            class="block truncate"
+                          >
+                            404
+                          </span>
+                        </label>
+                      </div>
                     </div>
                   </div>
+                  <label
+                    class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                    for="[id-13]-1-0"
+                  >
+                    <span
+                      class="text-[11px] text-gray-500 font-light tabular-nums"
+                    >
+                      123
+                    </span>
+                  </label>
                 </div>
               </fieldset>
             </div>
@@ -790,38 +862,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-16]-0"
-                    name="[id-16]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-16]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-16]-0"
+                      name="[id-16]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-16]-0"
                     >
-                      Cache Hit
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      234
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        Cache Hit
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-16]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  234
+                </span>
+              </label>
             </div>
           </fieldset>
         </div>
@@ -895,38 +976,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-19]-0"
-                    name="[id-19]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-19]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-19]-0"
+                      name="[id-19]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-19]-0"
                     >
-                      Favorite
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      45
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        Favorite
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-19]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  45
+                </span>
+              </label>
             </div>
           </fieldset>
         </div>
@@ -1000,38 +1090,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-22]-0"
-                    name="[id-22]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-22]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-22]-0"
+                      name="[id-22]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-22]-0"
                     >
-                      env=production
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      234
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        env=production
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-22]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  234
+                </span>
+              </label>
             </div>
           </fieldset>
         </div>
@@ -1269,10 +1368,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
       >
         Filters
       </h3>
-      <a
+      <button
         aria-label="Reset all filters"
-        class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-        href="#"
+        class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+        type="button"
       >
         <svg
           aria-hidden="true"
@@ -1289,7 +1388,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           />
         </svg>
         reset all
-      </a>
+      </button>
     </div>
   </div>
   <div
@@ -1344,10 +1443,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Time"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -1364,7 +1463,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -1499,10 +1598,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Endpoint"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -1519,7 +1618,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -1547,76 +1646,94 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    checked=""
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-7]-0"
-                    name="[id-7]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-7]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      checked=""
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-7]-0"
+                      name="[id-7]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-7]-0"
                     >
-                      /api/users
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      245
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        /api/users
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-7]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  245
+                </span>
+              </label>
             </div>
             <div
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-7]-1"
-                    name="[id-7]-1"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-7]-1"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-7]-1"
+                      name="[id-7]-1"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-7]-1"
                     >
-                      /api/orders
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      189
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        /api/orders
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-7]-1"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  189
+                </span>
+              </label>
               <span
                 class="shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
               >
@@ -1677,10 +1794,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Method"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -1697,7 +1814,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -1725,39 +1842,48 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    checked=""
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-10]-0"
-                    name="[id-10]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-10]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      checked=""
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-10]-0"
+                      name="[id-10]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-10]-0"
                     >
-                      GET
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      543
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        GET
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-10]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  543
+                </span>
+              </label>
               <span
                 class="shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
               >
@@ -1773,39 +1899,48 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    checked=""
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-10]-1"
-                    name="[id-10]-1"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-10]-1"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      checked=""
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-10]-1"
+                      name="[id-10]-1"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-10]-1"
                     >
-                      POST
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      234
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        POST
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-10]-1"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  234
+                </span>
+              </label>
               <span
                 class="shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
               >
@@ -1866,10 +2001,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Status"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -1886,7 +2021,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -1937,39 +2072,48 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   </svg>
                 </button>
                 <div
-                  class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                  class="flex select-none w-auto min-w-0 cursor-pointer"
                 >
                   <div
-                    class="flex h-6 items-center"
+                    class="relative flex flex-1 gap-x-3 min-w-0"
                   >
-                    <input
-                      checked=""
-                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                      id="[id-13]-0"
-                      name="[id-13]-0"
-                      type="checkbox"
-                    />
-                  </div>
-                  <div
-                    class="text-sm leading-6 flex-1 min-w-0"
-                  >
-                    <label
-                      class="font-medium text-gray-900 block cursor-pointer"
-                      for="[id-13]-0"
+                    <div
+                      class="flex h-6 items-center"
                     >
-                      <span
-                        class="block truncate"
+                      <input
+                        checked=""
+                        class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                        id="[id-13]-0"
+                        name="[id-13]-0"
+                        type="checkbox"
+                      />
+                    </div>
+                    <div
+                      class="text-sm leading-6 flex-1 min-w-0"
+                    >
+                      <label
+                        class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                        for="[id-13]-0"
                       >
-                        2xx
-                      </span>
-                      <span
-                        class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                      >
-                        756
-                      </span>
-                    </label>
+                        <span
+                          class="block truncate"
+                        >
+                          2xx
+                        </span>
+                      </label>
+                    </div>
                   </div>
                 </div>
+                <label
+                  class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                  for="[id-13]-0"
+                >
+                  <span
+                    class="text-[11px] text-gray-500 font-light tabular-nums"
+                  >
+                    756
+                  </span>
+                </label>
               </div>
               <fieldset
                 class="min-w-0 space-y-2 ps-11 pt-2"
@@ -1984,39 +2128,48 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   class="group relative flex items-center pr-14"
                 >
                   <div
-                    class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                    class="flex select-none w-auto min-w-0 cursor-pointer"
                   >
                     <div
-                      class="flex h-6 items-center"
+                      class="relative flex flex-1 gap-x-3 min-w-0"
                     >
-                      <input
-                        checked=""
-                        class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                        id="[id-13]-0-0"
-                        name="[id-13]-0-0"
-                        type="checkbox"
-                      />
-                    </div>
-                    <div
-                      class="text-sm leading-6 flex-1 min-w-0"
-                    >
-                      <label
-                        class="font-medium text-gray-900 block cursor-pointer"
-                        for="[id-13]-0-0"
+                      <div
+                        class="flex h-6 items-center"
                       >
-                        <span
-                          class="block truncate"
+                        <input
+                          checked=""
+                          class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                          id="[id-13]-0-0"
+                          name="[id-13]-0-0"
+                          type="checkbox"
+                        />
+                      </div>
+                      <div
+                        class="text-sm leading-6 flex-1 min-w-0"
+                      >
+                        <label
+                          class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                          for="[id-13]-0-0"
                         >
-                          200
-                        </span>
-                        <span
-                          class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                        >
-                          756
-                        </span>
-                      </label>
+                          <span
+                            class="block truncate"
+                          >
+                            200
+                          </span>
+                        </label>
+                      </div>
                     </div>
                   </div>
+                  <label
+                    class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                    for="[id-13]-0-0"
+                  >
+                    <span
+                      class="text-[11px] text-gray-500 font-light tabular-nums"
+                    >
+                      756
+                    </span>
+                  </label>
                   <span
                     class="shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
                   >
@@ -2057,38 +2210,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   </svg>
                 </button>
                 <div
-                  class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                  class="flex select-none w-auto min-w-0 cursor-pointer"
                 >
                   <div
-                    class="flex h-6 items-center"
+                    class="relative flex flex-1 gap-x-3 min-w-0"
                   >
-                    <input
-                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                      id="[id-13]-1"
-                      name="[id-13]-1"
-                      type="checkbox"
-                    />
-                  </div>
-                  <div
-                    class="text-sm leading-6 flex-1 min-w-0"
-                  >
-                    <label
-                      class="font-medium text-gray-900 block cursor-pointer"
-                      for="[id-13]-1"
+                    <div
+                      class="flex h-6 items-center"
                     >
-                      <span
-                        class="block truncate"
+                      <input
+                        class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                        id="[id-13]-1"
+                        name="[id-13]-1"
+                        type="checkbox"
+                      />
+                    </div>
+                    <div
+                      class="text-sm leading-6 flex-1 min-w-0"
+                    >
+                      <label
+                        class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                        for="[id-13]-1"
                       >
-                        4xx
-                      </span>
-                      <span
-                        class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                      >
-                        123
-                      </span>
-                    </label>
+                        <span
+                          class="block truncate"
+                        >
+                          4xx
+                        </span>
+                      </label>
+                    </div>
                   </div>
                 </div>
+                <label
+                  class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                  for="[id-13]-1"
+                >
+                  <span
+                    class="text-[11px] text-gray-500 font-light tabular-nums"
+                  >
+                    123
+                  </span>
+                </label>
                 <span
                   class="shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
                 >
@@ -2114,38 +2276,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                   class="group relative flex items-center pr-14"
                 >
                   <div
-                    class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                    class="flex select-none w-auto min-w-0 cursor-pointer"
                   >
                     <div
-                      class="flex h-6 items-center"
+                      class="relative flex flex-1 gap-x-3 min-w-0"
                     >
-                      <input
-                        class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                        id="[id-13]-1-0"
-                        name="[id-13]-1-0"
-                        type="checkbox"
-                      />
-                    </div>
-                    <div
-                      class="text-sm leading-6 flex-1 min-w-0"
-                    >
-                      <label
-                        class="font-medium text-gray-900 block cursor-pointer"
-                        for="[id-13]-1-0"
+                      <div
+                        class="flex h-6 items-center"
                       >
-                        <span
-                          class="block truncate"
+                        <input
+                          class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                          id="[id-13]-1-0"
+                          name="[id-13]-1-0"
+                          type="checkbox"
+                        />
+                      </div>
+                      <div
+                        class="text-sm leading-6 flex-1 min-w-0"
+                      >
+                        <label
+                          class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                          for="[id-13]-1-0"
                         >
-                          404
-                        </span>
-                        <span
-                          class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                        >
-                          123
-                        </span>
-                      </label>
+                          <span
+                            class="block truncate"
+                          >
+                            404
+                          </span>
+                        </label>
+                      </div>
                     </div>
                   </div>
+                  <label
+                    class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                    for="[id-13]-1-0"
+                  >
+                    <span
+                      class="text-[11px] text-gray-500 font-light tabular-nums"
+                    >
+                      123
+                    </span>
+                  </label>
                   <span
                     class="shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
                   >
@@ -2231,38 +2402,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-16]-0"
-                    name="[id-16]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-16]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-16]-0"
+                      name="[id-16]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-16]-0"
                     >
-                      Cache Hit
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      234
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        Cache Hit
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-16]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  234
+                </span>
+              </label>
             </div>
           </fieldset>
         </div>
@@ -2313,10 +2493,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Flags"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -2333,7 +2513,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -2361,39 +2541,48 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    checked=""
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-19]-0"
-                    name="[id-19]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-19]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      checked=""
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-19]-0"
+                      name="[id-19]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-19]-0"
                     >
-                      Favorite
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      45
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        Favorite
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-19]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  45
+                </span>
+              </label>
             </div>
           </fieldset>
         </div>
@@ -2444,10 +2633,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Tags"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -2464,7 +2653,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div
@@ -2492,38 +2681,47 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
               class="group relative flex items-center pr-14"
             >
               <div
-                class="flex gap-x-3 select-none static w-auto min-w-0 cursor-pointer"
+                class="flex select-none w-auto min-w-0 cursor-pointer"
               >
                 <div
-                  class="flex h-6 items-center"
+                  class="relative flex flex-1 gap-x-3 min-w-0"
                 >
-                  <input
-                    class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
-                    id="[id-22]-0"
-                    name="[id-22]-0"
-                    type="checkbox"
-                  />
-                </div>
-                <div
-                  class="text-sm leading-6 flex-1 min-w-0"
-                >
-                  <label
-                    class="font-medium text-gray-900 block cursor-pointer"
-                    for="[id-22]-0"
+                  <div
+                    class="flex h-6 items-center"
                   >
-                    <span
-                      class="block truncate"
+                    <input
+                      class="lydia-input h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-600 cursor-pointer"
+                      id="[id-22]-0"
+                      name="[id-22]-0"
+                      type="checkbox"
+                    />
+                  </div>
+                  <div
+                    class="text-sm leading-6 flex-1 min-w-0"
+                  >
+                    <label
+                      class="font-medium text-gray-900 block after:absolute after:inset-0 cursor-pointer"
+                      for="[id-22]-0"
                     >
-                      env=production
-                    </span>
-                    <span
-                      class="text-[11px] text-gray-500 font-light absolute right-0 top-1/2 -translate-y-1/2 tabular-nums"
-                    >
-                      234
-                    </span>
-                  </label>
+                      <span
+                        class="block truncate"
+                      >
+                        env=production
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
+              <label
+                class="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer"
+                for="[id-22]-0"
+              >
+                <span
+                  class="text-[11px] text-gray-500 font-light tabular-nums"
+                >
+                  234
+                </span>
+              </label>
               <span
                 class="shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
               >
@@ -2584,10 +2782,10 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
           <div
             class="ml-2 shrink-0 leading-5"
           >
-            <a
+            <button
               aria-label="Reset Performance Index"
-              class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-              href="#"
+              class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+              type="button"
             >
               <svg
                 aria-hidden="true"
@@ -2604,7 +2802,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                 />
               </svg>
               reset
-            </a>
+            </button>
           </div>
         </div>
         <div

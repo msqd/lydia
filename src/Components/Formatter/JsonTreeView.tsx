@@ -234,13 +234,16 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
               !isExpanded && <span className="text-gray-500"> {summary(nodeType, size)}</span>
             )}
           </span>
-        ) : (
-          <span
-            className={twMerge(getValueClass(), onValueClick && "cursor-pointer hover:underline")}
+        ) : onValueClick ? (
+          <button
+            type="button"
+            className={twMerge(getValueClass(), "cursor-pointer text-left hover:underline")}
             onClick={handleValueClick}
           >
             {formatValue()}
-          </span>
+          </button>
+        ) : (
+          <span className={getValueClass()}>{formatValue()}</span>
         )}
       </div>
 

@@ -1,5 +1,6 @@
 import { fireEvent } from "@testing-library/react";
-import { createRef } from "react";
+import userEvent from "@testing-library/user-event";
+import { type ComponentProps, createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, expectComponentDefaults, screen } from "../../../Components/Utilities/Testing";
 import { Checkbox } from "./Checkbox";
@@ -58,17 +59,68 @@ describe("Checkbox component", () => {
     expect(checkbox).toBeDisabled();
   });
 
-  it("clicking the container triggers the checkbox", () => {
+  it("clicking the label triggers the checkbox", () => {
     customRender(<Checkbox name="test-checkbox" />);
-
-    const container = screen.getByText("test-checkbox").closest("div")!.parentElement;
-    expect(container).not.toBeNull();
 
     const checkbox = screen.getByRole("checkbox");
     expect(checkbox).not.toBeChecked();
 
-    fireEvent.click(container!);
+    fireEvent.click(screen.getByText("test-checkbox"));
     expect(checkbox).toBeChecked();
+  });
+
+  it("stretches the label over the whole row, so a click anywhere on it toggles", () => {
+    customRender(<Checkbox name="test-checkbox" />);
+
+    expect(screen.getByText("test-checkbox")).toHaveClass("after:absolute", "after:inset-0");
+  });
+
+  it("ticks the box once and focuses it on a click on the container itself", () => {
+    const onChange = vi.fn();
+    const onClick = vi.fn();
+    customRender(
+      <Checkbox
+        name="test-checkbox"
+        onChange={onChange}
+        containerProps={{ className: "p-4", onClick, "data-testid": "container" } as ComponentProps<"div">}
+      />,
+    );
+
+    const checkbox = screen.getByRole("checkbox");
+    fireEvent.click(screen.getByTestId("container"));
+    expect(checkbox).toBeChecked();
+    expect(checkbox).toHaveFocus();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    // The consumer's handler still runs (once more for the input's click, as for a label's).
+    expect(onClick).toHaveBeenCalled();
+  });
+
+  it("ticks the box once on a click on the label or the box", () => {
+    const onChange = vi.fn();
+    customRender(<Checkbox name="test-checkbox" onChange={onChange} />);
+
+    const checkbox = screen.getByRole("checkbox");
+    fireEvent.click(screen.getByText("test-checkbox"));
+    expect(checkbox).toBeChecked();
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("is reached with Tab and toggled with Space", async () => {
+    const user = userEvent.setup();
+    customRender(<Checkbox name="test-checkbox" />);
+
+    const checkbox = screen.getByRole("checkbox");
+    await user.tab();
+    expect(checkbox).toHaveFocus();
+
+    await user.keyboard(" ");
+    expect(checkbox).toBeChecked();
+    await user.keyboard(" ");
+    expect(checkbox).not.toBeChecked();
   });
 
   it("has appropriate click handlers", () => {
@@ -80,7 +132,7 @@ describe("Checkbox component", () => {
       tagName: "LABEL",
     });
 
-    const container = label.closest("div")?.parentElement;
+    const container = label.closest("div")?.parentElement?.parentElement;
     expect(container).toHaveClass("cursor-pointer");
   });
 
@@ -95,16 +147,17 @@ describe("Checkbox component", () => {
     customRender(
       <Checkbox
         name="test-checkbox"
-        containerProps={{ className: "container-class" }}
+        containerProps={{ className: "container-class", style: { position: "static" } }}
         labelProps={{ className: "label-class" }}
       />,
     );
 
-    const container = screen.getByText("test-checkbox").closest("div")?.parentElement;
+    const container = screen.getByText("test-checkbox").closest("div")?.parentElement?.parentElement;
     expectComponentDefaults({
       element: container as HTMLElement,
-      defaultClasses: ["relative", "flex", "gap-x-3", "select-none", "container-class"],
+      defaultClasses: ["flex", "select-none", "container-class"],
     });
+    expect(container).toHaveStyle({ position: "static" });
 
     const label = screen.getByText("test-checkbox");
     expectComponentDefaults({

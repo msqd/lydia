@@ -198,19 +198,19 @@ describe("PerformanceFacet reset", () => {
   ])("shows its reset link for %s", (_, tpdex) => {
     render(<PerformanceFacet {...defaultProps} filters={{ tpdex }} />);
 
-    expect(screen.getByRole("link", { name: /reset/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /reset/i })).toBeInTheDocument();
   });
 
   it("shows no reset link without a filter", () => {
     render(<PerformanceFacet {...defaultProps} />);
 
-    expect(screen.queryByRole("link", { name: /reset/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /reset/i })).not.toBeInTheDocument();
   });
 
   it("clears the filter on reset", () => {
     render(<PerformanceFacet {...defaultProps} filters={{ tpdex: { min: 50 } }} />);
 
-    fireEvent.click(screen.getByRole("link", { name: /reset/i }));
+    fireEvent.click(screen.getByRole("button", { name: /reset/i }));
 
     expect(defaultProps.onFiltersChange).toHaveBeenCalledWith("tpdex", undefined);
   });

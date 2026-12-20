@@ -263,10 +263,10 @@ exports[`PerformanceFacet > matches snapshot with range selected 1`] = `
     <div
       class="ml-2 shrink-0 leading-5"
     >
-      <a
+      <button
         aria-label="Reset Performance Index"
-        class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-        href="#"
+        class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+        type="button"
       >
         <svg
           aria-hidden="true"
@@ -283,7 +283,7 @@ exports[`PerformanceFacet > matches snapshot with range selected 1`] = `
           />
         </svg>
         reset
-      </a>
+      </button>
     </div>
   </div>
   <div

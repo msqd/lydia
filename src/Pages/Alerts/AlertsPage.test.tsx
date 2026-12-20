@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -125,6 +126,17 @@ describe("AlertsPage", () => {
     // A page of rows, and the count only the caller can know: the drawer paginates 142 related
     // transactions rather than handing all of them to the list at once.
     expect(screen.getByText(/Transactions: 20 of 142/)).toBeInTheDocument();
+  });
+
+  it("opens an alert from the keyboard", async () => {
+    const user = userEvent.setup();
+    render(<ClientSideAlertsPage alerts={sampleAlerts} />);
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: sampleAlerts[0].name })).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByText(`Transactions for: ${sampleAlerts[0].name}`)).toBeInTheDocument();
   });
 
   it("closes drawer when close button is clicked", async () => {

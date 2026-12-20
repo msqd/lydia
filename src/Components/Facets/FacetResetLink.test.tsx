@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FacetResetLink } from "./FacetResetLink";
 
@@ -11,7 +12,7 @@ describe("FacetResetLink", () => {
       </FacetResetLink>,
     );
 
-    const link = screen.getByRole("link", { name: /reset test filter/i });
+    const link = screen.getByRole("button", { name: /reset test filter/i });
     expect(link).toBeInTheDocument();
     expect(link).toHaveTextContent("reset");
 
@@ -29,27 +30,36 @@ describe("FacetResetLink", () => {
       </FacetResetLink>,
     );
 
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("button");
     fireEvent.click(link);
 
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
-  it("prevents default link behavior", () => {
+  it("is reached with Tab and resets with Enter or Space", async () => {
+    const user = userEvent.setup();
     const onReset = vi.fn();
+    render(<FacetResetLink title="Test Filter" onReset={onReset} />);
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Reset Test Filter" })).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    expect(onReset).toHaveBeenCalledTimes(1);
+    await user.keyboard(" ");
+    expect(onReset).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not submit a form it sits in", () => {
+    const onSubmit = vi.fn((event) => event.preventDefault());
     render(
-      <FacetResetLink title="Test Filter" onReset={onReset}>
-        reset
-      </FacetResetLink>,
+      <form onSubmit={onSubmit}>
+        <FacetResetLink title="Test Filter" onReset={() => {}} />
+      </form>,
     );
 
-    const link = screen.getByRole("link");
-    const clickEvent = new MouseEvent("click", { bubbles: true, cancelable: true });
-    const preventDefault = vi.spyOn(clickEvent, "preventDefault");
-
-    fireEvent(link, clickEvent);
-
-    expect(preventDefault).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button"));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("has correct styling classes", () => {
@@ -60,7 +70,7 @@ describe("FacetResetLink", () => {
       </FacetResetLink>,
     );
 
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("button");
     expect(link).toHaveClass("text-gray-500", "font-normal", "text-[11px]", "hover:text-gray-700", "transition-colors");
   });
 
@@ -72,7 +82,7 @@ describe("FacetResetLink", () => {
       </FacetResetLink>,
     );
 
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("button");
     expect(link).toHaveAttribute("aria-label", "Reset Status");
   });
 
@@ -84,7 +94,7 @@ describe("FacetResetLink", () => {
       </FacetResetLink>,
     );
 
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("button");
     expect(link).toHaveTextContent("reset all");
   });
 });

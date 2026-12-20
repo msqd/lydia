@@ -178,10 +178,10 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
     <div
       class="ml-2 shrink-0 leading-5"
     >
-      <a
+      <button
         aria-label="Reset Date Range"
-        class="text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
-        href="#"
+        class="cursor-pointer text-gray-500 font-normal text-[11px] hover:text-gray-700 transition-colors"
+        type="button"
       >
         <svg
           aria-hidden="true"
@@ -198,7 +198,7 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
           />
         </svg>
         reset
-      </a>
+      </button>
     </div>
   </div>
   <div

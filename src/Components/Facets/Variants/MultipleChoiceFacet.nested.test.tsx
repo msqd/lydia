@@ -335,7 +335,7 @@ describe("nested values: transitions", () => {
 
   it("reset: no filter", () => {
     const { written } = renderFacet(["4", "-404", "502", "failure"]);
-    fireEvent.click(screen.getByRole("link", { name: "Reset Status" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset Status" }));
     expect(written()).toBeUndefined();
   });
 

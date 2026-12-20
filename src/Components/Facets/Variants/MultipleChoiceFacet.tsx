@@ -85,24 +85,26 @@ function OptionRow({
     <div className={twMerge("group relative flex items-center pr-14", className)}>
       {before}
       <Checkbox
-        containerProps={{ className: "static w-auto min-w-0" }}
+        containerProps={{ className: "w-auto min-w-0" }}
         id={id}
         name={id}
         label={
-          <>
-            <span className="block truncate" title={description}>
-              {label}
-            </span>
-            {count !== undefined && (
-              <FacetCount count={count} className="absolute right-0 top-1/2 -translate-y-1/2 tabular-nums" />
-            )}
-          </>
+          <span className="block truncate" title={description}>
+            {label}
+          </span>
         }
         checked={checked}
         indeterminate={indeterminate}
         aria-describedby={describedByIds}
         onChange={onChange}
       />
+      {count !== undefined && (
+        // A second label of the input: the count still names it and a click on it still ticks it. A flex box with
+        // the row's line height, so the count's box is the one it had inside the checkbox's label.
+        <label htmlFor={id} className="absolute right-0 top-1/2 -translate-y-1/2 flex leading-6 cursor-pointer">
+          <FacetCount count={count} className="tabular-nums" />
+        </label>
+      )}
       {description && (
         <span id={descriptionId} className="sr-only">
           {description}
