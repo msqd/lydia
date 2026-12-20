@@ -342,6 +342,9 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                 class="absolute inset-0 pointer-events-none"
                 style="z-index: 1; overflow: visible;"
               >
+                <title>
+                  Connections
+                </title>
                 <defs>
                   <marker
                     id="arrowhead"
