@@ -178,8 +178,8 @@ export const PickerHidesWhenScrolledOutPhone: Story = {
 
 /**
  * A picker opened at the right edge of the map, partly visible, then the map scrolled sideways to several offsets, by
- * both ways: at each, the list sits at its picker (left edges aligned, under it), never slid back on screen and left
- * behind. Out of view, it is hidden there; back, it shows there.
+ * both ways: at each, the list is attached to its picker, under it, by the placement `expectListAtTrigger` names, and
+ * fully on screen; never left behind where it opened. Out of view, it is hidden there; back, it shows there.
  */
 const listFollowsPickerOnScroll: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
@@ -197,6 +197,9 @@ const listFollowsPickerOnScroll: Story["play"] = async ({ canvasElement }) => {
     box.scrollLeft = opened + delta;
     await waitFor(() => expect(box.scrollLeft).toBe(opened + delta));
     await expectListAtTrigger(list, trigger);
+    const rect = list.getBoundingClientRect();
+    await expect(rect.top).toBeGreaterThanOrEqual(0);
+    await expect(rect.bottom).toBeLessThanOrEqual(document.documentElement.clientHeight);
     if (trigger.getBoundingClientRect().left < shown()) await waitFor(() => expect(list).toBeVisible());
   }
   await expect(trigger).toHaveAttribute("aria-expanded", "true");

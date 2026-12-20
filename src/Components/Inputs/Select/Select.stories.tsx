@@ -172,8 +172,8 @@ export const ManyOptionsFitTheScreen: Story = {
 };
 
 /**
- * A trigger near the right edge of the screen with a long option: the list keeps the trigger's left edge and is cut
- * to the room left on screen (the long label truncates), not slid back over the page.
+ * A trigger near the right edge of the screen with a long option: the list does not fit to the trigger's right, so its
+ * right edge sits on the trigger's (bottom-end) and the long option shows whole.
  */
 export const LongOptionAtTheRightEdge: Story = {
   args: {
@@ -193,17 +193,19 @@ export const LongOptionAtTheRightEdge: Story = {
     await userEvent.click(trigger);
     const list = await screen.findByRole("listbox");
     await expectListAtTrigger(list, trigger);
-    await expect(list.getBoundingClientRect().right).toBeLessThanOrEqual(document.documentElement.clientWidth - 8 + 1);
+    await expect(Math.abs(list.getBoundingClientRect().right - trigger.getBoundingClientRect().right)).toBeLessThan(1);
+    const label = within(screen.getByRole("option", { name: /Forced open/ })).getByText(/Forced open/);
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+    const rect = label.getBoundingClientRect();
+    await expect(rect.left).toBeGreaterThanOrEqual(0);
+    await expect(rect.right).toBeLessThanOrEqual(document.documentElement.clientWidth);
     await optionHitsOnList();
   },
 };
 
-/**
- * A wide row in a narrow sideways-scrolling box: the trigger starts visible and can be scrolled out of view. The box
- * keeps clear of the screen's left edge, so that a trigger scrolled partly out of it is still on screen, its list too.
- */
+/** A wide row in a narrow sideways-scrolling box: the trigger starts visible and can be scrolled out of view. */
 const scrollableRow = (Story: () => ReactNode) => (
-  <div data-testid="box" className="ml-48 w-64 overflow-x-auto rounded-sm border border-dashed border-gray-400 p-2">
+  <div data-testid="box" className="w-64 overflow-x-auto rounded-sm border border-dashed border-gray-400 p-2">
     <div className="flex w-[900px] items-start gap-4">
       <div className="w-56 shrink-0">
         <Story />
@@ -271,8 +273,8 @@ export const HidesWhileTriggerScrolledOut: Story = {
 };
 
 /**
- * The box scrolled sideways by any amount with the list open: the list moves with its trigger, every time, its left
- * edge on the trigger's even when the trigger is partly out of view (the list is not slid back on screen).
+ * The box scrolled sideways by any amount with the list open: the list moves with its trigger, every time, and stays
+ * on screen (`expectListAtTrigger`).
  */
 export const FollowsTriggerInScrollBox: Story = {
   args: { value: "half-open", options: iconOptions },

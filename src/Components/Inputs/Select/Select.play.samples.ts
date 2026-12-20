@@ -1,17 +1,33 @@
 import { expect, waitFor } from "storybook/test";
 
-/** The gap `Select` leaves between its trigger and its list. */
+/** The gap `Select` leaves between its trigger and its list, and the least space it keeps from the screen's edges. */
 const gap = 4;
+const padding = 8;
 
 /**
- * Waits until the open list sits at its trigger, within 1 px: its left edge on the trigger's, its top `gap` under the
- * trigger, or its bottom `gap` above it when flipped.
+ * Waits until the open list sits at its trigger, within 1 px, and inside the screen sideways (`padding` from its
+ * edges): its left edge on the trigger's when that fits (bottom-start), else its right edge on the trigger's when that
+ * fits (bottom-end), else pinned on screen as near the trigger's left edge as it can, over the trigger; its top `gap` under the trigger, or its bottom
+ * `gap` above it when flipped.
  */
 export const expectListAtTrigger = async (list: HTMLElement, trigger: HTMLElement) => {
   await waitFor(() => {
     const at = list.getBoundingClientRect();
     const by = trigger.getBoundingClientRect();
-    expect(Math.abs(at.left - by.left)).toBeLessThanOrEqual(1);
+    const right = document.documentElement.clientWidth - padding;
+    const fits = (left: number) => left >= padding && left + at.width <= right;
+    expect(at.left).toBeGreaterThanOrEqual(padding - 1);
+    expect(at.right).toBeLessThanOrEqual(right + 1);
+    if (fits(by.left)) expect(Math.abs(at.left - by.left)).toBeLessThanOrEqual(1);
+    else if (fits(by.right - at.width)) expect(Math.abs(at.right - by.right)).toBeLessThanOrEqual(1);
+    else {
+      // Pinned as close to the trigger's left edge as the screen allows, so over the trigger while any of it shows.
+      expect(Math.abs(at.left - Math.max(padding, Math.min(by.left, right - at.width)))).toBeLessThanOrEqual(1);
+      if (by.left < right && by.right > padding) {
+        expect(at.left).toBeLessThan(by.right);
+        expect(at.right).toBeGreaterThan(by.left);
+      }
+    }
     expect(Math.min(Math.abs(at.top - (by.bottom + gap)), Math.abs(at.bottom - (by.top - gap)))).toBeLessThanOrEqual(1);
   });
 };

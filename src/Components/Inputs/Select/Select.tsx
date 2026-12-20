@@ -87,12 +87,15 @@ const gap = 4;
 const padding = 8;
 
 /**
- * Keeps the open list at its trigger: left edges aligned, `gap` under it, or above it when it does not fit below and
- * there is more room above; its height and width are capped to the room left on screen. Not Headless UI's `anchor`:
- * it slides the list sideways to keep it on screen, so at a screen edge the list stayed put while its trigger scrolled
- * past it. Placed every frame while open, as floating-ui's `animationFrame` mode does: a scroll of any
- * ancestor or of the window, a resize and a layout shift all move the trigger, and none is missed. The list is
- * `fixed`, in viewport coordinates: its portal sits in `body` or in a Headless UI dialog, neither transformed.
+ * Keeps the open list at its trigger and on screen (`padding` from its edges): `gap` under the trigger, or above it
+ * when it does not fit below and there is more room above, its height capped to that room. Sideways, its left edge on
+ * the trigger's when it fits (bottom-start), else its right edge on the trigger's (bottom-end), else, neither fitting,
+ * pinned on screen as close to the trigger's left edge as it can: still over part of the trigger. Its width is that of
+ * its longest option, capped to the screen's. Not Headless UI's `anchor`: it slides the list sideways to keep it on
+ * screen whatever fits, so at a screen edge the list stayed put while its trigger scrolled past it. Placed every
+ * frame while open, as floating-ui's `animationFrame` mode does: a scroll of any ancestor or of the window, a resize
+ * and a layout shift all move the trigger, and none is missed. The list is `fixed`, in viewport coordinates: its
+ * portal sits in `body` or in a Headless UI dialog, neither transformed.
  */
 function FollowTrigger({
   triggerRef,
@@ -112,8 +115,15 @@ function FollowTrigger({
       const above = at.top - gap - padding;
       const flip = list.scrollHeight > below && above > below;
       list.style.maxHeight = `min(16rem, ${Math.max(0, flip ? above : below)}px)`;
-      list.style.maxWidth = `${Math.max(0, clientWidth - at.left - padding)}px`;
-      list.style.left = `${at.left}px`;
+      list.style.maxWidth = `${Math.max(0, clientWidth - 2 * padding)}px`;
+      const width = list.offsetWidth;
+      const fits = (left: number) => left >= padding && left + width <= clientWidth - padding;
+      const left = fits(at.left)
+        ? at.left
+        : fits(at.right - width)
+          ? at.right - width
+          : Math.max(padding, Math.min(at.left, clientWidth - padding - width));
+      list.style.left = `${left}px`;
       list.style.top = `${flip ? at.top - gap - list.offsetHeight : at.bottom + gap}px`;
     };
     const follow = () => {
