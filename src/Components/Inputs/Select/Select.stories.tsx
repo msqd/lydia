@@ -4,6 +4,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { Dialog } from "../../Dialog/Dialog";
 import { Drawer } from "../../Dialog/Drawer";
 import { Select, type SelectOption } from "./Select";
+import { expectListAtTrigger } from "./Select.play.samples";
 
 const stateOptions: SelectOption[] = [
   { value: "closed", label: "Closed" },
@@ -142,9 +143,67 @@ export const FlipsAboveAtTheBottom: Story = {
   },
 };
 
-/** A wide row in a narrow sideways-scrolling box: the trigger starts visible and can be scrolled out of view. */
+const manyOptions: SelectOption[] = Array.from({ length: 30 }, (_, index) => ({
+  value: `option-${index + 1}`,
+  label: `Option ${index + 1}`,
+}));
+
+/** Thirty options: the list is at most 16rem tall, stays on screen and scrolls. */
+export const ManyOptionsFitTheScreen: Story = {
+  args: { options: manyOptions, value: "option-1" },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="fixed top-24 left-8 w-64">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    const rect = list.getBoundingClientRect();
+    await expect(rect.height).toBeLessThanOrEqual(16 * 16 + 1);
+    await expect(rect.bottom).toBeLessThanOrEqual(document.documentElement.clientHeight - 8 + 1);
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+  },
+};
+
+/**
+ * A trigger near the right edge of the screen with a long option: the list keeps the trigger's left edge and is cut
+ * to the room left on screen (the long label truncates), not slid back over the page.
+ */
+export const LongOptionAtTheRightEdge: Story = {
+  args: {
+    options: [...stateOptions, { value: "forced", label: "Forced open by the operator for maintenance" }],
+    value: "closed",
+  },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="fixed top-8 right-4 w-40">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    await expect(list.getBoundingClientRect().right).toBeLessThanOrEqual(document.documentElement.clientWidth - 8 + 1);
+    await optionHitsOnList();
+  },
+};
+
+/**
+ * A wide row in a narrow sideways-scrolling box: the trigger starts visible and can be scrolled out of view. The box
+ * keeps clear of the screen's left edge, so that a trigger scrolled partly out of it is still on screen, its list too.
+ */
 const scrollableRow = (Story: () => ReactNode) => (
-  <div data-testid="box" className="w-64 overflow-x-auto rounded-sm border border-dashed border-gray-400 p-2">
+  <div data-testid="box" className="ml-48 w-64 overflow-x-auto rounded-sm border border-dashed border-gray-400 p-2">
     <div className="flex w-[900px] items-start gap-4">
       <div className="w-56 shrink-0">
         <Story />
@@ -207,6 +266,57 @@ export const HidesWhileTriggerScrolledOut: Story = {
     await waitFor(() =>
       expect(Math.abs(list.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom)).toBeLessThan(12),
     );
+    await optionHitsOnList();
+  },
+};
+
+/**
+ * The box scrolled sideways by any amount with the list open: the list moves with its trigger, every time, its left
+ * edge on the trigger's even when the trigger is partly out of view (the list is not slid back on screen).
+ */
+export const FollowsTriggerInScrollBox: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [scrollableRow],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    for (const offset of [24, 80, 40, 120, 0]) {
+      box.scrollLeft = offset;
+      await waitFor(() => expect(box.scrollLeft).toBe(offset));
+      await expectListAtTrigger(list, trigger);
+    }
+    await optionHitsOnList();
+  },
+};
+
+/** The same in a box that scrolls vertically: the list stays under its trigger. */
+export const FollowsTriggerInVerticalScrollBox: Story = {
+  args: { value: "half-open", options: iconOptions },
+  decorators: [
+    (Story) => (
+      <div data-testid="box" className="h-40 w-64 overflow-y-auto rounded-sm border border-dashed border-gray-400 p-2">
+        <p className="h-24 text-sm text-gray-500">Scroll down: the state picker moves up.</p>
+        <Story />
+        <div className="h-64" />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("box");
+    const trigger = canvas.getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    for (const offset of [16, 48, 8, 0]) {
+      box.scrollTop = offset;
+      await waitFor(() => expect(box.scrollTop).toBe(offset));
+      await expectListAtTrigger(list, trigger);
+    }
     await optionHitsOnList();
   },
 };
@@ -408,15 +518,49 @@ export const StaysOpenOnPageScroll: Story = {
     const trigger = within(canvasElement).getByRole("button", { name: /State/ });
     await userEvent.click(trigger);
     const list = await screen.findByRole("listbox");
-    window.scrollTo(0, 40);
-    await waitFor(() => expect(window.scrollY).toBeGreaterThan(0));
-    await waitFor(() =>
-      expect(list.getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().bottom),
-    );
+    for (const offset of [40, 12, 64]) {
+      window.scrollTo(0, offset);
+      await waitFor(() => expect(window.scrollY).toBe(offset));
+      await expectListAtTrigger(list, trigger);
+    }
     await expect(screen.getByRole("listbox")).toBe(list);
-    await expect(Math.abs(list.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom)).toBeLessThan(12);
     await optionHitsOnList();
     window.scrollTo(0, 0);
+  },
+};
+
+/**
+ * The window resized with the list open (the frame the story runs in, narrowed then restored): the trigger, held at
+ * the right edge, moves and the list follows it.
+ */
+export const FollowsTriggerOnWindowResize: Story = {
+  args: { value: "half-open", options: iconOptions },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="fixed top-16 right-8 w-64">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const frame = window.frameElement as HTMLElement | null;
+    const trigger = within(canvasElement).getByRole("button", { name: /State/ });
+    await userEvent.click(trigger);
+    const list = await screen.findByRole("listbox");
+    await expectListAtTrigger(list, trigger);
+    if (!frame) return;
+    const width = frame.style.width;
+    const before = trigger.getBoundingClientRect().left;
+    try {
+      frame.style.width = `${window.innerWidth - 200}px`;
+      await waitFor(() => expect(trigger.getBoundingClientRect().left).toBeLessThan(before - 50));
+      await expectListAtTrigger(list, trigger);
+    } finally {
+      frame.style.width = width;
+    }
+    await waitFor(() => expect(trigger.getBoundingClientRect().left).toBeCloseTo(before, 0));
+    await expectListAtTrigger(list, trigger);
   },
 };
 
