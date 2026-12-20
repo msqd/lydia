@@ -89,6 +89,7 @@ export const ButtonGroup: FunctionComponent<ButtonGroupProps> = ({
         return (
           <Radio
             as="button"
+            type="button"
             key={key}
             value={key}
             className={optionClassName({
