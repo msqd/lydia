@@ -89,6 +89,15 @@ describe("NetworkMap", () => {
     expect(scrollBox?.style.paddingBottom).toBe("");
   });
 
+  it("names the connections graphic and leaves its picker reachable", () => {
+    const { container } = render(<NetworkMap topology={sampleTopology} />);
+
+    const title = container.querySelector("svg > title");
+    expect(title?.textContent).toBe("Connections");
+    expect(title?.parentElement).not.toHaveAttribute("aria-hidden");
+    expect(screen.getAllByRole("button", { name: "Circuit breaker state" }).length).toBeGreaterThan(0);
+  });
+
   describe("a connection from a node the topology does not hold", () => {
     const topNodeOf = (name: string) => (screen.getByText(name).closest(".absolute") as HTMLElement).style.top;
 

@@ -62,8 +62,7 @@
         "noNoninteractiveTabindex": "error",
         "useAriaPropsSupportedByRole": "error",
         "noRedundantRoles": "error",
-        // Accessibility debt: each fix changes the rendered markup or the behaviour, and needs a design call.
-        "noSvgWithoutTitle": "off",
+        "noSvgWithoutTitle": "error",
         "useKeyWithClickEvents": "error",
         "noStaticElementInteractions": "error",
         "useValidAnchor": "error"

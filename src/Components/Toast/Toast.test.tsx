@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { Toast } from "./Toast";
 
@@ -46,6 +46,24 @@ describe("Toast Component", () => {
 
     expect(screen.getByText("Test Toast")).toBeInTheDocument();
     expect(screen.getByText("This is a test message")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["success", "Success"],
+    ["error", "Error"],
+    ["warning", "Warning"],
+    ["info", "Information"],
+  ] as const)("names the %s status icon, the type being said nowhere else", (type, name) => {
+    render(<Toast id="test-toast-1" type={type} title="Saved" show={true} onClose={mockOnClose} />);
+
+    expect(within(screen.getByRole("alert")).getByRole("img", { name })).toBeInTheDocument();
+  });
+
+  it("hides the close button's icon from assistive technology", () => {
+    render(<Toast id="test-toast-1" type="info" title="Saved" show={true} onClose={mockOnClose} />);
+
+    const closeIcon = screen.getByRole("button", { name: "Close notification" }).querySelector("svg");
+    expect(closeIcon).toHaveAttribute("aria-hidden", "true");
   });
 
   it("applies correct CSS class based on type", () => {

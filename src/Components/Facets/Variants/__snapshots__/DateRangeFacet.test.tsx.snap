@@ -75,6 +75,7 @@ exports[`DateRangeFacet > matches snapshot 1`] = `
               class="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400"
             >
               <svg
+                aria-hidden="true"
                 class="size-5 sm:size-4"
                 fill="none"
                 stroke="currentColor"
@@ -109,6 +110,7 @@ exports[`DateRangeFacet > matches snapshot 1`] = `
               class="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400"
             >
               <svg
+                aria-hidden="true"
                 class="size-5 sm:size-4"
                 fill="none"
                 stroke="currentColor"
@@ -232,6 +234,7 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
               class="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400"
             >
               <svg
+                aria-hidden="true"
                 class="size-5 sm:size-4"
                 fill="none"
                 stroke="currentColor"
@@ -267,6 +270,7 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
               class="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400"
             >
               <svg
+                aria-hidden="true"
                 class="size-5 sm:size-4"
                 fill="none"
                 stroke="currentColor"

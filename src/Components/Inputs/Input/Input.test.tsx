@@ -559,4 +559,10 @@ describe("Input (date icon)", () => {
     expect(container.querySelector("svg")?.parentElement).toBe(icon);
     expect(icon).toHaveClass("text-gray-300");
   });
+
+  it("hides the decorative icon from assistive technology", () => {
+    const { container } = customRender(<Input type="date" defaultValue="2024-03-20" />);
+
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
 });

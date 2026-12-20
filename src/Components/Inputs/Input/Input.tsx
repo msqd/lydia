@@ -108,6 +108,7 @@ const DatePickerIcon = ({ disabled }: { disabled?: boolean }) => (
     className={`pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 ${disabled ? "text-gray-300" : "text-gray-400"}`}
   >
     <svg
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"

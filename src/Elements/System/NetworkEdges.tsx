@@ -27,7 +27,9 @@ export function NetworkEdges({ connections, positions, onCircuitBreakerChange }:
   };
 
   return (
+    // Named, not hidden: the circuit breaker pickers inside stay reachable
     <svg className="absolute inset-0 pointer-events-none" style={{ zIndex: 1, overflow: "visible" }}>
+      <title>Connections</title>
       <defs>
         <marker
           id="arrowhead"
