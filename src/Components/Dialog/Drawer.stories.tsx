@@ -5,6 +5,9 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Dialog } from "./Dialog";
 import { Drawer } from "./Drawer";
 
+/** 1 to `count`: the story items are numbered, the number is their key. */
+const numbered = (count: number): number[] => Array.from({ length: count }, (_, i) => i + 1);
+
 const meta: Meta<typeof Drawer> = {
   title: "Components/Dialog/Drawer",
   component: Drawer,
@@ -249,14 +252,14 @@ export const WithoutBackdrop: Story = {
             </div>
 
             {/* Interactive elements to demonstrate background interactivity */}
-            {Array.from({ length: 8 }, (_, i) => (
-              <div key={i} className="bg-white p-4 rounded-lg shadow">
-                <h3 className="font-medium">Interactive Card {i + 1}</h3>
+            {numbered(8).map((n) => (
+              <div key={n} className="bg-white p-4 rounded-lg shadow">
+                <h3 className="font-medium">Interactive Card {n}</h3>
                 <p className="text-sm text-gray-600 mt-1">
                   This card remains interactive when drawer is open. You can scroll to it and interact with it.
                 </p>
                 <div className="mt-3 flex space-x-2">
-                  <Button size="sm" onClick={() => alert(`Clicked button on card ${i + 1}`)}>
+                  <Button size="sm" onClick={() => alert(`Clicked button on card ${n}`)}>
                     Click Me
                   </Button>
                   <Button variant="secondary" size="sm">
@@ -267,10 +270,10 @@ export const WithoutBackdrop: Story = {
             ))}
 
             {/* More scrollable content */}
-            {Array.from({ length: 15 }, (_, i) => (
-              <div key={`extra-${i}`} className="bg-blue-50 p-4 rounded border">
+            {numbered(15).map((n) => (
+              <div key={`extra-${n}`} className="bg-blue-50 p-4 rounded border">
                 <p className="text-sm">
-                  Scrollable content item {i + 9}. This demonstrates that the background application remains fully
+                  Scrollable content item {n + 8}. This demonstrates that the background application remains fully
                   scrollable and interactive when the drawer is open without backdrop. Move your cursor over this area
                   and scroll to see it in action.
                 </p>
@@ -296,17 +299,17 @@ export const WithoutBackdrop: Story = {
             <p>The drawer content scrolls independently when your cursor is over it.</p>
 
             {/* Long content to demonstrate drawer scrolling */}
-            {Array.from({ length: 30 }, (_, i) => (
-              <div key={i} className="bg-white p-3 rounded border">
-                <h4 className="font-medium text-sm">Drawer Item {i + 1}</h4>
+            {numbered(30).map((n) => (
+              <div key={n} className="bg-white p-3 rounded border">
+                <h4 className="font-medium text-sm">Drawer Item {n}</h4>
                 <p className="text-xs text-gray-600 mt-1">
                   This is scrollable content within the drawer. When you move your cursor over the drawer area and
                   scroll, only this content moves. The background application content behind remains static until you
                   move your cursor back to the background area.
                 </p>
-                {i % 5 === 0 && (
-                  <Button size="sm" className="mt-2" onClick={() => alert(`Drawer button ${i + 1} clicked`)}>
-                    Drawer Button {i + 1}
+                {n % 5 === 1 && (
+                  <Button size="sm" className="mt-2" onClick={() => alert(`Drawer button ${n} clicked`)}>
+                    Drawer Button {n}
                   </Button>
                 )}
               </div>
@@ -339,10 +342,10 @@ export const LongContent: Story = {
         <Drawer {...args} isOpen={isOpen} onClose={() => setIsOpen(false)}>
           <div className="space-y-4">
             <p>This drawer has long content to test scrolling.</p>
-            {Array.from({ length: 100 }, (_, i) => (
-              <p key={i}>
-                This is item {i + 1} in the drawer. The drawer content scrolls independently from the background. You
-                can scroll through all these items while the background remains fixed.
+            {numbered(100).map((n) => (
+              <p key={n}>
+                This is item {n} in the drawer. The drawer content scrolls independently from the background. You can
+                scroll through all these items while the background remains fixed.
               </p>
             ))}
             <Button onClick={() => setIsOpen(false)}>Close Drawer</Button>

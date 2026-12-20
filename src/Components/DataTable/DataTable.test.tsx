@@ -256,6 +256,17 @@ describe("DataTable", () => {
     expect(tableRows[3].classList).not.toContain("bg-slate-50");
   });
 
+  it("keeps each column's cells when the columns are reordered", () => {
+    const { rerender } = render(<DataTable types={types} columns={["firstName", "lastName"]} rows={rows} />);
+    const lastNameHeader = screen.getByRole("columnheader", { name: "Last name" });
+    const lastNameCell = screen.getAllByText("Coltrane")[0];
+
+    rerender(<DataTable types={types} columns={["lastName", "firstName"]} rows={rows} />);
+
+    expect(screen.getByRole("columnheader", { name: "Last name" })).toBe(lastNameHeader);
+    expect(screen.getAllByText("Coltrane")[0]).toBe(lastNameCell);
+  });
+
   /**
    * The table underneath is a `<table>`, and a caller should be able to say so.
    *

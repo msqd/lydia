@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Paginator } from "./Paginator";
@@ -137,5 +139,21 @@ describe("Paginator", () => {
     );
 
     expect(screen.getByRole("navigation", { name: "Errors pagination" })).toBeInTheDocument();
+  });
+
+  it("keeps focus on the same position when the page changes", async () => {
+    const user = userEvent.setup();
+    const Controlled = () => {
+      const [page, setPage] = useState(5);
+      return <Paginator current={page} pages={20} setPage={setPage} />;
+    };
+    render(<Controlled />);
+
+    const sixth = screen.getByRole("button", { name: "6" });
+    await user.click(sixth);
+
+    // The window slid by one: the focused button is now the one that reads 7.
+    expect(document.activeElement).toBe(sixth);
+    expect(sixth).toHaveAccessibleName("7");
   });
 });

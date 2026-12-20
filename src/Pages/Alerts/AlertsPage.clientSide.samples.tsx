@@ -4,7 +4,7 @@ import {
   useClientSideTransactions,
 } from "@msqd/lydia/Elements/Transactions";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { type Alert, AlertsPage } from "./AlertsPage";
 import { sampleAlertTransactions } from "./AlertsPage.samples";
 
@@ -35,14 +35,16 @@ function AlertWithTransactions({
   const { facets, onFiltersChange, onSearchChange, ...list } = useClientSideTransactions(transactions);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Search, filters and page start clean for each alert; the search field keeps its own text, so it is keyed too.
-  const { onResetFilters } = list;
-  useEffect(() => onResetFilters(), [alertId, onResetFilters]);
+  const selectAlert = (id: string | null) => {
+    list.onResetFilters();
+    onSelectAlert(id);
+  };
   return (
     <AlertsPage
       {...list}
       alerts={alerts}
       selectedAlertId={alertId}
-      onSelectAlert={onSelectAlert}
+      onSelectAlert={selectAlert}
       className={className}
       searchSlot={<TransactionsListHeader key={alertId} search={list.search} onSearchChange={onSearchChange} />}
       filtersSlot={

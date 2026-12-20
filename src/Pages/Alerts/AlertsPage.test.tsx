@@ -40,7 +40,7 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
         Page {page ?? "none"}, {isLoading ? "loading" : "loaded"}
       </div>
       {transactions.slice(0, 3).map((tx, i) => (
-        <div key={i} data-testid={`transaction-${i}`}>
+        <div key={tx.id} data-testid={`transaction-${i}`}>
           {tx.url} - {tx.method} - {tx.status}
         </div>
       ))}
@@ -232,6 +232,22 @@ describe("AlertsPage", () => {
     // Selected while the drawer is still open, so the list stays mounted across the switch.
     fireEvent.click(screen.getByText(sampleAlerts[1].name));
     expect(searchField()).toHaveValue("");
+  });
+
+  it("lists the unfiltered transactions of each alert it switches to", async () => {
+    const user = userEvent.setup();
+    const count = () => screen.getByText(/Transactions: \d+ of \d+/).textContent;
+    render(<ClientSideAlertsPage alerts={sampleAlerts} />);
+    await user.click(screen.getByText(sampleAlerts[0].name));
+    await user.click(screen.getByRole("button", { name: "Show filters sidebar" }));
+    const unfiltered = count();
+
+    await user.click(screen.getAllByRole("checkbox")[0]);
+    expect(count()).not.toBe(unfiltered);
+
+    await user.click(screen.getByText(sampleAlerts[1].name));
+    await user.click(screen.getByText(sampleAlerts[0].name));
+    expect(count()).toBe(unfiltered);
   });
 
   describe("controlled selection", () => {
