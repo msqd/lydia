@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -81,10 +82,55 @@ function WatchTriggerVisibility({
   return null;
 }
 
+/** Space between the trigger and the list, and the least space kept between the list and the screen's edges. */
+const gap = 4;
+const padding = 8;
+
+/**
+ * Keeps the open list at its trigger: left edges aligned, `gap` under it, or above it when it does not fit below and
+ * there is more room above; its height and width are capped to the room left on screen. Not Headless UI's `anchor`:
+ * it slides the list sideways to keep it on screen, so at a screen edge the list stayed put while its trigger scrolled
+ * past it. Placed every frame while open, as floating-ui's `animationFrame` mode does: a scroll of any
+ * ancestor or of the window, a resize and a layout shift all move the trigger, and none is missed. The list is
+ * `fixed`, in viewport coordinates: its portal sits in `body` or in a Headless UI dialog, neither transformed.
+ */
+function FollowTrigger({
+  triggerRef,
+  list,
+}: {
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  list: HTMLElement | null;
+}) {
+  useLayoutEffect(() => {
+    const trigger = triggerRef.current;
+    if (!list || !trigger) return;
+    let frame = 0;
+    const place = () => {
+      const at = trigger.getBoundingClientRect();
+      const { clientWidth, clientHeight } = document.documentElement;
+      const below = clientHeight - at.bottom - gap - padding;
+      const above = at.top - gap - padding;
+      const flip = list.scrollHeight > below && above > below;
+      list.style.maxHeight = `min(16rem, ${Math.max(0, flip ? above : below)}px)`;
+      list.style.maxWidth = `${Math.max(0, clientWidth - at.left - padding)}px`;
+      list.style.left = `${at.left}px`;
+      list.style.top = `${flip ? at.top - gap - list.offsetHeight : at.bottom + gap}px`;
+    };
+    const follow = () => {
+      place();
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => cancelAnimationFrame(frame);
+  }, [triggerRef, list]);
+  return null;
+}
+
 /**
  * A pick-one control following the WAI-ARIA listbox pattern, built on Headless UI's `Listbox`. The trigger looks
  * like a secondary `Button` with a chevron; the chosen option is tinted in the list. The list renders in a portal
- * anchored under the trigger (above it when there is no room), so no scrolling or `overflow-hidden` parent clips it.
+ * under the trigger (above it when there is no room), following it as anything scrolls, so no scrolling or
+ * `overflow-hidden` parent clips it.
  * While its trigger is scrolled fully out of view (out of a scroll container or the viewport), the open list is
  * hidden, not closed: transparent and out of hit testing, it shows again, anchored, when the trigger comes back.
  * Focus inside it stays there (`visibility: hidden` would drop it on `body`), and no remount resets the select.
@@ -119,6 +165,7 @@ export function Select({
   const disabled = uniqueOptions.length === 0 || !onChange;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [triggerHidden, setTriggerHidden] = useState(false);
+  const [list, setList] = useState<HTMLElement | null>(null);
 
   return (
     <Listbox
@@ -138,6 +185,7 @@ export function Select({
           ) : ariaLabel ? (
             <Label className="sr-only">{ariaLabel}</Label>
           ) : null}
+          <FollowTrigger triggerRef={triggerRef} list={list} />
           <WatchTriggerVisibility open={open} triggerRef={triggerRef} onHiddenChange={setTriggerHidden} />
           <ListboxButton
             ref={triggerRef}
@@ -170,10 +218,11 @@ export function Select({
             <ChevronUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-gray-400" />
           </ListboxButton>
           <ListboxOptions
-            anchor={{ to: "bottom start", gap: 4, padding: 8 }}
+            ref={setList}
+            portal
             modal={false}
             className={twMerge(
-              "z-50 max-h-64 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none",
+              "fixed z-50 min-w-(--button-width) overflow-auto rounded-sm bg-white p-1 text-sm shadow-lg ring-1 ring-gray-300 focus:outline-none",
               triggerHidden && "pointer-events-none opacity-0",
             )}
           >
