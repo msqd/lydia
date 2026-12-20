@@ -89,6 +89,13 @@ describe("NetworkMap", () => {
     expect(scrollBox?.style.paddingBottom).toBe("");
   });
 
+  it("names the connections graphic and leaves its picker reachable", () => {
+    const { container } = render(<NetworkMap topology={sampleTopology} />);
+
+    expect(screen.getByTitle("Connections").closest("svg")).toBeInTheDocument();
+    expect(container.querySelector("svg[aria-hidden]")).toBeNull();
+  });
+
   describe("a connection from a node the topology does not hold", () => {
     const topNodeOf = (name: string) => (screen.getByText(name).closest(".absolute") as HTMLElement).style.top;
 
