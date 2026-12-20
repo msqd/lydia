@@ -9,6 +9,39 @@ Versions 0.1.0 to 0.4.0 were internal releases consumed from git as `lydia`, nev
 
 <!-- towncrier release notes start -->
 
+## [0.11.0] - 2026-12-20
+
+### Breaking
+
+- Nested `ToastProvider`s share the outermost one's container and context: the toasts of an inner provider show in the outer container, and its `defaultDuration`, `maxToasts` and `position` are ignored. Migration: set them on the outermost provider. ([#245](https://github.com/msqd/lydia/issues/245))
+- The state picker of an editable `CircuitBreakerStatus` is a `Select`: its states are the `option`s of a `listbox` rendered in a portal (they were `button`s inside the component). A test or selector that picks a state with `getByRole("button", …)` or looks for it within the component's container must query the `option` on the whole screen; the trigger is a button named "Circuit breaker state". ([#246](https://github.com/msqd/lydia/issues/246))
+- `WideBarChartProps.labelOption.rich` is typed as ECharts' bar label `rich` option (`BarSeriesOption["label"]["rich"]`), was `Record<string, any>`. A consumer passing `rich` entries outside that type gets a `tsc` error after upgrading: fix the entries to ECharts' rich text style fields (`color`, `fontSize`, `padding`…), or cast them. ([#252](https://github.com/msqd/lydia/issues/252))
+- `ButtonGroup` is now a radio group (`role="radiogroup"`, each option `role="radio"` with `aria-checked`, one tab stop, arrow keys move and select) and takes a required `label` prop naming it. Migration: add `label` (for example `<ButtonGroup label="Time range" … />`); a blank, missing or non-string `label` falls back to a passed `aria-label`, and a passed `aria-labelledby` is kept. The `ComponentProps<"span">` it extends no longer includes `onChange` and `defaultValue`. Arrow keys and Space pressed on an option, with or without a modifier, stop at the group: the group's own `onKeyDown` gets them, but a React `onKeyDown` on an ancestor and a listener on `document` or `window` do not (a native listener on an element inside the React root still does); Enter still bubbles. To keep a page-wide shortcut, listen through `ButtonGroup`'s `onKeyDown`, or in the capture phase. ([#258](https://github.com/msqd/lydia/issues/258))
+- `DateRangeSelector` is a `fieldset`, and `DateRangeSelectorProps` extends the props of a `fieldset`. A `ref` or a handler typed for a `div` must now be typed for a `fieldset`, and `disabled` disables every control of the selector.
+
+  `MultipleChoiceFacet` repeats its `title` and each class label in a visually hidden `legend`, so `getByText(title)` matches twice. Query with `{ ignore: "legend" }`. ([#384](https://github.com/msqd/lydia/issues/384))
+- `Checkbox` wraps its box and label in an inner row of its own, inside the container `containerProps` reaches. Layout classes passed in `containerProps` no longer lay out the box and label: flex (`gap-x-*`, `items-*`, `flex-row-reverse`, `flex-col`), grid, `contents`.
+
+  `FacetResetLink` renders a `button` instead of a `href="#"` link, so its role changes from `link` to `button`. A role query, a selector or an `a` style that targets it must follow. ([#385](https://github.com/msqd/lydia/issues/385))
+
+### Added
+
+- Add `Menu`, an actions menu on the menu button pattern: a trigger, items that run an `onClick` or follow an `href`, left or right alignment. `NavBar`'s user menu now renders through it with the new look (bordered panel, primary-tinted active item); a `NavBar` with no `userNavigation` now disables its user menu button instead of opening an empty panel. ([#295](https://github.com/msqd/lydia/issues/295))
+- Add a `Select` component, a pick-one control built on the listbox pattern: the chosen option is exposed to assistive technology, each option may carry a coloured icon. Its list renders in a portal under the trigger, so a scrolling or `overflow-hidden` parent never clips it. `renderValue` and `triggerClassName` size and fill its trigger. While the trigger is scrolled out of its scroll container or the viewport, the open list is hidden, so it never floats outside the box that clipped the trigger; it shows again, still open and with focus kept, when the trigger comes back. ([#383](https://github.com/msqd/lydia/issues/383))
+
+### Fixed
+
+- The `NetworkMap` shows a thin horizontal scrollbar where it overflows its box (a phone), and wastes no room: its first column starts at the card's content edge, the card padding is 12 px at every width (was 40 px on a phone, 48 px from `sm`) and the map keeps no side margin of its own (was 30 px). ([#162](https://github.com/msqd/lydia/issues/162))
+- `SystemDependencies` and `SystemStorage` show "No dependencies" and "No stored items", a small muted icon above a centred sentence, when they have nothing to list; the storage backend line stays. A missing or `null` `dependencies` or `counts` counts as empty instead of throwing. ([#239](https://github.com/msqd/lydia/issues/239))
+- Toasts: the container is a `<section>` (a `region` landmark named "Notifications") and Alt+T moves focus to the close button of its first toast; Escape dismisses the focused toast; `maxToasts` never drops a persistent toast (`duration: 0`); a long message wraps, and a stack taller than the screen scrolls instead of being clipped. Nested providers share one container, so they add no second Notifications landmark. ([#245](https://github.com/msqd/lydia/issues/245))
+- The circuit breaker state picker of `CircuitBreakerStatus` is a listbox: it opens by keyboard, closes with Escape, announces the current state, and its list is no longer clipped by the network map, which loses the empty band it reserved under it. ([#246](https://github.com/msqd/lydia/issues/246))
+- Inline SVG icons are no longer announced as unnamed graphics: decorative ones (the date input's calendar) are hidden from assistive technology, the toast status icons are named (Success, Error, Warning, Information) and the network map's connections graphic is titled. ([#255](https://github.com/msqd/lydia/issues/255))
+- A selected `DataTable` row (the transactions list included) is tinted `bg-slate-50`, as a hovered row is, and carries a 4 px primary bar on its first cell, so the path text on it passes the 4.5:1 contrast of WCAG AA (4.62:1, was 4.41:1) and the bar tells a selected row from a hovered one. ([#290](https://github.com/msqd/lydia/issues/290))
+- Groups of controls in `MultipleChoiceFacet` and `DateRangeSelector` are now a native `fieldset` with a `legend` (visually hidden in the facet; in the selector, given a `label`, the label and its error, the group named by the label alone); `DateRangeSelectorProps` extends the props of a `fieldset`. `Colors` drops a redundant `role="table"`, and `BodyPreview` is a named region. ([#384](https://github.com/msqd/lydia/issues/384))
+- Make every clickable non-button reachable and usable by keyboard (Tab, Enter, Space). `JsonTreeView` clickable values, the `Checkbox` row, `TransactionsExplorerSidebar` rows and `AlertsPage` rows are now buttons or native label clicks. The look is unchanged. The three Biome rules `useKeyWithClickEvents`, `noStaticElementInteractions` and `useValidAnchor` are errors.
+
+  A click anywhere in a `Checkbox` container ticks the box once and focuses it, its padding, its extra height and an empty grid track included, and never spills onto the controls around the container, whatever position `containerProps` gives it (a `static` class or style, `contents`, `absolute`, `fixed`, `sticky`). ([#385](https://github.com/msqd/lydia/issues/385))
+
 ## [0.10.0] - 2026-12-19
 
 ### Breaking
@@ -411,3 +444,4 @@ First release.
 [0.8.0]: https://github.com/msqd/lydia/releases/tag/v0.8.0
 [0.9.0]: https://github.com/msqd/lydia/releases/tag/v0.9.0
 [0.10.0]: https://github.com/msqd/lydia/releases/tag/v0.10.0
+[0.11.0]: https://github.com/msqd/lydia/releases/tag/v0.11.0
