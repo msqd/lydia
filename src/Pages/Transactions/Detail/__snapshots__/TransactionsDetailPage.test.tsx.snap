@@ -773,12 +773,11 @@ exports[`TransactionsDetailPage > renders the transaction details correctly 1`] 
       </div>
     </div>
   </div>
-  <div
+  <section
     aria-label="Notifications"
     aria-live="polite"
     class="fixed z-50 p-4 flex flex-col space-y-4 pointer-events-none max-h-dvh max-w-full overflow-y-auto top-0 right-0"
     data-testid="toast-container"
-    role="region"
   />
 </div>
 `;

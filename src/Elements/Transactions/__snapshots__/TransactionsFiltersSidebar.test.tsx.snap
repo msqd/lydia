@@ -97,6 +97,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                     class="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400"
                   >
                     <svg
+                      aria-hidden="true"
                       class="size-5 sm:size-4"
                       fill="none"
                       stroke="currentColor"
@@ -131,6 +132,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with default filters 1`] 
                     class="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400"
                   >
                     <svg
+                      aria-hidden="true"
                       class="size-5 sm:size-4"
                       fill="none"
                       stroke="currentColor"
@@ -1497,6 +1499,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                     class="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400"
                   >
                     <svg
+                      aria-hidden="true"
                       class="size-5 sm:size-4"
                       fill="none"
                       stroke="currentColor"
@@ -1532,6 +1535,7 @@ exports[`TransactionsFiltersSidebar > matches snapshot with filters applied 1`] 
                     class="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400"
                   >
                     <svg
+                      aria-hidden="true"
                       class="size-5 sm:size-4"
                       fill="none"
                       stroke="currentColor"

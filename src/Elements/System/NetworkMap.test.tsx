@@ -92,8 +92,9 @@ describe("NetworkMap", () => {
   it("names the connections graphic and leaves its picker reachable", () => {
     const { container } = render(<NetworkMap topology={sampleTopology} />);
 
-    expect(screen.getByTitle("Connections").closest("svg")).toBeInTheDocument();
-    expect(container.querySelector("svg[aria-hidden]")).toBeNull();
+    const title = container.querySelector("svg > title");
+    expect(title?.textContent).toBe("Connections");
+    expect(title?.parentElement).not.toHaveAttribute("aria-hidden");
   });
 
   describe("a connection from a node the topology does not hold", () => {
