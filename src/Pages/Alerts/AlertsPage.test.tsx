@@ -234,17 +234,19 @@ describe("AlertsPage", () => {
     expect(searchField()).toHaveValue("");
   });
 
-  it("lists the unfiltered transactions of each alert it switches to", () => {
+  it("lists the unfiltered transactions of each alert it switches to", async () => {
+    const user = userEvent.setup();
     const count = () => screen.getByText(/Transactions: \d+ of \d+/).textContent;
     render(<ClientSideAlertsPage alerts={sampleAlerts} />);
-    fireEvent.click(screen.getByText(sampleAlerts[1].name));
+    await user.click(screen.getByText(sampleAlerts[0].name));
+    await user.click(screen.getByRole("button", { name: "Show filters sidebar" }));
     const unfiltered = count();
 
-    fireEvent.click(screen.getByText(sampleAlerts[0].name));
-    fireEvent.change(searchField(), { target: { value: "no transaction matches this" } });
+    await user.click(screen.getAllByRole("checkbox")[0]);
     expect(count()).not.toBe(unfiltered);
 
-    fireEvent.click(screen.getByText(sampleAlerts[1].name));
+    await user.click(screen.getByText(sampleAlerts[1].name));
+    await user.click(screen.getByText(sampleAlerts[0].name));
     expect(count()).toBe(unfiltered);
   });
 
