@@ -30,7 +30,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
           >
             <div
               class="relative"
-              style="min-width: 1020px; width: 100%; min-height: 455px;"
+              style="min-size: 1020px 455px; width: 100%;"
             >
               <div
                 class="absolute top-2 text-sm font-semibold text-gray-700"
