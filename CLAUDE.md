@@ -24,9 +24,18 @@ descriptions, code comments or documentation.
   defect issue before the GO.
 - Does an issue need a package version that `minimumReleaseAge` (`pnpm-workspace.yaml`) still refuses on the first
   day of WORK? Install refuses it until then: the issue waits for a later sprint.
-- Does an issue, or an option offered for it, rest on how an API, a tool or a setting behaves (what a type can
-  express, how a tool resolves a path, whether a setting applies in the test runner)? Run it locally to check, never
-  from code, comments or docs alone; a repository setting stays the user's, and a version held back by
-  `minimumReleaseAge` is not run.
+- Does an issue, an option offered for it, or one of its criteria (the PO's own included: "axe fails a group with no
+  name") rest on how an API, a tool or a setting behaves (what a type can express, how a tool resolves a path,
+  whether a setting applies in the test runner)? Run it locally to check, never from code, comments or docs alone; a
+  repository setting stays the user's, and a version held back by `minimumReleaseAge` is not run.
 - Does an issue add a public field or prop fed by consumer data? Its criteria state what each absent or invalid value
   does (missing, `null`, blank, wrong type).
+
+## Experiments
+
+- A ruling on a PR's visual departure from its target quotes measured boxes (the affected elements' heights and
+  widths at the project's viewport widths, before and after), never a description or a capture read by eye.
+  [msqd/skills#1115](https://github.com/msqd/skills/issues/1115), sprint 0: 0.12.
+- A change that replaces a library mechanism lists in its PR body what that mechanism covers, read from the
+  library's source or docs; each item gets a test or a drop the PO rules on.
+  [msqd/skills#1116](https://github.com/msqd/skills/issues/1116), sprint 0: 0.12.
