@@ -156,10 +156,11 @@ export const Tabs: FC<TabsProps> = ({
       >
         {/* Mobile view with dropdown */}
         <div className="grid grid-cols-1 sm:hidden">
-          <div className="relative">
+          {/* The select draws its border with its outline: the focus ring is its container's. */}
+          <div className="relative rounded-md has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600">
             <select
               aria-label={selectLabel}
-              className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 focus-visible:outline-primary-600 focus:outline-none"
+              className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300"
               value={currentIndex}
               onChange={(e) => handleSelect(Number(e.target.value))}
             >
