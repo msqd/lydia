@@ -82,6 +82,11 @@ const longValuesEndpoints = [
 
 /** Every card shows each label above its value, on one line, centred under the speed grade when there is one. */
 const expectFiguresLaidOut: Story["play"] = async ({ canvasElement }) => {
+  // Measured in Lato: the wider fallback font wraps "Mean duration". `ready` alone can resolve before a face has
+  // been requested, so the labels' and the values' are asked for first.
+  await Promise.all([document.fonts.load('400 12px "Lato"'), document.fonts.load('700 14px "Lato"')]);
+  await document.fonts.ready;
+
   const page = document.documentElement;
   await expect(page.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(page.clientWidth);
 
