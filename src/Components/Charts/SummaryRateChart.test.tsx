@@ -20,14 +20,6 @@ vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
   return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
 });
 
-// Mock ResizeObserver
-class MockResizeObserver {
-  observe = vi.fn();
-  disconnect = vi.fn();
-  unobserve = vi.fn();
-}
-global.ResizeObserver = MockResizeObserver as any;
-
 describe("SummaryRateChart", () => {
   const createMockData = (count: number) => {
     return Array.from({ length: count }, (_, i) => ({

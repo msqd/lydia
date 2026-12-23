@@ -1,24 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { DefaultLayout } from "./DefaultLayout";
-
-// Mock ResizeObserver which is not available in the jsdom test environment
-class ResizeObserverMock {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
 
 // NavBar renders for real here. Mocking a design-system child makes a snapshot record this
 // layout's skeleton against itself: a change to badge sizing on two pages and moved no snapshot,
 // because the badges were mocked away. Mock only what this component hands no props to. See Testing.mdx, What to mock.
 
 describe("DefaultLayout", () => {
-  // Setup mock before each test
-  beforeEach(() => {
-    window.ResizeObserver = ResizeObserverMock;
-  });
-
   it("renders the NavBar and content", () => {
     const { container } = render(
       <DefaultLayout>

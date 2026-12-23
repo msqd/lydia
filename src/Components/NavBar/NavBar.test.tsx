@@ -1,20 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type LinkComponentType, NavBar } from "./NavBar";
 
-// Mock ResizeObserver which is not available in the jsdom test environment
-class ResizeObserverMock {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 describe("NavBar", () => {
-  // Setup mock before each test
-  beforeEach(() => {
-    window.ResizeObserver = ResizeObserverMock;
-  });
   it("draws only the lydia brand when given nothing", () => {
     render(<NavBar />);
 
