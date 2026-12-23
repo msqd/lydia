@@ -104,7 +104,7 @@ function App() {
 
 ### Prerequisites
 
-- Node.js, at the version in [`.nvmrc`](.nvmrc)
+- Node.js 24.15 or later: within Node 24, `jsdom` (the unit tests' DOM) supports nothing older. CI runs the version in [`.nvmrc`](.nvmrc)
 - pnpm
 - Playwright's Chromium, for the story tests (run once per machine):
   - `pnpm exec playwright install chromium`

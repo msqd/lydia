@@ -6,7 +6,7 @@ Lydia is a React, TypeScript and Vite component library, shared as the frontend 
 
 ## Prerequisites
 
-- Node.js, at the version in [`.nvmrc`](.nvmrc).
+- Node.js 24.15 or later: within Node 24, `jsdom` (the unit tests' DOM) supports nothing older. CI runs the version in [`.nvmrc`](.nvmrc).
 - [pnpm](https://pnpm.io). Use it for dependencies and scripts; do not use `npm`, `npx` or `yarn`.
 - Playwright's Chromium, for the story tests, once per machine: `pnpm exec playwright install chromium`, then `pnpm exec playwright install-deps chromium` (system libraries, needs root).
 - [`uv`](https://docs.astral.sh/uv/), only to build the changelog with `pnpm changelog` (see [RELEASING.md](RELEASING.md)).
