@@ -349,7 +349,7 @@ describe("ToastContext", () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it("fires once when the act changes another toast before removing the same id twice", () => {
+    it("fires once when the act changes another toast before removing the same id twice", async () => {
       const onClose = vi.fn();
       const { result } = renderToasts();
       const id = addToast(result, onClose);
@@ -361,6 +361,9 @@ describe("ToastContext", () => {
         result.current.removeToast(id);
         result.current.removeToast(id);
       });
+
+      // Ends the enter transition of the toast that stays
+      await finishLeave();
 
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(result.current.toasts.map((t) => t.title)).toEqual(["Still here"]);
