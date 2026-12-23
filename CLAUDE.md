@@ -1,5 +1,7 @@
 The contributor rules are in [CONTRIBUTING.md](CONTRIBUTING.md). Read it first.
 
+Sprint capacity: initial 20, cap 15m, budget 8h
+
 ## Tool-specific rules
 
 The project uses `pnpm` for dependencies and scripts, avoid using `npm`, `npx`, `yarn`, etc.  Do not use commands like

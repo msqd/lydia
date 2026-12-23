@@ -124,7 +124,7 @@ function App() {
 - **Run story tests only** (browser): `pnpm test:storybook`
 - **Run unit and story tests**: `pnpm test:all`
 - **Run tests in watch mode**: `pnpm test:watch`
-- **Update test snapshots**: `pnpm test:update` (generated ids become `[id-N]`, see [CONTRIBUTING.md](CONTRIBUTING.md#tests-and-stories))
+- **Update test snapshots**: `pnpm test:update` (generated ids become `[id-N]`, see [snapshot ids](docs/development/contributing.md#snapshot-ids))
 - **Type checking**: `pnpm types`
 - **Lint and format code**: `pnpm check`
 - **Run full QA check** (types, lint, `pnpm test:all`, Storybook and library builds): `make qa`
