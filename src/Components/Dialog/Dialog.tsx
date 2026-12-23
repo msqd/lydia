@@ -20,8 +20,10 @@ export interface DialogProps extends BaseModalProps {
 /**
  * Dialog component for displaying modal dialogs and popovers.
  *
- * Open at its first render, it is left out of the server render and opens once hydrated. `unmount={false}`, `static`
- * and `open={true}` still throw on a server where `window` is defined, open or closed (#504).
+ * Open at its first render, it is left out of the server render and opens once hydrated; directly inside a Headless UI
+ * `Transition` with no `as`, it throws while hydrating instead. `unmount={false}`, `static` and `open={true}` are not
+ * supported in a server render, open or closed: they fail on the server where `window` is defined, while hydrating
+ * elsewhere (#504).
  *
  * @example
  * ```tsx
