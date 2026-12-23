@@ -34,6 +34,8 @@ placeholders is a real change (a relation now points elsewhere): read it, do not
 
 Vitest restores spies and stubbed globals before each test (`restoreMocks`, `unstubGlobals`), so a spy or a stub set at
 module scope or in `beforeAll` is undone before the first test: set it in the test or in `beforeEach`.
+One restore stays by hand: that of a silenced `console.error` where a component renders, at the end of the test or in
+`afterEach`, because the act guard and the unmount run before Vitest restores and the spy would hide what they report.
 
 ### Narrow-width story plays
 

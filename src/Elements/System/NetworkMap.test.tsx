@@ -82,6 +82,7 @@ describe("NetworkMap", () => {
 
     expect(pickerTops(container)).toEqual(["61", "85"]);
     expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it("draws every line before the pickers, which keep the order of the connections", () => {

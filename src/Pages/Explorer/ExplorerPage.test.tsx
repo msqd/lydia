@@ -589,6 +589,7 @@ describe("ExplorerPage", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(error).toHaveBeenCalledTimes(1);
         expect(error).toHaveBeenCalledWith(expect.stringContaining(name));
+        error.mockRestore();
       });
     });
 

@@ -394,16 +394,18 @@ describe("AlertsPage", () => {
         expect(await screen.findByText("Transactions for: Transaction Failure Rate High")).toBeInTheDocument();
         expect(error).toHaveBeenCalledTimes(1);
         expect(error).toHaveBeenCalledWith(expect.stringContaining("selectedAlertId"));
+        error.mockRestore();
       });
 
       it("still follows the user", async () => {
-        vi.spyOn(console, "error").mockImplementation(() => {});
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
         const { rerender } = render(<AlertsPage alerts={sampleAlerts} />);
         rerender(<AlertsPage alerts={sampleAlerts} selectedAlertId={null} />);
 
         fireEvent.click(screen.getByText(sampleAlerts[1].name));
 
         expect(await screen.findByText(`Transactions for: ${sampleAlerts[1].name}`)).toBeInTheDocument();
+        error.mockRestore();
       });
     });
 
