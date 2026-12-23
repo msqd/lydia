@@ -62,26 +62,34 @@ exports[`TransactionsHistoryView > states > renders Transactions 1`] = `
              average
           </div>
         </div>
-        <div
-          class="grid grid-cols-2 text-xs text-left align-text-bottom items-center self-center ml-10 mt-10"
+        <dl
+          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
         >
-          <span
-            class="font-bold"
-          >
-            Mean duration:
-          </span>
-          <span>
-            250 ms
-          </span>
-          <span
-            class="font-bold"
-          >
-            Errors:
-          </span>
-          <span>
-            35.0%
-          </span>
-        </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Mean duration
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              250 ms
+            </dd>
+          </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Errors
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              35.0%
+            </dd>
+          </div>
+        </dl>
       </div>
       <div
         class="grow h-full"
@@ -157,26 +165,34 @@ exports[`TransactionsHistoryView > states > renders billing-api 1`] = `
              average
           </div>
         </div>
-        <div
-          class="grid grid-cols-2 text-xs text-left align-text-bottom items-center self-center ml-10 mt-10"
+        <dl
+          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
         >
-          <span
-            class="font-bold"
-          >
-            Mean duration:
-          </span>
-          <span>
-            250 ms
-          </span>
-          <span
-            class="font-bold"
-          >
-            Errors:
-          </span>
-          <span>
-            5.0%
-          </span>
-        </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Mean duration
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              250 ms
+            </dd>
+          </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Errors
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              5.0%
+            </dd>
+          </div>
+        </dl>
       </div>
       <div
         class="grow h-full"
@@ -252,26 +268,34 @@ exports[`TransactionsHistoryView > states > renders legacy-api 1`] = `
              average
           </div>
         </div>
-        <div
-          class="grid grid-cols-2 text-xs text-left align-text-bottom items-center self-center ml-10 mt-10"
+        <dl
+          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
         >
-          <span
-            class="font-bold"
-          >
-            Mean duration:
-          </span>
-          <span>
-            250 ms
-          </span>
-          <span
-            class="font-bold"
-          >
-            Errors:
-          </span>
-          <span>
-            100.0%
-          </span>
-        </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Mean duration
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              250 ms
+            </dd>
+          </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Errors
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              100.0%
+            </dd>
+          </div>
+        </dl>
       </div>
       <div
         class="grow h-full"
@@ -347,26 +371,34 @@ exports[`TransactionsHistoryView > states > renders orders-api 1`] = `
              average
           </div>
         </div>
-        <div
-          class="grid grid-cols-2 text-xs text-left align-text-bottom items-center self-center ml-10 mt-10"
+        <dl
+          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
         >
-          <span
-            class="font-bold"
-          >
-            Mean duration:
-          </span>
-          <span>
-            250 ms
-          </span>
-          <span
-            class="font-bold"
-          >
-            Errors:
-          </span>
-          <span>
-            0.0%
-          </span>
-        </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Mean duration
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              250 ms
+            </dd>
+          </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Errors
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              0.0%
+            </dd>
+          </div>
+        </dl>
       </div>
       <div
         class="grow h-full"
@@ -418,26 +450,34 @@ exports[`TransactionsHistoryView > states > renders staging-api 1`] = `
       <div
         class="flex flex-col sm:max-w-60"
       >
-        <div
-          class="grid grid-cols-2 text-xs text-left align-text-bottom items-center self-center ml-10 mt-10"
+        <dl
+          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
         >
-          <span
-            class="font-bold"
-          >
-            Mean duration:
-          </span>
-          <span>
-            n/a
-          </span>
-          <span
-            class="font-bold"
-          >
-            Errors:
-          </span>
-          <span>
-            n/a
-          </span>
-        </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Mean duration
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              n/a
+            </dd>
+          </div>
+          <div>
+            <dt
+              class="text-xs text-gray-600"
+            >
+              Errors
+            </dt>
+            <dd
+              class="text-sm font-bold"
+            >
+              n/a
+            </dd>
+          </div>
+        </dl>
       </div>
       <div
         class="grow h-full"

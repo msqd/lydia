@@ -1,5 +1,5 @@
 import { formatPercent } from "@msqd/lydia/Models/Formatting";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TransactionsHistoryView } from "./TransactionsHistoryView";
 import { sampleAggregate, sampleEndpointHealth, sampleEndpointsByHealth } from "./TransactionsHistoryView.samples";
@@ -16,6 +16,12 @@ vi.mock("./TransactionsChart", () => ({ TransactionsChart: () => <div data-testi
 const renderCard = (errorRate: number, { count = 10000, tpdex = 85 } = {}) => {
   const { name, data } = sampleEndpointHealth("api", { count, errorRate, tpdex });
   return render(<TransactionsHistoryView title={name} data={data} />);
+};
+
+/** The value the description list gives for a label, read through the `term` and `definition` roles. */
+const valueOf = (label: string) => {
+  const term = screen.getAllByRole("term").find((element) => element.textContent === label);
+  return within(term?.parentElement as HTMLElement).getByRole("definition");
 };
 
 describe("TransactionsHistoryView", () => {
@@ -63,9 +69,18 @@ describe("TransactionsHistoryView", () => {
   it("prints n/a, not a measured zero, for the errors and the duration with no traffic", () => {
     renderCard(0, { count: 0, tpdex: 0 });
 
-    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent("n/a");
-    expect(screen.getByText("Mean duration:").nextElementSibling).toHaveTextContent("n/a");
+    expect(valueOf("Errors")).toHaveTextContent("n/a");
+    expect(valueOf("Mean duration")).toHaveTextContent("n/a");
     expect(screen.queryByText(formatPercent(0))).not.toBeInTheDocument();
+  });
+
+  it("gives each value with its label, in a description list", () => {
+    const { container } = renderCard(0);
+
+    expect(container.querySelector("dl")).toBeInTheDocument();
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Mean duration", "Errors"]);
+    expect(valueOf("Mean duration")).toHaveTextContent("250 ms");
+    expect(valueOf("Errors")).toHaveTextContent(formatPercent(0));
   });
 
   it("does not take errors reported without a request for no traffic", () => {
@@ -88,14 +103,14 @@ describe("TransactionsHistoryView", () => {
     renderCard(rate);
 
     expect(screen.getByText(label)).toBeInTheDocument();
-    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(formatPercent(printed));
+    expect(valueOf("Errors")).toHaveTextContent(formatPercent(printed));
   });
 
   it("is not thrown off by floating-point noise in the rate", () => {
     const { data } = sampleEndpointHealth("api", { count: 10000, errorRate: 0.3, tpdex: 85 });
     render(<TransactionsHistoryView title="api" data={{ ...data, errors: { count: 3000, rate: 0.1 + 0.2 } }} />);
 
-    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(formatPercent(0.3));
+    expect(valueOf("Errors")).toHaveTextContent(formatPercent(0.3));
   });
 
   it.each([
@@ -105,7 +120,7 @@ describe("TransactionsHistoryView", () => {
     renderCard(rate);
 
     expect(screen.getByText(label)).toBeInTheDocument();
-    expect(screen.getByText("Errors:").nextElementSibling).toHaveTextContent(formatPercent(printed));
+    expect(valueOf("Errors")).toHaveTextContent(formatPercent(printed));
   });
 
   it("wraps a long title instead of pushing the badge out of the card", () => {

@@ -68,12 +68,17 @@ export const TransactionsHistoryView = ({ data, title, className }: Transactions
               <div className="text-xs font-normal text-center text-gray-600">{data.timeRange} average</div>
             </div>
           )}
-          <div className="grid grid-cols-2 text-xs text-left align-text-bottom items-center self-center ml-10 mt-10">
-            <span className="font-bold">Mean duration:</span>
-            <span>{meanDuration}</span>
-            <span className="font-bold">Errors:</span>
-            <span>{errorsRate}</span>
-          </div>
+          <dl className="mt-6 flex gap-6 self-center text-center whitespace-nowrap">
+            {[
+              ["Mean duration", meanDuration],
+              ["Errors", errorsRate],
+            ].map(([term, value]) => (
+              <div key={term}>
+                <dt className="text-xs text-gray-600">{term}</dt>
+                <dd className="text-sm font-bold">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <div className="grow h-full">
           <TransactionsChart data={data.transactions} timeRange={data.timeRange} />

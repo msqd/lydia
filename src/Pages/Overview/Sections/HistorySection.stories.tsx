@@ -72,3 +72,72 @@ export const ALongEndpointNameOnANarrowScreen: Story = {
     await expect(badge.getBoundingClientRect().right).toBeLessThanOrEqual(frame.right);
   },
 };
+
+const slowEndpoint = sampleEndpointHealth("batch-api", { count: 1000, errorRate: 1, tpdex: 1 });
+const longValuesEndpoints = [
+  // Three hours and every request failing: the widest duration and error rate a card is likely to print.
+  { ...slowEndpoint, data: { ...slowEndpoint.data, meanDuration: (3 * 60 + 59) * 60_000 } },
+  sampleEndpointHealth("staging-api", { count: 0, errorRate: 0, tpdex: 0 }),
+];
+
+/** Every card shows each label above its value, on one line, centred under the speed grade when there is one. */
+const expectFiguresLaidOut: Story["play"] = async ({ canvasElement }) => {
+  const page = document.documentElement;
+  await expect(page.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(page.clientWidth);
+
+  const lists = canvasElement.querySelectorAll("dl");
+  await expect(lists).toHaveLength(3);
+  for (const list of lists) {
+    const column = list.parentElement as HTMLElement;
+    const box = list.getBoundingClientRect();
+    const frame = column.getBoundingClientRect();
+    const centre = (rect: DOMRect) => rect.left + rect.width / 2;
+    await expect(box.left, "the figures overflow their column").toBeGreaterThanOrEqual(frame.left - 0.5);
+    await expect(box.right, "the figures overflow their column").toBeLessThanOrEqual(frame.right + 0.5);
+    await expect(Math.abs(centre(box) - centre(frame)), "the figures are off centre").toBeLessThanOrEqual(1);
+    const grade = within(column).queryByRole("img", { name: /TPDEX/ });
+    if (grade) {
+      await expect(Math.abs(centre(box) - centre(grade.getBoundingClientRect()))).toBeLessThanOrEqual(1);
+    }
+
+    const [duration, errors] = [...list.children].map((pair) => pair.getBoundingClientRect());
+    await expect(duration.top, "the pairs are not side by side").toBe(errors.top);
+    await expect(duration.right).toBeLessThan(errors.left);
+
+    for (const pair of list.children) {
+      const [term, value] = [...pair.children] as HTMLElement[];
+      await expect(term.getBoundingClientRect().bottom).toBeLessThanOrEqual(value.getBoundingClientRect().top + 0.5);
+      for (const text of [term, value]) {
+        const lineHeight = Number.parseFloat(getComputedStyle(text).lineHeight);
+        await expect(text.getBoundingClientRect().height, `${text.textContent} wraps`).toBeLessThan(lineHeight * 1.5);
+      }
+      await expect(getComputedStyle(term).fontSize).toBe("12px");
+      await expect(getComputedStyle(value).fontSize).toBe("14px");
+      await expect(getComputedStyle(value).fontWeight).toBe("700");
+    }
+  }
+};
+
+const atWidth = (width: 390 | 1280): Story => ({
+  args: {
+    timeRange: "7d",
+    onTimeRangeChange: () => {},
+    transactions: sampleAggregate(longValuesEndpoints),
+    endpoints: longValuesEndpoints,
+  },
+  parameters: {
+    viewport: { options: { [width]: { name: `${width}px`, styles: { width: `${width}px`, height: "844px" } } } },
+  },
+  globals: { viewport: { value: `${width}` } },
+  tags: ["!autodocs"],
+  play: async (context) => {
+    await expect(window.innerWidth).toBe(width);
+    await expectFiguresLaidOut(context);
+  },
+});
+
+/** A duration of hours and a 100.0% error rate next to an endpoint with no traffic, on a phone. */
+export const LongValuesOnANarrowScreen: Story = atWidth(390);
+
+/** The same cards on a desktop. */
+export const LongValuesOnAWideScreen: Story = atWidth(1280);
