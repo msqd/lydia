@@ -34,7 +34,7 @@ Prefer scoped runs (`pnpm test Button`) so that you do not touch unrelated work.
 
 ## Dependencies
 
-`minimumReleaseAge` in `pnpm-workspace.yaml` and `test/consumer/pnpm-workspace.yaml` makes pnpm refuse any version published less than 7 days ago. For an urgent security fix only, add the exact version to `minimumReleaseAgeExclude` in both files that resolve it (for example `"pkg@1.2.3"`), and say why in the pull request. Each younger dependency the fix pulls in needs its own exact entry. Apart from the standing exception below, an exclusion is always an exact `name@version`, never a bare name or a pattern. Remove the entry once the version is older than 7 days.
+`minimumReleaseAge` in `pnpm-workspace.yaml` and `test/consumer/pnpm-workspace.yaml` makes pnpm refuse to resolve any version published less than 7 days ago. For an urgent security fix only, add the exact version to `minimumReleaseAgeExclude` in both files that resolve it (for example `"pkg@1.2.3"`), and say why in the pull request. Each younger dependency the fix pulls in needs its own exact entry. Apart from the standing exception below, an exclusion is always an exact `name@version`, never a bare name or a pattern. Remove the entry once the version is older than 7 days.
 
 The one standing exception is `@msqd/lydia` in `test/consumer/pnpm-workspace.yaml`: it is our own package, and the post-publish registry check installs it right after release.
 

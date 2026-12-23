@@ -46,6 +46,8 @@ in `pnpm test:storybook`, and query the select by role so a hidden one fails.
 
 ## Dependencies
 
+The rules are under [Dependencies](../../CONTRIBUTING.md#dependencies) in CONTRIBUTING.
+
 `minimumReleaseAge` in `pnpm-workspace.yaml` and `test/consumer/pnpm-workspace.yaml` makes pnpm refuse any version
 published less than 7 days ago. Dependabot's cooldown is also 7 days, but it does not hold back security updates and
 this rule does: a security fix younger than 7 days needs an exclusion, as below. With the pinned pnpm 10.34.6 it acts
