@@ -100,15 +100,60 @@ describe("TransactionsListPage", () => {
   });
 
   it("renders the page title and description", () => {
-    const { container } = render(
-      <TransactionsListPage {...driven} transactions={sampleTransactions} data-testid="transaction-list" />,
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
+
+    expect(screen.getByRole("heading", { level: 2, name: "Transactions" })).toBeInTheDocument();
+    expect(screen.getByText("View and manage transaction history across all API endpoints.")).toBeInTheDocument();
+  });
+
+  it("orders its columns: request, response, duration, date", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
+
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Request",
+      "Response",
+      "Duration",
+      "Date",
+    ]);
+  });
+
+  it("shows a transaction's request, response, duration and date in its row", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
+
+    const firstRow = screen.getAllByRole("row")[1];
+    const [request, response, duration, date] = within(firstRow).getAllByRole("cell");
+
+    expect(within(request).getByText("GET")).toBeInTheDocument();
+    expect(within(request).getByText("users-api")).toBeInTheDocument();
+    expect(within(request).getByText("/api/users/123/profile")).toBeInTheDocument();
+    expect(within(response).getByText("200 OK")).toBeInTheDocument();
+    expect(within(duration).getByRole("img", { name: "TPDEX A++, 98 out of 100" })).toBeInTheDocument();
+    expect(within(duration).getByText("15 ms")).toBeInTheDocument();
+    expect(within(date).getByTitle("May 20, 2025, 10:30:00 AM")).toHaveTextContent("May 20, 2025, 10:30:00 AM");
+  });
+
+  it("lays out a transaction row", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
+
+    expect(screen.getAllByRole("row")[1]).toMatchSnapshot();
+  });
+
+  /** The sentence of both paginators, whose numbers sit in elements of their own. */
+  const summaries = (sentence: string) =>
+    screen.queryAllByText(
+      (_, element) => element?.tagName === "P" && element.textContent?.replace(/\s+/g, " ").trim() === sentence,
     );
 
-    expect(screen.getByText("Transactions")).toBeInTheDocument();
-    expect(screen.getByText("View and manage transaction history across all API endpoints.")).toBeInTheDocument();
+  it("sums up the results above and below the list", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
 
-    // Snapshot test
-    expect(container).toMatchSnapshot();
+    expect(summaries("Showing 1 to 10 of 10 results")).toHaveLength(2);
+  });
+
+  it("counts 20 rows per page by default", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} total={45} />);
+
+    expect(summaries("Showing 1 to 20 of 45 results")).toHaveLength(2);
   });
 
   describe("it renders what it is given", () => {

@@ -1,9 +1,10 @@
+import { ExclamationTriangleIcon, InformationCircleIcon, XCircleIcon } from "@heroicons/react/24/outline";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { AlertsPage } from "./AlertsPage";
+import { type Alert, AlertsPage } from "./AlertsPage";
 import { ClientSideAlertsPage } from "./AlertsPage.clientSide.samples";
 import { sampleAlerts, sampleAlertTransactions } from "./AlertsPage.samples";
 
@@ -50,15 +51,28 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
 
 const searchField = () => screen.getByPlaceholderText("Search by endpoint, method, status...");
 
+/** The row of an alert: the positioned box its button stretches over. */
+const rowOf = (name: string) => screen.getByRole("heading", { level: 3, name }).closest<HTMLElement>(".relative")!;
+
+const firstAlertWith = <K extends "severity" | "status">(key: K, value: Alert[K]) =>
+  sampleAlerts.find((alert) => alert[key] === value)!;
+
+const badgeColors = {
+  danger: ["bg-danger-50", "text-danger-700", "ring-danger-600/20"],
+  warning: ["bg-warning-50", "text-warning-700", "ring-warning-600/20"],
+  blue: ["bg-blue-50", "text-blue-700", "ring-blue-600/20"],
+  default: ["bg-gray-50", "text-gray-700", "ring-gray-600/20"],
+};
+
 describe("AlertsPage", () => {
-  it("renders the AlertsPage component", () => {
-    const { container } = render(<AlertsPage alerts={sampleAlerts} />);
-    expect(container).toMatchSnapshot();
+  it("lays out an alert row", () => {
+    render(<AlertsPage alerts={sampleAlerts} />);
+    expect(rowOf(sampleAlerts[0].name)).toMatchSnapshot();
   });
 
   it("displays the page title and description", () => {
     render(<AlertsPage alerts={sampleAlerts} />);
-    expect(screen.getByText("Active & Recent Alerts")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Active & Recent Alerts" })).toBeInTheDocument();
     expect(
       screen.getByText("Monitor and manage API observability alerts. Click on any alert to view related transactions."),
     ).toBeInTheDocument();
@@ -76,14 +90,57 @@ describe("AlertsPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("heads each alert with its name", () => {
+    render(<AlertsPage alerts={sampleAlerts} />);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(
+      sampleAlerts.map((alert) => alert.name),
+    );
+  });
+
+  it.each([
+    ["critical", XCircleIcon, "text-danger-500", badgeColors.danger],
+    ["warning", ExclamationTriangleIcon, "text-warning-500", badgeColors.warning],
+    ["info", InformationCircleIcon, "text-info-500", badgeColors.blue],
+  ] as const)("marks a %s alert with its icon and colours", (severity, Icon, iconColor, classes) => {
+    const expected = render(<Icon />).container.querySelector("svg")!.innerHTML;
+    render(<AlertsPage alerts={sampleAlerts} />);
+    const row = rowOf(firstAlertWith("severity", severity).name);
+    // The severity icon comes first in the row, and has no role or name to query.
+    const icon = row.querySelector("svg")!;
+
+    expect(icon.innerHTML).toBe(expected);
+    expect(icon).toHaveClass(iconColor);
+    expect(within(row).getByText(severity)).toHaveClass(...classes);
+  });
+
+  it.each([
+    ["firing", badgeColors.danger],
+    ["expired", badgeColors.warning],
+    ["archived", badgeColors.blue],
+    ["ignored", badgeColors.default],
+  ] as const)("colours the %s status badge", (status, classes) => {
+    render(<AlertsPage alerts={sampleAlerts} />);
+
+    expect(within(rowOf(firstAlertWith("status", status).name)).getByText(status)).toHaveClass(...classes);
+  });
+
+  it("opens an alert from anywhere on its row", () => {
+    render(<AlertsPage alerts={sampleAlerts} />);
+
+    expect(screen.getByRole("button", { name: sampleAlerts[0].name })).toHaveClass("after:absolute", "after:inset-0");
+  });
+
+  it("passes className and data attributes to its root", () => {
+    const { container } = render(<AlertsPage alerts={sampleAlerts} className="custom-class" data-origin="test" />);
+
+    expect(container.firstChild).toHaveClass("custom-class");
+    expect(container.firstChild).toHaveAttribute("data-origin", "test");
+  });
+
   it("displays alert metadata (endpoints and transaction counts)", () => {
     render(<AlertsPage alerts={sampleAlerts} />);
     expect(screen.getByText("/api/payments")).toBeInTheDocument();
-    expect(screen.getByText("142")).toBeInTheDocument();
-
-    // Check for multiple instances of "transactions" text
-    const transactionTexts = screen.getAllByText(/transactions/);
-    expect(transactionTexts.length).toBeGreaterThan(0);
+    expect(screen.getByText((_, element) => element?.textContent === "142 tx")).toBeInTheDocument();
   });
 
   it("displays the correct alert statuses and severities", () => {
