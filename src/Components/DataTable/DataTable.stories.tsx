@@ -342,3 +342,61 @@ export const LoadingOverRows: Story = {
     isLoading: true,
   },
 };
+
+/**
+ * The width of the primary bar painted at a row's left edge, in CSS pixels, read from a screenshot of the row. Only
+ * the browser test can take one.
+ */
+async function paintedBarWidth(row: Element) {
+  const { page } = await import("vitest/browser");
+  const png = await page.screenshot({ element: row, base64: true, save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${png}`;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  const pixel = (x: number) => context.getImageData(x, Math.floor(image.height / 2), 1, 1).data.join();
+  context.fillStyle = getComputedStyle(row).getPropertyValue("--color-primary-600");
+  context.fillRect(0, 0, image.width, image.height);
+  const bar = pixel(0);
+  context.drawImage(image, 0, 0);
+  const scale = image.width / row.getBoundingClientRect().width;
+  // The screenshot may start a pixel before a row that sits between two pixels, so the bar is counted, not located.
+  const painted = Array.from({ length: Math.round(8 * scale) }, (_, x) => pixel(x)).filter((colour) => colour === bar);
+  return Math.round(painted.length / scale);
+}
+
+const barOnSelectedRowOnly: NonNullable<Story["play"]> = async ({ canvasElement }) => {
+  if (!("__vitest_browser__" in globalThis)) return;
+
+  for (const row of canvasElement.querySelectorAll("tbody tr")) {
+    await expect(await paintedBarWidth(row)).toBe(row.getAttribute("aria-selected") === "true" ? 4 : 0);
+  }
+};
+
+const selectedRow = (firstName: Partial<Column<Musician, unknown>> = {}): Story => ({
+  args: {
+    "aria-label": "Musicians",
+    types: { ...musicianTypes, firstName: { ...musicianTypes.firstName, ...firstName } },
+    selected: musicians[2],
+    onRowClick: () => {},
+  },
+  play: barOnSelectedRowOnly,
+});
+
+/** The selected row's bar, on the left edge of the row. */
+export const SelectedRow: Story = selectedRow();
+
+/** The bar stays when the first column has a shadow of its own. */
+export const SelectedRowShadowedColumn: Story = selectedRow({ className: "shadow-sm" });
+
+/** The bar stays when the first column is hidden, as on a narrow screen here. */
+export const SelectedRowHiddenColumn: Story = {
+  ...selectedRow({ className: "hidden sm:table-cell", headerClassName: "hidden sm:table-cell" }),
+  globals: { viewport: { value: "mobile1" } },
+};
+
+/** The bar stays over a background on the first column. */
+export const SelectedRowTintedColumn: Story = selectedRow({ className: "bg-emerald-50" });
