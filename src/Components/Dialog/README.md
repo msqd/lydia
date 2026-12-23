@@ -100,7 +100,7 @@ and opens once hydrated. Directly inside a Headless UI `Transition` with no `as`
 ([#504](https://github.com/msqd/lydia/issues/504)):
 
 - where `window` is defined, they fail on the server: "Portals are not currently supported by the server renderer";
-- elsewhere, they fail while hydrating: a mismatch, or for `static` alone a throw, as on any client render.
+- elsewhere, they fail while hydrating.
 
 A `Drawer` with `backdrop={false}` uses no portal: the server renders it when open, and it ignores these three props.
 
