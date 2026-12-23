@@ -421,6 +421,12 @@ describe("JsonTreeView row budget", { timeout: 30_000 }, () => {
     expect(screen.getByText(note)).toBeInTheDocument();
   });
 
+  it("does not count the children past the first 500 against the budget", () => {
+    const { container } = render(<JsonTreeView data={[numbers(5_000), numbers(500)]} initiallyExpanded />);
+    expect(rows(container)).toBe(1003);
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
   it("goes on past a node that does not fit, and fills the budget to the last row", () => {
     const data = [numbers(500), numbers(500), numbers(500), numbers(500), numbers(494)];
     const { container } = render(<JsonTreeView data={data} initiallyExpanded />);
@@ -431,7 +437,8 @@ describe("JsonTreeView row budget", { timeout: 30_000 }, () => {
   });
 
   it("opens every node of a level before the next level", () => {
-    const data = { a: { deep: grid(4, 500) }, b: numbers(500) };
+    // Whichever side a depth-first walk starts from, it would spend the budget before reaching b
+    const data = { a: { deep: grid(4, 500) }, b: numbers(500), c: { deep: grid(4, 500) } };
     render(<JsonTreeView data={data} initiallyExpanded />);
     expect(toggle("b")).toHaveTextContent("▼");
   });
