@@ -532,6 +532,18 @@ describe("ContentRenderer", () => {
       expect(downloadedName()).toBe("file.txt");
     });
 
+    it("names a large XML body file.txt", () => {
+      customRender(<ContentRenderer content={"x".repeat(FORMAT_CAP + 1)} mediaType="application/xml" />);
+      expect(downloadedName()).toBe("file.txt");
+    });
+
+    it("names an XML body kept by URL file.txt", () => {
+      customRender(
+        <ContentRenderer mediaType="application/atom+xml" source={{ url: "https://files.example.com/1" }} />,
+      );
+      expect(screen.getByRole("link", { name: /download/i })).toHaveAttribute("download", "file.txt");
+    });
+
     it("names an image after its media type", () => {
       customRender(<ContentRenderer content="data:image/jpeg;base64,/9j/4AAQ" mediaType="image/jpeg" />);
       expect(downloadedName()).toBe("file.jpg");
