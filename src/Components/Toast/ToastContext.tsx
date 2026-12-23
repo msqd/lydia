@@ -12,6 +12,11 @@ export interface ToastItem {
   message?: string;
   duration?: number;
   show: boolean;
+  /**
+   * Called once when the toast closes: by its timer, its close button, Escape, `removeToast` or
+   * `updateToast(id, { show: false })`. Not called for a toast dropped by `maxToasts`, cleared by
+   * `clearAllToasts()` or unmounted with its provider, even while the toast is leaving.
+   */
   onClose?: () => void;
 }
 

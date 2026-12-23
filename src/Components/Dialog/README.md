@@ -91,6 +91,14 @@ function CustomExample() {
 }
 ```
 
+## Server rendering
+
+A `Dialog`, or a `Drawer` with its backdrop, open at its first render (a deep link) is left out of the server render
+and opens once hydrated. A `Drawer` with `backdrop={false}` uses no portal: the server renders it when open.
+
+On a server where `window` is defined, `unmount={false}`, `static` and `open={true}` still make a `Dialog`, or a
+`Drawer` with its backdrop, throw, open or closed ([#504](https://github.com/msqd/lydia/issues/504)).
+
 ## API
 
 ### Dialog Props
