@@ -164,8 +164,8 @@ const SKELETON_ROWS = 5;
 const MAX_SKELETON_ROWS = 10;
 const skeletonRowClasses = "h-10";
 // The selected row's 4 px primary bar: the row is `bg-slate-50` like a hovered one, the bar alone says "selected".
-// Drawn on the row and on its first cell: the consumer's column classes can hide the cell or replace its shadow,
-// and a cell's background covers the row's shadow.
+// Drawn on the row and on its first cell, neither is a duplicate. The cell's: WebKit paints no shadow on a table row,
+// and a cell's background covers the row's. The row's: the consumer's column classes can hide the cell or its shadow.
 const selectedBarClasses = "shadow-[inset_4px_0_0_var(--color-primary-600)]";
 const emptyCellClasses = "h-50 px-2 text-center text-sm font-normal text-gray-500";
 
