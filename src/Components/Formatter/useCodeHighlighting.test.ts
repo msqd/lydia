@@ -1,12 +1,10 @@
 import { renderHook } from "@testing-library/react";
 import { refractor } from "refractor/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FORMAT_CAP, HIGHLIGHT_CAP } from "./bodyLimits";
 import { useCodeHighlighting } from "./useCodeHighlighting";
 
 describe("useCodeHighlighting", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it("splits the content into lines", () => {
     const { result } = renderHook(() => useCodeHighlighting("a\nb\nc", "text"));
     expect(result.current.lines).toEqual(["a", "b", "c"]);

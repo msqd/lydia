@@ -201,7 +201,6 @@ describe("NetworkMap", () => {
         ["Missing node for connection: ghost-entrypoint -> proxy-api"],
         ["Missing node for connection: ghost-proxy -> svc-orders"],
       ]);
-      warn.mockRestore();
     });
 
     const withGhost = (topology: NetworkTopology): NetworkTopology => ({

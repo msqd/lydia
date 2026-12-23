@@ -59,7 +59,6 @@ describe("ContentRenderer", () => {
       rerender(<ContentRenderer content={content} contentType="json" maxHeight={200} />);
 
       expect(stringify.mock.calls.filter(([value]) => value === content)).toHaveLength(afterMount);
-      stringify.mockRestore();
     });
 
     it("renders an array without a content type", () => {

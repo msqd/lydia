@@ -131,10 +131,6 @@ describe("filterTransactions", () => {
         report = vi.spyOn(console, "error").mockImplementation(() => undefined);
       });
 
-      afterEach(() => {
-        report.mockRestore();
-      });
-
       it.each(["banana", "4x", "xx", "6x", "44", "4040", "-4", "--404", "-failure", "", "Failure"])(
         "is reported and ignored: %j",
         (value) => {
@@ -199,10 +195,6 @@ describe("filterTransactions", () => {
 
     beforeEach(() => {
       report = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      report.mockRestore();
     });
 
     it("keeps an hour range as [start, end)", () => {

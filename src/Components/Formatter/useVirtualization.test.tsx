@@ -50,6 +50,5 @@ describe("useVirtualization", () => {
     const box = screen.getByTestId("box");
     const subscriptions = add.mock.calls.filter(([type], call) => type === "scroll" && add.mock.contexts[call] === box);
     expect(subscriptions).toHaveLength(1);
-    add.mockRestore();
   });
 });

@@ -187,8 +187,6 @@ describe("TransactionMetadata", () => {
 
     expect(mockWriteText).toHaveBeenCalledWith("GET /api/users/123");
     expect(await screen.findByText("Transaction URL copied to clipboard")).toBeInTheDocument();
-
-    vi.restoreAllMocks();
   });
 
   it("reports a rejected clipboard write as an error naming the value to copy by hand", async () => {
@@ -205,8 +203,6 @@ describe("TransactionMetadata", () => {
     const alert = await screen.findByText(/GET \/api\/users\/123/, { selector: "p" });
     expect(alert).toBeInTheDocument();
     expect(screen.queryByText(/copied to clipboard/i)).not.toBeInTheDocument();
-
-    vi.restoreAllMocks();
   });
 
   it("keeps the not-copied toast on screen until it is dismissed", async () => {
