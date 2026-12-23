@@ -94,7 +94,7 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
   columns?: Array<keyof (TRow & TComputed)>;
   /**
    * Keys and clicks aimed at a control inside the row act on the control, not the row. Those from outside the row's
-   * DOM, a widget portalled out of a cell (a `Select` list, a `Dialog`), never reach it.
+   * DOM, a widget portalled out of a cell (a `Select` list, a `Dialog`), never call it.
    */
   onRowClick?: (row: TRow) => unknown;
   selected?: TRow;
