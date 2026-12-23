@@ -311,9 +311,10 @@ describe("TransactionMessage resolves its body once", () => {
 });
 
 describe("TransactionMessage malformed headers", () => {
-  // `HeadersDisplay` renders these; it throws on the others, so those are only shown folded.
-  const displayable = [[{}], [{ name: 42, value: "x" }]];
-  const malformed = [...displayable, [null], null, {}, "Content-Type", 42];
+  // `HeadersDisplay` renders these. It throws on `headers` that is not an array (`null`, `{}`, a string, a number), so
+  // those are only shown folded.
+  const displayable = [[{}], [{ name: 42, value: "x" }], [null]];
+  const malformed = [...displayable, null, {}, "Content-Type", 42];
 
   it.each(displayable)("renders a message with no body and headers %j", (...headers) => {
     const raw = { headers } as unknown as HttpMessage;
