@@ -72,9 +72,9 @@ export const TransactionsHistoryView = ({ data, title, className }: Transactions
             {[
               ["Mean duration", meanDuration],
               ["Errors", errorsRate],
-            ].map(([term, value]) => (
-              <div key={term}>
-                <dt className="text-xs text-gray-600">{term}</dt>
+            ].map(([name, value]) => (
+              <div key={name}>
+                <dt className="text-xs text-gray-600">{name}</dt>
                 <dd className="text-sm font-bold">{value}</dd>
               </div>
             ))}

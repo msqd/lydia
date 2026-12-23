@@ -20,8 +20,8 @@ const renderCard = (errorRate: number, { count = 10000, tpdex = 85 } = {}) => {
 
 /** The value the description list gives for a label, read through the `term` and `definition` roles. */
 const valueOf = (label: string) => {
-  const term = screen.getAllByRole("term").find((element) => element.textContent === label);
-  return within(term?.parentElement as HTMLElement).getByRole("definition");
+  const labelled = screen.getAllByRole("term").find((element) => element.textContent === label);
+  return within(labelled?.parentElement as HTMLElement).getByRole("definition");
 };
 
 describe("TransactionsHistoryView", () => {
@@ -78,7 +78,7 @@ describe("TransactionsHistoryView", () => {
     const { container } = renderCard(0);
 
     expect(container.querySelector("dl")).toBeInTheDocument();
-    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Mean duration", "Errors"]);
+    expect(screen.getAllByRole("term").map((element) => element.textContent)).toEqual(["Mean duration", "Errors"]);
     expect(valueOf("Mean duration")).toHaveTextContent("250 ms");
     expect(valueOf("Errors")).toHaveTextContent(formatPercent(0));
   });

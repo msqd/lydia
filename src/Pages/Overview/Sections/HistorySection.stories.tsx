@@ -105,13 +105,13 @@ const expectFiguresLaidOut: Story["play"] = async ({ canvasElement }) => {
     await expect(duration.right).toBeLessThan(errors.left);
 
     for (const pair of list.children) {
-      const [term, value] = [...pair.children] as HTMLElement[];
-      await expect(term.getBoundingClientRect().bottom).toBeLessThanOrEqual(value.getBoundingClientRect().top + 0.5);
-      for (const text of [term, value]) {
+      const [label, value] = [...pair.children] as HTMLElement[];
+      await expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(value.getBoundingClientRect().top + 0.5);
+      for (const text of [label, value]) {
         const lineHeight = Number.parseFloat(getComputedStyle(text).lineHeight);
         await expect(text.getBoundingClientRect().height, `${text.textContent} wraps`).toBeLessThan(lineHeight * 1.5);
       }
-      await expect(getComputedStyle(term).fontSize).toBe("12px");
+      await expect(getComputedStyle(label).fontSize).toBe("12px");
       await expect(getComputedStyle(value).fontSize).toBe("14px");
       await expect(getComputedStyle(value).fontWeight).toBe("700");
     }
