@@ -224,7 +224,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 800px; top: 145px; width: 220px; height: 70px;"
+                style="left: 800px; top: 50px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
@@ -282,7 +282,7 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
               </div>
               <div
                 class="absolute"
-                style="left: 800px; top: 145px; width: 220px; height: 70px;"
+                style="left: 800px; top: 240px; width: 220px; height: 70px;"
               >
                 <div
                   class="border rounded-lg p-3 h-full flex flex-col justify-center bg-green-50 border-green-200"
@@ -361,346 +361,330 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                     />
                   </marker>
                 </defs>
-                <g>
-                  <path
-                    d="M 220 85 C 310 85, 310 180, 400 180"
-                    fill="none"
-                    marker-end="url(#arrowhead)"
-                    opacity="0.8"
-                    stroke="#6366f1"
-                    stroke-width="2"
-                  />
-                </g>
-                <g>
-                  <path
-                    d="M 220 180 C 310 180, 310 180, 400 180"
-                    fill="none"
-                    marker-end="url(#arrowhead)"
-                    opacity="0.8"
-                    stroke="#6366f1"
-                    stroke-width="2"
-                  />
-                </g>
-                <g>
-                  <path
-                    d="M 220 275 C 310 275, 310 180, 400 180"
-                    fill="none"
-                    marker-end="url(#arrowhead)"
-                    opacity="0.8"
-                    stroke="#6366f1"
-                    stroke-width="2"
-                  />
-                </g>
-                <g>
-                  <path
-                    d="M 220 370 C 310 370, 310 370, 400 370"
-                    fill="none"
-                    marker-end="url(#arrowhead)"
-                    opacity="0.8"
-                    stroke="#6366f1"
-                    stroke-width="2"
-                  />
-                </g>
-                <g>
-                  <path
-                    d="M 620 180 C 710 180, 710 180, 800 180"
-                    fill="none"
-                    marker-end="url(#arrowhead)"
-                    opacity="0.8"
-                    stroke="#6366f1"
-                    stroke-width="2"
-                  />
-                  <foreignobject
-                    class="pointer-events-auto"
-                    height="24"
-                    style="overflow: visible;"
-                    width="100"
-                    x="660"
-                    y="168"
+                <path
+                  d="M 220 85 C 310 85, 310 180, 400 180"
+                  fill="none"
+                  marker-end="url(#arrowhead)"
+                  opacity="0.8"
+                  stroke="#6366f1"
+                  stroke-width="2"
+                />
+                <path
+                  d="M 220 180 C 310 180, 310 180, 400 180"
+                  fill="none"
+                  marker-end="url(#arrowhead)"
+                  opacity="0.8"
+                  stroke="#6366f1"
+                  stroke-width="2"
+                />
+                <path
+                  d="M 220 275 C 310 275, 310 180, 400 180"
+                  fill="none"
+                  marker-end="url(#arrowhead)"
+                  opacity="0.8"
+                  stroke="#6366f1"
+                  stroke-width="2"
+                />
+                <path
+                  d="M 220 370 C 310 370, 310 370, 400 370"
+                  fill="none"
+                  marker-end="url(#arrowhead)"
+                  opacity="0.8"
+                  stroke="#6366f1"
+                  stroke-width="2"
+                />
+                <path
+                  d="M 620 180 C 710 180, 710 85, 800 85"
+                  fill="none"
+                  marker-end="url(#arrowhead)"
+                  opacity="0.8"
+                  stroke="#6366f1"
+                  stroke-width="2"
+                />
+                <path
+                  d="M 620 180 C 710 180, 710 180, 800 180"
+                  fill="none"
+                  marker-end="url(#arrowhead)"
+                  opacity="0.8"
+                  stroke="#6366f1"
+                  stroke-width="2"
+                />
+                <path
+                  d="M 620 180 C 710 180, 710 275, 800 275"
+                  fill="none"
+                  marker-end="url(#arrowhead)"
+                  opacity="0.8"
+                  stroke="#6366f1"
+                  stroke-width="2"
+                />
+                <path
+                  d="M 620 370 C 710 370, 710 370, 800 370"
+                  fill="none"
+                  marker-end="url(#arrowhead)"
+                  opacity="0.8"
+                  stroke="#6366f1"
+                  stroke-width="2"
+                />
+                <foreignobject
+                  class="pointer-events-auto"
+                  height="24"
+                  style="overflow: visible;"
+                  width="100"
+                  x="660"
+                  y="120.5"
+                >
+                  <div
+                    class="relative w-fit"
+                    data-headlessui-state=""
                   >
-                    <div
-                      class="relative w-fit"
+                    <label
+                      class="sr-only"
                       data-headlessui-state=""
+                      for="headlessui-listbox-button-[id-1]"
+                      id="headlessui-label-[id-2]"
                     >
-                      <label
-                        class="sr-only"
-                        data-headlessui-state=""
-                        for="headlessui-listbox-button-[id-1]"
-                        id="headlessui-label-[id-2]"
-                      >
-                        Circuit breaker state
-                      </label>
-                      <button
-                        aria-expanded="false"
-                        aria-haspopup="listbox"
-                        aria-labelledby="headlessui-label-[id-2] headlessui-listbox-button-[id-1]"
-                        class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
-                        data-headlessui-state=""
-                        id="headlessui-listbox-button-[id-1]"
-                        type="button"
+                      Circuit breaker state
+                    </label>
+                    <button
+                      aria-expanded="false"
+                      aria-haspopup="listbox"
+                      aria-labelledby="headlessui-label-[id-2] headlessui-listbox-button-[id-1]"
+                      class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
+                      data-headlessui-state=""
+                      id="headlessui-listbox-button-[id-1]"
+                      type="button"
+                    >
+                      <span
+                        class="flex min-w-0 flex-1 items-center gap-2"
                       >
                         <span
-                          class="flex min-w-0 flex-1 items-center gap-2"
+                          class="flex items-center space-x-1"
                         >
                           <span
-                            class="flex items-center space-x-1"
+                            class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                            data-testid="badge-success"
                           >
-                            <span
-                              class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
-                              data-testid="badge-success"
-                            >
-                              ●
-                            </span>
-                            <span
-                              class="text-xs font-normal text-gray-600"
-                            >
-                              1.2%
-                            </span>
+                            ●
+                          </span>
+                          <span
+                            class="text-xs font-normal text-gray-600"
+                          >
+                            1.2%
                           </span>
                         </span>
-                        <svg
-                          aria-hidden="true"
-                          class="size-4 shrink-0 text-gray-400"
-                          data-slot="icon"
-                          fill="currentColor"
-                          viewBox="0 0 16 16"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            clip-rule="evenodd"
-                            d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
-                            fill-rule="evenodd"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </foreignobject>
-                </g>
-                <g>
-                  <path
-                    d="M 620 180 C 710 180, 710 180, 800 180"
-                    fill="none"
-                    marker-end="url(#arrowhead)"
-                    opacity="0.8"
-                    stroke="#6366f1"
-                    stroke-width="2"
-                  />
-                  <foreignobject
-                    class="pointer-events-auto"
-                    height="24"
-                    style="overflow: visible;"
-                    width="100"
-                    x="660"
-                    y="168"
-                  >
-                    <div
-                      class="relative w-fit"
-                      data-headlessui-state=""
-                    >
-                      <label
-                        class="sr-only"
-                        data-headlessui-state=""
-                        for="headlessui-listbox-button-[id-3]"
-                        id="headlessui-label-[id-4]"
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        class="size-4 shrink-0 text-gray-400"
+                        data-slot="icon"
+                        fill="currentColor"
+                        viewBox="0 0 16 16"
+                        xmlns="http://www.w3.org/2000/svg"
                       >
-                        Circuit breaker state
-                      </label>
-                      <button
-                        aria-expanded="false"
-                        aria-haspopup="listbox"
-                        aria-labelledby="headlessui-label-[id-4] headlessui-listbox-button-[id-3]"
-                        class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
-                        data-headlessui-state=""
-                        id="headlessui-listbox-button-[id-3]"
-                        type="button"
+                        <path
+                          clip-rule="evenodd"
+                          d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
+                          fill-rule="evenodd"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </foreignobject>
+                <foreignobject
+                  class="pointer-events-auto"
+                  height="24"
+                  style="overflow: visible;"
+                  width="100"
+                  x="660"
+                  y="168"
+                >
+                  <div
+                    class="relative w-fit"
+                    data-headlessui-state=""
+                  >
+                    <label
+                      class="sr-only"
+                      data-headlessui-state=""
+                      for="headlessui-listbox-button-[id-3]"
+                      id="headlessui-label-[id-4]"
+                    >
+                      Circuit breaker state
+                    </label>
+                    <button
+                      aria-expanded="false"
+                      aria-haspopup="listbox"
+                      aria-labelledby="headlessui-label-[id-4] headlessui-listbox-button-[id-3]"
+                      class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
+                      data-headlessui-state=""
+                      id="headlessui-listbox-button-[id-3]"
+                      type="button"
+                    >
+                      <span
+                        class="flex min-w-0 flex-1 items-center gap-2"
                       >
                         <span
-                          class="flex min-w-0 flex-1 items-center gap-2"
+                          class="flex items-center space-x-1"
                         >
                           <span
-                            class="flex items-center space-x-1"
+                            class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                            data-testid="badge-success"
                           >
-                            <span
-                              class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
-                              data-testid="badge-success"
-                            >
-                              ●
-                            </span>
-                            <span
-                              class="text-xs font-normal text-gray-600"
-                            >
-                              0.8%
-                            </span>
+                            ●
+                          </span>
+                          <span
+                            class="text-xs font-normal text-gray-600"
+                          >
+                            0.8%
                           </span>
                         </span>
-                        <svg
-                          aria-hidden="true"
-                          class="size-4 shrink-0 text-gray-400"
-                          data-slot="icon"
-                          fill="currentColor"
-                          viewBox="0 0 16 16"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            clip-rule="evenodd"
-                            d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
-                            fill-rule="evenodd"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </foreignobject>
-                </g>
-                <g>
-                  <path
-                    d="M 620 180 C 710 180, 710 180, 800 180"
-                    fill="none"
-                    marker-end="url(#arrowhead)"
-                    opacity="0.8"
-                    stroke="#6366f1"
-                    stroke-width="2"
-                  />
-                  <foreignobject
-                    class="pointer-events-auto"
-                    height="24"
-                    style="overflow: visible;"
-                    width="100"
-                    x="660"
-                    y="168"
-                  >
-                    <div
-                      class="relative w-fit"
-                      data-headlessui-state=""
-                    >
-                      <label
-                        class="sr-only"
-                        data-headlessui-state=""
-                        for="headlessui-listbox-button-[id-5]"
-                        id="headlessui-label-[id-6]"
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        class="size-4 shrink-0 text-gray-400"
+                        data-slot="icon"
+                        fill="currentColor"
+                        viewBox="0 0 16 16"
+                        xmlns="http://www.w3.org/2000/svg"
                       >
-                        Circuit breaker state
-                      </label>
-                      <button
-                        aria-expanded="false"
-                        aria-haspopup="listbox"
-                        aria-labelledby="headlessui-label-[id-6] headlessui-listbox-button-[id-5]"
-                        class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
-                        data-headlessui-state=""
-                        id="headlessui-listbox-button-[id-5]"
-                        type="button"
+                        <path
+                          clip-rule="evenodd"
+                          d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
+                          fill-rule="evenodd"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </foreignobject>
+                <foreignobject
+                  class="pointer-events-auto"
+                  height="24"
+                  style="overflow: visible;"
+                  width="100"
+                  x="660"
+                  y="215.5"
+                >
+                  <div
+                    class="relative w-fit"
+                    data-headlessui-state=""
+                  >
+                    <label
+                      class="sr-only"
+                      data-headlessui-state=""
+                      for="headlessui-listbox-button-[id-5]"
+                      id="headlessui-label-[id-6]"
+                    >
+                      Circuit breaker state
+                    </label>
+                    <button
+                      aria-expanded="false"
+                      aria-haspopup="listbox"
+                      aria-labelledby="headlessui-label-[id-6] headlessui-listbox-button-[id-5]"
+                      class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
+                      data-headlessui-state=""
+                      id="headlessui-listbox-button-[id-5]"
+                      type="button"
+                    >
+                      <span
+                        class="flex min-w-0 flex-1 items-center gap-2"
                       >
                         <span
-                          class="flex min-w-0 flex-1 items-center gap-2"
+                          class="flex items-center space-x-1"
                         >
                           <span
-                            class="flex items-center space-x-1"
+                            class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-danger-50 text-danger-700 ring-danger-600/20 text-xs px-1 py-0"
+                            data-testid="badge-danger"
                           >
-                            <span
-                              class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-danger-50 text-danger-700 ring-danger-600/20 text-xs px-1 py-0"
-                              data-testid="badge-danger"
-                            >
-                              ○
-                            </span>
-                            <span
-                              class="text-xs font-normal text-gray-600"
-                            >
-                              15.3%
-                            </span>
+                            ○
+                          </span>
+                          <span
+                            class="text-xs font-normal text-gray-600"
+                          >
+                            15.3%
                           </span>
                         </span>
-                        <svg
-                          aria-hidden="true"
-                          class="size-4 shrink-0 text-gray-400"
-                          data-slot="icon"
-                          fill="currentColor"
-                          viewBox="0 0 16 16"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            clip-rule="evenodd"
-                            d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
-                            fill-rule="evenodd"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </foreignobject>
-                </g>
-                <g>
-                  <path
-                    d="M 620 370 C 710 370, 710 370, 800 370"
-                    fill="none"
-                    marker-end="url(#arrowhead)"
-                    opacity="0.8"
-                    stroke="#6366f1"
-                    stroke-width="2"
-                  />
-                  <foreignobject
-                    class="pointer-events-auto"
-                    height="24"
-                    style="overflow: visible;"
-                    width="100"
-                    x="660"
-                    y="358"
-                  >
-                    <div
-                      class="relative w-fit"
-                      data-headlessui-state=""
-                    >
-                      <label
-                        class="sr-only"
-                        data-headlessui-state=""
-                        for="headlessui-listbox-button-[id-7]"
-                        id="headlessui-label-[id-8]"
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        class="size-4 shrink-0 text-gray-400"
+                        data-slot="icon"
+                        fill="currentColor"
+                        viewBox="0 0 16 16"
+                        xmlns="http://www.w3.org/2000/svg"
                       >
-                        Circuit breaker state
-                      </label>
-                      <button
-                        aria-expanded="false"
-                        aria-haspopup="listbox"
-                        aria-labelledby="headlessui-label-[id-8] headlessui-listbox-button-[id-7]"
-                        class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
-                        data-headlessui-state=""
-                        id="headlessui-listbox-button-[id-7]"
-                        type="button"
+                        <path
+                          clip-rule="evenodd"
+                          d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
+                          fill-rule="evenodd"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </foreignobject>
+                <foreignobject
+                  class="pointer-events-auto"
+                  height="24"
+                  style="overflow: visible;"
+                  width="100"
+                  x="660"
+                  y="358"
+                >
+                  <div
+                    class="relative w-fit"
+                    data-headlessui-state=""
+                  >
+                    <label
+                      class="sr-only"
+                      data-headlessui-state=""
+                      for="headlessui-listbox-button-[id-7]"
+                      id="headlessui-label-[id-8]"
+                    >
+                      Circuit breaker state
+                    </label>
+                    <button
+                      aria-expanded="false"
+                      aria-haspopup="listbox"
+                      aria-labelledby="headlessui-label-[id-8] headlessui-listbox-button-[id-7]"
+                      class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
+                      data-headlessui-state=""
+                      id="headlessui-listbox-button-[id-7]"
+                      type="button"
+                    >
+                      <span
+                        class="flex min-w-0 flex-1 items-center gap-2"
                       >
                         <span
-                          class="flex min-w-0 flex-1 items-center gap-2"
+                          class="flex items-center space-x-1"
                         >
                           <span
-                            class="flex items-center space-x-1"
+                            class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                            data-testid="badge-success"
                           >
-                            <span
-                              class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
-                              data-testid="badge-success"
-                            >
-                              ●
-                            </span>
-                            <span
-                              class="text-xs font-normal text-gray-600"
-                            >
-                              2.1%
-                            </span>
+                            ●
+                          </span>
+                          <span
+                            class="text-xs font-normal text-gray-600"
+                          >
+                            2.1%
                           </span>
                         </span>
-                        <svg
-                          aria-hidden="true"
-                          class="size-4 shrink-0 text-gray-400"
-                          data-slot="icon"
-                          fill="currentColor"
-                          viewBox="0 0 16 16"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            clip-rule="evenodd"
-                            d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
-                            fill-rule="evenodd"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </foreignobject>
-                </g>
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        class="size-4 shrink-0 text-gray-400"
+                        data-slot="icon"
+                        fill="currentColor"
+                        viewBox="0 0 16 16"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          clip-rule="evenodd"
+                          d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
+                          fill-rule="evenodd"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </foreignobject>
               </svg>
             </div>
           </div>

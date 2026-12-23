@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { EndpointNode } from "./EndpointNode";
 import { EntrypointNode } from "./EntrypointNode";
 import { NetworkEdges } from "./NetworkEdges";
+import { layoutTop, pickerHeight, placePickers, stackApart } from "./networkLayout";
 import { ProxyNode } from "./ProxyNode";
 
 export interface NetworkMapProps {
@@ -26,8 +27,7 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
   const nodeWidth = Math.min(220, columnWidth - 20); // Max 220px, but adapt to container
   const nodeHeight = 70;
   const nodeSpacing = 25;
-  const headerHeight = 30;
-  const startY = headerHeight + 20;
+  const startY = layoutTop;
 
   // Position entrypoints in a vertical stack
   const entrypointPositions = topology.entrypoints.map((node, index) => ({
@@ -38,8 +38,18 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
     height: nodeHeight,
   }));
 
+  // Nodes of one column that would overlap are stacked around where they were.
+  const unstack = <Node extends { y: number }>(nodes: Node[]) => {
+    const tops = stackApart(
+      nodes.map((node) => node.y),
+      nodeHeight,
+      nodeHeight + nodeSpacing,
+    );
+    return nodes.map((node, index) => ({ ...node, y: tops[index] }));
+  };
+
   // Position proxies (center them based on connected entrypoints)
-  const proxyPositions = topology.proxies.map((proxy, index) => {
+  const wantedProxyPositions = topology.proxies.map((proxy, index) => {
     const connectedEntrypoints = topology.connections
       .filter((conn) => conn.to === proxy.id && conn.type === "entrypoint-proxy")
       .flatMap((conn) => entrypointPositions.find((ep) => ep.id === conn.from) ?? []);
@@ -59,8 +69,10 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
     };
   });
 
+  const proxyPositions = unstack(wantedProxyPositions);
+
   // Position endpoints (center them based on connected proxies)
-  const endpointPositions = topology.endpoints.map((endpoint, index) => {
+  const wantedEndpointPositions = topology.endpoints.map((endpoint, index) => {
     const connectedProxies = topology.connections
       .filter((conn) => conn.to === endpoint.id && conn.type === "proxy-endpoint")
       .flatMap((conn) => proxyPositions.find((p) => p.id === conn.from) ?? []);
@@ -82,7 +94,7 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
   return {
     entrypoints: entrypointPositions,
     proxies: proxyPositions,
-    endpoints: endpointPositions,
+    endpoints: unstack(wantedEndpointPositions),
   };
 }
 
@@ -101,11 +113,11 @@ export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
   const totalHeight = useMemo(
     () =>
       Math.max(
-        ...positions.entrypoints.map((p) => p.y + p.height),
-        ...positions.proxies.map((p) => p.y + p.height),
-        ...positions.endpoints.map((p) => p.y + p.height),
+        0,
+        ...[...positions.entrypoints, ...positions.proxies, ...positions.endpoints].map((p) => p.y + p.height),
+        ...placePickers(connections, positions).flatMap((picker) => (picker ? picker.y + pickerHeight : [])),
       ) + 50,
-    [positions],
+    [connections, positions],
   );
 
   const padding = columnsPadding;
