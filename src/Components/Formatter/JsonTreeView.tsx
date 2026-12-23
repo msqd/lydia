@@ -11,12 +11,12 @@ export interface JsonTreeViewProps extends Omit<ComponentProps<"div">, "onChange
   data: unknown;
 
   /**
-   * Whether nodes should be initially expanded
+   * Whether nodes should be initially expanded, up to 2,000 rows across the tree
    */
   initiallyExpanded?: boolean;
 
   /**
-   * Maximum nesting depth to show expanded (after this depth, nodes will be collapsed)
+   * Maximum nesting depth to show expanded (after this depth, nodes will be collapsed), up to 2,000 rows across the tree
    */
   expandedDepth?: number;
 
@@ -36,6 +36,13 @@ const MAX_DEPTH = 64;
 
 // Children drawn per node, then per "Show more" click, so a huge array or object never mounts all at once
 const BATCH_SIZE = 500;
+
+// Rows the automatic expansion mounts across the whole tree, the root included
+const ROW_BUDGET = 2000;
+
+// A node the automatic expansion opens, holding those of its children it opens too, by key: a key may hold a dot, and
+// one object may appear under several keys
+type Plan = Map<string, Plan>;
 
 // Node types for rendering
 type NodeType = "object" | "array" | "string" | "number" | "boolean" | "null";
@@ -61,20 +68,22 @@ export function JsonTreeView({
     }
   }, [data]);
 
+  const { plan, isCut } = useMemo(
+    () => planExpansion(jsonData, initiallyExpanded, expandedDepth),
+    [jsonData, initiallyExpanded, expandedDepth],
+  );
+
   return (
     <div
       className={twMerge("font-mono text-sm text-gray-800 p-4 bg-white rounded-md border border-gray-200", className)}
       {...props}
     >
-      <JsonNode
-        data={jsonData}
-        name="root"
-        path="$"
-        initiallyExpanded={initiallyExpanded}
-        expandedDepth={expandedDepth}
-        depth={0}
-        onValueClick={onValueClick}
-      />
+      {isCut && (
+        <p className="mb-2 font-sans text-xs text-gray-500 whitespace-normal">
+          Large document: some items start collapsed.
+        </p>
+      )}
+      <JsonNode data={jsonData} name="root" path="$" plan={plan} depth={0} onValueClick={onValueClick} />
     </div>
   );
 }
@@ -83,16 +92,16 @@ interface JsonNodeProps {
   data: unknown;
   name: string;
   path: string;
-  initiallyExpanded: boolean;
-  expandedDepth: number;
+  // Absent for a node the automatic expansion leaves closed
+  plan?: Plan;
   depth: number;
   onValueClick?: (path: string, value: unknown) => void;
 }
 
-function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, onValueClick }: JsonNodeProps) {
-  // Determine if this node should be initially expanded based on depth
-  const shouldExpand = initiallyExpanded || depth < expandedDepth;
-  const [isExpanded, setIsExpanded] = useState(shouldExpand);
+function JsonNode({ data, name, path, plan, depth, onValueClick }: JsonNodeProps) {
+  // The node follows the plan until the user toggles it
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const isExpanded = toggled ?? plan !== undefined;
   const [shown, setShown] = useState(BATCH_SIZE);
   // Index of the first row the last "Show more" added, which takes the focus the button leaves
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
@@ -122,7 +131,7 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
 
   // Toggle expansion
   const toggleExpand = () => {
-    setIsExpanded(!isExpanded);
+    setToggled(!isExpanded);
   };
 
   // Handle click on a primitive value
@@ -184,8 +193,7 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
           data={value}
           name={childName}
           path={childPath}
-          initiallyExpanded={initiallyExpanded}
-          expandedDepth={expandedDepth}
+          plan={plan?.get(childName)}
           depth={depth + 1}
           onValueClick={onValueClick}
         />
@@ -275,6 +283,47 @@ function JsonNode({ data, name, path, initiallyExpanded, expandedDepth, depth, o
       )}
     </div>
   );
+}
+
+// Opens nodes level by level, in document order, while their first batch of children fits the row budget. Only the
+// children of an opened node are visited, so the walk is bounded by the budget, however large the document.
+function planExpansion(data: unknown, initiallyExpanded: boolean, expandedDepth: number) {
+  const opens = (depth: number) => initiallyExpanded || depth < expandedDepth;
+  // The root's first batch always fits: with no deeper level to open, nothing is read
+  if (!opens(1)) return { plan: opens(0) ? (new Map() as Plan) : undefined, isCut: false };
+
+  const top: Plan = new Map();
+  const queue = [{ value: data, name: "root", siblings: top, depth: 0 }];
+  let rows = 1;
+  let isCut = false;
+  // The queue grows while it is read, which makes the walk breadth-first
+  for (const { value, name, siblings, depth } of queue) {
+    const nodeType = getNodeType(value);
+    if (!opens(depth) || (nodeType !== "object" && nodeType !== "array")) continue;
+
+    const keys = nodeType === "object" ? Object.keys(value as object) : null;
+    const size = keys ? keys.length : (value as unknown[]).length;
+    const cost = depth < MAX_DEPTH ? Math.min(size, BATCH_SIZE) : 0;
+    if (rows + cost > ROW_BUDGET) {
+      isCut = true;
+      continue;
+    }
+    rows += cost;
+    const plan: Plan = new Map();
+    siblings.set(name, plan);
+    if (!opens(depth + 1)) continue;
+
+    for (let index = 0; index < cost; index++) {
+      const childName = keys ? keys[index] : `${index}`;
+      try {
+        const child = (value as Record<string, unknown>)[childName];
+        queue.push({ value: child, name: childName, siblings: plan, depth: depth + 1 });
+      } catch {
+        // A getter that throws: rendering reads it only if the node is open, and fails there if so
+      }
+    }
+  }
+  return { plan: top.get("root"), isCut };
 }
 
 // The count and closing bracket a collapsed node shows after its opening bracket
