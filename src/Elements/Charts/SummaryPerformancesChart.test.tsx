@@ -15,6 +15,12 @@ vi.mock("echarts-for-react/lib/core.js", () => ({
   )),
 }));
 
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
+
 describe("SummaryPerformancesChart", () => {
   const mockData = [
     { value: 95, datetime: "2025-06-04T10:00:00Z" },
@@ -35,11 +41,12 @@ describe("SummaryPerformancesChart", () => {
 
     const calls = vi.mocked(ReactEChartsCore).mock.calls;
     const option = calls[calls.length - 1][0].option as { xAxis: { data: string[] } };
-    expect(option.xAxis.data).toEqual(
-      mockData.map(({ datetime }) =>
-        new Date(datetime).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
-      ),
-    );
+    // Some ICU versions put a narrow no-break space before AM.
+    expect(option.xAxis.data.map((label) => label.replace(/\u202f/g, " "))).toEqual([
+      "10:00 AM",
+      "10:05 AM",
+      "10:10 AM",
+    ]);
   });
 
   describe("colours", () => {
