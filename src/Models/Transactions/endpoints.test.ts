@@ -1,3 +1,4 @@
+import { BLANK_NAMES } from "@msqd/lydia/hostileInputs.test-utils";
 import { describe, expect, it } from "vitest";
 import { apiNameOf, apiOf, endpointsOf, isUnder, segmentsOf, UNKNOWN_API } from "./endpoints";
 import { MAX_TREE_DEPTH } from "./treeDepth";
@@ -17,23 +18,10 @@ const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
 });
 
 // Raw data may carry anything as an `apiName`: each of these is no API name at all.
-const NOT_A_NAME: [string, unknown][] = [
-  ["empty", ""],
-  ["spaces only", "  "],
-  ["a no-break space only", "\u00a0"],
-  ["a C0 control only", "\u0001"],
-  ["a no-break space then a C0 control", "\u00a0\u0001"],
-  ["a C0 control then a no-break space", "\u0001\u00a0"],
-  ["a C0 control between spaces", " \u001f "],
-  ["C0 controls and whitespace", "\t\u0000\n"],
-  ["a number", 7],
-  ["null", null],
-  ["undefined", undefined],
-  ["an object", { name: "payments" }],
-];
+const NOT_A_NAME: unknown[] = [...BLANK_NAMES, 7, null, undefined, { name: "payments" }];
 
 describe("apiNameOf", () => {
-  it.each(NOT_A_NAME)("%s is the unknown API", (_label, value) => {
+  it.each(NOT_A_NAME)("%j is the unknown API", (value) => {
     expect(apiNameOf(value)).toBe(UNKNOWN_API);
   });
 
@@ -60,7 +48,7 @@ describe("apiOf", () => {
 describe("an API name that is no name, for every user of the rule", () => {
   const sel = { type: "api" as const, apiName: UNKNOWN_API, segments: [] };
 
-  it.each(NOT_A_NAME)("%s: apiOf, endpointsOf and isUnder agree on the unknown API", (_label, apiName) => {
+  it.each(NOT_A_NAME)("%j: apiOf, endpointsOf and isUnder agree on the unknown API", (apiName) => {
     const t = transaction({ url: "/api/x", apiName: apiName as string });
     expect(apiOf(t)).toBe(UNKNOWN_API);
     expect(endpointsOf([t])).toEqual([{ apiName: UNKNOWN_API, segments: ["api", "x"], count: 1 }]);

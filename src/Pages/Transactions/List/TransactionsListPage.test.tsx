@@ -1,3 +1,4 @@
+import { HOSTILE_REQUEST_TARGETS } from "@msqd/lydia/hostileInputs.test-utils";
 import { sampleTransactions } from "@msqd/lydia/Models/Transactions/transactions.samples";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -608,18 +609,15 @@ describe("pagination landmarks of a named page", () => {
 });
 
 describe("TransactionsListPage with a hostile request target", () => {
-  it.each(["//[x", "http://[::1", "//a b/", "/static/../../etc/passwd", "http://other-host/x?y=1"])(
-    "renders the row of %j as received",
-    (url) => {
-      const transactions = [{ ...sampleTransactions[0], url }, ...sampleTransactions.slice(1)];
+  it.each(HOSTILE_REQUEST_TARGETS)("renders the row of %j as received", (url) => {
+    const transactions = [{ ...sampleTransactions[0], url }, ...sampleTransactions.slice(1)];
 
-      const { container } = render(<TransactionsListPage {...driven} transactions={transactions} />);
+    const { container } = render(<TransactionsListPage {...driven} transactions={transactions} />);
 
-      const shown = Array.from(container.querySelectorAll("[title]"))
-        .filter((element) => element.getAttribute("title") === url)
-        .map((element) => element.textContent)
-        .join("");
-      expect(shown).toBe(url);
-    },
-  );
+    const shown = Array.from(container.querySelectorAll("[title]"))
+      .filter((element) => element.getAttribute("title") === url)
+      .map((element) => element.textContent)
+      .join("");
+    expect(shown).toBe(url);
+  });
 });

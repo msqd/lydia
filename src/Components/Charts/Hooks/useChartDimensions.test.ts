@@ -1,4 +1,5 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
+import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useChartDimensions } from "./useChartDimensions";
 
@@ -73,30 +74,24 @@ describe("useChartDimensions", () => {
   });
 
   it("should set up ResizeObserver when available", () => {
-    const mockObserve = vi.fn();
-    const mockDisconnect = vi.fn();
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observe;
+        disconnect = disconnect;
+        unobserve = vi.fn();
+      },
+    );
+    const Chart = () => createElement("div", { ref: useChartDimensions().containerRef, "data-testid": "chart" });
 
-    mockResizeObserver.mockReturnValue({
-      observe: mockObserve,
-      disconnect: mockDisconnect,
-      unobserve: vi.fn(),
-    });
+    const { getByTestId, unmount } = render(createElement(Chart));
 
-    const { result, unmount } = renderHook(() => useChartDimensions());
-
-    // Create a mock container element
-    const mockElement = {
-      offsetWidth: 800,
-      offsetHeight: 400,
-    };
-
-    act(() => {
-      // Simulate ref being set
-      (result.current.containerRef as any).current = mockElement;
-    });
-
-    // Cleanup
+    expect(observe).toHaveBeenCalledWith(getByTestId("chart"));
+    expect(disconnect).not.toHaveBeenCalled();
     unmount();
+    expect(disconnect).toHaveBeenCalled();
   });
 
   it("should handle window resize events", () => {

@@ -1,3 +1,4 @@
+import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { CodeLanguage } from "./useCodeHighlighting";
@@ -63,16 +64,10 @@ describe("VirtualizedCodeView", () => {
   });
 
   it("draws markup as text", () => {
-    const { container } = render(
-      <View
-        lines={["<script>alert(1)</script>", "<img src=x onerror=alert(1)>"]}
-        language="html"
-        containerHeight={400}
-      />,
-    );
+    const { container } = render(<View lines={HOSTILE_MARKUP} language="html" containerHeight={400} />);
 
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("img")).toBeNull();
-    expect(container).toHaveTextContent("<script>alert(1)</script>");
+    for (const markup of HOSTILE_MARKUP) expect(container).toHaveTextContent(markup);
   });
 });

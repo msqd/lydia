@@ -1,4 +1,5 @@
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { HOSTILE_MARKUP, HOSTILE_URLS } from "@msqd/lydia/hostileInputs.test-utils";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
@@ -205,22 +206,17 @@ describe("ContentRenderer", () => {
       expect(screen.getByTitle("PDF Preview")).toBeInTheDocument();
     });
 
-    it("shows HTML as source text, never as markup", () => {
-      const { container } = customRender(
-        <ContentRenderer
-          content={'<img src=x onerror="alert(1)"><script>alert(2)</script><b>bold</b>'}
-          mediaType="text/html; charset=utf-8"
-        />,
-      );
-      expect(screen.getByText(/alert\(2\)/)).toBeInTheDocument();
+    it.each(HOSTILE_MARKUP)("shows the HTML %j as source text, never as markup", (markup) => {
+      const content = `${markup}<b>bold</b>`;
+      const { container } = customRender(<ContentRenderer content={content} mediaType="text/html; charset=utf-8" />);
+      expect(container).toHaveTextContent(content);
       expect(container.querySelector("script, img, b, iframe, object, embed")).toBeNull();
     });
 
-    it("shows JSON text that looks like markup as text", () => {
-      const { container } = customRender(
-        <ContentRenderer content={{ html: "<script>alert(1)</script>" }} mediaType="application/json" />,
-      );
-      expect(container.querySelector("script")).toBeNull();
+    it.each(HOSTILE_MARKUP)("shows JSON holding %j as text", (html) => {
+      const { container } = customRender(<ContentRenderer content={{ html }} mediaType="application/json" />);
+      expect(container).toHaveTextContent(JSON.stringify(html));
+      expect(container.querySelector("script, img")).toBeNull();
     });
   });
 
@@ -427,14 +423,7 @@ describe("ContentRenderer", () => {
     });
 
     describe("hostile URL", () => {
-      it.each([
-        ["javascript:alert(1)"],
-        ["JaVaScRiPt:alert(1)"],
-        ["java\tscript:alert(1)"],
-        [" javascript:alert(1)"],
-        ["data:text/html,<script>alert(1)</script>"],
-        ["vbscript:msgbox(1)"],
-      ])("never makes %j a link", (url) => {
+      it.each(HOSTILE_URLS)("never makes %j a link", (url) => {
         const { container } = customRender(
           <ContentRenderer mediaType="application/octet-stream" source={{ url, size: 1 }} />,
         );
@@ -444,15 +433,12 @@ describe("ContentRenderer", () => {
         expectNoRequest(container);
       });
 
-      it.each([["javascript:alert(1)"], ["data:image/svg+xml,<svg onload=alert(1)>"]])(
-        "never makes %j an image source",
-        (url) => {
-          const { container } = customRender(<ContentRenderer mediaType="image/png" source={{ url }} />);
-          expect(container.querySelector("img, a")).toBeNull();
-          expect(screen.getByText("image/png · size unknown")).toBeInTheDocument();
-          expect(screen.getByText("Content not shown.")).toBeInTheDocument();
-        },
-      );
+      it.each(HOSTILE_URLS)("never makes %j an image source", (url) => {
+        const { container } = customRender(<ContentRenderer mediaType="image/png" source={{ url }} />);
+        expect(container.querySelector("img, a")).toBeNull();
+        expect(screen.getByText("image/png · size unknown")).toBeInTheDocument();
+        expect(screen.getByText("Content not shown.")).toBeInTheDocument();
+      });
     });
   });
 
