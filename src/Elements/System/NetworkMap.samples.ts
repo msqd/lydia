@@ -55,3 +55,48 @@ export const sampleTopology: NetworkTopology = {
     },
   ],
 };
+
+/** Proxies `p-1`… and endpoints `s-1`…, each proxy fed by its own entrypoint, joined by the given `[proxy, endpoint]` pairs. */
+export function buildTopology(proxies: number, endpoints: number, links: Array<[number, number]>): NetworkTopology {
+  const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
+  return {
+    entrypoints: numbers(proxies).map((n) => ({ id: `e-${n}`, name: `entry-${n}`, port: 8080, path: `/api/${n}` })),
+    proxies: numbers(proxies).map((n) => ({ id: `p-${n}`, name: `Proxy ${n}`, implementation: "harp" })),
+    endpoints: numbers(endpoints).map((n) => ({
+      id: `s-${n}`,
+      name: `Service ${n}`,
+      url: `service-${n}:8080`,
+      health: "healthy",
+    })),
+    connections: [
+      ...numbers(proxies).map((n) => ({ from: `e-${n}`, to: `p-${n}`, type: "entrypoint-proxy" as const })),
+      ...links.map(([proxy, endpoint]) => ({
+        from: `p-${proxy}`,
+        to: `s-${endpoint}`,
+        type: "proxy-endpoint" as const,
+        circuitBreaker: { status: "closed" as const, failureRate: proxy + endpoint / 10 },
+      })),
+    ],
+  };
+}
+
+/** A topology where no two nodes and no two pickers overlap: its positions are the plain averages. */
+export const clearTopology: NetworkTopology = {
+  entrypoints: ["a", "b", "c", "d"].map((id) => ({ id, name: `entry-${id}`, port: 8080, path: `/${id}` })),
+  proxies: [
+    { id: "p-1", name: "Proxy 1", implementation: "harp" },
+    { id: "p-2", name: "Proxy 2", implementation: "harp" },
+  ],
+  endpoints: [
+    { id: "s-1", name: "Service 1", url: "service-1:8080", health: "healthy" },
+    { id: "s-2", name: "Service 2", url: "service-2:8080", health: "healthy" },
+    { id: "s-3", name: "Service 3", url: "service-3:8080", health: "healthy" },
+  ],
+  connections: [
+    { from: "a", to: "p-1", type: "entrypoint-proxy" },
+    { from: "b", to: "p-1", type: "entrypoint-proxy" },
+    { from: "d", to: "p-2", type: "entrypoint-proxy" },
+    { from: "p-1", to: "s-1", type: "proxy-endpoint", circuitBreaker: { status: "closed", failureRate: 1 } },
+    { from: "p-2", to: "s-2", type: "proxy-endpoint", circuitBreaker: { status: "closed", failureRate: 2 } },
+  ],
+};

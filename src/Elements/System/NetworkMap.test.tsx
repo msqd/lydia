@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { NetworkMap } from "./NetworkMap";
-import { sampleTopology } from "./NetworkMap.samples";
+import { clearTopology, sampleTopology } from "./NetworkMap.samples";
 
 // The assertions read formatted text: pin its locale, whatever the machine's.
 vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
@@ -19,7 +19,26 @@ const pickOpenOnFirstEdge = async () => {
 
 const failureRates = () => screen.getAllByText(/^\d+\.\d%$/).map((el) => el.textContent);
 
+const topNodeOf = (name: string) => (screen.getByText(name).closest(".absolute") as HTMLElement).style.top;
+
+const pickerTops = (container: HTMLElement) =>
+  [...container.querySelectorAll("foreignObject")].map((picker) => picker.getAttribute("y"));
+
 describe("NetworkMap", () => {
+  it("keeps every position of a topology where nothing overlaps", () => {
+    const { container } = render(<NetworkMap topology={clearTopology} />);
+
+    expect(["a", "b", "c", "d"].map((id) => topNodeOf(`entry-${id}`))).toEqual(["50px", "145px", "240px", "335px"]);
+    // Proxy 1 sits between its two entrypoints, Proxy 2 level with its own.
+    expect([topNodeOf("Proxy 1"), topNodeOf("Proxy 2")]).toEqual(["97.5px", "335px"]);
+    expect([topNodeOf("Service 1"), topNodeOf("Service 2"), topNodeOf("Service 3")]).toEqual([
+      "97.5px",
+      "335px",
+      "240px",
+    ]);
+    expect(pickerTops(container)).toEqual(["120.5", "358"]);
+  });
+
   it("shows the new edges when the topology connections change", () => {
     const { rerender } = render(<NetworkMap topology={sampleTopology} />);
     expect(failureRates()).toEqual(["1.2%", "0.8%", "15.3%", "2.1%"]);
@@ -99,8 +118,6 @@ describe("NetworkMap", () => {
   });
 
   describe("a connection from a node the topology does not hold", () => {
-    const topNodeOf = (name: string) => (screen.getByText(name).closest(".absolute") as HTMLElement).style.top;
-
     const withGhost = (topology: NetworkTopology): NetworkTopology => ({
       ...topology,
       connections: [
