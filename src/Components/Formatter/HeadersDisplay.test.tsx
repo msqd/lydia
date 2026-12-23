@@ -1,3 +1,4 @@
+import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { HeadersDisplay } from "./HeadersDisplay";
@@ -151,8 +152,7 @@ describe("HeadersDisplay diff mode", () => {
     expect(screen.queryByRole("img", { name: "added" })).not.toBeInTheDocument();
   });
 
-  it("renders a hostile value as text", () => {
-    const hostile = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
+  it.each(HOSTILE_MARKUP)("renders the hostile value %j as text", (hostile) => {
     const { container } = render(<HeadersDisplay headers={[h("x", hostile)]} baseline={[h("x", "<b>old</b>")]} />);
     expect(screen.getByText(hostile)).toBeInTheDocument();
     expect(screen.getByText("<b>old</b>")).toBeInTheDocument();

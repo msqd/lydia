@@ -1,4 +1,5 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
+import { HOSTILE_REQUEST_TARGETS } from "@msqd/lydia/hostileInputs.test-utils";
 import { formatDuration } from "@msqd/lydia/Models/Formatting";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
@@ -337,20 +338,17 @@ describe("TransactionMetadata", () => {
 });
 
 describe("TransactionMetadata with a hostile request target", () => {
-  it.each(["//[x", "http://[::1", "//a b/", "/static/../../etc/passwd", "http://other-host/x?y=1"])(
-    "renders %j as received",
-    (url) => {
-      const { container } = customRender(
-        <ToastProvider>
-          <TransactionMetadata transaction={{ ...mockTransaction, url }} />
-        </ToastProvider>,
-      );
+  it.each(HOSTILE_REQUEST_TARGETS)("renders %j as received", (url) => {
+    const { container } = customRender(
+      <ToastProvider>
+        <TransactionMetadata transaction={{ ...mockTransaction, url }} />
+      </ToastProvider>,
+    );
 
-      const shown = Array.from(container.querySelectorAll("[title]"))
-        .filter((element) => element.getAttribute("title") === url)
-        .map((element) => element.textContent)
-        .join("");
-      expect(shown).toBe(url);
-    },
-  );
+    const shown = Array.from(container.querySelectorAll("[title]"))
+      .filter((element) => element.getAttribute("title") === url)
+      .map((element) => element.textContent)
+      .join("");
+    expect(shown).toBe(url);
+  });
 });

@@ -1,4 +1,5 @@
 import { FORMAT_CAP, PREVIEW_SIZE } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import { fireEvent } from "@testing-library/react";
 import { refractor } from "refractor/core";
@@ -12,20 +13,21 @@ vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
   return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
 });
 
-const hostile = `<script>alert(1)</script><img src=x onerror="alert(1)">`;
-const bigHtml = `${hostile}${"y".repeat(FORMAT_CAP)}`;
+const overCap = (markup: string) => `${markup}${"y".repeat(FORMAT_CAP)}`;
+const bigHtml = overCap(HOSTILE_MARKUP.join(""));
 
 describe("body too large to format", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("shows only the start of the body, as text", () => {
+  it.each(HOSTILE_MARKUP)("shows only the start of a body opening with %j, as text", (markup) => {
+    const body = overCap(markup);
     const highlight = vi.spyOn(refractor, "highlight");
-    const { container } = customRender(<ContentRenderer content={bigHtml} contentType="html" />);
+    const { container } = customRender(<ContentRenderer content={body} contentType="html" />);
 
     const preview = screen.getByLabelText("Body preview");
-    expect(preview.textContent).toBe(bigHtml.slice(0, PREVIEW_SIZE));
+    expect(preview.textContent).toBe(body.slice(0, PREVIEW_SIZE));
     expect(screen.getByRole("status")).toHaveTextContent(
-      `Showing the first ${formatFileSize(PREVIEW_SIZE)} of ${formatFileSize(bigHtml.length)}.`,
+      `Showing the first ${formatFileSize(PREVIEW_SIZE)} of ${formatFileSize(body.length)}.`,
     );
     expect(container.querySelector("script, img")).toBeNull();
     expect(highlight).not.toHaveBeenCalled();

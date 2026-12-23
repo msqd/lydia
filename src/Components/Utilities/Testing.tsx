@@ -16,8 +16,8 @@ export function customRender(ui: ReactElement, options?: RenderOptions): RenderR
 /**
  * Stubs the computed style so theme tokens resolve to the given values. jsdom loads no stylesheet and computes no
  * `oklch()`, so a token would otherwise resolve to nothing. The map is read at call time: mutate it to retheme.
- * Undo with `restoreThemeTokens()`, which leaves other mocks alone (`vi.restoreAllMocks()` would also reset a
- * mocked module's implementation).
+ * The spy is restored before each test (`restoreMocks`), so call this in the test or in `beforeEach`;
+ * `restoreThemeTokens()` undoes it within a test and leaves other spies alone.
  */
 export function stubThemeTokens(tokens: Record<string, string>) {
   themeSpy?.mockRestore();

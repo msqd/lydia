@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import React from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, within } from "storybook/test";
 import { Checkbox } from "../Inputs/Checkbox";
+import { Select } from "../Inputs/Select";
 import type { BaseRow, Column } from "./DataTable";
 import { columnsFor, DataTable } from "./DataTable";
 
@@ -216,6 +217,50 @@ export const ControlsInRows: Story = {
     await expect(box).toBeChecked();
     await userEvent.click(atCentre(box)!);
     await expect(box).not.toBeChecked();
+  },
+};
+
+function SeatSelect({ firstName }: { firstName: string }) {
+  const [seat, setSeat] = React.useState("left");
+  return (
+    <Select
+      label=""
+      aria-label={`Seat of ${firstName}`}
+      options={[
+        { value: "left", label: "Left" },
+        { value: "right", label: "Right" },
+      ]}
+      value={seat}
+      onChange={setSeat}
+      triggerClassName="w-28"
+    />
+  );
+}
+
+/** A widget opened from a cell in a portal acts on its own: picking an option of its list does not open the row. */
+export const SelectInRows: Story = {
+  args: {
+    "aria-label": "Musicians",
+    onRowClick: fn(),
+    types: {
+      ...musicianTypes,
+      country: musicianColumn({
+        label: "Seat",
+        get: (row) => row.firstName,
+        format: (firstName) => <SeatSelect firstName={firstName} />,
+      }),
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const row = within(canvasElement).getAllByRole("row")[1];
+    const trigger = within(row).getByRole("button", { name: /Seat of John/ });
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole("option", { name: "Right" }));
+    await expect(trigger).toHaveTextContent("Right");
+    await expect(args.onRowClick).not.toHaveBeenCalled();
+
+    await userEvent.click(within(row).getByText("Coltrane"));
+    await expect(args.onRowClick).toHaveBeenCalledTimes(1);
   },
 };
 

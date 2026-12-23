@@ -1,9 +1,9 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": {
-    "enabled": false,
+    "enabled": true,
     "clientKind": "git",
-    "useIgnoreFile": false
+    "useIgnoreFile": true
   },
   "files": {
     "ignoreUnknown": false,
@@ -69,35 +69,25 @@
       }
     }
   },
+  // The test-file globs below are NOT_SHIPPED (scripts/not-shipped.ts) in Biome's dialect, anchored to script
+  // extensions; src/package-exports.test.ts compares the two.
   "overrides": [
     {
-      // A component declared inside a component is redefined on every render. Shipped source only: keep
-      // these globs in step with NOT_SHIPPED in scripts/not-shipped.ts (tests, stories, samples, bench,
-      // test-utils, Testing, test-d, snapshots).
+      // A component declared inside a component is redefined on every render. Shipped source only.
       "includes": [
         "src/**",
-        "!**/*.stories.*",
-        "!**/*.test.*",
-        "!**/*.test-d.*",
-        "!**/*.bench.*",
-        "!**/*.samples.*",
-        "!**/*.test-utils.*",
-        "!**/Testing.*",
+        "!**/*.{stories,test,test-d,bench,samples,test-utils}.{ts,tsx,js,jsx,d.ts,d.tsx,d.js,d.jsx}",
+        "!**/Testing.{ts,tsx,js,jsx,d.ts,d.tsx,d.js,d.jsx}",
         "!**/__snapshots__/**"
       ],
       "linter": { "rules": { "correctness": { "noComponentHookFactories": "error" } } }
     },
     {
       // Tests, stories and their helpers cast fixtures, mock browser APIs and assert with `!`: `any` and `!` there
-      // are no hole in shipped code, where both are errors. Same globs as NOT_SHIPPED in scripts/not-shipped.ts.
+      // are no hole in shipped code, where both are errors.
       "includes": [
-        "**/*.stories.*",
-        "**/*.test.*",
-        "**/*.test-d.*",
-        "**/*.bench.*",
-        "**/*.samples.*",
-        "**/*.test-utils.*",
-        "**/Testing.*",
+        "**/*.{stories,test,test-d,bench,samples,test-utils}.{ts,tsx,js,jsx,d.ts,d.tsx,d.js,d.jsx}",
+        "**/Testing.{ts,tsx,js,jsx,d.ts,d.tsx,d.js,d.jsx}",
         "**/__snapshots__/**"
       ],
       "linter": {
