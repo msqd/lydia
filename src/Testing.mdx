@@ -151,18 +151,14 @@ JUnit report:
   run: pnpm test:all --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
 ```
 
-A later step runs the unit tests again, instrumented, and fails below the thresholds in `vitest.config.ts`:
+A later step runs the unit tests again, instrumented, and fails when `src/Models` or
+`src/Components/Formatter` falls below its thresholds in `vitest.config.ts`:
 
 ```yaml
 - name: Check coverage
   timeout-minutes: 10
   run: pnpm test:coverage
 ```
-
-| Files | Lines | Branches | Functions | Statements |
-| --- | --- | --- | --- | --- |
-| `src/Models/**` | 99% | 97% | 98% | 99% |
-| `src/Components/Formatter/**` | 96% | 96% | 100% | 96% |
 
 ## Test Configuration
 
