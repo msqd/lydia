@@ -819,7 +819,9 @@ describe("DataTable", () => {
     const keys = ["Enter", " ", "ArrowDown", "ArrowUp", "Home", "End"];
 
     it.each(keys)("leaves the key %j from a portalled element alone", (key) => {
-      const onRowClick = renderCell(() => <>{createPortal(<div data-testid="outside" tabIndex={-1} />, document.body)}</>);
+      const onRowClick = renderCell(() => (
+        <>{createPortal(<div data-testid="outside" tabIndex={-1} />, document.body)}</>
+      ));
       const outside = screen.getAllByTestId("outside")[0];
       outside.focus();
 
