@@ -20,6 +20,9 @@ export interface DialogProps extends BaseModalProps {
 /**
  * Dialog component for displaying modal dialogs and popovers.
  *
+ * Open at its first render, it is left out of the server render and opens once hydrated. `unmount={false}`, `static`
+ * and `open={true}` still throw on a server where `window` is defined, open or closed (#504).
+ *
  * @example
  * ```tsx
  * const [isOpen, setIsOpen] = useState(false);

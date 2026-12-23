@@ -20,9 +20,11 @@ There is no visual regression or screenshot comparison. Rendering is covered by 
 The following test commands are available:
 
 - `pnpm test` - Run unit tests, without building (the suites titled `needs pnpm build` skip until `pnpm build` has run); `pnpm test <name>` runs the matching files only
+- `pnpm test:coverage` - Run unit tests with coverage, report in `coverage/`; the thresholds hold for the full run
+  only, so it fails with a name
 - `pnpm test:update` - Run unit tests and update snapshots
 - `pnpm test:storybook` - Run the stories as tests in Chromium; `pnpm test:storybook <name>` runs the matching ones
-- `pnpm test:storybook:update` - Run the story tests and update snapshots
+- `pnpm test:storybook:update` - Run the story tests with `-u`; no story takes a snapshot, so there is none to update
 - `pnpm test:all` - Run unit and story tests; `make test-all` is the same
 
 Story tests need Playwright's Chromium: `pnpm exec playwright install chromium` and, for the system libraries,
@@ -34,6 +36,10 @@ Story tests need Playwright's Chromium: `pnpm exec playwright install chromium` 
 
 Unit tests are written using Vitest and React Testing Library. A test sits beside the file it
 tests, with a `.test.ts` or `.test.tsx` suffix. There are no `__tests__` directories.
+
+In unit tests, an `act(...)` warning fails the test that produced it, and Vitest restores spies and stubbed globals
+before each test: set them in the test or in `beforeEach`. More in
+[Tests and stories](https://github.com/msqd/lydia/blob/main/docs/development/contributing.md#tests-and-stories).
 
 ```tsx
 // Button.test.tsx
@@ -98,8 +104,12 @@ it("already forbids past dates when asked to", () => {
 });
 ```
 
-A server render never runs effects, so it shows exactly what the browser paints first. A component
-that derives the value during render passes; one that corrects it afterwards fails, which is the
+A server render never runs effects, so it shows what a component renders before any of them has corrected it.
+That is not always what the browser paints first. A `Dialog`, or a `Drawer` with its backdrop, open at its first
+render is left out of the server render, while a client render that is not a hydration shows it in its first commit.
+Layout effects, Headless UI's among them, also run before the browser paints.
+
+A component that derives the value during render passes; one that corrects it afterwards fails, which is the
 whole point of the probe. It is also what a consumer rendering this library on the server gets, so
 it covers a real scenario rather than only a diagnostic one.
 
@@ -140,6 +150,19 @@ JUnit report:
 - name: Run tests
   run: pnpm test:all --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
 ```
+
+A later step runs the unit tests again, instrumented, and fails below the thresholds in `vitest.config.ts`:
+
+```yaml
+- name: Check coverage
+  timeout-minutes: 10
+  run: pnpm test:coverage
+```
+
+| Files | Lines | Branches | Functions | Statements |
+| --- | --- | --- | --- | --- |
+| `src/Models/**` | 99% | 97% | 98% | 99% |
+| `src/Components/Formatter/**` | 96% | 96% | 100% | 96% |
 
 ## Test Configuration
 

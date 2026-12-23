@@ -127,9 +127,13 @@ addToast({
   // Optional fields
   message: "Your changes have been saved.", // Additional details
   duration: 3000, // Override default duration in milliseconds (0 for no auto-dismiss), see "Duration"
-  onClose: () => console.log("Toast closed"), // Callback when toast is closed
+  onClose: () => console.log("Toast closed"), // Called when the toast closes, see below
 });
 ```
+
+`onClose` is called once when the toast closes: by its timer, its close button, Escape, `removeToast` or
+`updateToast(id, { show: false })`. It is not called for a toast dropped by `maxToasts`, cleared by
+`clearAllToasts()` or unmounted with its provider, even while the toast is leaving.
 
 ## Duration
 

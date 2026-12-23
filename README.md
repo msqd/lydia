@@ -123,6 +123,7 @@ function App() {
 - **Run unit tests only**: `pnpm test`
 - **Run story tests only** (browser): `pnpm test:storybook`
 - **Run unit and story tests**: `pnpm test:all`
+- **Run unit tests with coverage**: `pnpm test:coverage`
 - **Run tests in watch mode**: `pnpm test:watch`
 - **Update test snapshots**: `pnpm test:update` (generated ids become `[id-N]`, see [snapshot ids](docs/development/contributing.md#snapshot-ids))
 - **Type checking**: `pnpm types`
