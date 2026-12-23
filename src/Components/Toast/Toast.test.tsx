@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
+import { invalidDurations } from "./duration.samples";
 import { Toast } from "./Toast";
 
 // Headless UI's Transition is mocked so a closing toast is gone at once rather than after an
@@ -145,6 +146,31 @@ describe("Toast Component", () => {
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(invalidDurations)("closes after 5000 ms with a duration of %s", (_, value) => {
+    render(<Toast id="t" type="info" title="Toast" show={true} duration={value as number} onClose={mockOnClose} />);
+
+    act(() => {
+      vi.advanceTimersByTime(4999);
+    });
+    expect(mockOnClose).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays up with a duration of 0", () => {
+    render(<Toast id="t" type="info" title="Toast" show={true} duration={0} onClose={mockOnClose} />);
+
+    act(() => {
+      vi.advanceTimersByTime(2147483647);
+    });
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(mockOnClose).not.toHaveBeenCalled();
   });
 
   it("keeps its dismiss timer running across re-renders", () => {

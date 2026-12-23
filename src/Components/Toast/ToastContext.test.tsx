@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import type React from "react";
 import { Fragment, memo, StrictMode, useState } from "react";
 import { vi } from "vitest";
+import { invalidDurations } from "./duration.samples";
 import { ToastProvider, useErrorToast, useInfoToast, useSuccessToast, useToast, useWarningToast } from "./ToastContext";
 
 describe("ToastContext", () => {
@@ -488,6 +489,151 @@ describe("ToastContext", () => {
       act(() => result.current.removeToast(id));
 
       expect(result.current.removeToast).toBe(removeToast);
+    });
+  });
+
+  describe("duration", () => {
+    const renderToasts = (props: { defaultDuration?: unknown; maxToasts?: number } = {}) =>
+      renderHook(() => useToast(), {
+        wrapper: ({ children }) => (
+          <ToastProvider {...(props as { defaultDuration?: number })}>{children}</ToastProvider>
+        ),
+      });
+    type Toasts = ReturnType<typeof renderToasts>["result"];
+
+    const add = (result: Toasts, duration: unknown, title = "Saved") => {
+      let id = "";
+      act(() => {
+        id = result.current.addToast({ type: "info", title, duration: duration as number });
+      });
+      return id;
+    };
+    const update = (result: Toasts, id: string, duration: unknown) =>
+      act(() => result.current.updateToast(id, { duration: duration as number }));
+    const advance = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
+    const titles = (result: Toasts) => result.current.toasts.map((t) => t.title);
+
+    const expectClosedAfter = async (result: Toasts, milliseconds: number) => {
+      await advance(milliseconds - 1);
+      // A dismissed toast stays up while it leaves, so presence alone would miss an early close: look for the leave
+      const toast = screen.getByRole("alert");
+      expect(toast).not.toHaveAttribute("data-leave");
+      expect(result.current.toasts).toHaveLength(1);
+      await advance(1);
+      expect(toast).toHaveAttribute("data-leave");
+      await advance(1000);
+      expect(result.current.toasts).toHaveLength(0);
+    };
+
+    it.each(invalidDurations)("uses the provider's defaultDuration for a toast duration of %s", async (_, value) => {
+      const { result } = renderToasts({ defaultDuration: 8000 });
+      add(result, value);
+
+      expect(result.current.toasts[0].duration).toBe(8000);
+      await expectClosedAfter(result, 8000);
+    });
+
+    it.each(invalidDurations)("uses 5000 for a defaultDuration of %s", async (_, value) => {
+      const { result } = renderToasts({ defaultDuration: value });
+      add(result, undefined);
+
+      expect(result.current.toasts[0].duration).toBe(5000);
+      await expectClosedAfter(result, 5000);
+    });
+
+    it.each([
+      ["a toast duration", { defaultDuration: 8000 }, 0],
+      ["a defaultDuration", { defaultDuration: 0 }, undefined],
+    ])("keeps a toast up with %s of 0", async (_, props, duration) => {
+      const { result } = renderToasts(props);
+      add(result, duration);
+
+      await advance(2147483647);
+
+      expect(result.current.toasts).toHaveLength(1);
+    });
+
+    it("accepts the largest timer delay", async () => {
+      const { result } = renderToasts();
+      add(result, 2147483647);
+
+      expect(result.current.toasts[0].duration).toBe(2147483647);
+      await expectClosedAfter(result, 2147483647);
+    });
+
+    it.each(invalidDurations)("closes a persistent toast updated to %s after the default", async (_, value) => {
+      const { result } = renderToasts({ defaultDuration: 8000 });
+      const id = add(result, 0);
+
+      update(result, id, value);
+
+      expect(result.current.toasts[0].duration).toBe(8000);
+      await expectClosedAfter(result, 8000);
+    });
+
+    it("restarts a running timer when updateToast changes the duration", async () => {
+      const { result } = renderToasts();
+      const id = add(result, 3000);
+      await advance(2000);
+
+      update(result, id, Number.NaN);
+
+      await expectClosedAfter(result, 5000);
+    });
+
+    it("leaves a running timer alone when the update resolves to the same duration", async () => {
+      const { result } = renderToasts();
+      const id = add(result, 5000);
+      await advance(2000);
+
+      update(result, id, Number.NaN);
+
+      await expectClosedAfter(result, 3000);
+    });
+
+    it("keeps the duration when updateToast does not name it", async () => {
+      const { result } = renderToasts();
+      const id = add(result, 0);
+
+      act(() => result.current.updateToast(id, { title: "Updated" }));
+
+      await advance(1000);
+      expect(result.current.toasts[0].duration).toBe(0);
+    });
+
+    it.each([undefined, null])("ignores an update of %s", async (change) => {
+      const { result } = renderToasts();
+      const id = add(result, 3000);
+      await advance(2000);
+      const before = result.current.toasts;
+
+      act(() => result.current.updateToast(id, change as unknown as object));
+
+      expect(result.current.toasts).toEqual(before);
+      await expectClosedAfter(result, 1000);
+    });
+
+    it("never drops a toast updated to 0", async () => {
+      const { result } = renderToasts({ maxToasts: 1 });
+      update(result, add(result, 3000, "Kept"), 0);
+
+      add(result, 3000, "Next");
+      await advance(1000);
+
+      expect(titles(result)).toEqual(["Kept", "Next"]);
+    });
+
+    it.each([
+      ["added with", (result: Toasts) => add(result, Number.NaN, "Kept")],
+      ["updated to", (result: Toasts) => update(result, add(result, 3000, "Kept"), Number.NaN)],
+    ])("never drops a toast %s an invalid duration when the default is persistent", async (_, arrange) => {
+      const { result } = renderToasts({ defaultDuration: 0, maxToasts: 1 });
+      arrange(result);
+
+      add(result, 3000, "Next");
+      await advance(1000);
+
+      expect(titles(result)).toEqual(["Kept", "Next"]);
     });
   });
 
