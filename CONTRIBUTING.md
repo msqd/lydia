@@ -24,7 +24,7 @@ Install with `pnpm install --frozen-lockfile`.
 | `pnpm bench` | Run the benches. CPU-heavy: it runs on one worker. |
 | `pnpm storybook` | Build Storybook. Check that it builds; the development server is `pnpm dev`. |
 | `pnpm build` | Build the library. |
-| `pnpm check` | Lint and format the JS, TS and JSON files in the scope of `files.includes` in `biome.jsonc`, **rewriting files** (`biome check --write`), then type-check. |
+| `pnpm check` | Lint and format the JS, TS and JSON files in the scope of `files.includes` in `biome.jsonc`, minus what `.gitignore` files and `.git/info/exclude` ignore, **rewriting files** (`biome check --write`), then type-check. |
 | `pnpm check-ci` | The same lint and format check without rewriting; a warning fails it. Fix it, or ignore it in place with `biome-ignore` and its reason. |
 | `pnpm types` | Type-check; writes nothing to `dist/`. |
 | `make qa` | Types, lint, all tests, and both builds. |
