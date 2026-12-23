@@ -2,7 +2,7 @@ import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TransactionMessage } from "./TransactionMessage";
 
 const message: HttpMessage = {
@@ -214,5 +214,98 @@ describe("TransactionMessage body kind and source", () => {
   it("shows no body section without a body or a source", () => {
     render(<TransactionMessage title="Response" message={{ headers: [] }} />);
     expect(screen.queryByText("Body")).not.toBeInTheDocument();
+  });
+});
+
+describe("TransactionMessage one size per body", () => {
+  const MISSING = Symbol("missing");
+  const invalidSizes = [MISSING, null, "", "  ", "abc", "12", {}, -1, 1.5, Number.NaN];
+  // A header value is a string: anything else, or anything but digits, counts as absent.
+  const invalidLengths = [MISSING, null, "", "  ", "abc", 12, true, "-1", "1.5", "NaN"];
+
+  interface Sizes {
+    source?: unknown;
+    message?: unknown;
+    length?: unknown;
+  }
+
+  const sourceMessage = ({ source = MISSING, message = MISSING, length = MISSING }: Sizes) =>
+    ({
+      headers: length === MISSING ? [] : [{ name: "Content-Length", value: length }],
+      mediaType: "application/pdf",
+      source: { url: "https://files.test/report.pdf", ...(source === MISSING ? {} : { size: source }) },
+      ...(message === MISSING ? {} : { size: message }),
+    }) as unknown as HttpMessage;
+
+  const headerSize = () => screen.getByText("Body").nextElementSibling?.textContent;
+
+  const expectSize = (sizes: Sizes, size: number | undefined) => {
+    render(<TransactionMessage title="Response" message={sourceMessage(sizes)} />);
+    expect(headerSize()).toBe(size === undefined ? undefined : formatFileSize(size));
+    expect(screen.getByText(/^application\/pdf · /).textContent).toBe(
+      `application/pdf · ${size === undefined ? "size unknown" : formatFileSize(size)}`,
+    );
+  };
+
+  it("takes source.size ahead of message.size and Content-Length", () => {
+    expectSize({ source: 100, message: 5000, length: "9000" }, 100);
+  });
+
+  it("takes message.size ahead of Content-Length", () => {
+    expectSize({ message: 5000, length: "9000" }, 5000);
+  });
+
+  it("takes Content-Length when it is the only size", () => {
+    expectSize({ length: "9000" }, 9000);
+  });
+
+  it("takes a Content-Length made of digits between spaces", () => {
+    expectSize({ length: " 12 " }, 12);
+  });
+
+  it.each([
+    ["source.size", { source: 0, message: 5, length: "9" }],
+    ["message.size", { message: 0, length: "9" }],
+    ["Content-Length", { length: "0" }],
+  ])("takes a %s of 0 as a size", (_, sizes) => {
+    expectSize(sizes, 0);
+  });
+
+  it.each(invalidSizes)("skips a source.size of %s", (source) => {
+    expectSize({ source, message: 5000, length: "9000" }, 5000);
+  });
+
+  it.each(invalidSizes)("skips a message.size of %s", (message) => {
+    expectSize({ message, length: "9000" }, 9000);
+  });
+
+  it.each(invalidSizes)("has no size with a source.size and a message.size of %s", (value) => {
+    expectSize({ source: value, message: value }, undefined);
+  });
+
+  it.each(invalidLengths)("has no size with a Content-Length of %s", (length) => {
+    expectSize({ length }, undefined);
+  });
+
+  it("ignores source.size for a body in memory", () => {
+    const message: HttpMessage = {
+      headers: [{ name: "Content-Length", value: "9000" }],
+      body: "[Binary data]",
+      mediaType: "application/octet-stream",
+      source: { url: "https://files.test/report.pdf", size: 100 },
+    };
+    render(<TransactionMessage title="Response" message={message} />);
+    expect(headerSize()).toBe(formatFileSize(9000));
+    expect(screen.getByText(`Size: ${formatFileSize(9000)}`)).toBeInTheDocument();
+  });
+});
+
+describe("TransactionMessage resolves its body once", () => {
+  it.each(["application/json", "application/octet-stream"])("stringifies an object body of %s once", (mediaType) => {
+    const body = { id: 7 };
+    const stringify = vi.spyOn(JSON, "stringify");
+    render(<TransactionMessage title="Response" message={{ headers: [], body, mediaType }} />);
+    expect(stringify.mock.calls.filter(([value]) => value === body)).toHaveLength(1);
+    stringify.mockRestore();
   });
 });

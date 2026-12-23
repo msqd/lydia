@@ -3,12 +3,11 @@ import { HeadersDisplay } from "@msqd/lydia/Components/Formatter";
 import { Subheading } from "@msqd/lydia/Components/Typography/HeadingLevel";
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
-import { bodySize } from "@msqd/lydia/Models/Http/bodySize";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
-import { type ComponentProps, useMemo } from "react";
+import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
-import { resolveBody } from "./Utils/bodyKind";
-import { ContentRenderer } from "./Utils/ContentRenderer";
+import { useResolvedBody } from "./Utils/bodyKind";
+import { ResolvedContent } from "./Utils/ContentRenderer";
 
 export interface TransactionMessageProps extends ComponentProps<"div"> {
   /** Section title, e.g. "Request" or "Response". */
@@ -32,23 +31,18 @@ export function TransactionMessage({
   className,
   ...props
 }: TransactionMessageProps) {
-  const { previewed } = useMemo(
-    () =>
-      resolveBody({
-        content: message.body,
-        contentType: message.contentType,
-        mediaType: message.mediaType,
-        source: message.source,
-        headers: message.headers,
-      }),
-    [message],
-  );
-
-  const size = bodySize(message.size, undefined);
+  const body = useResolvedBody({
+    content: message.body,
+    contentType: message.contentType,
+    mediaType: message.mediaType,
+    source: message.source,
+    headers: message.headers,
+    size: message.size,
+  });
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>
-      <Foldable title={title} defaultOpen={defaultOpen && !previewed}>
+      <Foldable title={title} defaultOpen={defaultOpen && !body.previewed}>
         <div className="space-y-4">
           <div>
             <Subheading className="text-sm font-medium text-gray-900 mb-2">Headers</Subheading>
@@ -70,14 +64,11 @@ export function TransactionMessage({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <Subheading className="text-sm font-medium text-gray-900">Body</Subheading>
-                {size !== undefined && <span className="text-xs text-gray-500">{formatFileSize(size)}</span>}
+                {body.size !== undefined && <span className="text-xs text-gray-500">{formatFileSize(body.size)}</span>}
               </div>
-              <ContentRenderer
+              <ResolvedContent
+                body={body}
                 content={message.body}
-                contentType={message.contentType}
-                mediaType={message.mediaType}
-                source={message.source}
-                size={message.size}
                 headers={message.headers}
                 maxHeight={maxContentHeight}
               />
