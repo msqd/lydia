@@ -20,6 +20,7 @@ Install with `pnpm install --frozen-lockfile`.
 | `pnpm test <name>` | Unit tests; omit the name to run them all. It does not build: the suites that read `dist/` skip, titled `needs pnpm build`; they read whatever `dist/` is on disk, so run `pnpm build` first after a change, alone (it empties `dist/`). |
 | `pnpm test:storybook <name>` | Story tests in a browser; omit the name to run them all. |
 | `pnpm test:all` | Unit and story tests. |
+| `pnpm test:coverage` | Unit tests with coverage, report in `coverage/`. The thresholds hold for the full run only: with a name, the report still counts every shipped file, so they fail. |
 | `pnpm test:update` | Update the unit snapshots. |
 | `pnpm bench` | Run the benches. CPU-heavy: it runs on one worker. |
 | `pnpm storybook` | Build Storybook. Check that it builds; the development server is `pnpm dev`. |
