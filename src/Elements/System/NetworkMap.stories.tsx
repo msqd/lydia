@@ -53,7 +53,7 @@ export const Constrained: Story = {
     ),
   ],
   parameters: {
-    layout: "centered",
+    layout: "padded",
   },
 };
 
@@ -61,6 +61,7 @@ export const Constrained: Story = {
 export const Narrow: Story = {
   args: {},
   decorators: [(Story) => <div style={{ width: narrowFrameWidth }}>{Story()}</div>],
+  tags: ["!autodocs"],
   play: async ({ canvasElement }) => {
     const box = scrollBox(canvasElement);
     const frame = canvasElement.firstElementChild as HTMLElement;
@@ -70,10 +71,11 @@ export const Narrow: Story = {
     // The page does not scroll sideways.
     await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
     // The first column starts at the card's content edge, no margin of its own.
-    const card = box.parentElement as HTMLElement;
+    // The box sits in the card's unpadded inner div: the padding is the card's own, one level up.
+    const card = box.parentElement?.parentElement as HTMLElement;
+    const contentEdge = card.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(card).paddingLeft);
     const heading = within(box).getByText("Entrypoints");
-    const gap = heading.getBoundingClientRect().left - card.getBoundingClientRect().left;
-    await expect(gap).toBeLessThanOrEqual(16);
+    await expect(heading.getBoundingClientRect().left - contentEdge).toBeLessThanOrEqual(4);
     // Every node stays reachable by scrolling.
     box.scrollLeft = box.scrollWidth;
     await expect(within(box).getByText("Endpoints")).toBeInTheDocument();
