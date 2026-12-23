@@ -15,18 +15,20 @@ export const layoutTop = 50;
  * @returns the new tops, in the order of `tops`.
  */
 export function stackApart(tops: number[], height: number, step: number): number[] {
-  type Group = { members: number[]; sum: number };
-  // `members` run from the highest: a box alone is its own floor, so it stays.
-  const topOf = ({ members, sum }: Group) =>
-    Math.max(Math.min(layoutTop, tops[members[0]]), sum / members.length - (step * (members.length - 1)) / 2);
-  const bottomOf = (group: Group) => topOf(group) + step * (group.members.length - 1) + height;
+  const order = tops.map((_, i) => i).sort((a, b) => tops[a] - tops[b]);
+  // A group is the boxes `order[start]` to `order[end - 1]`, from the highest.
+  type Group = { start: number; end: number; sum: number };
+  // A box alone is its own floor, so it stays.
+  const topOf = ({ start, end, sum }: Group) =>
+    Math.max(Math.min(layoutTop, tops[order[start]]), sum / (end - start) - (step * (end - start - 1)) / 2);
+  const bottomOf = (group: Group) => topOf(group) + step * (group.end - group.start - 1) + height;
 
   const groups: Group[] = [];
-  for (const index of tops.map((_, i) => i).sort((a, b) => tops[a] - tops[b])) {
-    let group: Group = { members: [index], sum: tops[index] };
+  for (const [position, index] of order.entries()) {
+    let group: Group = { start: position, end: position + 1, sum: tops[index] };
     let above = groups.at(-1);
     while (above && topOf(group) < bottomOf(above)) {
-      group = { members: [...above.members, ...group.members], sum: above.sum + group.sum };
+      group = { start: above.start, end: group.end, sum: above.sum + group.sum };
       groups.pop();
       above = groups.at(-1);
     }
@@ -35,11 +37,23 @@ export function stackApart(tops: number[], height: number, step: number): number
 
   const result = [...tops];
   for (const group of groups) {
-    group.members.forEach((index, rank) => {
-      result[index] = topOf(group) + step * rank;
-    });
+    for (let position = group.start; position < group.end; position++) {
+      result[order[position]] = topOf(group) + step * (position - group.start);
+    }
   }
   return result;
+}
+
+/** Moves apart the boxes of one column, as `stackApart` does their tops, and writes each `y`. */
+export function stackBoxes(boxes: Array<{ y: number }>, height: number, step: number): void {
+  const tops = stackApart(
+    boxes.map((box) => box.y),
+    height,
+    step,
+  );
+  boxes.forEach((box, i) => {
+    box.y = tops[i];
+  });
 }
 
 /**
@@ -66,14 +80,7 @@ export function placePickers(
   const columns = new Set(places.flatMap((place) => place?.x ?? []));
   for (const x of columns) {
     const column = places.filter((place) => place?.x === x) as Array<{ x: number; y: number }>;
-    const tops = stackApart(
-      column.map((place) => place.y),
-      pickerHeight,
-      pickerHeight,
-    );
-    column.forEach((place, i) => {
-      place.y = tops[i];
-    });
+    stackBoxes(column, pickerHeight, pickerHeight);
   }
   return places;
 }
