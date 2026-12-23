@@ -3,6 +3,7 @@ import { XMarkIcon } from "@heroicons/react/20/solid";
 import type { ComponentProps, KeyboardEvent, ReactElement } from "react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
+import { resolveDuration } from "./duration";
 
 export type ToastType = "success" | "error" | "warning" | "info";
 export type ToastPosition = "top-right" | "top-left" | "bottom-right" | "bottom-left" | "top-center" | "bottom-center";
@@ -95,7 +96,7 @@ export function Toast({
   type = "info",
   title,
   message,
-  duration = 5000,
+  duration,
   onClose,
   show,
   className,
@@ -117,16 +118,18 @@ export function Toast({
     setDismissed(true);
   }, []);
 
+  const delay = resolveDuration(duration);
+
   // Auto-close the toast after duration
   useEffect(() => {
-    if (!isShowing || !duration) return;
+    if (!isShowing || !delay) return;
 
-    const timer = setTimeout(handleClose, duration);
+    const timer = setTimeout(handleClose, delay);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [isShowing, duration, handleClose]);
+  }, [isShowing, delay, handleClose]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
