@@ -10,11 +10,11 @@ exports[`Tabs > passes the onChange callback prop > tabs-with-on-change 1`] = `
         class="grid grid-cols-1 sm:hidden"
       >
         <div
-          class="relative"
+          class="relative rounded-md has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
         >
           <select
             aria-label="Select a tab"
-            class="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 focus-visible:outline-primary-600 focus:outline-none"
+            class="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300"
           >
             <option
               value="0"
@@ -172,11 +172,11 @@ exports[`Tabs > renders tabs correctly 1`] = `
         class="grid grid-cols-1 sm:hidden"
       >
         <div
-          class="relative"
+          class="relative rounded-md has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
         >
           <select
             aria-label="Select a tab"
-            class="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 focus-visible:outline-primary-600 focus:outline-none"
+            class="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300"
           >
             <option
               value="0"

@@ -4,7 +4,7 @@ import { createContext, useContext, useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 import type { LinkComponentType } from "../Navigation";
 import { getTabPanelProps, TabPanel, Tabs } from "./Tabs";
-import { isTabListShown } from "./Tabs.play.samples";
+import { isTabListShown, pressTab } from "./Tabs.play.samples";
 
 const meta = {
   title: "Components/Tabs",
@@ -520,4 +520,75 @@ export const ExternalPanelNarrow: Story = {
   tags: ["!autodocs"],
   globals: narrow,
   play: playNarrow(ExternalPanel),
+};
+
+const outlineOf = (element: Element) => {
+  const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(element);
+  return { outlineStyle, outlineWidth, outlineOffset, outlineColor };
+};
+
+// A theme colour, as `getComputedStyle` reports it.
+const themeColor = (name: string) => {
+  const probe = document.body.appendChild(document.createElement("span"));
+  probe.style.color = `var(${name})`;
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+};
+
+/**
+ * The small-screen select reached with the keyboard keeps its gray border, the outline it draws on itself, and shows
+ * the focus ring of the desktop tabs around it, drawn by its container.
+ */
+export const FocusedSmallScreenSelect: Story = {
+  ...Default,
+  tags: ["!autodocs"],
+  parameters: {
+    layout: "fullscreen",
+    viewport: { options: { phone: { name: "Phone", styles: { width: "375px", height: "812px" } } } },
+  },
+  // The 16 px of a page's padding, on each side.
+  decorators: [
+    (Story) => (
+      <div className="p-4">
+        <Story />
+      </div>
+    ),
+  ],
+  globals: { viewport: { value: "phone" } },
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBe(375);
+    const select = canvas.getByRole("combobox", { name: "Select a tab" });
+    const container = select.parentElement as HTMLElement;
+    const border = {
+      outlineStyle: "solid",
+      outlineWidth: "1px",
+      outlineOffset: "-1px",
+      outlineColor: themeColor("--color-gray-300"),
+    };
+    const size = () => {
+      const { width, height } = select.getBoundingClientRect();
+      return { width, height };
+    };
+    await expect(outlineOf(select)).toEqual(border);
+    await expect(outlineOf(container).outlineStyle).toBe("none");
+    await expect(size()).toEqual({ width: 343, height: 40 });
+
+    await pressTab();
+    await waitFor(() => expect(select).toHaveFocus());
+    await expect(outlineOf(select)).toEqual(border);
+    await expect(outlineOf(container)).toEqual({
+      outlineStyle: "solid",
+      outlineWidth: "2px",
+      outlineOffset: "2px",
+      outlineColor: themeColor("--color-primary-600"),
+    });
+    await expect(size()).toEqual({ width: 343, height: 40 });
+
+    // The ring follows the box of the select, and nothing around it clips it.
+    await expect(container.getBoundingClientRect()).toEqual(select.getBoundingClientRect());
+    for (let element = container.parentElement; element; element = element.parentElement) {
+      await expect(getComputedStyle(element).overflow).toBe("visible");
+    }
+  },
 };
