@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import type React from "react";
-import { memo, useState } from "react";
+import { Fragment, memo, StrictMode, useState } from "react";
 import { vi } from "vitest";
 import { ToastProvider, useErrorToast, useInfoToast, useSuccessToast, useToast, useWarningToast } from "./ToastContext";
 
@@ -299,6 +299,196 @@ describe("ToastContext", () => {
     });
 
     expect(result.current.toasts[0].duration).toBe(3000);
+  });
+
+  describe.each([
+    ["without StrictMode", Fragment],
+    ["under StrictMode", StrictMode],
+  ])("onClose, %s", (_, Mode) => {
+    const renderToasts = (maxToasts?: number) =>
+      renderHook(() => useToast(), {
+        wrapper: ({ children }) => (
+          <Mode>
+            <ToastProvider maxToasts={maxToasts}>{children}</ToastProvider>
+          </Mode>
+        ),
+      });
+    type Toasts = ReturnType<typeof renderToasts>["result"];
+
+    const addToast = (result: Toasts, onClose: () => void, title = "Saved") => {
+      let id = "";
+      act(() => {
+        id = result.current.addToast({ type: "info", title, onClose });
+      });
+      return id;
+    };
+    // Long enough for the leave transition to end, too short for the auto-close timer
+    const finishLeave = () => act(() => vi.advanceTimersByTimeAsync(1000));
+
+    it("fires once on one removal", async () => {
+      const onClose = vi.fn();
+      const { result } = renderToasts();
+      const id = addToast(result, onClose);
+
+      act(() => result.current.removeToast(id));
+      await finishLeave();
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("fires once when the same id is removed twice in one act", () => {
+      const onClose = vi.fn();
+      const { result } = renderToasts();
+      const id = addToast(result, onClose);
+
+      act(() => {
+        result.current.removeToast(id);
+        result.current.removeToast(id);
+      });
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("fires once when the act changes another toast before removing the same id twice", async () => {
+      const onClose = vi.fn();
+      const { result } = renderToasts();
+      const id = addToast(result, onClose);
+      const otherId = addToast(result, vi.fn(), "Other");
+
+      // With a change already pending, React defers the next updaters to the render
+      act(() => {
+        result.current.updateToast(otherId, { title: "Still here" });
+        result.current.removeToast(id);
+        result.current.removeToast(id);
+      });
+
+      // Ends the enter transition of the toast that stays
+      await finishLeave();
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(result.current.toasts.map((t) => t.title)).toEqual(["Still here"]);
+    });
+
+    it("fires once for a toast added and removed in one act", () => {
+      const onClose = vi.fn();
+      const { result } = renderToasts();
+
+      act(() => {
+        result.current.removeToast(result.current.addToast({ type: "info", title: "Saved", onClose }));
+      });
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(result.current.toasts).toHaveLength(0);
+    });
+
+    it("fires once for each of two toasts removed in one act", () => {
+      const first = vi.fn();
+      const second = vi.fn();
+      const { result } = renderToasts();
+      const firstId = addToast(result, first, "First");
+      const secondId = addToast(result, second, "Second");
+
+      act(() => {
+        result.current.removeToast(firstId);
+        result.current.removeToast(secondId);
+      });
+
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(second).toHaveBeenCalledTimes(1);
+      expect(result.current.toasts).toHaveLength(0);
+    });
+
+    it("fires once when the callback removes its own toast again", () => {
+      const { result } = renderToasts();
+      let id = "";
+      const onClose = vi.fn(() => result.current.removeToast(id));
+      id = addToast(result, onClose);
+
+      act(() => result.current.removeToast(id));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["the close button", () => fireEvent.click(screen.getByRole("button", { name: "Close notification" }))],
+      ["Escape", () => fireEvent.keyDown(screen.getByRole("alert"), { key: "Escape" })],
+    ])("fires once when closed with %s", async (_, close) => {
+      const onClose = vi.fn();
+      const { result } = renderToasts();
+      addToast(result, onClose);
+
+      act(() => {
+        close();
+      });
+      await finishLeave();
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(result.current.toasts).toHaveLength(0);
+    });
+
+    it("fires once when the toast expires", async () => {
+      const onClose = vi.fn();
+      const { result } = renderToasts();
+      addToast(result, onClose);
+
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      await finishLeave();
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(result.current.toasts).toHaveLength(0);
+    });
+
+    it("fires once when removeToast follows the close button before the leave ends", async () => {
+      const onClose = vi.fn();
+      const { result } = renderToasts();
+      const id = addToast(result, onClose);
+
+      act(() => {
+        fireEvent.click(screen.getByRole("button", { name: "Close notification" }));
+      });
+      act(() => result.current.removeToast(id));
+      await finishLeave();
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("fires the updated callback once when updateToast hides the toast", async () => {
+      const replaced = vi.fn();
+      const onClose = vi.fn();
+      const { result } = renderToasts();
+      const id = addToast(result, replaced);
+
+      act(() => result.current.updateToast(id, { onClose }));
+      act(() => result.current.updateToast(id, { show: false }));
+      await finishLeave();
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(replaced).not.toHaveBeenCalled();
+    });
+
+    it("does not fire for a toast dropped by maxToasts, cleared, or unmounted with the provider", async () => {
+      const onClose = vi.fn();
+      const { result, unmount } = renderToasts(1);
+      addToast(result, onClose, "Dropped");
+      addToast(result, onClose, "Cleared");
+
+      act(() => result.current.clearAllToasts());
+      await finishLeave();
+      addToast(result, onClose, "Unmounted");
+      unmount();
+      await finishLeave();
+
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("keeps removeToast stable across toast changes", () => {
+      const { result } = renderToasts();
+      const { removeToast } = result.current;
+      const id = addToast(result, vi.fn());
+      act(() => result.current.removeToast(id));
+
+      expect(result.current.removeToast).toBe(removeToast);
+    });
   });
 
   describe("nested providers", () => {
