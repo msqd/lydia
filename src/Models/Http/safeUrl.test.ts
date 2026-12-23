@@ -1,3 +1,4 @@
+import { HOSTILE_URLS } from "@msqd/lydia/hostileInputs.test-utils";
 import { describe, expect, it } from "vitest";
 import { safeUrl } from "./safeUrl";
 
@@ -47,16 +48,11 @@ describe("safeUrl", () => {
     );
   });
 
+  it.each(HOSTILE_URLS)("refuses %j", (url) => {
+    expect(safeUrl(url)).toBeUndefined();
+  });
+
   it.each([
-    ["javascript:alert(1)"],
-    ["JavaScript:alert(1)"],
-    ["  javascript:alert(1)"],
-    ["java\tscript:alert(1)"],
-    ["java\nscript:alert(1)"],
-    ["data:text/html,<script>alert(1)</script>"],
-    ["data:image/svg+xml,<svg/>"],
-    ["vbscript:msgbox(1)"],
-    ["file:///etc/passwd"],
     ["http://"],
     ["https://exa mple.com"],
     [""],

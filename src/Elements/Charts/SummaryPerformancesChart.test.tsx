@@ -1,4 +1,5 @@
 import { restoreThemeTokens, stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
+import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { tpdexScale } from "@msqd/lydia/Models/Tpdex";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
@@ -137,18 +138,17 @@ describe("SummaryPerformancesChart", () => {
       );
     });
 
-    it("escapes the name and the value", () => {
+    it.each(HOSTILE_MARKUP)("escapes the name and the value %j", (hostile) => {
       render(<SummaryPerformancesChart data={mockData} />);
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
       const { tooltip } = calls[calls.length - 1][0].option as {
         tooltip: { formatter: (params: unknown[]) => string };
       };
-      const hostile = "<img src=x onerror=alert(1)>";
-
       const html = tooltip.formatter([{ name: hostile, value: hostile }]);
 
-      expect(html).toContain("&lt;img");
+      expect(html).toContain(`&lt;${hostile.slice(1, hostile.search(/[ >]/))}`);
       expect(html).not.toContain("<img");
+      expect(html).not.toContain("<script");
     });
   });
 });

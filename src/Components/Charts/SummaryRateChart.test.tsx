@@ -1,3 +1,4 @@
+import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -253,18 +254,17 @@ describe("SummaryRateChart", () => {
       expect(tooltipFormatter()([{ name: "10:05" }])).toBe("<strong>10:05</strong><br/><small>undefined</small>");
     });
 
-    it("escapes the name and the value", () => {
+    it.each(HOSTILE_MARKUP)("escapes the name and the value %j", (hostile) => {
       render(<SummaryRateChart data={createMockData(3)} />);
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
       const { tooltip } = calls[calls.length - 1][0].option as {
         tooltip: { formatter: (params: unknown[]) => string };
       };
-      const hostile = "<img src=x onerror=alert(1)>";
-
       const html = tooltip.formatter([{ name: hostile, value: hostile }]);
 
-      expect(html).toContain("&lt;img");
+      expect(html).toContain(`&lt;${hostile.slice(1, hostile.search(/[ >]/))}`);
       expect(html).not.toContain("<img");
+      expect(html).not.toContain("<script");
     });
   });
 });

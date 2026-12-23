@@ -1,3 +1,4 @@
+import { BLANK_NAMES } from "@msqd/lydia/hostileInputs.test-utils";
 import { type EndpointCount, endpointsOf, isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -350,20 +351,7 @@ describe("buildApiTree", () => {
       }),
     );
 
-  it.each([
-    ["null", null],
-    ["undefined", undefined],
-    ["an empty string", ""],
-    ["blank", "   "],
-    ["a no-break space", "\u00a0"],
-    ["a C0 control", "\u0001"],
-    ["a no-break space then a C0 control", "\u00a0\u0001"],
-    ["a C0 control then a no-break space", "\u0001\u00a0"],
-    ["a C0 control between spaces", " \u001f "],
-    ["C0 controls and whitespace", "\t\u0000\n"],
-    ["a number", 42],
-    ["an object", {}],
-  ])("groups an apiName that is %s under the unknown API", (_label, apiName) => {
+  it.each([...BLANK_NAMES, null, undefined, 42, {}])("groups the apiName %j under the unknown API", (apiName) => {
     expect(idsAndCounts([{ apiName, segments: ["x"], count: 3 }])).toEqual({ "unknown-api": 3, "unknown-api/x": 3 });
   });
 
