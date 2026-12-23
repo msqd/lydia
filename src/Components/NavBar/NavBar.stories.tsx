@@ -68,7 +68,8 @@ const customUser: User = {
 export const Empty: Story = {};
 
 /**
- * A user without `userNavigation`: the avatar is drawn, the menu holds no entry.
+ * A signed-in user with `userNavigation` omitted or empty: the avatar is drawn and the user menu button is disabled.
+ * Below 768px there is no such button: the mobile panel shows the name and email with no user entry.
  */
 export const UserWithoutUserNavigation: Story = {
   args: {
