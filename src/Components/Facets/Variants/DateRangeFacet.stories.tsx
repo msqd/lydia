@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import { useFacetState } from "../FacetList";
 import { DateRangeFacet } from "./DateRangeFacet";
 
@@ -27,6 +27,9 @@ const defaultArgs = {
 
 export const Default: Story = {
   args: defaultArgs,
+  play: async ({ args, canvasElement }) => {
+    await expect(within(canvasElement).getByRole("group", { name: args.title })).toBeVisible();
+  },
 };
 
 export const WithPreselectedDates: Story = {

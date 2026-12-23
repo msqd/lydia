@@ -24,6 +24,14 @@ describe("DateRangeFacet", () => {
     expect(screen.getByPlaceholderText("End date")).toBeInTheDocument();
   });
 
+  it("names the date group after its title", () => {
+    render(<DateRangeFacet {...defaultProps} />);
+
+    expect(screen.getByRole("group", { name: defaultProps.title })).toContainElement(
+      screen.getByPlaceholderText("Start date"),
+    );
+  });
+
   it("renders with custom placeholders", () => {
     render(<DateRangeFacet {...defaultProps} startDatePlaceholder="From" endDatePlaceholder="To" />);
 
