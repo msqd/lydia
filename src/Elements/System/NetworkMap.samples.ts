@@ -80,6 +80,43 @@ export function buildTopology(proxies: number, endpoints: number, links: Array<[
   };
 }
 
+/** Every proxy of `count` linked to every endpoint of `count`. */
+export const meshTopology = (count: number) =>
+  buildTopology(
+    count,
+    count,
+    Array.from({ length: count * count }, (_, i) => [Math.floor(i / count) + 1, (i % count) + 1]),
+  );
+
+/** Service 1 on proxies 1 and 3, Service 2 on proxy 2: the edges cross. */
+export const crossingTopology = buildTopology(3, 2, [
+  [1, 1],
+  [2, 2],
+  [3, 1],
+]);
+
+/** Two proxies fed by the same entrypoint. */
+export const sharedEntrypointTopology: NetworkTopology = {
+  ...buildTopology(2, 2, [
+    [1, 1],
+    [2, 2],
+  ]),
+  connections: [
+    { from: "e-1", to: "p-1", type: "entrypoint-proxy" },
+    { from: "e-1", to: "p-2", type: "entrypoint-proxy" },
+    { from: "p-1", to: "s-1", type: "proxy-endpoint", circuitBreaker: { status: "closed", failureRate: 1.1 } },
+    { from: "p-2", to: "s-2", type: "proxy-endpoint", circuitBreaker: { status: "closed", failureRate: 2.2 } },
+  ],
+};
+
+/** A proxy with three endpoints beside one with a single endpoint. */
+export const unevenTopology = buildTopology(2, 4, [
+  [1, 1],
+  [1, 2],
+  [1, 3],
+  [2, 4],
+]);
+
 /** A topology where no two nodes and no two pickers overlap: its positions are the plain averages. */
 export const clearTopology: NetworkTopology = {
   entrypoints: ["a", "b", "c", "d"].map((id) => ({ id, name: `entry-${id}`, port: 8080, path: `/${id}` })),

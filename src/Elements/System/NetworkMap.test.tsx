@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { NetworkMap } from "./NetworkMap";
-import { clearTopology, sampleTopology } from "./NetworkMap.samples";
+import { buildTopology, clearTopology, crossingTopology, meshTopology, sampleTopology } from "./NetworkMap.samples";
 
 // The assertions read formatted text: pin its locale, whatever the machine's.
 vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
@@ -37,6 +37,61 @@ describe("NetworkMap", () => {
       "240px",
     ]);
     expect(pickerTops(container)).toEqual(["120.5", "358"]);
+  });
+
+  it("stacks the nodes and pickers that collide around where they were", () => {
+    const { container } = render(<NetworkMap topology={crossingTopology} />);
+
+    expect([topNodeOf("Service 1"), topNodeOf("Service 2")]).toEqual(["97.5px", "192.5px"]);
+    expect(pickerTops(container)).toEqual(["96.75", "179.75", "203.75"]);
+  });
+
+  it("gives an endpoint without connection its own row and grows to hold it", () => {
+    const { container } = render(<NetworkMap topology={buildTopology(2, 2, [[2, 1]])} />);
+
+    expect([topNodeOf("Service 1"), topNodeOf("Service 2")]).toEqual(["97.5px", "192.5px"]);
+    expect(container.querySelector<HTMLElement>(".network-map-scroll")?.style.minHeight).toBe("312.5px");
+  });
+
+  it("grows to hold the lowest picker", () => {
+    const { container } = render(<NetworkMap topology={meshTopology(5)} />);
+
+    // 25 pickers stacked from the first row, 24 px apart: the nodes end at 500.
+    expect(Math.max(...pickerTops(container).map(Number))).toBe(626);
+    expect(container.querySelector<HTMLElement>(".network-map-scroll")?.style.minHeight).toBe("700px");
+  });
+
+  it("renders an empty topology", () => {
+    const { container } = render(
+      <NetworkMap topology={{ entrypoints: [], proxies: [], endpoints: [], connections: [] }} />,
+    );
+
+    expect(container.querySelector<HTMLElement>(".network-map-scroll")?.style.minHeight).toBe("50px");
+  });
+
+  it("keeps apart the pickers of a connection listed twice", () => {
+    const error = vi.spyOn(console, "error");
+    const { container } = render(
+      <NetworkMap
+        topology={buildTopology(1, 1, [
+          [1, 1],
+          [1, 1],
+        ])}
+      />,
+    );
+
+    expect(pickerTops(container)).toEqual(["61", "85"]);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("draws every line before the pickers, which keep the order of the connections", () => {
+    const { container } = render(<NetworkMap topology={sampleTopology} />);
+
+    const graphic = container.querySelector("svg > title")?.parentElement as Element;
+    const drawn = [...graphic.children].map((el) => el.tagName).filter((tag) => !["title", "defs"].includes(tag));
+    expect(drawn).toEqual([...Array(8).fill("path"), ...Array(4).fill("foreignObject")]);
+    expect(failureRates()).toEqual(["1.2%", "0.8%", "15.3%", "2.1%"]);
   });
 
   it("shows the new edges when the topology connections change", () => {
@@ -118,6 +173,18 @@ describe("NetworkMap", () => {
   });
 
   describe("a connection from a node the topology does not hold", () => {
+    it("is reported once", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      render(<NetworkMap topology={withGhost(sampleTopology)} />);
+
+      expect(warn.mock.calls).toEqual([
+        ["Missing node for connection: ghost-entrypoint -> proxy-api"],
+        ["Missing node for connection: ghost-proxy -> svc-orders"],
+      ]);
+      warn.mockRestore();
+    });
+
     const withGhost = (topology: NetworkTopology): NetworkTopology => ({
       ...topology,
       connections: [
