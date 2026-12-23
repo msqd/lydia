@@ -2,7 +2,6 @@ import { DocumentIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { CodeFormatter, type CodeLanguage } from "@msqd/lydia/Components/Formatter";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { ContentSource, HttpBody } from "@msqd/lydia/Models/Http/body";
-import { bodySize } from "@msqd/lydia/Models/Http/bodySize";
 import { contentDispositionFilename } from "@msqd/lydia/Models/Http/contentDisposition";
 import { dataUrlMediaType } from "@msqd/lydia/Models/Http/dataUrl";
 import { downloadName } from "@msqd/lydia/Models/Http/downloadName";
@@ -13,7 +12,7 @@ import type { ContentType } from "@msqd/lydia/Models/Transactions/types";
 import { useMemo } from "react";
 import { DownloadButton } from "../DownloadButton";
 import { BodyPreview } from "./BodyPreview";
-import { resolveBody } from "./bodyKind";
+import { type ResolvedBody, useResolvedBody } from "./bodyKind";
 import { ImageFrame } from "./ImageFrame";
 import { SourceContent } from "./SourceContent";
 
@@ -47,7 +46,8 @@ export interface ContentRendererProps {
    */
   source?: ContentSource;
   /**
-   * Size of the body in bytes, shown ahead of the `Content-Length` header.
+   * Size of the body in bytes, shown ahead of the `Content-Length` header; the `size` of a `source` body's
+   * `source` comes first.
    */
   size?: number;
   /**
@@ -86,13 +86,24 @@ function getLanguage(type: ContentType | undefined, content: HttpBody): CodeLang
  */
 export function ContentRenderer({
   content,
-  contentType: legacyContentType,
+  contentType,
   mediaType,
   source,
   size,
   headers,
-  maxHeight = 384,
+  maxHeight,
 }: ContentRendererProps) {
+  const body = useResolvedBody({ content, contentType, mediaType, source, headers, size });
+  return <ResolvedContent body={body} content={content} headers={headers} maxHeight={maxHeight} />;
+}
+
+interface ResolvedContentProps extends Pick<ContentRendererProps, "content" | "headers" | "maxHeight"> {
+  /** The body, as `resolveBody` decided it. */
+  body: ResolvedBody;
+}
+
+/** Renders a body already resolved, so that a view that resolved it does not serialise it again. Internal. */
+export function ResolvedContent({ body, content, headers, maxHeight = 384 }: ResolvedContentProps) {
   // Raw data may carry a value that is not a string or is blank: it counts as absent.
   const contentDisposition = nonBlank(findHeader(headers, "Content-Disposition"));
   const dispositionFilename = useMemo(
@@ -100,22 +111,14 @@ export function ContentRenderer({
     [contentDisposition],
   );
 
-  const resolved = useMemo(
-    () => resolveBody({ content, contentType: legacyContentType, mediaType, source, headers }),
-    [content, legacyContentType, mediaType, source, headers],
-  );
-  const { kind: contentType, text: stringContent } = resolved;
-
-  const contentTypeHeader = findHeader(headers, "Content-Type");
-  const bytes = bodySize(size, findHeader(headers, "Content-Length"));
+  const { kind: contentType, text: stringContent, mediaType: effectiveMediaType, size: bytes } = body;
   const sizeLabel = bytes === undefined ? undefined : `Size: ${formatFileSize(bytes)}`;
-  const effectiveMediaType = nonBlank(mediaType) ?? nonBlank(contentTypeHeader);
 
-  if (source != null && resolved.fromSource && contentType !== undefined) {
+  if (body.fromSource) {
     return (
       <SourceContent
-        kind={contentType}
-        source={source}
+        kind={body.kind}
+        source={body.source}
         mediaType={effectiveMediaType}
         filename={dispositionFilename}
         size={bytes}
@@ -218,7 +221,7 @@ export function ContentRenderer({
     }
 
     default:
-      if (resolved.previewed) {
+      if (body.previewed) {
         return (
           <BodyPreview
             body={stringContent}
