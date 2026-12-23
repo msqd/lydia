@@ -1,4 +1,4 @@
-import { restoreThemeTokens, stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
+import { stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
 import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { tpdexScale } from "@msqd/lydia/Models/Tpdex";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
@@ -63,7 +63,6 @@ describe("SummaryPerformancesChart", () => {
     };
 
     afterEach(() => {
-      restoreThemeTokens();
       cleanup();
       document.documentElement.removeAttribute("data-theme");
     });

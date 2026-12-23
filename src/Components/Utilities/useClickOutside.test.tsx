@@ -1,5 +1,5 @@
 import { fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type ClickOutsideIgnore, useClickOutside } from "./useClickOutside";
 
 function Fixture({
@@ -29,8 +29,6 @@ const subscriptions = (spy: { mock: { calls: unknown[][] } }, type = "mousedown"
   spy.mock.calls.filter(([name]) => name === type).length;
 
 describe("useClickOutside", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it("calls the handler once per outside click", () => {
     const onOutside = vi.fn();
     render(<Fixture onOutside={onOutside} />);

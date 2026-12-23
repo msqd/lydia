@@ -488,7 +488,6 @@ describe("TransactionsListPage", () => {
       expect(selectedRows(container)).toHaveLength(1);
       expect(onTransactionSelect).not.toHaveBeenCalledWith(null);
       expect([...add.mock.calls, ...windowAdd.mock.calls].filter(([type]) => type === "mousedown")).toHaveLength(0);
-      vi.restoreAllMocks();
     });
   });
 

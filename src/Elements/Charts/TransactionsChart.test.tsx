@@ -1,4 +1,4 @@
-import { restoreThemeTokens, stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
+import { stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -131,7 +131,6 @@ describe("TransactionsChart", () => {
     });
 
     afterEach(() => {
-      restoreThemeTokens();
       cleanup();
       document.documentElement.removeAttribute("data-theme");
     });

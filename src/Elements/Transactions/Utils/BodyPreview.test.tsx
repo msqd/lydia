@@ -3,7 +3,7 @@ import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import { fireEvent } from "@testing-library/react";
 import { refractor } from "refractor/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import { ContentRenderer } from "./ContentRenderer";
 
@@ -17,8 +17,6 @@ const overCap = (markup: string) => `${markup}${"y".repeat(FORMAT_CAP)}`;
 const bigHtml = overCap(HOSTILE_MARKUP.join(""));
 
 describe("body too large to format", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it.each(HOSTILE_MARKUP)("shows only the start of a body opening with %j, as text", (markup) => {
     const body = overCap(markup);
     const highlight = vi.spyOn(refractor, "highlight");
@@ -71,7 +69,6 @@ describe("body too large to format", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /download/i }));
     expect(blobs[0]).toEqual([bigHtml]);
-    vi.unstubAllGlobals();
   });
 
   it("starts from the preview again for another body", () => {

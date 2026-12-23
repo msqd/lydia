@@ -306,7 +306,6 @@ describe("TransactionMessage resolves its body once", () => {
     const stringify = vi.spyOn(JSON, "stringify");
     render(<TransactionMessage title="Response" message={{ headers: [], body, mediaType }} />);
     expect(stringify.mock.calls.filter(([value]) => value === body)).toHaveLength(1);
-    stringify.mockRestore();
   });
 });
 

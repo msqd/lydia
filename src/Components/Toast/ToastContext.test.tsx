@@ -62,7 +62,7 @@ describe("ToastContext", () => {
   });
 
   it("throws an error when useToast is used outside of ToastProvider", () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
 
     const TestComponent = () => {
       useToast();
@@ -70,8 +70,6 @@ describe("ToastContext", () => {
     };
 
     expect(() => render(<TestComponent />)).toThrow("useToast must be used within a ToastProvider");
-
-    consoleError.mockRestore();
   });
 
   it("adds a toast with addToast", async () => {

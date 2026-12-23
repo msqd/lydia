@@ -2,7 +2,7 @@ import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { restoreThemeTokens, stubThemeTokens } from "../Utilities/Testing";
+import { stubThemeTokens } from "../Utilities/Testing";
 import { SummaryRateChart } from "./SummaryRateChart";
 
 // ECharts renders to a canvas, which jsdom does not provide. This is an environment boundary
@@ -191,7 +191,6 @@ describe("SummaryRateChart", () => {
     };
 
     afterEach(() => {
-      restoreThemeTokens();
       cleanup();
       document.documentElement.removeAttribute("data-theme");
     });

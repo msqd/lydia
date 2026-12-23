@@ -16,8 +16,7 @@ export function customRender(ui: ReactElement, options?: RenderOptions): RenderR
 /**
  * Stubs the computed style so theme tokens resolve to the given values. jsdom loads no stylesheet and computes no
  * `oklch()`, so a token would otherwise resolve to nothing. The map is read at call time: mutate it to retheme.
- * The spy is restored before each test (`restoreMocks`), so call this in the test or in `beforeEach`;
- * `restoreThemeTokens()` undoes it within a test and leaves other spies alone.
+ * The spy is restored before each test (`restoreMocks`), so call this in the test or in `beforeEach`.
  */
 export function stubThemeTokens(tokens: Record<string, string>) {
   themeSpy?.mockRestore();
@@ -25,11 +24,6 @@ export function stubThemeTokens(tokens: Record<string, string>) {
     getPropertyValue: (name: string) => tokens[name] ?? "",
   } as unknown as CSSStyleDeclaration);
   return themeSpy;
-}
-
-export function restoreThemeTokens() {
-  themeSpy?.mockRestore();
-  themeSpy = undefined;
 }
 
 let themeSpy: MockInstance<typeof window.getComputedStyle> | undefined;

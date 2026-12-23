@@ -105,9 +105,6 @@ describe("useChartDimensions", () => {
     unmount();
 
     expect(removeEventListenerSpy).toHaveBeenCalledWith("resize", expect.any(Function));
-
-    addEventListenerSpy.mockRestore();
-    removeEventListenerSpy.mockRestore();
   });
 
   it("should use custom debounce timing", () => {

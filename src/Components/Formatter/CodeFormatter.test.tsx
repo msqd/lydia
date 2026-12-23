@@ -145,7 +145,6 @@ describe("CodeFormatter Component", () => {
       expect(screen.getByRole("status")).toHaveTextContent("Too large to highlight: shown as plain text.");
       expect(container.querySelector(".token")).toBeNull();
       expect(highlight).not.toHaveBeenCalled();
-      highlight.mockRestore();
     });
 
     it("shows no notice for a body that is highlighted", () => {

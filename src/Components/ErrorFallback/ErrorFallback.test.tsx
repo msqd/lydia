@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonClassName } from "../Buttons/buttonClassName";
 import type { LinkComponentType } from "../Navigation";
 import { customRender, screen } from "../Utilities/Testing";
@@ -13,10 +13,6 @@ error.stack = "Error: Boom\n    at render (App.tsx:12:3)";
 describe("ErrorFallback", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it("says that something failed, with a heading, and a way home", () => {

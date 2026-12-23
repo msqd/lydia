@@ -161,12 +161,11 @@ describe("DataTable", () => {
       country: { label: "Country" },
     };
 
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
 
     const { getAllByText } = render(<DataTable types={errorTypes} columns={columns} rows={rows} />);
 
     expect(getAllByText("n/a").length).toBe(4);
-    consoleErrorSpy.mockRestore();
   });
 
   it("tints only the selected row, with the same slate-50 a hovered row gets", () => {
@@ -1099,7 +1098,6 @@ describe("DataTable", () => {
       render(<DataTable types={{ v: { label: "V" } }} columns={["v"]} rows={[{ id: 1, v: circular }]} />);
       expect(screen.getByRole("cell")).toHaveTextContent("n/a");
       expect(error).toHaveBeenCalledTimes(1);
-      error.mockRestore();
     });
   });
 
@@ -1412,7 +1410,6 @@ describe("DataTable", () => {
       expect(screen.getAllByRole("row")[1].querySelectorAll("td")).toHaveLength(1);
       expect(error).toHaveBeenCalledTimes(1);
       expect(error.mock.calls[0][0]).toContain("ghost");
-      error.mockRestore();
     });
   });
 

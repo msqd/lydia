@@ -1,6 +1,6 @@
 import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Colors } from "./Colors";
 
 // Mock getComputedStyle
@@ -34,10 +34,6 @@ describe("Colors", () => {
       // Default fallback
       return { backgroundColor: "rgb(128, 128, 128)" }; // #808080
     });
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it("renders default color palettes in table format", () => {
