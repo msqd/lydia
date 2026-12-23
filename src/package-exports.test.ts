@@ -55,6 +55,48 @@ function packageOf(specifier: string): string {
   return specifier.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0];
 }
 
+/** Strings are matched first and kept, so the `//` of a URL is not read as a comment. */
+function parseJsonc(source: string): unknown {
+  return JSON.parse(
+    source.replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\//g, (_, string: string | undefined) => string ?? ""),
+  );
+}
+
+const GLOB_WORD = "[\\w.-]+";
+/** A literal, `*` and a flat `{a,b}`, in any order. */
+const GLOB_SEGMENT = new RegExp(`^(?:${GLOB_WORD}|\\*(?!\\*)|\\{${GLOB_WORD}(?:,${GLOB_WORD})*\\})+$`);
+
+/**
+ * The part of Biome's glob dialect that the overrides of biome.jsonc use, with Biome's meaning: unlike
+ * `matchesGlob`, `*` and `**` also match dot files and directories. Anything else throws, so a new kind
+ * of pattern is not compared until it is taught here.
+ */
+function biomeGlob(pattern: string): { negated: boolean; regex: RegExp } {
+  const negated = pattern.startsWith("!");
+  const segments = pattern.slice(negated ? 1 : 0).split("/");
+  // A pattern without a `/` is refused too: nothing here says at which depth Biome would match it.
+  if (segments.length < 2 || !segments.every((segment) => segment === "**" || GLOB_SEGMENT.test(segment))) {
+    throw new Error(`Unsupported Biome glob: ${pattern}`);
+  }
+  const source = segments.map((segment, index) => {
+    const last = index === segments.length - 1;
+    if (segment === "**") return last ? ".+" : "(?:[^/]+/)*";
+    const name = segment
+      .replaceAll(".", "\\.")
+      .replaceAll("*", "[^/]*")
+      .replace(/\{([^}]*)\}/g, (_, alternatives: string) => `(?:${alternatives.replaceAll(",", "|")})`);
+    return last ? name : `${name}/`;
+  });
+  return { negated, regex: new RegExp(`^${source.join("")}$`) };
+}
+
+/** Patterns apply in order: the last one matching the file decides. */
+function overrideApplies(includes: string[], file: string): boolean {
+  return includes
+    .map(biomeGlob)
+    .reduce((applies, { negated, regex }) => (regex.test(file) ? !negated : applies), false);
+}
+
 /** Globbed rather than listed: the repository root holds node_modules, dist and worktrees to prune. */
 function collectDocs(dir: string): string[] {
   return globSync("**/*.{md,mdx}", {
@@ -107,6 +149,42 @@ describe("Source layout", () => {
     const disagreeing = files.filter(
       (file) => exclude.some((pattern) => matchesGlob(file, pattern)) !== NOT_SHIPPED.test(file),
     );
+
+    expect(disagreeing).toEqual([]);
+  });
+
+  /** biome.jsonc cannot import the rule either: its two overrides repeat it in Biome's glob dialect. */
+  it("keeps Biome's test-file overrides in step with the not-shipped rule", () => {
+    const root = resolve(__dirname, "..");
+    const { overrides } = parseJsonc(readFileSync(join(root, "biome.jsonc"), "utf-8")) as {
+      overrides: { includes: string[] }[];
+    };
+    // A third override would go uncompared.
+    expect(overrides).toHaveLength(2);
+    const [shippedSource, testFiles] = overrides;
+
+    const extensions = ["ts", "tsx", "js", "jsx", "d.ts", "d.tsx", "d.js", "d.jsx"];
+    const probes = ["stories", "test", "test-d", "bench", "samples", "test-utils"]
+      .map((kind) => `Probe.${kind}`)
+      .concat("Testing")
+      .flatMap((stem) => extensions.map((extension) => `${stem}.${extension}`))
+      .concat("__snapshots__/Probe.ts", "Probe.tsx", "index.ts")
+      // The gaps: looser globs took these for test files.
+      .concat("Probe.samples.data.ts", "Probe.test.helpers.ts", "Testing.module.ts", "Probe.test.mts")
+      .flatMap((name) => [`src/Components/Probe/${name}`, `.storybook/${name}`]);
+    const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf-8" })
+      .split("\0")
+      .filter((file) => /\.[cm]?[jt]sx?$/.test(file));
+
+    const disagreeing = [...tracked, ...probes].flatMap((file) => {
+      const notShipped = NOT_SHIPPED.test(file);
+      return [
+        // The rule for shipped source covers src/ only.
+        overrideApplies(shippedSource.includes, file) !== (file.startsWith("src/") && !notShipped) &&
+          `shipped source: ${file}`,
+        overrideApplies(testFiles.includes, file) !== notShipped && `test files: ${file}`,
+      ].filter(Boolean);
+    });
 
     expect(disagreeing).toEqual([]);
   });
