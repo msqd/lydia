@@ -25,6 +25,18 @@ describe("stackApart", () => {
     expect(nodes(50, 50, 50)).toEqual([50, 145, 240]);
   });
 
+  it("leaves a box that collides with nothing above the first row", () => {
+    expect(nodes(-2, 200)).toEqual([-2, 200]);
+  });
+
+  it("stacks a group that sits above the first row from its highest box, clear of the next one", () => {
+    expect(stackApart([10, 10, 60], 24, 24)).toEqual([10, 34, 60]);
+  });
+
+  it("merges a group stacked above the first row with the box it then covers", () => {
+    expect(stackApart([10, 10, 40], 24, 24)).toEqual([10, 34, 58]);
+  });
+
   it("takes an empty column", () => {
     expect(nodes()).toEqual([]);
   });

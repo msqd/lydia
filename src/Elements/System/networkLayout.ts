@@ -3,20 +3,22 @@ import type { NetworkEdgesProps } from "./NetworkEdges";
 // The picker's box: boxes that touch leave a gap, the picker itself being 20 px tall.
 export const pickerWidth = 100;
 export const pickerHeight = 24;
-// No picker goes above the nodes' first row, into the headers or out of the map.
+// The nodes' first row: a stack goes no higher, to stay out of the headers.
 export const layoutTop = 50;
 
 /**
  * Moves apart the boxes of one column that overlap. Those that collide are stacked `step` apart around the average of
- * where they were, never above `layoutTop`, and groups that then collide are merged; the others do not move.
+ * where they were, and groups that then collide are merged; the others do not move, wherever they are. A stack goes no
+ * higher than `layoutTop` or, if one of its boxes was already above it, than the highest of them.
  *
  * @param tops where each box wants to be; equal values keep their order.
  * @returns the new tops, in the order of `tops`.
  */
 export function stackApart(tops: number[], height: number, step: number): number[] {
   type Group = { members: number[]; sum: number };
+  // `members` run from the highest: a box alone is its own floor, so it stays.
   const topOf = ({ members, sum }: Group) =>
-    Math.max(layoutTop, sum / members.length - (step * (members.length - 1)) / 2);
+    Math.max(Math.min(layoutTop, tops[members[0]]), sum / members.length - (step * (members.length - 1)) / 2);
   const bottomOf = (group: Group) => topOf(group) + step * (group.members.length - 1) + height;
 
   const groups: Group[] = [];
