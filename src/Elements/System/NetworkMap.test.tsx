@@ -94,6 +94,12 @@ describe("NetworkMap", () => {
     expect(failureRates()).toEqual(["1.2%", "0.8%", "15.3%", "2.1%"]);
   });
 
+  it("keeps the pickers in the order of the connections, wherever they sit", () => {
+    render(<NetworkMap topology={{ ...sampleTopology, connections: [...sampleTopology.connections].reverse() }} />);
+
+    expect(failureRates()).toEqual(["2.1%", "15.3%", "0.8%", "1.2%"]);
+  });
+
   it("shows the new edges when the topology connections change", () => {
     const { rerender } = render(<NetworkMap topology={sampleTopology} />);
     expect(failureRates()).toEqual(["1.2%", "0.8%", "15.3%", "2.1%"]);
