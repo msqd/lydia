@@ -183,7 +183,7 @@ describe("DataTable", () => {
     expect(tableRows[1].classList).toContain("hover:bg-slate-50");
   });
 
-  it("marks the selected row with a 4px primary bar on its first cell, and no other cell or row", () => {
+  it("marks the selected row with a 4px primary bar on it and on its first cell, and no other cell or row", () => {
     const { container } = render(
       <DataTable types={types} columns={columns} rows={rows} selected={rows[1]} rowKey="id" />,
     );
@@ -191,9 +191,11 @@ describe("DataTable", () => {
     const bar = "shadow-[inset_4px_0_0_var(--color-primary-600)]";
     const tableRows = container.querySelectorAll("tbody tr");
     const cells = tableRows[1].querySelectorAll("th, td");
+    expect(tableRows[1].classList).toContain(bar);
     expect(cells[0].classList).toContain(bar);
     for (const cell of Array.from(cells).slice(1)) expect(cell.classList).not.toContain(bar);
     for (const index of [0, 2, 3]) {
+      expect(tableRows[index].classList).not.toContain(bar);
       expect(tableRows[index].querySelector("th, td")?.classList).not.toContain(bar);
     }
   });
