@@ -59,7 +59,7 @@ export default defineConfig({
       // The measured levels, rounded down. A scoped run does not reach them.
       thresholds: {
         "src/Models/**": { lines: 99, branches: 97, functions: 98, statements: 99 },
-        "src/Components/Formatter/**": { lines: 96, branches: 96, functions: 100, statements: 96 },
+        "src/Components/Formatter/**": { lines: 97, branches: 96, functions: 100, statements: 96 },
       },
     },
   },
