@@ -92,7 +92,10 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
   rows: TRow[];
   types: Record<string, Column<TRow, unknown>>;
   columns?: Array<keyof (TRow & TComputed)>;
-  /** Keys and clicks aimed at a control inside the row act on the control, not the row. */
+  /**
+   * Keys and clicks aimed at a control inside the row act on the control, not the row. Those from outside the row's
+   * DOM, a widget portalled out of a cell (a `Select` list, a `Dialog`), never call it.
+   */
   onRowClick?: (row: TRow) => unknown;
   selected?: TRow;
   rowKey?: keyof TRow;
@@ -140,6 +143,13 @@ const CONTROL_SELECTOR = [
   '[role="switch"]',
   '[role="menuitem"]',
 ].join(",");
+
+/**
+ * Whether the event's target was in the row's DOM. React also bubbles events out of portals (a `Select` list, a
+ * `Dialog`). The path is the one of the dispatch: a target removed since, as a list closing on its click, keeps it.
+ */
+const isFromRow = (event: SyntheticEvent<HTMLTableRowElement>) =>
+  event.nativeEvent.composedPath().includes(event.currentTarget);
 
 /** Whether an event was aimed at a control inside the row, which then owns it. A label counts only when it labels one. */
 const isAimedAtControl = (event: SyntheticEvent<HTMLTableRowElement>) => {
@@ -307,7 +317,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   };
 
   const onRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: TRow, index: number) => {
-    if (!onRowClick || isAimedAtControl(event)) return;
+    if (!onRowClick || !isFromRow(event) || isAimedAtControl(event)) return;
 
     switch (event.key) {
       case "Enter":
@@ -390,7 +400,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
                 onClick={
                   onRowClick
                     ? (e) => {
-                        if (isAimedAtControl(e)) return;
+                        if (!isFromRow(e) || isAimedAtControl(e)) return;
                         e.preventDefault();
                         e.stopPropagation();
                         onRowClick(row);

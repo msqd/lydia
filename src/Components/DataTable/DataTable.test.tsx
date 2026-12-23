@@ -2,9 +2,13 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
+import { Dialog } from "../Dialog/Dialog";
+import { Drawer } from "../Dialog/Drawer";
 import { Checkbox } from "../Inputs/Checkbox";
 import { Radio } from "../Inputs/Radio";
+import { Select } from "../Inputs/Select";
 import type { Column, TypedColumn } from "./DataTable";
 import { columnsFor, DataTable } from "./DataTable";
 
@@ -798,6 +802,186 @@ describe("DataTable", () => {
 
         expect(onRowClick).toHaveBeenCalledTimes(1);
       });
+    });
+  });
+
+  /**
+   * React bubbles an event along the component tree, so what happens in a widget portalled out of a cell reaches the
+   * row's handlers although its target is nowhere in the row.
+   */
+  describe("events from outside the row", () => {
+    const renderCell = (cell: () => ReactElement) => {
+      const onRowClick = vi.fn();
+      const withCell: Record<string, Column> = { firstName: { label: "First name", format: cell } };
+      render(<DataTable types={withCell} columns={["firstName"]} rows={rows.slice(0, 2)} onRowClick={onRowClick} />);
+      return onRowClick;
+    };
+    const keys = ["Enter", " ", "ArrowDown", "ArrowUp", "Home", "End"];
+
+    it.each(keys)("leaves the key %j from a portalled element alone", (key) => {
+      const onRowClick = renderCell(() => (
+        <>{createPortal(<div data-testid="outside" tabIndex={-1} />, document.body)}</>
+      ));
+      const outside = screen.getAllByTestId("outside")[0];
+      outside.focus();
+
+      const notPrevented = fireEvent.keyDown(outside, { key });
+
+      expect(notPrevented).toBe(true);
+      expect(outside).toHaveFocus();
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("leaves a click on a portalled element alone", () => {
+      const onRowClick = renderCell(() => <>{createPortal(<div data-testid="outside">Outside</div>, document.body)}</>);
+
+      const notPrevented = fireEvent.click(screen.getAllByTestId("outside")[0]);
+
+      expect(notPrevented).toBe(true);
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("lets a click on a portalled element bubble on to the table", () => {
+      const onTableClick = vi.fn();
+      const withCell: Record<string, Column> = {
+        firstName: {
+          label: "First name",
+          format: () => <>{createPortal(<div data-testid="outside">Outside</div>, document.body)}</>,
+        },
+      };
+      render(
+        <DataTable
+          types={withCell}
+          columns={["firstName"]}
+          rows={rows.slice(0, 1)}
+          onRowClick={() => {}}
+          onClick={onTableClick}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId("outside"));
+
+      expect(onTableClick).toHaveBeenCalledTimes(1);
+    });
+
+    function Vanishing({ portal = false }: { portal?: boolean }) {
+      const [gone, setGone] = useState(false);
+      // `flushSync`: the element has left the document by the time the row is asked about the click.
+      const element = gone ? null : (
+        // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a plain element removing itself is the case
+        <span data-testid="vanishing" onClick={() => flushSync(() => setGone(true))}>
+          Dismiss
+        </span>
+      );
+      return <>{portal ? createPortal(element, document.body) : element}</>;
+    }
+
+    it("leaves alone a portalled element that its own click removes", () => {
+      const onRowClick = renderCell(() => <Vanishing portal />);
+      const target = screen.getAllByTestId("vanishing")[0];
+
+      fireEvent.click(target);
+
+      expect(target).not.toBeInTheDocument();
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("still opens the row from a descendant of its own that its click removes", () => {
+      const onRowClick = renderCell(() => <Vanishing />);
+      const target = screen.getAllByTestId("vanishing")[0];
+
+      fireEvent.click(target);
+
+      expect(target).not.toBeInTheDocument();
+      expect(onRowClick).toHaveBeenCalledTimes(1);
+    });
+
+    it("still opens the row from a text node and from an icon inside a cell", () => {
+      const onRowClick = renderCell(() => (
+        <>
+          Name
+          <svg aria-hidden="true">
+            <path data-testid="path" />
+          </svg>
+        </>
+      ));
+      const cell = screen.getByRole("grid").querySelector("tbody td") as Element;
+
+      fireEvent.click(cell.firstChild as Text);
+      fireEvent.click(screen.getAllByTestId("path")[0]);
+
+      expect(onRowClick).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not stop a press on the row's text, so it can be selected", () => {
+      const onRowClick = renderCell(() => <>Name</>);
+
+      expect(fireEvent.mouseDown(screen.getAllByText("Name")[0])).toBe(true);
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("does not open the row when an option of a Select in a cell is picked", async () => {
+      const onChange = vi.fn();
+      const onRowClick = renderCell(() => (
+        <Select
+          label="State"
+          options={[
+            { value: "open", label: "Open" },
+            { value: "closed", label: "Closed" },
+          ]}
+          value="open"
+          onChange={onChange}
+        />
+      ));
+      const trigger = screen.getAllByRole("button", { name: /State/ })[0];
+
+      await userEvent.click(trigger);
+      await userEvent.click(await screen.findByRole("option", { name: "Closed" }));
+      await userEvent.click(trigger);
+      await screen.findByRole("listbox");
+      await userEvent.keyboard("{Home}{ArrowDown}{Enter}");
+
+      expect(onChange.mock.calls).toEqual([["closed"], ["closed"]]);
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["Dialog", Dialog],
+      ["Drawer", Drawer],
+    ])("leaves what happens in a %s opened from a cell to it", async (_name, Modal) => {
+      const onConfirm = vi.fn();
+      const onClose = vi.fn();
+      const onRowClick = vi.fn();
+      const withModal: Record<string, Column> = {
+        firstName: {
+          label: "First name",
+          format: () => (
+            <Modal isOpen onClose={onClose} title="Note">
+              <input aria-label="Text" />
+              <button type="button" onClick={onConfirm}>
+                Confirm
+              </button>
+            </Modal>
+          ),
+        },
+      };
+      render(<DataTable types={withModal} columns={["firstName"]} rows={rows.slice(0, 1)} onRowClick={onRowClick} />);
+      const field = await screen.findByRole<HTMLInputElement>("textbox", { name: "Text" });
+
+      await userEvent.type(field, "a b");
+      await userEvent.keyboard("{Home}{ArrowDown}{ArrowUp}{End}");
+      expect(field).toHaveValue("a b");
+      expect(field).toHaveFocus();
+
+      screen.getByRole("button", { name: "Confirm" }).focus();
+      await userEvent.keyboard("{Enter}{ }");
+      expect(onConfirm).toHaveBeenCalledTimes(2);
+
+      const backdrop = document.querySelector(".bg-black\\/25") as Element;
+      await userEvent.click(backdrop);
+
+      expect(onClose).toHaveBeenCalled();
+      expect(onRowClick).not.toHaveBeenCalled();
     });
   });
 
