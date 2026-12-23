@@ -37,11 +37,8 @@ interface TabView {
 /**
  * The system page: the topology map, and the settings, storage and dependencies views as tabs.
  *
- * Every value the page receives appears in it, as given or formatted (the proxy implementation is upper-cased, failure
- * rates are rounded, a breaker status is an icon), and stays in the DOM even when it is cut visually. Likely carriers of
- * a secret: an endpoint `url`, an entrypoint `path`, a dependency `version`, `storage.url` and the `settings` tree. The
- * consumer masks them (passwords, tokens) before passing them. `settings` are plain JSON values: masking replaces the
- * value itself (`"****"`), a wrapper redacting through `toJSON` or `toString` is not applied.
+ * Values appear in the page as given or formatted, so mask secrets (passwords, tokens) before you pass them: see
+ * https://github.com/msqd/lydia/blob/main/docs/integration.md#redaction
  *
  * A connection whose node is missing is skipped, with `Missing node for connection: <from> -> <to>` in the console.
  */
