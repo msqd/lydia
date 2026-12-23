@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { ToastPosition, ToastType } from "./Toast";
 import { Toast } from "./Toast";
 import { ToastContainer } from "./ToastContainer";
@@ -71,6 +71,13 @@ function RootToastProvider({
   position = "top-right",
 }: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  // The list as of the latest change, which `toasts` only shows at the next render. Every change goes through
+  // `commit`, so no side effect has to live in a state updater, which React may run late or twice
+  const latestToasts = useRef(toasts);
+  const commit = useCallback((change: (current: ToastItem[]) => ToastItem[]) => {
+    latestToasts.current = change(latestToasts.current);
+    setToasts(latestToasts.current);
+  }, []);
 
   // Add a new toast
   const addToast = useCallback(
@@ -78,7 +85,7 @@ function RootToastProvider({
       // Generate a unique ID based on timestamp
       const id = `toast-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
 
-      setToasts((prevToasts) => {
+      commit((prevToasts) => {
         const newToast = { ...toast, id, show: true, duration: toast.duration ?? defaultDuration };
         const next = [...prevToasts, newToast];
 
@@ -89,31 +96,34 @@ function RootToastProvider({
 
       return id;
     },
-    [defaultDuration, maxToasts],
+    [commit, defaultDuration, maxToasts],
   );
 
   // Update an existing toast
-  const updateToast = useCallback((id: string, toast: Partial<Omit<ToastItem, "id">>) => {
-    setToasts((prevToasts) => prevToasts.map((t) => (t.id === id ? { ...t, ...toast } : t)));
-  }, []);
+  const updateToast = useCallback(
+    (id: string, toast: Partial<Omit<ToastItem, "id">>) => {
+      commit((prevToasts) => prevToasts.map((t) => (t.id === id ? { ...t, ...toast } : t)));
+    },
+    [commit],
+  );
 
   // Remove a toast
-  const removeToast = useCallback((id: string) => {
-    setToasts((prevToasts) => {
-      const toastToRemove = prevToasts.find((t) => t.id === id);
+  const removeToast = useCallback(
+    (id: string) => {
+      const removed = latestToasts.current.find((t) => t.id === id);
+      if (!removed) return;
 
-      if (toastToRemove?.onClose) {
-        toastToRemove.onClose();
-      }
-
-      return prevToasts.filter((t) => t.id !== id);
-    });
-  }, []);
+      // Removed first: an `onClose` that removes the same toast again finds nothing
+      commit((prevToasts) => prevToasts.filter((t) => t.id !== id));
+      removed.onClose?.();
+    },
+    [commit],
+  );
 
   // Clear all toasts
   const clearAllToasts = useCallback(() => {
-    setToasts([]);
-  }, []);
+    commit(() => []);
+  }, [commit]);
 
   // Determine if we need to reverse the stack based on position
   const isBottomPosition = position.startsWith("bottom");
