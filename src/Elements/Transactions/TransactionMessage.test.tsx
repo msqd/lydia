@@ -31,6 +31,14 @@ describe("TransactionMessage", () => {
     expect(screen.getAllByText("set-cookie:")).toHaveLength(2);
   });
 
+  it.each(["Request", "Response"])("puts the %s headers in a named group with a tab stop", (title) => {
+    render(<TransactionMessage title={title} message={message} />);
+
+    const group = screen.getByRole("group", { name: `${title} headers` });
+    expect(group).toHaveAttribute("tabindex", "0");
+    expect(group).toHaveTextContent("Content-Type:");
+  });
+
   it("renders headers in the order they arrived", () => {
     const { container } = render(<TransactionMessage title="Response" message={message} defaultOpen={true} />);
 

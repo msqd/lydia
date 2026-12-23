@@ -52,7 +52,16 @@ export function TransactionMessage({
         <div className="space-y-4">
           <div>
             <Subheading className="text-sm font-medium text-gray-900 mb-2">Headers</Subheading>
-            <div className="max-h-64 overflow-auto">
+            {/* A tab stop, so that a keyboard can scroll the box (WCAG 2.1.1). A group, not a region:
+                two landmarks named alike would share a page. */}
+            {/* biome-ignore lint/a11y/useSemanticElements: a named group on a scroll box, not a fieldset */}
+            <div
+              className="max-h-64 overflow-auto"
+              aria-label={`${title} headers`}
+              role="group"
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable-region-focusable (axe) needs the tab stop
+              tabIndex={0}
+            >
               <HeadersDisplay headers={message.headers} />
             </div>
           </div>
