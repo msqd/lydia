@@ -94,13 +94,14 @@ function CustomExample() {
 ## Server rendering
 
 A `Dialog`, or a `Drawer` with its backdrop, open at its first render (a deep link) is left out of the server render
-and opens once hydrated. While hydrating, a function `ref` first receives an empty, detached element, then the dialog.
+and opens once hydrated. Closed by an effect before it opens, it is still mounted, hidden, for a few frames if it has a
+function `ref`, which a Headless UI `Transition` with no `as` passes.
 
 `unmount={false}`, `static` and `open={true}` are not supported in a server render, open or closed
 ([#504](https://github.com/msqd/lydia/issues/504)):
 
-- where `window` is defined, they fail on the server: "Portals are not currently supported by the server renderer";
-- elsewhere, they fail while hydrating.
+- where `window` is defined, they can fail on the server: "Portals are not currently supported by the server renderer";
+- elsewhere, they can fail while hydrating.
 
 A `Drawer` with `backdrop={false}` uses no portal: the server renders it when open, and it ignores these three props.
 

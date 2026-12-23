@@ -1,9 +1,18 @@
 import { Transition } from "@headlessui/react";
 import { act, screen, waitFor } from "@testing-library/react";
-import { type ComponentProps, type ReactNode, type RefObject, StrictMode } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  StrictMode,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "./Dialog";
 import { serverPages } from "./Dialog.server.samples";
 import { Drawer } from "./Drawer";
@@ -98,12 +107,87 @@ describe.each([
 
     expect(ref.current).toBe(screen.getByRole("dialog"));
   });
+
+  it("hands a function ref the dialog only", async () => {
+    const received = vi.fn();
+
+    await hydrate(inTransition(true, { ref: (element) => received(element) }));
+
+    expect(received.mock.calls).toEqual([[screen.getByRole("dialog")]]);
+  });
+});
+
+describe.each([
+  ["Dialog", Dialog],
+  ["Drawer", Drawer],
+])("%s closed by an effect of the first commit, directly in a Transition with no as, hydrated", (_name, Modal) => {
+  const beforeLeave = vi.fn();
+  const afterLeave = vi.fn();
+  const received = vi.fn();
+  let setIsOpen: (isOpen: boolean) => void;
+
+  function Page({ useClosingEffect, stays }: { useClosingEffect: typeof useEffect; stays: boolean }) {
+    const [isOpen, setOpen] = useState(true);
+    setIsOpen = setOpen;
+    useClosingEffect(() => setOpen(false), []);
+    return (
+      <main>
+        <h1>Page</h1>
+        <Transition show={stays || isOpen} beforeLeave={beforeLeave} afterLeave={afterLeave}>
+          <Modal
+            isOpen={isOpen}
+            onClose={() => {}}
+            title="Welcome"
+            ref={(element) => received(element && { isHidden: element.hidden, isInPage: element.isConnected })}
+          />
+        </Transition>
+      </main>
+    );
+  }
+
+  beforeEach(() => {
+    for (const spy of [beforeLeave, afterLeave, received]) spy.mockClear();
+  });
+
+  const effects = { useEffect, useLayoutEffect };
+  it.each([
+    { effect: "useEffect", stays: true },
+    { effect: "useEffect", stays: false },
+    { effect: "useLayoutEffect", stays: true },
+    { effect: "useLayoutEffect", stays: false },
+  ] as const)("keeps the page and never shows, $effect, Transition still shown: $stays", async ({ effect, stays }) => {
+    const container = await hydrate(<Page useClosingEffect={effects[effect]} stays={stays} />);
+
+    await waitFor(() => expect(received).toHaveBeenLastCalledWith(null));
+    expect(received.mock.calls).toEqual([[{ isHidden: true, isInPage: true }], [null]]);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.querySelector("h1")).toBeVisible();
+    expect(container.inert).toBeFalsy();
+    expect(beforeLeave).toHaveBeenCalledTimes(stays ? 0 : 1);
+    expect(afterLeave).toHaveBeenCalledTimes(stays ? 0 : 1);
+  });
+
+  it("opens afterwards", async () => {
+    const container = await hydrate(<Page useClosingEffect={useEffect} stays={true} />);
+    await waitFor(() => expect(received).toHaveBeenLastCalledWith(null));
+
+    await act(async () => setIsOpen(true));
+
+    expect(screen.getByRole("dialog")).toContainElement(document.activeElement as HTMLElement);
+    expect(container.inert).toBe(true);
+  });
 });
 
 describe.each([
   ["Dialog", Dialog],
   ["Drawer", Drawer],
 ])("%s with a ref of its own, outside of a Transition, hydrated", (_name, Modal) => {
+  const modal = (ref: Ref<HTMLElement>, isOpen = true) => (
+    <Modal isOpen={isOpen} onClose={() => {}} title="Confirm" ref={ref}>
+      <input />
+    </Modal>
+  );
+
   it("hands an object ref the dialog only", async () => {
     const received = vi.fn();
     const ref = {
@@ -112,40 +196,42 @@ describe.each([
       },
     } as RefObject<HTMLElement | null>;
 
-    await hydrate(<Modal isOpen={true} onClose={() => {}} title="Confirm" ref={ref} />);
+    await hydrate(modal(ref));
 
     expect(received.mock.calls).toEqual([[screen.getByRole("dialog")]]);
   });
 
-  it("leaves a function ref with the dialog", async () => {
-    let current: HTMLElement | null = null;
-    const ref = (element: HTMLElement | null) => {
-      current = element;
-    };
+  it("hands a function ref the dialog only", async () => {
+    const received = vi.fn();
 
-    await hydrate(<Modal isOpen={true} onClose={() => {}} title="Confirm" ref={ref} />);
+    await hydrate(modal((element) => received(element)));
 
-    expect(current).toBe(screen.getByRole("dialog"));
+    expect(received.mock.calls).toEqual([[screen.getByRole("dialog")]]);
   });
 
-  it("cleans up after each element handed to a function ref which returns a cleanup", async () => {
-    const held = new Set<HTMLElement | null>();
-    const ref = (element: HTMLElement | null) => {
-      held.add(element);
-      return () => {
-        held.delete(element);
-      };
-    };
+  it("lets a function ref read and focus the content", async () => {
+    const container = await hydrate(modal((element) => element?.querySelector("input")?.focus()));
 
-    await hydrate(<Modal isOpen={true} onClose={() => {}} title="Confirm" ref={ref} />);
+    expect(screen.getByRole("textbox")).toHaveFocus();
+    expect(container.inert).toBe(true);
+  });
 
-    expect([...held]).toEqual([screen.getByRole("dialog")]);
+  it("leaves a function ref which attaches once on the dialog", async () => {
+    let attached: HTMLElement | null = null;
+
+    await hydrate(
+      modal((element) => {
+        attached ??= element;
+      }),
+    );
+
+    expect(attached).toBe(screen.getByRole("dialog"));
   });
 
   it("hands a function ref nothing while closed", async () => {
     const received = vi.fn();
 
-    await hydrate(<Modal isOpen={false} onClose={() => {}} title="Confirm" ref={(element) => received(element)} />);
+    await hydrate(modal((element) => received(element), false));
 
     expect(received).not.toHaveBeenCalled();
   });
