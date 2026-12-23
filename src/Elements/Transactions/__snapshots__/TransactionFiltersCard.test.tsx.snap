@@ -75,6 +75,7 @@ exports[`TransactionFiltersCard > renders the facets with their header 1`] = `
             id="headlessui-disclosure-panel-[id-1]"
           >
             <fieldset
+              aria-label="Time"
               class="w-full min-w-0"
             >
               <div

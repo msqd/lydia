@@ -52,6 +52,7 @@ exports[`DateRangeFacet > matches snapshot 1`] = `
     id="headlessui-disclosure-panel-[id-1]"
   >
     <fieldset
+      aria-label="Date Range"
       class="w-full min-w-0"
     >
       <div
@@ -210,6 +211,7 @@ exports[`DateRangeFacet > matches snapshot with selected dates 1`] = `
     id="headlessui-disclosure-panel-[id-1]"
   >
     <fieldset
+      aria-label="Date Range"
       class="w-full min-w-0"
     >
       <div

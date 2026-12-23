@@ -78,6 +78,7 @@ export function DateRangeFacet({
       {...props}
     >
       <DateRangeSelector
+        aria-label={title}
         value={dateRange}
         onChange={handleDateRangeChange}
         startDatePlaceholder={startDatePlaceholder}

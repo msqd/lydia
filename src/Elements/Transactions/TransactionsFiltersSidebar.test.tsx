@@ -157,6 +157,7 @@ describe("TransactionsFiltersSidebar", () => {
   it("shows the selected dates and performance bounds in their controls", () => {
     render(<TransactionsFiltersSidebar {...defaultProps} filters={appliedFilters} />);
 
+    expect(screen.getByRole("group", { name: "Time" })).toContainElement(screen.getByLabelText("Start date"));
     expect(screen.getByLabelText("Start date")).toHaveValue("2024-01-01");
     expect(screen.getByLabelText("End date")).toHaveValue("2024-01-31");
     expect(screen.getByRole("slider", { name: "Performance Index, minimum" })).toHaveValue("50");
