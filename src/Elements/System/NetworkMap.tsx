@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { EndpointNode } from "./EndpointNode";
 import { EntrypointNode } from "./EntrypointNode";
 import { NetworkEdges } from "./NetworkEdges";
-import { layoutTop, pickerHeight, placePickers, stackApart } from "./networkLayout";
+import { layoutTop, pickerHeight, placePickers, stackBoxes } from "./networkLayout";
 import { ProxyNode } from "./ProxyNode";
 
 export interface NetworkMapProps {
@@ -38,18 +38,8 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
     height: nodeHeight,
   }));
 
-  // Nodes of one column that would overlap are stacked around where they were.
-  const unstack = <Node extends { y: number }>(nodes: Node[]) => {
-    const tops = stackApart(
-      nodes.map((node) => node.y),
-      nodeHeight,
-      nodeHeight + nodeSpacing,
-    );
-    return nodes.map((node, index) => ({ ...node, y: tops[index] }));
-  };
-
   // Position proxies (center them based on connected entrypoints)
-  const wantedProxyPositions = topology.proxies.map((proxy, index) => {
+  const proxyPositions = topology.proxies.map((proxy, index) => {
     const connectedEntrypoints = topology.connections
       .filter((conn) => conn.to === proxy.id && conn.type === "entrypoint-proxy")
       .flatMap((conn) => entrypointPositions.find((ep) => ep.id === conn.from) ?? []);
@@ -69,10 +59,11 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
     };
   });
 
-  const proxyPositions = unstack(wantedProxyPositions);
+  // Nodes of one column that would overlap are stacked around where they were.
+  stackBoxes(proxyPositions, nodeHeight, nodeHeight + nodeSpacing);
 
   // Position endpoints (center them based on connected proxies)
-  const wantedEndpointPositions = topology.endpoints.map((endpoint, index) => {
+  const endpointPositions = topology.endpoints.map((endpoint, index) => {
     const connectedProxies = topology.connections
       .filter((conn) => conn.to === endpoint.id && conn.type === "proxy-endpoint")
       .flatMap((conn) => proxyPositions.find((p) => p.id === conn.from) ?? []);
@@ -91,10 +82,12 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
     };
   });
 
+  stackBoxes(endpointPositions, nodeHeight, nodeHeight + nodeSpacing);
+
   return {
     entrypoints: entrypointPositions,
     proxies: proxyPositions,
-    endpoints: unstack(wantedEndpointPositions),
+    endpoints: endpointPositions,
   };
 }
 
