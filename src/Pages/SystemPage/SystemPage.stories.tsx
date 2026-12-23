@@ -78,9 +78,24 @@ export const EmptyDependencies: Story = {
   },
 };
 
+/** A 390 px phone, the width the topology map is held to. */
+const onAPhone = {
+  parameters: { viewport: { options: { phone: { name: "Phone", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "phone" } },
+  tags: ["!autodocs"],
+} satisfies Story;
+
 export const Narrow: Story = {
+  ...onAPhone,
   args: allViews,
-  decorators: [(Story) => <div style={{ width: narrowFrameWidth }}>{Story()}</div>],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(window.innerWidth).toBe(narrowFrameWidth);
+    await expect(canvas.getByRole("combobox", { name: "System views" })).toBeVisible();
+    await expect(canvas.queryByRole("tablist")).toBeNull();
+    const page = document.documentElement;
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
+  },
 };
 
 export const Controlled: Story = {
@@ -102,11 +117,9 @@ export const WithTabsNarrow: Story = {
   },
 };
 
-/** A 390 px phone, the width the topology map is held to: the map scrolls inside its box, the page does not. */
+/** On a phone the map scrolls inside its box, the page does not. */
 export const TopologyNarrow: Story = {
-  parameters: { viewport: { options: { phone: { name: "Phone", styles: { width: "390px", height: "844px" } } } } },
-  globals: { viewport: { value: "phone" } },
-  tags: ["!autodocs"],
+  ...onAPhone,
   play: async ({ canvasElement }) => {
     await expect(window.innerWidth).toBe(narrowFrameWidth);
     const page = document.documentElement;

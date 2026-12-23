@@ -38,10 +38,7 @@ export const EndpointHealth: Story = {
 const longName = "payments_reconciliation_eu_west_1_primary_replica_endpoint_with_a_very_long_unbroken_name";
 const longNameEndpoint = sampleEndpointHealth(longName, { count: 1000, errorRate: 1, tpdex: 100 });
 
-/**
- * At 390 CSS pixels a long unbroken name wraps inside its card, and the health badge stays in view.
- * The width is pinned here because viewport settings do nothing in the browser the stories are tested in.
- */
+/** At 390 CSS pixels a long unbroken name wraps inside its card, and the health badge stays in view. */
 export const ALongEndpointNameOnANarrowScreen: Story = {
   args: {
     timeRange: "7d",
@@ -49,24 +46,28 @@ export const ALongEndpointNameOnANarrowScreen: Story = {
     transactions: sampleAggregate([longNameEndpoint]),
     endpoints: [longNameEndpoint],
   },
-  parameters: { layout: "fullscreen" },
-  // The padding the "padded" layout gives a real 390 px screen, inside the pinned width.
+  parameters: {
+    layout: "fullscreen",
+    viewport: { options: { phone: { name: "Phone", styles: { width: "390px", height: "844px" } } } },
+  },
+  globals: { viewport: { value: "phone" } },
+  tags: ["!autodocs"],
+  // The padding the "padded" layout gives a screen: the test runner ignores `layout`.
   decorators: [
     (Story) => (
-      <div data-testid="narrow-frame" style={{ width: 390, padding: 16, boxSizing: "border-box" }}>
+      <div data-testid="narrow-frame" style={{ padding: 16 }}>
         {Story()}
       </div>
     ),
   ],
   play: async ({ canvas }) => {
-    // The canvas is wider than the pinned frame in the test browser: measure the frame itself.
-    const frameElement = canvas.getByTestId("narrow-frame");
-    const frame = frameElement.getBoundingClientRect();
+    const frame = canvas.getByTestId("narrow-frame").getBoundingClientRect();
     const title = canvas.getByRole("heading", { name: longName });
     const badge = within(title.parentElement as HTMLElement).getByText("Unhealthy");
 
-    await expect(frame.width).toBe(390);
-    await expect(frameElement.scrollWidth, "the frame scrolls sideways").toBeLessThanOrEqual(frameElement.clientWidth);
+    await expect(window.innerWidth).toBe(390);
+    const page = document.documentElement;
+    await expect(page.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(page.clientWidth);
     await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(badge.getBoundingClientRect().left);
     await expect(badge.getBoundingClientRect().right).toBeLessThanOrEqual(frame.right);
   },

@@ -149,14 +149,15 @@ export const WithAPageHeader: Story = {
 /**
  * At 320 CSS pixels the instruments wrap rather than run off the edge, so the
  * last of them stays reachable without scrolling sideways: WCAG 1.4.10.
- *
- * The width is pinned here because viewport settings do nothing in the browser
- * the stories are tested in.
  */
 export const APageHeaderOnANarrowScreen: Story = {
   ...WithAPageHeader,
-  decorators: [(Story) => <div style={{ width: 320 }}>{Story()}</div>],
+  globals: { viewport: { value: "mobile1" } },
+  tags: ["!autodocs"],
   play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(320);
+    const page = document.documentElement;
+    await expect(page.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(page.clientWidth);
     // Measured in the face the page ships: a narrower fallback, drawn while
     // Lato is still loading, fits where Lato does not.
     for (const face of ['400 12px "Lato"', '700 12px "Lato"']) {
