@@ -14,14 +14,6 @@ vi.mock("echarts-for-react/lib/core.js", () => ({
   )),
 }));
 
-// Mock ResizeObserver
-class MockResizeObserver {
-  observe = vi.fn();
-  disconnect = vi.fn();
-  unobserve = vi.fn();
-}
-global.ResizeObserver = MockResizeObserver as any;
-
 describe("TransactionsChart", () => {
   const createMockData = (count: number) => {
     return Array.from({ length: count }, (_, i) => ({

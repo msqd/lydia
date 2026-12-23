@@ -266,9 +266,64 @@ describe("CircuitBreakerStatus closed rendering", () => {
 
   it("compact, editable", () => {
     const { container } = render(<CircuitBreakerStatus circuitBreaker={circuitBreaker} compact editable />);
-    expect(container.innerHTML).toMatchInlineSnapshot(
-      `"<div class="relative w-fit" data-headlessui-state=""><label class="sr-only" for="headlessui-listbox-button-_r_9g_" id="headlessui-label-_r_9f_" data-headlessui-state="">Circuit breaker state</label><button class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs" id="headlessui-listbox-button-_r_9g_" type="button" aria-haspopup="listbox" aria-expanded="false" data-headlessui-state="" aria-labelledby="headlessui-label-_r_9f_ headlessui-listbox-button-_r_9g_"><span class="flex min-w-0 flex-1 items-center gap-2"><span class="flex items-center space-x-1"><span data-testid="badge-warning" class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 text-xs px-1 py-0">◐</span><span class="text-xs font-normal text-gray-600">12.8%</span></span></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" data-slot="icon" class="size-4 shrink-0 text-gray-400"><path fill-rule="evenodd" d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd"></path></svg></button></div>"`,
-    );
+    expect(container.firstChild).toMatchInlineSnapshot(`
+      <div
+        class="relative w-fit"
+        data-headlessui-state=""
+      >
+        <label
+          class="sr-only"
+          data-headlessui-state=""
+          for="headlessui-listbox-button-[id-1]"
+          id="headlessui-label-[id-2]"
+        >
+          Circuit breaker state
+        </label>
+        <button
+          aria-expanded="false"
+          aria-haspopup="listbox"
+          aria-labelledby="headlessui-label-[id-2] headlessui-listbox-button-[id-1]"
+          class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
+          data-headlessui-state=""
+          id="headlessui-listbox-button-[id-1]"
+          type="button"
+        >
+          <span
+            class="flex min-w-0 flex-1 items-center gap-2"
+          >
+            <span
+              class="flex items-center space-x-1"
+            >
+              <span
+                class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-warning-50 text-warning-700 ring-warning-600/20 text-xs px-1 py-0"
+                data-testid="badge-warning"
+              >
+                ◐
+              </span>
+              <span
+                class="text-xs font-normal text-gray-600"
+              >
+                12.8%
+              </span>
+            </span>
+          </span>
+          <svg
+            aria-hidden="true"
+            class="size-4 shrink-0 text-gray-400"
+            data-slot="icon"
+            fill="currentColor"
+            viewBox="0 0 16 16"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              clip-rule="evenodd"
+              d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
+              fill-rule="evenodd"
+            />
+          </svg>
+        </button>
+      </div>
+    `);
   });
 
   it("full, read-only", () => {
@@ -280,8 +335,87 @@ describe("CircuitBreakerStatus closed rendering", () => {
 
   it("full, editable", () => {
     const { container } = render(<CircuitBreakerStatus circuitBreaker={circuitBreaker} editable />);
-    expect(container.innerHTML).toMatchInlineSnapshot(
-      `"<div class="space-y-1"><div class="flex items-center space-x-2"><span class="text-sm font-medium text-gray-700">Circuit Breaker</span><div class="relative w-40" data-headlessui-state=""><label class="sr-only" for="headlessui-listbox-button-_r_9n_" id="headlessui-label-_r_9m_" data-headlessui-state="">Circuit breaker state</label><button class="flex w-full items-center gap-2 rounded-sm bg-white px-2.5 py-1.5 text-left text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400" id="headlessui-listbox-button-_r_9n_" type="button" aria-haspopup="listbox" aria-expanded="false" data-headlessui-state="" aria-labelledby="headlessui-label-_r_9m_ headlessui-listbox-button-_r_9n_"><span class="flex min-w-0 flex-1 items-center gap-2"><span aria-hidden="true" class="inline-flex size-4 shrink-0 items-center justify-center"><span class="text-warning-600">◐</span></span><span class="truncate">Half-Open</span></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" data-slot="icon" class="size-4 shrink-0 text-gray-400"><path fill-rule="evenodd" d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd"></path></svg></button></div></div><div class="text-xs text-gray-500"><div>Testing recovery</div><div>Failure rate: 12.8%</div></div></div>"`,
-    );
+    expect(container.firstChild).toMatchInlineSnapshot(`
+      <div
+        class="space-y-1"
+      >
+        <div
+          class="flex items-center space-x-2"
+        >
+          <span
+            class="text-sm font-medium text-gray-700"
+          >
+            Circuit Breaker
+          </span>
+          <div
+            class="relative w-40"
+            data-headlessui-state=""
+          >
+            <label
+              class="sr-only"
+              data-headlessui-state=""
+              for="headlessui-listbox-button-[id-1]"
+              id="headlessui-label-[id-2]"
+            >
+              Circuit breaker state
+            </label>
+            <button
+              aria-expanded="false"
+              aria-haspopup="listbox"
+              aria-labelledby="headlessui-label-[id-2] headlessui-listbox-button-[id-1]"
+              class="flex w-full items-center gap-2 rounded-sm bg-white px-2.5 py-1.5 text-left text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
+              data-headlessui-state=""
+              id="headlessui-listbox-button-[id-1]"
+              type="button"
+            >
+              <span
+                class="flex min-w-0 flex-1 items-center gap-2"
+              >
+                <span
+                  aria-hidden="true"
+                  class="inline-flex size-4 shrink-0 items-center justify-center"
+                >
+                  <span
+                    class="text-warning-600"
+                  >
+                    ◐
+                  </span>
+                </span>
+                <span
+                  class="truncate"
+                >
+                  Half-Open
+                </span>
+              </span>
+              <svg
+                aria-hidden="true"
+                class="size-4 shrink-0 text-gray-400"
+                data-slot="icon"
+                fill="currentColor"
+                viewBox="0 0 16 16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  clip-rule="evenodd"
+                  d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
+                  fill-rule="evenodd"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div
+          class="text-xs text-gray-500"
+        >
+          <div>
+            Testing recovery
+          </div>
+          <div>
+            Failure rate: 
+            12.8%
+          </div>
+        </div>
+      </div>
+    `);
   });
 });

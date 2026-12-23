@@ -214,9 +214,9 @@ describe("Drawer", () => {
   });
 
   it("locks page scroll while open and gives it back, in place, on close", async () => {
-    Object.defineProperty(window, "scrollY", { value: 100, writable: true });
+    vi.stubGlobal("scrollY", 100);
     const scrollTo = vi.fn();
-    Object.defineProperty(window, "scrollTo", { value: scrollTo, writable: true });
+    vi.stubGlobal("scrollTo", scrollTo);
 
     const { rerender } = await renderSettled(
       <Drawer {...defaultProps} isOpen={true} backdrop={true} title="Test">

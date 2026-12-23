@@ -63,8 +63,8 @@ describe("body too large to format", () => {
         }
       },
     );
-    URL.createObjectURL = vi.fn(() => "blob:x");
-    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     customRender(<ContentRenderer content={bigHtml} contentType="html" />);
 
     fireEvent.click(screen.getByRole("button", { name: /download/i }));

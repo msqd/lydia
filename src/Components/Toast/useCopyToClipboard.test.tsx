@@ -1,3 +1,4 @@
+import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { act, fireEvent, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -17,8 +18,7 @@ function Copier() {
   );
 }
 
-const withClipboard = (writeText: () => Promise<void>) =>
-  Object.defineProperty(global.navigator, "clipboard", { value: { writeText }, writable: true });
+const withClipboard = (writeText: () => Promise<void>) => stubNavigator("clipboard", { writeText });
 
 describe("useCopyToClipboard", () => {
   it("writes the text and shows the copied message", async () => {
