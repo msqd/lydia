@@ -269,7 +269,8 @@ export const DeepLinkedTransaction: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("Transaction Details")).toBeVisible();
     // The row of the deep-linked transaction is selected, so axe checks its text on the selected tint.
-    await expect(body.getAllByRole("row", { selected: true })).toHaveLength(1);
+    // `hidden`: the open drawer makes the table behind it inert.
+    await expect(body.getAllByRole("row", { selected: true, hidden: true })).toHaveLength(1);
   },
   parameters: {
     docs: {
