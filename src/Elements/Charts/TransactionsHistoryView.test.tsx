@@ -19,7 +19,7 @@ const renderCard = (errorRate: number, { count = 10000, tpdex = 85 } = {}) => {
 };
 
 /** The value the description list gives for a label, read through the `term` and `definition` roles. */
-const valueOf = (label: string) => {
+const figureFor = (label: string) => {
   const labelled = screen.getAllByRole("term").find((element) => element.textContent === label);
   return within(labelled?.parentElement as HTMLElement).getByRole("definition");
 };
@@ -69,8 +69,8 @@ describe("TransactionsHistoryView", () => {
   it("prints n/a, not a measured zero, for the errors and the duration with no traffic", () => {
     renderCard(0, { count: 0, tpdex: 0 });
 
-    expect(valueOf("Errors")).toHaveTextContent("n/a");
-    expect(valueOf("Mean duration")).toHaveTextContent("n/a");
+    expect(figureFor("Errors")).toHaveTextContent("n/a");
+    expect(figureFor("Mean duration")).toHaveTextContent("n/a");
     expect(screen.queryByText(formatPercent(0))).not.toBeInTheDocument();
   });
 
@@ -79,8 +79,8 @@ describe("TransactionsHistoryView", () => {
 
     expect(container.querySelector("dl")).toBeInTheDocument();
     expect(screen.getAllByRole("term").map((element) => element.textContent)).toEqual(["Mean duration", "Errors"]);
-    expect(valueOf("Mean duration")).toHaveTextContent("250 ms");
-    expect(valueOf("Errors")).toHaveTextContent(formatPercent(0));
+    expect(figureFor("Mean duration")).toHaveTextContent("250 ms");
+    expect(figureFor("Errors")).toHaveTextContent(formatPercent(0));
   });
 
   it("does not take errors reported without a request for no traffic", () => {
@@ -103,14 +103,14 @@ describe("TransactionsHistoryView", () => {
     renderCard(rate);
 
     expect(screen.getByText(label)).toBeInTheDocument();
-    expect(valueOf("Errors")).toHaveTextContent(formatPercent(printed));
+    expect(figureFor("Errors")).toHaveTextContent(formatPercent(printed));
   });
 
   it("is not thrown off by floating-point noise in the rate", () => {
     const { data } = sampleEndpointHealth("api", { count: 10000, errorRate: 0.3, tpdex: 85 });
     render(<TransactionsHistoryView title="api" data={{ ...data, errors: { count: 3000, rate: 0.1 + 0.2 } }} />);
 
-    expect(valueOf("Errors")).toHaveTextContent(formatPercent(0.3));
+    expect(figureFor("Errors")).toHaveTextContent(formatPercent(0.3));
   });
 
   it.each([
@@ -120,7 +120,7 @@ describe("TransactionsHistoryView", () => {
     renderCard(rate);
 
     expect(screen.getByText(label)).toBeInTheDocument();
-    expect(valueOf("Errors")).toHaveTextContent(formatPercent(printed));
+    expect(figureFor("Errors")).toHaveTextContent(formatPercent(printed));
   });
 
   it("wraps a long title instead of pushing the badge out of the card", () => {
