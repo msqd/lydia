@@ -116,23 +116,61 @@ describe("TransactionsFiltersSidebar", () => {
     }
   });
 
-  it("displays selected filters correctly", () => {
-    const propsWithFilters = {
-      ...defaultProps,
-      filters: {
-        status: ["2"],
-        method: ["GET"],
-        endpoint: ["/api/users"],
-      },
-    };
+  const appliedFilters: Filters = {
+    endpoint: ["/api/users"],
+    method: ["GET", "POST"],
+    status: ["2"],
+    cacheStatus: ["hit"],
+    flags: ["favorite"],
+    tags: ["env=production"],
+    time: { startDate: "2024-01-01", endDate: "2024-01-31" },
+    tpdex: { min: 20, max: 60 },
+  };
 
-    render(<TransactionsFiltersSidebar {...propsWithFilters} />);
+  it("heads the sidebar at level 3 and its facets at level 4, in order", () => {
+    render(<TransactionsFiltersSidebar {...defaultProps} />);
 
-    // Check that the filter options are present
-    expect(screen.getByText("2xx", { ignore: "legend" })).toBeInTheDocument();
-    expect(screen.getByText("GET")).toBeInTheDocument();
-    expect(screen.getByText("/api/users")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Filters" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent)).toEqual([
+      "Time",
+      "Endpoint",
+      "Method",
+      "Status",
+      "Cache Status",
+      "Flags",
+      "Tags",
+      "Performance Index",
+    ]);
   });
+
+  it("checks the boxes of the selected values, and no other", () => {
+    render(<TransactionsFiltersSidebar {...defaultProps} filters={appliedFilters} />);
+
+    for (const name of [/^\/api\/users/, /^GET/, /^POST/, /^2xx/, /^Cache Hit/, /^Favorite/, /^env=production/]) {
+      expect(screen.getByRole("checkbox", { name })).toBeChecked();
+    }
+    for (const name of [/^\/api\/orders/, /^4xx/]) {
+      expect(screen.getByRole("checkbox", { name })).not.toBeChecked();
+    }
+  });
+
+  it("shows the selected dates and performance bounds in their controls", () => {
+    render(<TransactionsFiltersSidebar {...defaultProps} filters={appliedFilters} />);
+
+    expect(screen.getByLabelText("Start date")).toHaveValue("2024-01-01");
+    expect(screen.getByLabelText("End date")).toHaveValue("2024-01-31");
+    expect(screen.getByRole("slider", { name: "Performance Index, minimum" })).toHaveValue("50");
+    expect(screen.getByRole("slider", { name: "Performance Index, maximum" })).toHaveValue("70");
+  });
+
+  it.each(["Time", "Endpoint", "Method", "Status", "Cache Status", "Flags", "Tags", "Performance Index"])(
+    "offers a reset on the active %s facet",
+    (title) => {
+      render(<TransactionsFiltersSidebar {...defaultProps} filters={appliedFilters} />);
+
+      expect(screen.getByRole("button", { name: `Reset ${title}` })).toBeInTheDocument();
+    },
+  );
 
   it("shows filter options with counts", () => {
     render(<TransactionsFiltersSidebar {...defaultProps} />);
@@ -162,29 +200,6 @@ describe("TransactionsFiltersSidebar", () => {
     expect(flagsSection).toBeInTheDocument();
     expect(tagsSection).toBeInTheDocument();
     expect(performanceSection).toBeInTheDocument();
-  });
-
-  it("matches snapshot with default filters", () => {
-    const { container } = render(<TransactionsFiltersSidebar {...defaultProps} />);
-    expect(container.firstChild).toMatchSnapshot();
-  });
-
-  it("matches snapshot with filters applied", () => {
-    const propsWithFilters = {
-      ...defaultProps,
-      filters: {
-        endpoint: ["/api/users"],
-        method: ["GET", "POST"],
-        status: ["2"],
-        flags: ["favorite"],
-        tags: ["production"],
-        time: { startDate: "2024-01-01", endDate: "2024-01-31" },
-        tpdex: { min: 20, max: 60 },
-      },
-    };
-
-    const { container } = render(<TransactionsFiltersSidebar {...propsWithFilters} />);
-    expect(container.firstChild).toMatchSnapshot();
   });
 
   it("supports custom className", () => {
