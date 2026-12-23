@@ -3,7 +3,14 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { NetworkMap } from "./NetworkMap";
-import { buildTopology, clearTopology, crossingTopology, meshTopology, sampleTopology } from "./NetworkMap.samples";
+import {
+  buildTopology,
+  clearTopology,
+  crossingTopology,
+  meshTopology,
+  sampleTopology,
+  sharedEntrypointTopology,
+} from "./NetworkMap.samples";
 
 // The assertions read formatted text: pin its locale, whatever the machine's.
 vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
@@ -44,6 +51,12 @@ describe("NetworkMap", () => {
 
     expect([topNodeOf("Service 1"), topNodeOf("Service 2")]).toEqual(["97.5px", "192.5px"]);
     expect(pickerTops(container)).toEqual(["96.75", "179.75", "203.75"]);
+  });
+
+  it("stacks two proxies that want the same place", () => {
+    render(<NetworkMap topology={sharedEntrypointTopology} />);
+
+    expect([topNodeOf("Proxy 1"), topNodeOf("Proxy 2")]).toEqual(["50px", "145px"]);
   });
 
   it("gives an endpoint without connection its own row and grows to hold it", () => {

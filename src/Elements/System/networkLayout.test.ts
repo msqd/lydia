@@ -4,8 +4,9 @@ import { stackApart, stackBoxes } from "./networkLayout";
 const nodes = (...tops: number[]) => stackApart(tops, 70, 95);
 
 /**
- * Runs `work`, failing once it has taken more than `budget` items from array iterators (spread, `for...of`,
- * destructuring): a count of the work done, the same on any machine, that copying a group at each merge overruns.
+ * Runs `work`, failing once it has taken more than `budget` items from array iterators: a count that is the same on
+ * any machine. Only what goes through the array iterator (spread, `for...of`, destructuring) is counted: copying a
+ * group at each merge that way overruns the budget, copying it with `slice` or `concat` does not.
  */
 function withIterationBudget<Result>(budget: number, work: () => Result): Result {
   const arrayIterator: Iterator<unknown> = Object.getPrototypeOf([][Symbol.iterator]());
