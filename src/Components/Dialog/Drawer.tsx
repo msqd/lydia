@@ -1,8 +1,9 @@
 import { DialogDescription, DialogPanel, DialogTitle, Dialog as HeadlessDialog } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { type ComponentProps, type ElementType, useSyncExternalStore } from "react";
+import type { ComponentProps, ElementType } from "react";
 import { twMerge } from "tailwind-merge";
 import { type BaseModalProps, type DrawerPosition, type ModalSize, modalSizeClasses } from "./modal.types";
+import { useCanPortal } from "./useCanPortal";
 
 export type DrawerSize = ModalSize;
 
@@ -21,20 +22,6 @@ const positionClasses: Record<DrawerPosition, { container: string; panel: string
     panel: "pointer-events-auto w-screen transform transition duration-100 ease-in-out data-[closed]:-translate-x-full",
   },
 };
-
-const noSubscription = () => () => {};
-
-/**
- * False on the server and while hydrating, true otherwise. Headless UI portals an open dialog, which a server
- * render refuses wherever `window` is defined; a client render that is not a hydration reads true at once.
- */
-function useCanPortal(): boolean {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  );
-}
 
 /**
  * Drawer component for displaying slide-out panels from the side of the screen.

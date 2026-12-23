@@ -9,6 +9,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 import { type BaseModalProps, type ModalSize, modalSizeClasses } from "./modal.types";
+import { useCanPortal } from "./useCanPortal";
 
 export type DialogSize = ModalSize;
 
@@ -61,13 +62,15 @@ export function Dialog({
   backdrop = true,
   ...props
 }: DialogProps) {
+  const canPortal = useCanPortal();
   const handleClose = backdrop ? onClose : () => {};
 
   return (
     <HeadlessDialog
       transition
       as="div"
-      open={isOpen}
+      // Opened at the first render (a deep link), it opens once hydrated.
+      open={isOpen && canPortal}
       className={twMerge("relative z-10 transition duration-100 data-[closed]:opacity-0", className)}
       onClose={handleClose}
       initialFocus={typeof initialFocus === "boolean" ? undefined : initialFocus}
