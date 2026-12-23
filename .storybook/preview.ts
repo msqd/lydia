@@ -1,13 +1,12 @@
 import type { Preview } from "@storybook/react-vite";
 import "../src/main.css";
 import "../src/components.css";
-import { knownViolations } from "./a11y-known";
 
 const preview: Preview = {
   parameters: {
     // A violation fails the story. The ones stories already had are listed in
-    // `a11y-known.ts`, by story and rule, and switched off below for that story
-    // alone: a rule off here would be off for every story.
+    // `a11y-known.ts`, by story and rule, and compared with what axe reports by
+    // `a11y-check.ts`: a rule off here would be off for every story.
     a11y: { test: "error" },
     controls: {
       matchers: {
@@ -39,18 +38,6 @@ const preview: Preview = {
         },
       },
     },
-  },
-
-  // Applied before the story renders, which is when the a11y addon reads its
-  // parameters: the known rules go off for this story and no other.
-  beforeEach: ({ parameters, title, name }) => {
-    const rules = knownViolations[title]?.[name];
-    if (rules) {
-      parameters.a11y = {
-        ...parameters.a11y,
-        options: { rules: Object.fromEntries(rules.map((rule) => [rule, { enabled: false }])) },
-      };
-    }
   },
 
   initialGlobals: {

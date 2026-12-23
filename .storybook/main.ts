@@ -3,7 +3,12 @@ import remarkGfm from "remark-gfm";
 import { buildEnv } from "./build-env";
 
 const config: StorybookConfig = {
-  stories: ["../src/**/*.mdx", "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
+  stories: [
+    "../src/**/*.mdx",
+    "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
+    // In the story tests only: a story that breaks an axe rule on purpose stays out of the published Storybook.
+    ...(process.env.VITEST ? ["./a11y-known.fixture.stories.tsx"] : []),
+  ],
   addons: [
     "@storybook/addon-onboarding",
     {
