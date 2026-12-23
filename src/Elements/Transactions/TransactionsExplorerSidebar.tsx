@@ -65,7 +65,7 @@ const isEndpointObject = (endpoint: unknown): endpoint is Record<string, unknown
 
 /**
  * The counts come straight from a server's JSON, so each entry is checked (one that is not an object
- * is dropped by the caller) and each field: the API name goes through `apiNameOf`, a count that is not a
+ * is dropped by `normalizeEndpoints`) and each field: the API name goes through `apiNameOf`, a count that is not a
  * finite non-negative number is 0, and the segments are split on `/` with the empty ones dropped, the way
  * `segmentsOf` reads a URL.
  */
@@ -80,12 +80,15 @@ function normalizeEndpoint(endpoint: Record<string, unknown>): EndpointCount {
   };
 }
 
+/** Anything but an array reads as no endpoints. */
+function normalizeEndpoints(endpoints: unknown): EndpointCount[] {
+  return Array.isArray(endpoints) ? (endpoints as unknown[]).filter(isEndpointObject).map(normalizeEndpoint) : [];
+}
+
 /** One pass over the endpoints: a trie per API, each node counting the transactions at or below it. */
 function buildApiTree(endpoints: EndpointCount[]): TreeNode[] {
   const tries = new Map<string, Trie>();
-  for (const { apiName, segments: all, count } of (Array.isArray(endpoints) ? (endpoints as unknown[]) : [])
-    .filter(isEndpointObject)
-    .map(normalizeEndpoint)) {
+  for (const { apiName, segments: all, count } of normalizeEndpoints(endpoints)) {
     let root = tries.get(apiName);
     if (!root) {
       root = { count: 0, children: new Map() };

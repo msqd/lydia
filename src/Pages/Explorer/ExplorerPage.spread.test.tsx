@@ -1,5 +1,5 @@
 import { useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
-import { endpointsOf } from "@msqd/lydia/Models/Transactions/endpoints";
+import { endpointsOf, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import { manyTransactions } from "@msqd/lydia/Models/Transactions/manyTransactions.samples";
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,13 +7,14 @@ import { ExplorerPage } from "./ExplorerPage";
 
 const rows = manyTransactions(5);
 const endpoints = endpointsOf(rows);
+const selectedPath: Selection = { type: "api", apiName: rows[0].apiName ?? "unknown-api", segments: [] };
 
 function SpreadExplorerPage() {
   return (
     <ExplorerPage
       {...useClientSideTransactions(rows)}
       endpoints={endpoints}
-      selectedPath={{ type: "api", apiName: rows[0].apiName ?? "unknown-api", segments: [] }}
+      selectedPath={selectedPath}
       selectedTransaction={null}
     />
   );
@@ -28,7 +29,7 @@ function ApiExplorerPage() {
       {...useClientSideTransactions(rows)}
       {...apiPage}
       endpoints={endpoints}
-      selectedPath={{ type: "api", apiName: rows[0].apiName ?? "unknown-api", segments: [] }}
+      selectedPath={selectedPath}
       selectedTransaction={null}
     />
   );

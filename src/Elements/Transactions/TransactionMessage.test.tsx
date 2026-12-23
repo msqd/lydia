@@ -165,7 +165,7 @@ describe("TransactionMessage body kind and source", () => {
     expect(screen.getByText("Body")).toBeInTheDocument();
   });
 
-  it.each([null, ""])("renders no body section for body %j and a null source", (body) => {
+  it.each([null, ""])("guards the body section: none for body %j and a null source", (body) => {
     const raw = { headers: [], body, source: null } as unknown as HttpMessage;
     render(<TransactionMessage title="Response" message={raw} />);
     expect(screen.queryByText("Body")).not.toBeInTheDocument();

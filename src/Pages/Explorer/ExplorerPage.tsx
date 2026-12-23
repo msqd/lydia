@@ -89,21 +89,15 @@ export function ExplorerPage({
   onFiltersChange: _onFiltersChange,
   onSearchChange: _onSearchChange,
 }: ExplorerPageProps) {
-  const [selected, setOwnPath] = useSelection(selectedPath, "selectedPath");
-  const [ownTransactionId, setOwnTransactionId] = useSelection(selectedTransactionId, "selectedTransactionId");
+  const [selected, selectPath] = useSelection(selectedPath, "selectedPath", onSelectPath);
+  const [ownTransactionId, selectTransaction] = useSelection(
+    selectedTransactionId,
+    "selectedTransactionId",
+    onSelectTransaction,
+  );
   const [detail] = useSelection(selectedTransaction, "selectedTransaction");
   const transactionId = ownTransactionId ?? detail?.id ?? null;
   const isDrawerOpen = detail !== null;
-
-  const handleSelectPath = (path: Selection) => {
-    setOwnPath(path);
-    onSelectPath?.(path);
-  };
-
-  const selectTransaction = (id: string | null) => {
-    setOwnTransactionId(id);
-    onSelectTransaction?.(id);
-  };
 
   const handleTransactionSelect = (transaction: Transaction) => selectTransaction(transaction.id);
 
@@ -120,12 +114,7 @@ export function ExplorerPage({
 
       <div className="flex gap-4 h-[calc(100%-8rem)]">
         {/* Left panel - Tree view */}
-        <TransactionsExplorerSidebar
-          className="w-80"
-          endpoints={endpoints}
-          selected={selected}
-          onSelect={handleSelectPath}
-        />
+        <TransactionsExplorerSidebar className="w-80" endpoints={endpoints} selected={selected} onSelect={selectPath} />
 
         {/* Right panel - Transaction list */}
         <div className="flex-1 bg-white rounded-lg shadow overflow-hidden">

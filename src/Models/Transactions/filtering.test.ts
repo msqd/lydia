@@ -299,6 +299,12 @@ describe("filterTransactions", () => {
       expect(report).toHaveBeenCalledWith(expect.stringContaining('"2h"'));
     });
 
+    it("lists every accepted preset in the report", () => {
+      matching({ preset: "2h" }, { now });
+
+      expect(report).toHaveBeenCalledWith('Unknown time preset "2h": expected "1h", "24h", "7d", "30d" or "custom".');
+    });
+
     it.each([new Date("garbage"), "2025-05-20", 3])("reports an invalid now %j and matches nothing", (invalid) => {
       expect(matching({ preset: "24h" }, { now: invalid as Date })).toEqual([]);
       expect(report).toHaveBeenCalledWith(expect.stringContaining("`now`"));

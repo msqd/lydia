@@ -6,7 +6,7 @@
  */
 
 /** Shown in place of a value that cannot be formatted. */
-export const INVALID_VALUE = "—";
+const INVALID_VALUE = "—";
 
 const isValidAmount = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value) && value >= 0;

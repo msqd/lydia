@@ -97,14 +97,9 @@ export function AlertsPage({
   onSearchChange: _onSearchChange,
   ...props
 }: AlertsPageProps) {
-  const [alertId, setOwnAlertId] = useSelection(selectedAlertId, "selectedAlertId");
+  const [alertId, selectAlert] = useSelection(selectedAlertId, "selectedAlertId", onSelectAlert);
   const selectedAlert = alertId === null ? null : (alerts.find((alert) => alert.id === alertId) ?? null);
   const isDrawerOpen = selectedAlert !== null;
-
-  const selectAlert = (id: string | null) => {
-    setOwnAlertId(id);
-    onSelectAlert?.(id);
-  };
 
   const handleAlertClick = (alert: Alert) => selectAlert(alert.id);
 

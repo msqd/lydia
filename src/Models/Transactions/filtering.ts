@@ -54,10 +54,7 @@ const statusMatcher = (selected: string[]): ((transaction: Transaction) => boole
   };
 };
 
-const expectedPresets = [...DATE_PRESET_KEYS, "custom"]
-  .map((key) => `"${key}"`)
-  .join(", ")
-  .replace(/, ([^,]*)$/, " or $1");
+const expectedPresets = `${DATE_PRESET_KEYS.map((key) => `"${key}"`).join(", ")} or "custom"`;
 
 const matchesNothing = () => false;
 
