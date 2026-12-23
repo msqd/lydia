@@ -9,7 +9,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 import { type BaseModalProps, type ModalSize, modalSizeClasses } from "./modal.types";
-import { useCanPortal } from "./useCanPortal";
+import { useOpenOnceHydrated } from "./useOpenOnceHydrated";
 
 export type DialogSize = ModalSize;
 
@@ -20,10 +20,9 @@ export interface DialogProps extends BaseModalProps {
 /**
  * Dialog component for displaying modal dialogs and popovers.
  *
- * Open at its first render, it is left out of the server render and opens once hydrated; directly inside a Headless UI
- * `Transition` with no `as`, it throws while hydrating instead. `unmount={false}`, `static` and `open={true}` are not
- * supported in a server render, open or closed: they fail on the server where `window` is defined, while hydrating
- * elsewhere (#504).
+ * Open at its first render, it is left out of the server render and opens once hydrated. `unmount={false}`, `static`
+ * and `open={true}` are not supported in a server render, open or closed: they fail on the server where `window` is
+ * defined, while hydrating elsewhere (#504).
  *
  * @example
  * ```tsx
@@ -67,7 +66,7 @@ export function Dialog({
   backdrop = true,
   ...props
 }: DialogProps) {
-  const canPortal = useCanPortal();
+  const isOpenOnceHydrated = useOpenOnceHydrated(isOpen, props.ref);
   const handleClose = backdrop ? onClose : () => {};
 
   return (
@@ -75,7 +74,7 @@ export function Dialog({
       transition
       as="div"
       // Opened at the first render (a deep link), it opens once hydrated.
-      open={isOpen && canPortal}
+      open={isOpenOnceHydrated}
       className={twMerge("relative z-10 transition duration-100 data-[closed]:opacity-0", className)}
       onClose={handleClose}
       initialFocus={typeof initialFocus === "boolean" ? undefined : initialFocus}

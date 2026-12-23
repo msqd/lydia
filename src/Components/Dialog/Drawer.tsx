@@ -3,7 +3,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import type { ComponentProps, ElementType } from "react";
 import { twMerge } from "tailwind-merge";
 import { type BaseModalProps, type DrawerPosition, type ModalSize, modalSizeClasses } from "./modal.types";
-import { useCanPortal } from "./useCanPortal";
+import { useOpenOnceHydrated } from "./useOpenOnceHydrated";
 
 export type DrawerSize = ModalSize;
 
@@ -27,11 +27,10 @@ const positionClasses: Record<DrawerPosition, { container: string; panel: string
  * Drawer component for displaying slide-out panels from the side of the screen.
  * Shares similar props interface with Dialog component for consistency.
  *
- * With its backdrop, open at its first render, it is left out of the server render and opens once hydrated; directly
- * inside a Headless UI `Transition` with no `as`, it throws while hydrating instead. `unmount={false}`, `static` and
- * `open={true}` are not supported in a server render, open or closed: they fail on the server where `window` is
- * defined, while hydrating elsewhere (#504). With `backdrop={false}` the server renders it when open, and those three
- * props are ignored.
+ * With its backdrop, open at its first render, it is left out of the server render and opens once hydrated.
+ * `unmount={false}`, `static` and `open={true}` are not supported in a server render, open or closed: they fail on the
+ * server where `window` is defined, while hydrating elsewhere (#504). With `backdrop={false}` the server renders it
+ * when open, and those three props are ignored.
  *
  * @example
  * ```tsx
@@ -71,7 +70,7 @@ export function Drawer({
   backdrop = true,
   ...props
 }: DrawerProps) {
-  const canPortal = useCanPortal();
+  const isOpenOnceHydrated = useOpenOnceHydrated(isOpen, backdrop ? props.ref : undefined);
   const positionConfig = positionClasses[position];
   const panelClassName = twMerge(positionConfig.panel, modalSizeClasses[size], contentClassName);
 
@@ -108,7 +107,7 @@ export function Drawer({
   return (
     <HeadlessDialog
       // Opened at the first render (a deep link), it opens once hydrated.
-      open={isOpen && canPortal}
+      open={isOpenOnceHydrated}
       onClose={onClose}
       className={twMerge("relative z-10", className)}
       initialFocus={typeof initialFocus === "boolean" ? undefined : initialFocus}
