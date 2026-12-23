@@ -229,9 +229,11 @@ export function TransactionsList({
   const pages = pageCount ?? Math.max(1, Math.ceil(totalTransactions / itemsPerPage));
   const isNarrowed = hasActiveFilters(filters, search);
 
+  const emptyMessage = isNarrowed ? "No transactions match these filters." : "No transactions yet.";
+
   const emptyState = isNarrowed ? (
     <>
-      <p>No transactions match these filters.</p>
+      <p>{emptyMessage}</p>
       {onResetFilters && (
         <button
           type="button"
@@ -243,10 +245,8 @@ export function TransactionsList({
       )}
     </>
   ) : (
-    "No transactions yet."
+    emptyMessage
   );
-
-  const emptyAnnouncement = isNarrowed ? "No transactions match these filters." : "No transactions yet.";
 
   const paginator = (where: string) => (
     <Paginator
@@ -288,7 +288,7 @@ export function TransactionsList({
                 rowKey="id"
                 isLoading={isLoading}
                 emptyState={emptyState}
-                emptyAnnouncement={emptyAnnouncement}
+                emptyAnnouncement={emptyMessage}
               />
             </div>
 

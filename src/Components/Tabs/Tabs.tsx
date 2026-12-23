@@ -202,18 +202,18 @@ export const Tabs: FC<TabsProps> = ({
                   // Headless UI sets `aria-controls` only for the panels it renders: for panels rendered apart, point at them
                   // when the consumer gave the prefix, the only way to know their ids.
                   const controls = children || !hasPrefix ? undefined : joinId("panel", prefix, tab.id);
+                  const aria = { "aria-disabled": tab.disabled, "aria-controls": controls };
                   return tab.href ? (
                     <LinkComponent
                       href={tab.href}
                       className={className}
-                      aria-disabled={tab.disabled}
-                      aria-controls={controls}
+                      {...aria}
                       onKeyDown={linkComponent ? activateLink : undefined}
                     >
                       {tab.name}
                     </LinkComponent>
                   ) : (
-                    <button type="button" className={className} aria-disabled={tab.disabled} aria-controls={controls}>
+                    <button type="button" className={className} {...aria}>
                       {tab.name}
                     </button>
                   );
