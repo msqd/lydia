@@ -33,6 +33,10 @@ export interface NavigationItem {
 
 export interface NavBarProps {
   navigation?: NavigationItem[];
+  /**
+   * The entries of the signed-in user's menu, ignored without `user`. Omitted or empty, the user menu
+   * button is disabled; the mobile panel, which has no such button, lists no user entry.
+   */
   userNavigation?: NavigationItem[];
   /**
    * The signed-in user. Omit it for a signed-out bar: no identity, no avatar and no user menu.
