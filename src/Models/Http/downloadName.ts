@@ -2,9 +2,8 @@ import { mediaTypeEssence } from "./mediaType";
 import { nonBlank } from "./nonBlank";
 
 /** File extension, without its dot, of the media types a body is commonly saved as. */
-export const MEDIA_TYPE_EXTENSIONS: Readonly<Record<string, string>> = {
+const MEDIA_TYPE_EXTENSIONS: Readonly<Record<string, string>> = {
   "application/gzip": "gz",
-  "application/javascript": "js",
   "application/json": "json",
   "application/octet-stream": "bin",
   "application/pdf": "pdf",
@@ -15,12 +14,10 @@ export const MEDIA_TYPE_EXTENSIONS: Readonly<Record<string, string>> = {
   "image/gif": "gif",
   "image/jpeg": "jpg",
   "image/png": "png",
-  "image/svg+xml": "svg",
   "image/webp": "webp",
   "image/x-icon": "ico",
   "text/css": "css",
   "text/csv": "csv",
-  "text/html": "html",
   "text/plain": "txt",
 };
 
