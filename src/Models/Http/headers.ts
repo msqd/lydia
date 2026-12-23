@@ -17,8 +17,12 @@ export interface HttpHeader {
  *
  * Lookup normalises case because HTTP header names are case-insensitive; display does not,
  * because a recording of what crossed the wire should show the spelling that was used.
+ *
+ * Raw data may carry anything: an entry with no string `name` is skipped, and `headers` that is
+ * not an array is read as empty.
  */
 export function findHeader(headers: HttpHeader[] | undefined, name: string): string | undefined {
   const wanted = headerKey(name);
-  return headers?.find((header) => headerKey(header.name) === wanted)?.value;
+  if (!Array.isArray(headers)) return undefined;
+  return headers.find((header) => typeof header?.name === "string" && headerKey(header.name) === wanted)?.value;
 }

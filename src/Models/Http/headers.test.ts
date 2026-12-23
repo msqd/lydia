@@ -37,6 +37,16 @@ describe("findHeader", () => {
     expect(findHeader([], "Content-Type")).toBeUndefined();
     expect(findHeader(undefined, "Content-Type")).toBeUndefined();
   });
+
+  it.each([null, {}, { name: 42, value: "x" }])("skips an entry that is %j", (entry) => {
+    const raw = [entry, ...headers] as unknown as HttpHeader[];
+    expect(findHeader(raw, "Content-Type")).toBe("application/pdf");
+    expect(findHeader(raw, "Authorization")).toBeUndefined();
+  });
+
+  it.each([null, {}, "Content-Type", 42])("reads headers that are %j as empty", (raw) => {
+    expect(findHeader(raw as unknown as HttpHeader[], "Content-Type")).toBeUndefined();
+  });
 });
 
 const srcPath = resolve(__dirname, "../..");

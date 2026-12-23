@@ -309,3 +309,27 @@ describe("TransactionMessage resolves its body once", () => {
     stringify.mockRestore();
   });
 });
+
+describe("TransactionMessage malformed headers", () => {
+  // `HeadersDisplay` renders these; it throws on the others, so those are only shown folded.
+  const displayable = [[{}], [{ name: 42, value: "x" }]];
+  const malformed = [...displayable, [null], null, {}, "Content-Type", 42];
+
+  it.each(displayable)("renders a message with no body and headers %j", (...headers) => {
+    const raw = { headers } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} />);
+    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it.each(malformed.map((headers) => [JSON.stringify(headers), headers]))(
+    "renders a folded message with headers %s",
+    (_, headers) => {
+      for (const content of [{}, { body: "{}" }, { source: { url: "https://files.test/blob" } }]) {
+        const raw = { headers, ...content } as unknown as HttpMessage;
+        const { unmount } = render(<TransactionMessage title="Response" message={raw} defaultOpen={false} />);
+        expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "false");
+        unmount();
+      }
+    },
+  );
+});
