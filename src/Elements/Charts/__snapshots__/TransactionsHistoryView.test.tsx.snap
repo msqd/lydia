@@ -63,7 +63,7 @@ exports[`TransactionsHistoryView > states > renders Transactions 1`] = `
           </div>
         </div>
         <dl
-          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
+          class="mt-6 flex gap-6 self-center text-center"
         >
           <div>
             <dt
@@ -166,7 +166,7 @@ exports[`TransactionsHistoryView > states > renders billing-api 1`] = `
           </div>
         </div>
         <dl
-          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
+          class="mt-6 flex gap-6 self-center text-center"
         >
           <div>
             <dt
@@ -269,7 +269,7 @@ exports[`TransactionsHistoryView > states > renders legacy-api 1`] = `
           </div>
         </div>
         <dl
-          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
+          class="mt-6 flex gap-6 self-center text-center"
         >
           <div>
             <dt
@@ -372,7 +372,7 @@ exports[`TransactionsHistoryView > states > renders orders-api 1`] = `
           </div>
         </div>
         <dl
-          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
+          class="mt-6 flex gap-6 self-center text-center"
         >
           <div>
             <dt
@@ -451,7 +451,7 @@ exports[`TransactionsHistoryView > states > renders staging-api 1`] = `
         class="flex flex-col sm:max-w-60"
       >
         <dl
-          class="mt-6 flex gap-6 self-center text-center whitespace-nowrap"
+          class="mt-6 flex gap-6 self-center text-center"
         >
           <div>
             <dt

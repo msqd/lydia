@@ -68,7 +68,7 @@ export const TransactionsHistoryView = ({ data, title, className }: Transactions
               <div className="text-xs font-normal text-center text-gray-600">{data.timeRange} average</div>
             </div>
           )}
-          <dl className="mt-6 flex gap-6 self-center text-center whitespace-nowrap">
+          <dl className="mt-6 flex gap-6 self-center text-center">
             {[
               ["Mean duration", meanDuration],
               ["Errors", errorsRate],

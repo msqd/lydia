@@ -89,7 +89,9 @@ const expectFiguresLaidOut: Story["play"] = async ({ canvasElement }) => {
   await expect(lists).toHaveLength(3);
   for (const list of lists) {
     const column = list.parentElement as HTMLElement;
-    const box = list.getBoundingClientRect();
+    const [duration, errors] = [...list.children].map((pair) => pair.getBoundingClientRect());
+    // The pairs, not the list: a list stretched across its column would pass with the figures to one side.
+    const box = new DOMRect(duration.left, duration.top, errors.right - duration.left, duration.height);
     const frame = column.getBoundingClientRect();
     const centre = (rect: DOMRect) => rect.left + rect.width / 2;
     await expect(box.left, "the figures overflow their column").toBeGreaterThanOrEqual(frame.left - 0.5);
@@ -100,7 +102,6 @@ const expectFiguresLaidOut: Story["play"] = async ({ canvasElement }) => {
       await expect(Math.abs(centre(box) - centre(grade.getBoundingClientRect()))).toBeLessThanOrEqual(1);
     }
 
-    const [duration, errors] = [...list.children].map((pair) => pair.getBoundingClientRect());
     await expect(duration.top, "the pairs are not side by side").toBe(errors.top);
     await expect(duration.right).toBeLessThan(errors.left);
 
@@ -111,6 +112,7 @@ const expectFiguresLaidOut: Story["play"] = async ({ canvasElement }) => {
         const lineHeight = Number.parseFloat(getComputedStyle(text).lineHeight);
         await expect(text.getBoundingClientRect().height, `${text.textContent} wraps`).toBeLessThan(lineHeight * 1.5);
       }
+      await expect(label).toHaveClass("text-gray-600");
       await expect(getComputedStyle(label).fontSize).toBe("12px");
       await expect(getComputedStyle(value).fontSize).toBe("14px");
       await expect(getComputedStyle(value).fontWeight).toBe("700");
