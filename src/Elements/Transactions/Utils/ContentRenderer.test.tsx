@@ -1,8 +1,9 @@
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
+import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { fireEvent } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import { ContentRenderer } from "./ContentRenderer";
 
@@ -255,19 +256,14 @@ describe("ContentRenderer", () => {
     let xhrOpen: ReturnType<typeof vi.spyOn>;
     let beacon: ReturnType<typeof vi.fn>;
     let imageSpy: ReturnType<typeof vi.fn>;
-    const originalImage = window.Image;
 
     beforeEach(() => {
       fetchSpy = vi.spyOn(globalThis, "fetch");
       xhrOpen = vi.spyOn(XMLHttpRequest.prototype, "open");
       beacon = vi.fn();
-      Object.defineProperty(navigator, "sendBeacon", { value: beacon, configurable: true });
+      stubNavigator("sendBeacon", beacon);
       imageSpy = vi.fn();
-      window.Image = imageSpy as unknown as typeof Image;
-    });
-    afterEach(() => {
-      vi.restoreAllMocks();
-      window.Image = originalImage;
+      vi.stubGlobal("Image", imageSpy);
     });
 
     const expectNoRequest = (container: HTMLElement) => {
@@ -511,19 +507,14 @@ describe("ContentRenderer", () => {
     });
   });
   describe("download names", () => {
-    const urls = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
     let saved: string[];
     beforeEach(() => {
       saved = [];
-      URL.createObjectURL = vi.fn(() => "blob:mock");
-      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock");
+      vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
       vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
         saved.push(this.download);
       });
-    });
-    afterEach(() => {
-      vi.restoreAllMocks();
-      Object.assign(URL, urls);
     });
 
     const downloadedName = () => {

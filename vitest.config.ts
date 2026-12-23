@@ -26,6 +26,8 @@ export default defineConfig({
           name: "unit",
           environment: "jsdom",
           globals: true,
+          restoreMocks: true,
+          unstubGlobals: true,
           include: ["src/**/*.test.{ts,tsx}", ".storybook/**/*.test.{ts,tsx}", "vitest.*.test.ts"],
           exclude: ["**/*.stories.{ts,tsx}"],
           setupFiles: ["./vitest.setup.ts"],

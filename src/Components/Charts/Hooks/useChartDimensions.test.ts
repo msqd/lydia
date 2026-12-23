@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useChartDimensions } from "./useChartDimensions";
 
 // Mock ResizeObserver
@@ -9,17 +9,10 @@ const mockResizeObserver = vi.fn(() => ({
   unobserve: vi.fn(),
 }));
 
-// Store original ResizeObserver
-const originalResizeObserver = global.ResizeObserver;
-
 describe("useChartDimensions", () => {
   beforeEach(() => {
-    global.ResizeObserver = mockResizeObserver;
+    vi.stubGlobal("ResizeObserver", mockResizeObserver);
     vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    global.ResizeObserver = originalResizeObserver;
   });
 
   it("should return default dimensions initially", () => {
@@ -133,7 +126,7 @@ describe("useChartDimensions", () => {
   });
 
   it("should handle case when ResizeObserver is not available", () => {
-    global.ResizeObserver = undefined as any;
+    vi.stubGlobal("ResizeObserver", undefined);
 
     const { result } = renderHook(() => useChartDimensions());
 

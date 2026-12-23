@@ -1,6 +1,7 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import { formatDuration } from "@msqd/lydia/Models/Formatting";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
+import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { act, fireEvent } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -169,12 +170,7 @@ describe("TransactionMetadata", () => {
     const mockWriteText = vi.fn().mockResolvedValue(undefined);
 
     // Mock navigator.clipboard
-    Object.defineProperty(global.navigator, "clipboard", {
-      value: {
-        writeText: mockWriteText,
-      },
-      writable: true,
-    });
+    stubNavigator("clipboard", { writeText: mockWriteText });
 
     customRender(
       <ToastProvider>
@@ -195,10 +191,7 @@ describe("TransactionMetadata", () => {
   });
 
   it("reports a rejected clipboard write as an error naming the value to copy by hand", async () => {
-    Object.defineProperty(global.navigator, "clipboard", {
-      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
-      writable: true,
-    });
+    stubNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
 
     customRender(
       <ToastProvider>
@@ -218,10 +211,7 @@ describe("TransactionMetadata", () => {
   it("keeps the not-copied toast on screen until it is dismissed", async () => {
     vi.useFakeTimers();
     try {
-      Object.defineProperty(global.navigator, "clipboard", {
-        value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
-        writable: true,
-      });
+      stubNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
 
       customRender(
         <ToastProvider>
@@ -247,10 +237,7 @@ describe("TransactionMetadata", () => {
   it("still closes the copied toast by itself", async () => {
     vi.useFakeTimers();
     try {
-      Object.defineProperty(global.navigator, "clipboard", {
-        value: { writeText: vi.fn().mockResolvedValue(undefined) },
-        writable: true,
-      });
+      stubNavigator("clipboard", { writeText: vi.fn().mockResolvedValue(undefined) });
 
       customRender(
         <ToastProvider>

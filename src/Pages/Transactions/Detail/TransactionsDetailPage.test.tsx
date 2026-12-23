@@ -1,5 +1,6 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import { sampleDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
+import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -120,11 +121,7 @@ describe("TransactionsDetailPage", () => {
 
   it("copy button is not visible when metadata section is closed", () => {
     // Mock clipboard API
-    Object.assign(navigator, {
-      clipboard: {
-        writeText: vi.fn().mockResolvedValue(undefined),
-      },
-    });
+    stubNavigator("clipboard", { writeText: vi.fn().mockResolvedValue(undefined) });
 
     render(
       <TestWrapper>

@@ -5,9 +5,9 @@ import { Drawer } from "./Drawer";
 
 describe("Dialog Component", () => {
   it("locks page scroll while open and gives it back, in place, on close", () => {
-    Object.defineProperty(window, "scrollY", { value: 100, writable: true });
+    vi.stubGlobal("scrollY", 100);
     const scrollTo = vi.fn();
-    Object.defineProperty(window, "scrollTo", { value: scrollTo, writable: true });
+    vi.stubGlobal("scrollTo", scrollTo);
 
     const { rerender } = render(
       <Dialog isOpen={true} onClose={vi.fn()} title="Test">

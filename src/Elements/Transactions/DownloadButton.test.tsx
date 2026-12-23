@@ -1,6 +1,6 @@
 import { fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import { DownloadButton } from "./DownloadButton";
 
@@ -14,19 +14,13 @@ const readBytes = (blob: Blob) =>
   });
 
 describe("DownloadButton", () => {
-  // Mock anchor click to prevent jsdom navigation warning
-  const originalCreateElement = document.createElement.bind(document);
+  let createObjectURL: MockInstance<typeof URL.createObjectURL>;
+  let revokeObjectURL: MockInstance<typeof URL.revokeObjectURL>;
   beforeEach(() => {
-    document.createElement = vi.fn((tagName: string) => {
-      const element = originalCreateElement(tagName);
-      if (tagName === "a") {
-        element.click = vi.fn();
-      }
-      return element;
-    }) as typeof document.createElement;
-  });
-  afterEach(() => {
-    document.createElement = originalCreateElement;
+    createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock-url");
+    revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    // Mock anchor click to prevent jsdom navigation warning
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   });
 
   it("renders with default props", () => {
@@ -54,17 +48,8 @@ describe("DownloadButton", () => {
   });
 
   describe("download", () => {
-    const createObjectURL = vi.fn((_blob: Blob) => "blob:mock-url");
-    const revokeObjectURL = vi.fn();
-
-    beforeEach(() => {
-      global.URL.createObjectURL = createObjectURL;
-      global.URL.revokeObjectURL = revokeObjectURL;
-    });
     afterEach(() => {
       vi.useRealTimers();
-      createObjectURL.mockClear();
-      revokeObjectURL.mockClear();
     });
 
     /** Click the button and return the blob that was offered for download. */
