@@ -100,9 +100,11 @@ function RootToastProvider({ children, defaultDuration, maxToasts = 5, position 
   // Update an existing toast
   const updateToast = useCallback(
     (id: string, toast: Partial<Omit<ToastItem, "id">>) => {
-      // Only a change that names the duration touches it
+      // Only a change that names the duration touches it. Consumer data can hold no object at all
       const change =
-        "duration" in toast ? { ...toast, duration: resolveDuration(toast.duration, fallbackDuration) } : toast;
+        typeof toast === "object" && toast !== null && "duration" in toast
+          ? { ...toast, duration: resolveDuration(toast.duration, fallbackDuration) }
+          : toast;
       commit((prevToasts) => prevToasts.map((t) => (t.id === id ? { ...t, ...change } : t)));
     },
     [commit, fallbackDuration],

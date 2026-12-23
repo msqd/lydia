@@ -515,10 +515,12 @@ describe("ToastContext", () => {
 
     const expectClosedAfter = async (result: Toasts, milliseconds: number) => {
       await advance(milliseconds - 1);
-      // The leave transition has not started, so the close button still dismisses a toast that is up
-      expect(screen.getByRole("alert")).toBeInTheDocument();
+      // A dismissed toast stays up while it leaves, so presence alone would miss an early close: look for the leave
+      const toast = screen.getByRole("alert");
+      expect(toast).not.toHaveAttribute("data-leave");
       expect(result.current.toasts).toHaveLength(1);
       await advance(1);
+      expect(toast).toHaveAttribute("data-leave");
       await advance(1000);
       expect(result.current.toasts).toHaveLength(0);
     };
@@ -555,6 +557,7 @@ describe("ToastContext", () => {
       const { result } = renderToasts();
       add(result, 2147483647);
 
+      expect(result.current.toasts[0].duration).toBe(2147483647);
       await expectClosedAfter(result, 2147483647);
     });
 
@@ -596,6 +599,18 @@ describe("ToastContext", () => {
 
       await advance(1000);
       expect(result.current.toasts[0].duration).toBe(0);
+    });
+
+    it.each([undefined, null])("ignores an update of %s", async (change) => {
+      const { result } = renderToasts();
+      const id = add(result, 3000);
+      await advance(2000);
+      const before = result.current.toasts;
+
+      act(() => result.current.updateToast(id, change as unknown as object));
+
+      expect(result.current.toasts).toEqual(before);
+      await expectClosedAfter(result, 1000);
     });
 
     it("never drops a toast updated to 0", async () => {

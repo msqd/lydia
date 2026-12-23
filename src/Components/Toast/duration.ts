@@ -1,7 +1,7 @@
 /** How long a toast stays up when neither it nor its provider says, in milliseconds. */
 const DEFAULT_DURATION = 5000;
 
-/** The largest delay a timer holds: a browser fires a longer one at once. */
+/** The largest delay a timer holds: a longer one, `Infinity` included, is not respected. */
 const MAX_DURATION = 2147483647;
 
 /**
