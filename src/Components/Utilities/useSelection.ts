@@ -16,9 +16,13 @@ export function isDevelopment(): boolean {
  * A selection a page either owns or leaves to its caller, decided once, at the first render: controlled
  * when `value` is not `undefined` then, uncontrolled otherwise, as React does for inputs. The mode never
  * changes: a controlled selection reads `undefined` as `null`, an uncontrolled one ignores later values
- * (and says so once, in development).
+ * (and says so once, in development). `select` reports every pick to `onSelect`, in both modes.
  */
-export function useSelection<T>(value: T | null | undefined, propName: string): [T | null, (next: T | null) => void] {
+export function useSelection<T, Picked extends T | null = T | null>(
+  value: T | null | undefined,
+  propName: string,
+  onSelect?: (next: Picked) => void,
+): [T | null, (next: Picked) => void] {
   const [controlled] = useState(value !== undefined);
   const [own, setOwn] = useState<T | null>(null);
   const warned = useRef(false);
@@ -34,5 +38,10 @@ export function useSelection<T>(value: T | null | undefined, propName: string): 
     }
   }, [ignored, propName]);
 
-  return [controlled ? (value ?? null) : own, setOwn];
+  const select = (next: Picked) => {
+    setOwn(next);
+    onSelect?.(next);
+  };
+
+  return [controlled ? (value ?? null) : own, select];
 }
