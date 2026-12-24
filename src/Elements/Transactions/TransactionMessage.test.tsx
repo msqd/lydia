@@ -333,3 +333,146 @@ describe("TransactionMessage malformed headers", () => {
     },
   );
 });
+
+describe("TransactionMessage baseline headers", () => {
+  const headers = [
+    { name: "Accept", value: "application/json" },
+    { name: "Host", value: "upstream.internal" },
+    { name: "X-Forwarded-For", value: "203.0.113.7" },
+  ];
+  const baselineHeaders = [
+    { name: "Accept", value: "application/json" },
+    { name: "Host", value: "api.example.com" },
+    { name: "Proxy-Authorization", value: "Basic Zm9v" },
+  ];
+
+  // One string per row: its marker's label, if any, then its text.
+  const rows = (raw: unknown) => {
+    const { unmount } = render(<TransactionMessage title="Request" message={raw as HttpMessage} />);
+    const group = screen.getByRole("group", { name: "Request headers" });
+    const read = Array.from(group.querySelectorAll(".font-mono > div"), (row) => {
+      const marker = row.querySelector('[role="img"]')?.getAttribute("aria-label");
+      const [name, value] = Array.from(row.querySelectorAll("span:not([class*='w-4'])"), (span) => span.textContent);
+      return `${marker ?? "-"} ${name} ${value}`;
+    });
+    unmount();
+    return read;
+  };
+  const plain = ["- Accept: application/json", "- Host: upstream.internal", "- X-Forwarded-For: 203.0.113.7"];
+
+  it("shows what changed from the baseline", () => {
+    expect(rows({ headers, baselineHeaders })).toEqual([
+      "- Accept: application/json",
+      "removed Host: api.example.com",
+      "added Host: upstream.internal",
+      "added X-Forwarded-For: 203.0.113.7",
+      "removed Proxy-Authorization: Basic Zm9v",
+    ]);
+  });
+
+  it("reads every header as added against an empty baseline", () => {
+    expect(rows({ headers, baselineHeaders: [] })).toEqual(plain.map((row) => row.replace("-", "added")));
+  });
+
+  it.each([undefined, null, "Accept: */*", { Accept: "*/*" }, 42, true])(
+    "shows the headers alone when the baseline is %j",
+    (value) => {
+      expect(rows({ headers, baselineHeaders: value })).toEqual(plain);
+    },
+  );
+
+  const nameless = [null, undefined, "Accept", 42, {}, { name: null, value: "x" }, { name: 42, value: "x" }];
+
+  it("skips the entries with no string name, on both sides of the diff", () => {
+    expect(rows({ headers: [...nameless, ...headers], baselineHeaders: [...nameless, ...headers] })).toEqual(plain);
+  });
+
+  // The same name on both sides: only the value tells the two apart.
+  const compare = (before: unknown, now: unknown) =>
+    rows({ headers: [{ name: "X-F", value: now }], baselineHeaders: [{ name: "X-F", value: before }] });
+  const changed = (before: string, now: string) => [`removed X-F: ${before}`, `added X-F: ${now}`];
+  const circular = () => {
+    const value: Record<string, unknown> = {};
+    value.self = value;
+    return value;
+  };
+  const throwing = (method: "toString" | "toJSON") => ({
+    [method]() {
+      throw new Error(method);
+    },
+  });
+
+  it.each<[unknown, unknown, string, string]>([
+    [42, 43, "42", "43"],
+    [true, false, "true", "false"],
+    [null, undefined, "null", "undefined"],
+    [null, "", "null", ""],
+    [0, "", "0", ""],
+    [Number.NaN, null, "NaN", "null"],
+    [["a"], ["a", "evil"], '["a"]', '["a","evil"]'],
+    [["a", "b"], ["ab"], '["a","b"]', '["ab"]'],
+    [{ a: 1 }, { a: 2 }, '{"a":1}', '{"a":2}'],
+    [{ a: { b: [1] } }, { a: { b: [2] } }, '{"a":{"b":[1]}}', '{"a":{"b":[2]}}'],
+    [1n, 2n, "1", "2"],
+  ])("reads %o and %o as different values", (before, now, shownBefore, shownNow) => {
+    expect(compare(before, now)).toEqual(changed(shownBefore, shownNow));
+  });
+
+  it.each<[unknown, unknown, string]>([
+    [42, 42, "42"],
+    [42, "42", "42"],
+    [0, 0, "0"],
+    [Number.NaN, Number.NaN, "NaN"],
+    [null, null, "null"],
+    [["a", "b"], ["a", "b"], '["a","b"]'],
+    [{ a: { b: 1 } }, { a: { b: 1 } }, '{"a":{"b":1}}'],
+    [{ toString: 1 }, { toString: 1 }, '{"toString":1}'],
+    [10n, "10", "10"],
+  ])("reads %o and %o as the same value", (before, now, shown) => {
+    expect(compare(before, now)).toEqual([`- X-F: ${shown}`]);
+  });
+
+  it.each<[string, unknown]>([
+    ["a throwing toString", throwing("toString")],
+    ["a throwing toJSON", throwing("toJSON")],
+    ["a circular object", circular()],
+    ["a symbol", Symbol("a")],
+    ["a function", () => 1],
+    ["a Map", new Map([["a", 1]])],
+    ["a nested BigInt", [1n]],
+    ["a nested NaN", [Number.NaN]],
+    ["a nested undefined", { a: undefined }],
+  ])("never reads %s as unchanged, even against itself", (_, value) => {
+    expect(compare(value, value)).toEqual(changed("[unreadable baseline value]", "[unreadable value]"));
+  });
+
+  it("reads each value of a long list once", () => {
+    const toJSON = vi.fn(() => "v");
+    const list = Array.from({ length: 2000 }, (_, index) => ({ name: `X-${index}`, value: { toJSON } }));
+    render(<TransactionMessage title="Request" message={{ headers: list, baselineHeaders: list } as never} />);
+    expect(toJSON).toHaveBeenCalledTimes(4000);
+  });
+
+  it.each([undefined, null, {}, "Content-Type", 42])("renders a folded message with headers %j", (value) => {
+    const raw = { headers: value, baselineHeaders } as unknown as HttpMessage;
+    render(<TransactionMessage title="Request" message={raw} defaultOpen={false} />);
+    expect(screen.getByRole("button", { name: /Request/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("takes nothing but the header rows from the baseline", () => {
+    const raw: HttpMessage = {
+      headers: [],
+      baselineHeaders: [
+        { name: "Content-Type", value: "image/png" },
+        { name: "Content-Length", value: "9999999" },
+        { name: "Content-Disposition", value: "attachment; filename=before.png" },
+      ],
+      body: "{}",
+    };
+    const view = render(<TransactionMessage title="Request" message={{ ...raw, baselineHeaders: undefined }} />);
+    const body = () => screen.getByText("Body").closest("div")?.parentElement?.outerHTML;
+    const expected = body();
+    view.rerender(<TransactionMessage title="Request" message={raw} />);
+    expect(body()).toBe(expected);
+  });
+});
