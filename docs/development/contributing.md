@@ -66,11 +66,13 @@ post-publish registry check installs it right after release.
 The Security workflow also audits the consumer fixture's lockfile (`pnpm audit --dir test/consumer --audit-level high`,
 full tree), the one the release gates install; Dependabot cannot update it. A failure in the "Audit the consumer fixture
 dependencies" step is fixed by running `pnpm build` (the script packs the repository, which needs a built `dist/`), then
-regenerating the lockfile with `LYDIA_CONSUMER_UPDATE_LOCK=1 node test/consumer/check.mjs` (or passing it a tarball
-path, which needs no `dist/`). When no fixed version resolves, add an override in `test/consumer/pnpm-workspace.yaml`
-first, then regenerate the same way: `pnpm audit` reads only `pnpm-lock.yaml`. A fixed version younger than 7 days
-resolves neither way, because the regeneration copies the fixture's `minimumReleaseAge`: add its exact-version entry to
-`minimumReleaseAgeExclude` in `test/consumer/pnpm-workspace.yaml`, as above.
+regenerating the lockfile with `LYDIA_CONSUMER_UPDATE_LOCK=1 node test/consumer/check.mjs` (or passing it the path of a
+tarball packed from the current tree, which needs no `dist/`). When no fixed version resolves, add an override in
+`test/consumer/pnpm-workspace.yaml` first, then regenerate the same way: `pnpm audit` reads only `pnpm-lock.yaml`. A
+fixture override follows the root `overrides` convention: a comment gives the advisory and the parent, and the override
+is dropped once the parent's own range allows the fix. A fixed version younger than 7 days resolves neither way, because
+the regeneration copies the fixture's `minimumReleaseAge`: add its exact-version entry to `minimumReleaseAgeExclude` in
+`test/consumer/pnpm-workspace.yaml`, as above.
 
 `packageManager` in `test/consumer/package.json` copies the root's and moves with it.
 
