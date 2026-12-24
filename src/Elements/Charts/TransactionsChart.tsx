@@ -23,6 +23,8 @@ echarts.use([BarChart, CanvasRenderer, GridComponent, TooltipComponent]);
 export interface TransactionsChartProps {
   data: Array<OverviewTransaction>;
   timeRange?: string;
+  /** Labels the day and month buckets (`7d`, `1m`, `1y`) in UTC, for data whose days start at midnight UTC. */
+  utcDays?: boolean;
 }
 
 const labelOption = {
@@ -35,7 +37,7 @@ const labelOption = {
   },
 };
 
-export const TransactionsChart = ({ data, timeRange }: TransactionsChartProps) => {
+export const TransactionsChart = ({ data, timeRange, utcDays }: TransactionsChartProps) => {
   const { containerRef, dimensions } = useChartDimensions({
     defaultWidth: 600,
     defaultHeight: 300,
@@ -65,7 +67,7 @@ export const TransactionsChart = ({ data, timeRange }: TransactionsChartProps) =
       ...defaultEchartOptions,
       xAxis: {
         type: "category",
-        data: data.map((x) => TimeFormatter.formatTick(x.datetime, timeRange)),
+        data: data.map((x) => TimeFormatter.formatTick(x.datetime, timeRange, undefined, utcDays)),
       },
       yAxis: {
         type: "value",
@@ -81,7 +83,7 @@ export const TransactionsChart = ({ data, timeRange }: TransactionsChartProps) =
       },
       series: createSeries(),
     };
-  }, [data, timeRange, dimensions.chartAreaWidth, dimensions.containerWidth, colors]);
+  }, [data, timeRange, utcDays, dimensions.chartAreaWidth, dimensions.containerWidth, colors]);
 
   return (
     <div ref={containerRef} style={{ width: "100%" }}>

@@ -148,3 +148,25 @@ export const LongValuesOnANarrowScreen: Story = atWidth(390);
 
 /** The same cards on a desktop. */
 export const LongValuesOnAWideScreen: Story = atWidth(1280);
+
+const utcDayEndpoint = sampleEndpointHealth("billing-api", { count: 1000, errorRate: 0, tpdex: 90 });
+const utcDayData = {
+  ...utcDayEndpoint.data,
+  transactions: Array.from({ length: 7 }, (_, day) => ({
+    datetime: new Date(Date.UTC(2026, 11, 1 + day)).toISOString(),
+    count: 100 + day * 20,
+    errors: 0,
+    cached: 0,
+  })),
+};
+
+/** Day buckets starting at midnight UTC: `utcDays` keeps December 1 to 7 on the axis, whatever the viewer's zone. */
+export const UtcDayBuckets: Story = {
+  args: {
+    timeRange: "7d",
+    onTimeRangeChange: () => {},
+    transactions: utcDayData,
+    endpoints: [{ ...utcDayEndpoint, data: utcDayData }],
+    utcDays: true,
+  },
+};
