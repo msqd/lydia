@@ -67,7 +67,8 @@ export default defineConfig({
     },
   },
   build: {
-    // The browser floor the README states: syntax newer than it is lowered.
+    // The browser floor the README states: syntax newer than it is lowered. Regular expression modifiers (`(?i:…)`) and
+    // duplicate named groups are not: tsc and esbuild let them through as written, so the floor does not catch them.
     target: ["chrome111", "edge111", "safari16.4", "firefox128"],
     lib: {
       entry: resolve(import.meta.dirname, "src/index.ts"),
