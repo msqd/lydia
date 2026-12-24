@@ -5,15 +5,18 @@ import {
   formatLocalDateTime,
   localToday,
   parseLocalDateTime,
+  parseLocalDay,
   resolveDateRange,
 } from "@msqd/lydia/Models/Filters";
+import { isPresetKey } from "@msqd/lydia/Models/Filters/dateRange";
 import { nextHour, startOfHour } from "@msqd/lydia/Models/Filters/hours";
 import { asString, isRecord } from "@msqd/lydia/Models/Filters/read";
 import { type ComponentProps, useId } from "react";
 import { twMerge } from "tailwind-merge";
 import { Button } from "../../Buttons/Button";
+import { DatePickerIcon } from "../Input/DatePickerIcon";
 import { Input } from "../Input/Input";
-import { DATE_PRESET_LABELS, DEFAULT_DATE_PRESETS } from "./presets";
+import { DATE_PRESET_LABELS, readPrecision, readPresets } from "./presets";
 
 export type { DatePrecision, DatePresetKey, DateRange } from "@msqd/lydia/Models/Filters";
 
@@ -23,12 +26,14 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"fieldset">,
    */
   label?: string;
   /**
-   * The current date range
+   * The date range. With `preset: "custom"`, or dates and no preset key, valid `from` and `to` fill the inputs, in
+   * the viewer's time zone; other-precision dates are converted.
    */
   value?: DateRange;
   /**
    * `"day"` (default) picks whole days, inclusive. `"hour"` picks a date and time, rounded down to the
-   * hour, and shows presets.
+   * hour, and shows presets. With presets or at hour precision, the inputs have visible labels and stack when the
+   * component is narrow.
    */
   precision?: DatePrecision;
   /**
@@ -37,11 +42,11 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"fieldset">,
    */
   presets?: DatePresetKey[];
   /**
-   * Placeholder for the start date input
+   * Placeholder for the start date input, and its visible label where the inputs have one
    */
   startDatePlaceholder?: string;
   /**
-   * Placeholder for the end date input
+   * Placeholder for the end date input, and its visible label where the inputs have one
    */
   endDatePlaceholder?: string;
   /**
@@ -95,16 +100,29 @@ const endCap = (now: Date): string => {
   return formatLocalDateTime(nextHour(now));
 };
 
-/** The input values of stored `from` and `to`: floored to the hour, or the days of an inclusive range. */
-const restoreInputs = (precision: DatePrecision, from: string, to: string) => ({
-  startDate: toInputValue(precision, from),
+/** The input values of bounds: floored to the hour, or the days of an inclusive range. An absent bound is empty. */
+const restoreInputs = (precision: DatePrecision, from?: string, to?: string) => ({
+  startDate: from ? toInputValue(precision, from) : "",
   // A day range ends where the next day starts, so its last day is the one holding the last instant.
-  endDate: precision === "hour" ? toInputValue(precision, to) : localToday(new Date(new Date(to).getTime() - 1)),
+  endDate: !to ? "" : precision === "hour" ? toInputValue(precision, to) : localToday(new Date(Date.parse(to) - 1)),
 });
 
+/** Dates stored at the other precision, in the form of these inputs; nothing when a date is not of that form. */
+const convertInputs = (precision: DatePrecision, startDate: string, endDate: string) => {
+  const otherForm = precision === "hour" ? parseLocalDay : parseLocalDateTime;
+  const filled = [startDate, endDate].filter(Boolean);
+  return filled.length && filled.every((date) => otherForm(date))
+    ? restoreInputs(precision, resolveDateRange({ startDate }).from, resolveDateRange({ endDate }).to)
+    : undefined;
+};
+
+/** A year being typed starts with a zero (`0002`, `0202`). */
+const stillTyped = (value: string): boolean => value.startsWith("0");
+
+/** The hour of a typed date and time. What is not one yet stays as typed, so that the input keeps it. */
 const floorInputToHour = (value: string): string => {
   const parsed = parseLocalDateTime(value);
-  return parsed ? floorToHour(parsed) : "";
+  return parsed && !stillTyped(value) ? floorToHour(parsed) : value;
 };
 
 const OPTIONAL_FIELDS = ["preset", "from", "to"] as const;
@@ -137,13 +155,40 @@ const normaliseValue = (raw: unknown): DateRange => {
   return value as unknown as DateRange;
 };
 
+/** The default name of an input: its placeholder, and its label where it has one. */
+const boundName = (edge: "Start" | "End", precision: DatePrecision): string =>
+  precision === "hour" ? `${edge} date and time` : `${edge} date`;
+
+/** A segment of the presets bar. The focused one, then the pressed one, draws its ring over its neighbours. */
+const segmentClassName = (pressed: boolean): string =>
+  twMerge(
+    "relative flex-auto whitespace-nowrap rounded-none px-1.5 py-2 shadow-none -ml-px",
+    "first:ml-0 first:rounded-l-sm last:rounded-r-sm focus-visible:z-20",
+    pressed && "z-10 bg-primary-600 ring-primary-700 hover:bg-primary-600",
+  );
+
+// Firefox draws its own calendar icon in a date input and cannot hide it: Lydia's gives way there.
+const ONE_ICON_WRAPPER = "supports-[-moz-appearance:none]:[&>div:last-child]:hidden";
+const ONE_ICON_INPUT = "supports-[-moz-appearance:none]:pr-1.5 sm:supports-[-moz-appearance:none]:pr-1.5";
+
+/*
+ * A whole date and hour in the 208 px of a 256 px sidebar. Below `sm` the text stays 16 px, under which iOS zooms
+ * on focus, so the paddings give way. Firefox, which no iOS browser is built on, does not fit at 16 px at all.
+ */
+const DATETIME_INPUT = twMerge(
+  "calendar-icon-right pl-1 pr-7 sm:pl-1.5 sm:pr-8",
+  ONE_ICON_INPUT,
+  "supports-[-moz-appearance:none]:px-1 sm:supports-[-moz-appearance:none]:px-1",
+  "supports-[-moz-appearance:none]:text-sm",
+);
+
 export function DateRangeSelector({
   label,
   value: rawValue,
-  precision = "day",
+  precision: rawPrecision,
   presets,
-  startDatePlaceholder = precision === "hour" ? "Start date and time" : "Start date",
-  endDatePlaceholder = precision === "hour" ? "End date and time" : "End date",
+  startDatePlaceholder = boundName("Start", readPrecision(rawPrecision)),
+  endDatePlaceholder = boundName("End", readPrecision(rawPrecision)),
   onChange,
   className,
   minDate,
@@ -153,17 +198,24 @@ export function DateRangeSelector({
   ...props
 }: DateRangeSelectorProps) {
   const labelId = useId();
+  const precision = readPrecision(rawPrecision);
   const value = normaliseValue(rawValue);
   const stored = resolveDateRange({ from: value.from, to: value.to });
   const storedInputs = stored.from && stored.to ? restoreInputs(precision, stored.from, stored.to) : undefined;
-  // A custom range stored as `from` and `to` alone comes back with its inputs filled from them.
-  const shown =
-    storedInputs && value.preset === "custom" && !value.startDate && !value.endDate
-      ? { ...value, ...storedInputs }
-      : value;
+  // A filter applies `from` and `to` unless a preset key recomputes them: the inputs then show those, in the
+  // viewer's zone, whatever the dates stored beside them say.
+  const showsBounds =
+    storedInputs !== undefined &&
+    !isPresetKey(value.preset) &&
+    Boolean(value.preset === "custom" || value.startDate || value.endDate);
+  const shown = {
+    ...value,
+    ...(showsBounds ? storedInputs : convertInputs(precision, value.startDate, value.endDate)),
+  };
   const errorId = useId();
-  const presetKeys = presets ?? (precision === "hour" ? DEFAULT_DATE_PRESETS : []);
+  const presetKeys = readPresets(presets, precision);
   const hasPresets = presetKeys.length > 0;
+  const labelled = precision === "hour" || hasPresets;
   const isCustom = value.preset === "custom" || (!value.preset && Boolean(value.startDate || value.endDate));
   const showInputs = !hasPresets || isCustom;
   // Derived during render rather than mirrored into state. An effect would leave the first paint
@@ -188,7 +240,10 @@ export function DateRangeSelector({
   const { startDate, endDate } = shown;
   const showsStored =
     storedInputs !== undefined && storedInputs.startDate === startDate && storedInputs.endDate === endDate;
-  const resolved = resolveDateRange(showsStored ? stored : { startDate, endDate });
+  // Converted dates are judged as stored: reversed ones must not pass for the days they fall on.
+  const resolved = resolveDateRange(
+    showsStored ? stored : { startDate: value.startDate || startDate, endDate: value.endDate || endDate },
+  );
   const error =
     !(showInputs && hasBothDates) || (resolved.from && resolved.to)
       ? null
@@ -198,8 +253,20 @@ export function DateRangeSelector({
           ? "End date and time must be after the start"
           : "Enter a valid date range";
 
-  const emitCustom = (startDate: string, endDate: string) => {
-    onChange?.({ startDate, endDate, preset: "custom", ...resolveDateRange({ startDate, endDate }) });
+  /**
+   * The bounds of an edited range. The bound left untouched stays the stored one, which its input shows floored
+   * to the hour or to the day: reading it back from the input would move it. A year still typed gives no bounds.
+   */
+  const editedBounds = (field: "startDate" | "endDate", startDate: string, endDate: string) => {
+    if ([startDate, endDate].some(stillTyped)) {
+      return {};
+    }
+    if (!(showsBounds && startDate && endDate)) {
+      return resolveDateRange({ startDate, endDate });
+    }
+    const edited = resolveDateRange(field === "startDate" ? { startDate } : { endDate });
+    // A date out of range (year `20265`) resolves to nothing: the stored bound must not bring the old one back.
+    return edited.from || edited.to ? resolveDateRange({ ...stored, ...edited }) : {};
   };
 
   const handleBoundChange = (field: "startDate" | "endDate", typed: string) => {
@@ -207,12 +274,14 @@ export function DateRangeSelector({
     // of them: the edit would leave it stale.
     const { preset, from, to } = value;
     if (precision === "day" && !hasPresets && preset === undefined && from === undefined && to === undefined) {
-      onChange?.({ ...value, [field]: typed });
+      onChange?.({ ...shown, [field]: typed });
       return;
     }
 
     const bound = precision === "hour" ? floorInputToHour(typed) : typed;
-    emitCustom(field === "startDate" ? bound : shown.startDate, field === "endDate" ? bound : shown.endDate);
+    const startDate = field === "startDate" ? bound : shown.startDate;
+    const endDate = field === "endDate" ? bound : shown.endDate;
+    onChange?.({ startDate, endDate, preset: "custom", ...editedBounds(field, startDate, endDate) });
   };
 
   const selectPreset = (key: DatePresetKey) => {
@@ -228,6 +297,26 @@ export function DateRangeSelector({
 
   const inputType = precision === "hour" ? "datetime-local" : "date";
   const inputStep = precision === "hour" ? { step: 3600 } : {};
+
+  /** What names an input: a visible label where it has one, else its placeholder alone. */
+  const naming = (edge: "Start" | "End", placeholder: string) => {
+    if (!labelled) {
+      return { placeholder, "aria-label": placeholder };
+    }
+    const label = asString(placeholder)?.trim() ? placeholder : boundName(edge, precision);
+    return {
+      label,
+      placeholder: label,
+      wrapperClassName: ONE_ICON_WRAPPER,
+      // `Input` draws the icon of a date input, not of a datetime one.
+      ...(precision === "hour"
+        ? {
+            trailingElement: <DatePickerIcon disabled={props.disabled} />,
+            inputClassName: DATETIME_INPUT,
+          }
+        : { inputClassName: ONE_ICON_INPUT }),
+    };
+  };
 
   const errorMessage = error && (
     <span id={errorId} className="text-xs text-danger-600">
@@ -250,12 +339,13 @@ export function DateRangeSelector({
         error && <div className="mb-1 flex">{errorMessage}</div>
       )}
       {hasPresets && (
-        <div className={twMerge("flex flex-wrap gap-2", showInputs && "mb-2")}>
+        <div className={twMerge("isolate flex rounded-sm shadow-xs", showInputs && "mb-3")}>
           {presetKeys.map((key) => (
             <Button
               key={key}
               size="sm"
               variant={value.preset === key ? "primary" : "secondary"}
+              className={segmentClassName(value.preset === key)}
               aria-pressed={value.preset === key}
               onClick={() => selectPreset(key)}
             >
@@ -265,22 +355,27 @@ export function DateRangeSelector({
           <Button
             size="sm"
             variant={isCustom ? "primary" : "secondary"}
+            className={segmentClassName(isCustom)}
             aria-pressed={isCustom}
-            onClick={() => onChange?.({ ...value, preset: "custom" })}
+            onClick={() => onChange?.({ ...value, ...storedInputs, preset: "custom" })}
           >
             Custom
           </Button>
         </div>
       )}
+      {/* Labelled inputs stack by the width of the component, not of the window: two columns need 13rem each. */}
       {showInputs && (
-        <div className={precision === "hour" ? "grid grid-cols-1 sm:grid-cols-2 gap-2" : "grid grid-cols-2 gap-2"}>
+        <div
+          className={
+            labelled ? "grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-2" : "grid grid-cols-2 gap-2"
+          }
+        >
           <Input
             type={inputType}
             {...inputStep}
             value={shown.startDate}
             onChange={(e) => handleBoundChange("startDate", e.target.value)}
-            placeholder={startDatePlaceholder}
-            aria-label={startDatePlaceholder}
+            {...naming("Start", startDatePlaceholder)}
             variant={error ? "error" : "default"}
             aria-describedby={error ? errorId : undefined}
             {...(minBound ? { min: minBound } : {})}
@@ -291,8 +386,7 @@ export function DateRangeSelector({
             {...inputStep}
             value={shown.endDate}
             onChange={(e) => handleBoundChange("endDate", e.target.value)}
-            placeholder={endDatePlaceholder}
-            aria-label={endDatePlaceholder}
+            {...naming("End", endDatePlaceholder)}
             variant={error ? "error" : "default"}
             aria-describedby={error ? errorId : undefined}
             {...(shown.startDate?.trim() ? { min: shown.startDate } : minBound ? { min: minBound } : {})}

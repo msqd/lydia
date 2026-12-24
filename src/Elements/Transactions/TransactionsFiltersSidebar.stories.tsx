@@ -11,8 +11,8 @@ const meta: Meta<typeof TransactionsFiltersSidebar> = {
   title: "Elements/Transactions/TransactionsFiltersSidebar",
   component: TransactionsFiltersSidebar,
   decorators: [
-    (Story) => (
-      <div style={{ minWidth: "320px", width: "320px" }}>
+    (Story, { parameters }) => (
+      <div style={{ minWidth: parameters.width ?? 320, width: parameters.width ?? 320 }}>
         <Story />
       </div>
     ),
@@ -250,4 +250,92 @@ export const CountsPartlyUnknown: Story = {
       },
     },
   },
+};
+
+const box = (element: Element) => element.getBoundingClientRect();
+
+/** The presets bar holds on one line across the whole facet, and no segment's text is cut. */
+const expectOneLineBar = async (canvas: ReturnType<typeof within>) => {
+  const facet = within(canvas.getByRole("group", { name: "Time" }));
+  const segments = facet.getAllByRole("button");
+  await expect(segments.map((segment) => segment.textContent)).toEqual(["1 h", "24 h", "7 d", "30 d", "Custom"]);
+  const bar = segments[0]?.parentElement as HTMLElement;
+  for (const segment of segments) {
+    await expect(box(segment).top, `${segment.textContent}: one line`).toBe(box(bar).top);
+    await expect(segment.scrollWidth, `${segment.textContent}: nothing cut`).toBeLessThanOrEqual(segment.clientWidth);
+  }
+  await expect(bar.scrollWidth, "the bar holds").toBeLessThanOrEqual(bar.clientWidth);
+  await expect(box(segments.at(-1) as Element).right, "the bar fills").toBeCloseTo(box(bar).right, 0);
+};
+
+/** Each input has its label above it, the two are stacked, and each is wide enough for its whole date and hour. */
+const expectStackedInputs = async (canvas: ReturnType<typeof within>) => {
+  await document.fonts.load('400 16px "Lato"');
+  const [start, end] = ["Start date and time", "End date and time"].map(
+    (name) => canvas.getByLabelText(name) as HTMLInputElement,
+  ) as [HTMLInputElement, HTMLInputElement];
+  await expect(canvas.getByText("Start date and time")).toBeVisible();
+  await expect(canvas.getByText("End date and time")).toBeVisible();
+  await expect(box(end).top, "stacked").toBeGreaterThan(box(start).bottom);
+  const pen = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+  for (const input of [start, end]) {
+    const style = getComputedStyle(input);
+    pen.font = `${style.fontSize} ${style.fontFamily}`;
+    const room = input.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+    await expect(room, "the whole date and hour").toBeGreaterThanOrEqual(pen.measureText("12/22/2026, 06:00 PM").width);
+  }
+};
+
+const timeArgs = (time: Filters["time"]) => ({
+  ...defaultArgs,
+  visibleFacets: ["time", "endpoint", "method", "status", "tpdex"] as const,
+  timePrecision: "hour" as const,
+  filters: { time } as Filters,
+});
+
+const presetArgs = timeArgs({ preset: "24h" });
+const customArgs = timeArgs({ preset: "custom", startDate: "2026-12-21T08:00", endDate: "2026-12-22T18:00" });
+
+const controlled: Story["render"] = (args) => {
+  const { filters, handleFilterChange, resetFilters } = useFacetState(args.filters);
+  return (
+    <TransactionsFiltersSidebar
+      {...args}
+      filters={filters}
+      onFiltersChange={handleFilterChange}
+      onResetFilters={resetFilters}
+    />
+  );
+};
+
+export const TimePresetAt256: Story = {
+  args: presetArgs,
+  render: controlled,
+  parameters: { width: 256 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expectOneLineBar(canvas);
+    await expect(canvas.getByRole("button", { name: "24 h", pressed: true })).toBeVisible();
+  },
+};
+
+export const TimeCustomRangeAt256: Story = {
+  args: customArgs,
+  render: controlled,
+  parameters: { width: 256 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expectOneLineBar(canvas);
+    await expectStackedInputs(canvas);
+  },
+};
+
+export const TimePresetAt390: Story = {
+  ...TimePresetAt256,
+  parameters: { width: 390, layout: "fullscreen" },
+};
+
+export const TimeCustomRangeAt390: Story = {
+  ...TimeCustomRangeAt256,
+  parameters: { width: 390, layout: "fullscreen" },
 };

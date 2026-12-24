@@ -1,6 +1,7 @@
 import {
   TransactionsList,
   TransactionsListFilters,
+  type TransactionsListFiltersProps,
   TransactionsListHeader,
   type TransactionsListProps,
 } from "@msqd/lydia/Elements/Transactions";
@@ -8,7 +9,9 @@ import type { FilterChangeHandler } from "@msqd/lydia/Models/Filters";
 import type { TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import { useState } from "react";
 
-interface TransactionsListPageBaseProps extends Omit<TransactionsListProps, "searchSlot" | "filtersSlot"> {
+interface TransactionsListPageBaseProps
+  extends Omit<TransactionsListProps, "searchSlot" | "filtersSlot">,
+    Pick<TransactionsListFiltersProps, "visibleFacets" | "timePrecision" | "timePresets"> {
   /** True while a drawer shows the selected transaction: the filters sidebar then steps aside. */
   isDrawerOpen?: boolean;
   /**
@@ -51,6 +54,9 @@ export function TransactionsListPage({
   variant = "page",
   onFiltersChange,
   facets,
+  visibleFacets,
+  timePrecision,
+  timePresets,
   onSearchChange,
   ...list
 }: TransactionsListPageProps) {
@@ -78,6 +84,9 @@ export function TransactionsListPage({
             onFiltersChange={onFiltersChange}
             onResetFilters={list.onResetFilters}
             facets={facets}
+            visibleFacets={visibleFacets}
+            timePrecision={timePrecision}
+            timePresets={timePresets}
           />
         )
       }

@@ -28,6 +28,20 @@ describe("countActiveFilters", () => {
     expect(countActiveFilters({ time: { startDate: "", endDate: undefined } })).toBe(0);
   });
 
+  it.each([
+    { startDate: "2026-12-05", endDate: "2026-12-06" },
+    { preset: "24h" },
+    { preset: "custom" },
+    { from: "2026-12-05T09:00:00+01:00", to: "2026-12-06T09:00:00+01:00" },
+    { startDate: "2026-12-05T09:00", endDate: "2026-12-06T09:00", preset: "24h", from: "a", to: "b" },
+  ])("counts the time range %j as one filter", (time) => {
+    expect(countActiveFilters({ time })).toBe(1);
+  });
+
+  it("does not count a time range whose fields are all blank", () => {
+    expect(countActiveFilters({ time: { preset: "", from: undefined, startDate: "" } })).toBe(0);
+  });
+
   it("does not count a single choice facet left empty", () => {
     expect(countActiveFilters({ client: "" })).toBe(0);
     expect(countActiveFilters({ client: undefined })).toBe(0);

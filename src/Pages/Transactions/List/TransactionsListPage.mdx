@@ -28,6 +28,8 @@ sidebar around it. The page's `variant="embedded"` is deprecated in its favour.
 | `total` | | Total matching transactions. A page of results cannot infer it. |
 | `pageCount` | | Number of pages. Derived from `total` and `itemsPerPage` when omitted. |
 | `facets` | | Values each facet can offer, with counts. Displayed as given. |
+| `visibleFacets` | | The facets to draw, by filter name. All of them when omitted. |
+| `timePrecision`, `timePresets` | | Precision and relative presets of the time facet, as on `DateRangeSelector`. |
 | `isLoading` | | True while you are fetching. |
 | `columnsFrom` | | The width from which each column shows. See **Narrow lists**. |
 | `selectedId` | `onTransactionSelect(transaction)` | Id of the highlighted row, `null` for none. Controlled, the page never clears it: clear it from the `onClose` of the drawer that shows the transaction. Left out, the page keeps its own, changed only by a row click. |
@@ -79,6 +81,50 @@ const { data, isLoading } = useTransactions(params); // your fetch, your backend
 
 See the **Driven from the URL** story for a working version of exactly this.
 
+## Keeping the time filter
+
+With `timePrecision="hour"` or `timePresets`, the `time` filter holds `preset`, `from` and `to` beside `startDate`
+and `endDate`. A preset is relative to now: store its key alone and compute `from` and `to` again when you read it,
+or a link shows "24 h" over the window of the day it was copied. A custom range is its `from` and `to`, which carry
+their offset.
+
+```tsx
+import { type DateRangeFilter, type FilterValue, readDates, resolveDateRange } from "@msqd/lydia/Models/Filters";
+
+function timeToParams(params: URLSearchParams, value: FilterValue): URLSearchParams {
+  const { preset, startDate, endDate, from, to } = readDates({ time: value }, "time");
+  const isRelative = Boolean(preset) && preset !== "custom";
+  const stored: DateRangeFilter = isRelative
+    ? { preset }
+    : from && to
+      ? { preset: "custom", from, to }
+      : { preset, startDate, endDate }; // a range still being typed, or one without presets
+
+  const next = new URLSearchParams(params);
+  for (const key of ["preset", "startDate", "endDate", "from", "to"] as const) {
+    const field = stored[key];
+    if (field) next.set(key, field);
+    else next.delete(key);
+  }
+  return next;
+}
+
+function timeFromParams(params: URLSearchParams): DateRangeFilter | undefined {
+  const time = Object.fromEntries(
+    ["preset", "startDate", "endDate", "from", "to"].flatMap((key) => {
+      const field = params.get(key);
+      return field ? [[key, field]] : [];
+    }),
+  ) as DateRangeFilter;
+  if (Object.keys(time).length === 0) return undefined;
+  // A preset key gives the window ending now; anything else is kept as stored.
+  return time.preset && time.preset !== "custom" ? { ...time, ...resolveDateRange(time) } : time;
+}
+```
+
+Your `withFilter(params, "time", value)` is `timeToParams(params, value)`, and `filtersFromParams(params)` sets
+`time: timeFromParams(params)`.
+
 ## The facets it offers are yours too
 
 The page knows **which** facets exist. It does not know **what** they can offer, because only you
@@ -89,6 +135,12 @@ facets={{
   endpoint: [{ name: "/v1/checkout", label: "/v1/checkout", count: 3120 }],
   method: [{ name: "POST", label: "POST", count: 4700 }],
 }}
+```
+
+A facet you have no use for is left out with `visibleFacets`, named as in `filters`:
+
+```tsx
+visibleFacets={["time", "endpoint", "method", "status", "tpdex"]}
 ```
 
 A facet you say nothing about renders empty and says so. It never falls back to a built-in list,
