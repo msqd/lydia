@@ -1,0 +1,37 @@
+{
+  "id": 30405480,
+  "name": "screenshots",
+  "target": "branch",
+  "source_type": "Repository",
+  "source": "msqd/lydia",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "refs/heads/screenshots"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    }
+  ],
+  "node_id": "RRS_lACqUmVwb3NpdG9yec5VCYrlzgHP82g",
+  "created_at": "2026-12-24T08:20:54.281+01:00",
+  "updated_at": "2026-12-24T08:20:54.300+01:00",
+  "bypass_actors": [],
+  "current_user_can_bypass": "never",
+  "_links": {
+    "self": {
+      "href": "https://api.github.com/repos/msqd/lydia/rulesets/30405480"
+    },
+    "html": {
+      "href": "https://github.com/msqd/lydia/rules/30405480"
+    }
+  }
+}

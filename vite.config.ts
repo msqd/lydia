@@ -67,6 +67,8 @@ export default defineConfig({
     },
   },
   build: {
+    // The browser floor the README states: syntax newer than it is lowered.
+    target: ["chrome111", "edge111", "safari16.4", "firefox128"],
     lib: {
       entry: resolve(import.meta.dirname, "src/index.ts"),
       formats: ["es"],
