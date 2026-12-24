@@ -42,9 +42,9 @@ describe("ThinBarChart", () => {
       const series = createThinBarSeries({ data: sampleData, barConfig: sampleBarConfig });
 
       expect(series).toHaveLength(3);
-      expect(series[0].name).toBe("errors");
-      expect(series[1].name).toBe("cached");
-      expect(series[2].name).toBe("successful");
+      expect(series[0]?.name).toBe("errors");
+      expect(series[1]?.name).toBe("cached");
+      expect(series[2]?.name).toBe("successful");
     });
 
     it("should use stacked configuration for all series", () => {
@@ -115,9 +115,9 @@ describe("ThinBarChart", () => {
 
       const series = createThinBarSeries({ data: zeroData, barConfig: sampleBarConfig });
 
-      expect(series[0].data).toEqual([0, 0]); // errors
-      expect(series[1].data).toEqual([0, 0]); // cached
-      expect(series[2].data).toEqual([0, 50]); // successful
+      expect(series[0]?.data).toEqual([0, 0]); // errors
+      expect(series[1]?.data).toEqual([0, 0]); // cached
+      expect(series[2]?.data).toEqual([0, 50]); // successful
     });
 
     it("should handle edge case where errors + cached > count", () => {
@@ -145,9 +145,9 @@ describe("ThinBarChart", () => {
       const series = createThinBarSeries({ data: sampleData, barConfig: sampleBarConfig });
 
       // Order should be: errors (bottom), cached (middle), successful (top)
-      expect(series[0].name).toBe("errors");
-      expect(series[1].name).toBe("cached");
-      expect(series[2].name).toBe("successful");
+      expect(series[0]?.name).toBe("errors");
+      expect(series[1]?.name).toBe("cached");
+      expect(series[2]?.name).toBe("successful");
 
       // All should have the same stack name for proper stacking
       series.forEach((seriesItem) => {
@@ -182,9 +182,9 @@ describe("ThinBarChart", () => {
 
       const series = createThinBarSeries({ data: largeData, barConfig: sampleBarConfig });
 
-      expect(series[0].data).toEqual([50000]); // errors
-      expect(series[1].data).toEqual([300000]); // cached
-      expect(series[2].data).toEqual([650000]); // successful (1000000 - 50000 - 300000)
+      expect(series[0]?.data).toEqual([50000]); // errors
+      expect(series[1]?.data).toEqual([300000]); // cached
+      expect(series[2]?.data).toEqual([650000]); // successful (1000000 - 50000 - 300000)
     });
 
     it("should preserve data order", () => {
@@ -196,9 +196,9 @@ describe("ThinBarChart", () => {
 
       const series = createThinBarSeries({ data: orderedData, barConfig: sampleBarConfig });
 
-      expect(series[0].data).toEqual([1, 3, 5]); // errors in order
-      expect(series[1].data).toEqual([2, 4, 6]); // cached in order
-      expect(series[2].data).toEqual([7, 13, 19]); // successful in order
+      expect(series[0]?.data).toEqual([1, 3, 5]); // errors in order
+      expect(series[1]?.data).toEqual([2, 4, 6]); // cached in order
+      expect(series[2]?.data).toEqual([7, 13, 19]); // successful in order
     });
   });
 });

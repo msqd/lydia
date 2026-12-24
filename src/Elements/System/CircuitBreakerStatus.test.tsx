@@ -153,7 +153,7 @@ describe("CircuitBreakerStatus picker, both editable modes", () => {
       const { user, onChange, trigger } = setup(compact, "closed");
       await user.click(trigger);
 
-      await user.click((await screen.findAllByRole("option"))[index]);
+      await user.click((await screen.findAllByRole("option"))[index]!);
 
       expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();

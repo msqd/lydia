@@ -278,7 +278,7 @@ export const EveryRatingIsReadable: Story = {
       const style = getComputedStyle(badge);
       return `${rating.label} ${contrast(style.color, style.backgroundColor).toFixed(2)}:1`;
     });
-    const short = ratios.filter((reading) => Number.parseFloat(reading.split(" ")[1]) < 4.5);
+    const short = ratios.filter((reading) => Number.parseFloat(reading.split(" ")[1]!) < 4.5);
     await expect(short, `all: ${ratios.join(", ")}`).toEqual([]);
   },
 };

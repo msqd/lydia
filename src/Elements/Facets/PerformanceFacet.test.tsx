@@ -54,7 +54,7 @@ describe("PerformanceFacet", () => {
     const sliders = screen.getAllByRole("slider");
 
     // Simulate a range change - this is a simplified test as RangeSlider interaction is complex
-    fireEvent.change(sliders[0], { target: { value: "50" } });
+    fireEvent.change(sliders[0]!, { target: { value: "50" } });
 
     // The exact call depends on the RangeSlider implementation
     expect(defaultProps.onFiltersChange).toHaveBeenCalled();

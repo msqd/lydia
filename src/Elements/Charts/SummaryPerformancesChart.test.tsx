@@ -41,7 +41,7 @@ describe("SummaryPerformancesChart", () => {
     render(<SummaryPerformancesChart data={mockData} />);
 
     const calls = vi.mocked(ReactEChartsCore).mock.calls;
-    const option = calls[calls.length - 1][0].option as { xAxis: { data: string[] } };
+    const option = calls[calls.length - 1]![0].option as { xAxis: { data: string[] } };
     // Some ICU versions put a narrow no-break space before AM.
     expect(option.xAxis.data.map((label) => label.replace(/\u202f/g, " "))).toEqual([
       "10:00 AM",
@@ -53,12 +53,12 @@ describe("SummaryPerformancesChart", () => {
   describe("colours", () => {
     const lastVisualMap = () => {
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
-      return (calls[calls.length - 1][0].option as { visualMap: { outOfRange: { color: string } } }).visualMap;
+      return (calls[calls.length - 1]![0].option as { visualMap: { outOfRange: { color: string } } }).visualMap;
     };
 
     const lastPieces = () => {
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
-      const option = calls[calls.length - 1][0].option as { visualMap: { pieces: Array<{ color: string }> } };
+      const option = calls[calls.length - 1]![0].option as { visualMap: { pieces: Array<{ color: string }> } };
       return option.visualMap.pieces;
     };
 
@@ -99,14 +99,14 @@ describe("SummaryPerformancesChart", () => {
       for (const { token } of tpdexScale) tokens[token] = "#222222";
       act(() => document.documentElement.setAttribute("data-theme", "dark"));
 
-      await waitFor(() => expect(lastPieces()[0].color).toBe("#222222"));
+      await waitFor(() => expect(lastPieces()[0]?.color).toBe("#222222"));
     });
   });
 
   describe("Tooltip", () => {
     const tooltipFormatter = () => {
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
-      const { tooltip } = calls[calls.length - 1][0].option as {
+      const { tooltip } = calls[calls.length - 1]![0].option as {
         tooltip: { formatter: (params: unknown) => string };
       };
       return tooltip.formatter;
@@ -140,7 +140,7 @@ describe("SummaryPerformancesChart", () => {
     it.each(HOSTILE_MARKUP)("escapes the name and the value %j", (hostile) => {
       render(<SummaryPerformancesChart data={mockData} />);
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
-      const { tooltip } = calls[calls.length - 1][0].option as {
+      const { tooltip } = calls[calls.length - 1]![0].option as {
         tooltip: { formatter: (params: unknown[]) => string };
       };
       const html = tooltip.formatter([{ name: hostile, value: hostile }]);

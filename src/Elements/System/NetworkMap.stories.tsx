@@ -255,7 +255,7 @@ export const PickerHidesWhenScrolledOutPhone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const box = scrollBox(canvasElement);
-    const trigger = canvas.getAllByRole("button", { name: /Circuit breaker state/ })[0];
+    const trigger = canvas.getAllByRole("button", { name: /Circuit breaker state/ })[0]!;
     trigger.scrollIntoView({ block: "center", inline: "center" });
     const scrolledIn = box.scrollLeft;
     await userEvent.click(trigger);
@@ -295,7 +295,7 @@ export const PickerHidesWhenScrolledOutPhone: Story = {
 const listFollowsPickerOnScroll: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const box = scrollBox(canvasElement);
-  const trigger = canvas.getAllByRole("button", { name: /Circuit breaker state/ })[0];
+  const trigger = canvas.getAllByRole("button", { name: /Circuit breaker state/ })[0]!;
   const shown = () => box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
   // 30 px of the picker show at the box's right edge.
   box.scrollLeft += trigger.getBoundingClientRect().left - (shown() - 30);
