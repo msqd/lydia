@@ -188,6 +188,10 @@ describe("SystemStorage sampledAt", () => {
     ["not a date", { transactions: "yesterday", blobs: "2026-02-30T10:00:00Z" }],
     ["a bare number as text", { transactions: "0", blobs: "12" }],
     ["a date without a time", { transactions: "2026-12-24", blobs: "2026" }],
+    ["an offset out of range", { transactions: "2026-12-24T10:00+99:00", blobs: "2026-12-24T10:00+02:60" }],
+    ["a sign without an offset", { transactions: "2026-12-24T10:00+", blobs: "2026-12-24T10:00-" }],
+    ["trailing text", { transactions: "2026-12-24T11:53:00Zjunk", blobs: "2026-12-24T11:53junk" }],
+    ["seconds without their colon", { transactions: "2026-12-24T11:5300", blobs: "2026-12-24T11:53.5" }],
     ["a number", { transactions: noon().getTime(), blobs: 0 }],
     ["not an object", "2026-12-24T10:00:00Z"],
   ])("leaves the cards unchanged when sampledAt is %s", (_, sampledAt) => {
@@ -211,6 +215,11 @@ describe("SystemStorage sampledAt", () => {
     "2026-12-24T11:53:00.123456+00:00",
     "2026-12-24 11:53:00+00:00",
     "2026-12-24T13:53+02:00",
+    "2026-12-24T13:53:00+0200",
+    "2026-12-24T13:53+02",
+    "2026-12-24T11:53:00,5Z",
+    "2026-12-24 06:53-0500",
+    "2026-12-24T11:53",
   ])("reads the ISO 8601 time %s", (at) => {
     vi.setSystemTime(new Date("2026-12-24T12:00:00Z"));
     const { container } = render(view({ sampledAt: { transactions: at } }));
@@ -235,6 +244,47 @@ describe("SystemStorage sampledAt", () => {
     expect(card("blobs")).toHaveTextContent("None recorded as of 10:30");
     expect(card("blobs")).not.toHaveTextContent("as of 24 déc.");
     expect(times(container)[0]).toHaveAttribute("title", "24 déc. 2026, 10:30:00");
+  });
+
+  describe.each([
+    ["Europe/Paris", "spring", "2026-03-29T01:00:00Z"],
+    ["Europe/Paris", "autumn", "2026-10-25T01:00:00Z"],
+    ["America/New_York", "spring", "2026-03-08T07:00:00Z"],
+    ["America/New_York", "autumn", "2026-11-01T06:00:00Z"],
+  ])("in %s, around the %s clock change", (zone, _, change) => {
+    const ageAt = (now: number, age: number) => {
+      vi.stubEnv("TZ", zone);
+      vi.setSystemTime(now);
+      const { container } = render(view({ sampledAt: { transactions: new Date(now - age).toISOString() } }));
+      const text = shown(container)[0];
+      cleanup();
+      return text;
+    };
+
+    it.each([
+      ["in the hour before", -30 * minute],
+      ["in the first hour after", 3 * minute],
+      ["late in the first hour after", 45 * minute],
+      ["in the second hour after", 80 * minute],
+      ["a day after", day + 30 * minute],
+    ])("shows the real age %s", (_, offset) => {
+      const now = Date.parse(change) + offset;
+
+      expect(ageAt(now, 7 * minute)).toBe("7 minutes ago");
+      expect(ageAt(now, 50 * minute)).toBe("about 1 hour ago");
+      expect(ageAt(now, 90 * minute)).toBe("about 2 hours ago");
+      expect(ageAt(now, day)).toBe("1 day ago");
+      expect(ageAt(now, -30 * second)).toBe("less than a minute ago");
+    });
+
+    it("shows the age of months and years across it", () => {
+      const now = Date.parse(change) + 30 * minute;
+
+      expect(ageAt(now, 45 * day)).toBe("about 2 months ago");
+      expect(ageAt(now, 90 * day)).toBe("3 months ago");
+      expect(ageAt(now, 400 * day)).toBe("about 1 year ago");
+      expect(ageAt(now, 800 * day)).toBe("about 2 years ago");
+    });
   });
 
   describe("server rendered", () => {

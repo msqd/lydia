@@ -5,6 +5,7 @@
  * `locale`; without it, the browser default applies. Dates use the viewer's time zone unless `options` set
  * `timeZone`.
  */
+import { formatDistance } from "date-fns";
 
 /** Shown in place of a value that cannot be formatted. */
 const INVALID_VALUE = "—";
@@ -45,6 +46,33 @@ export function formatDateTime(
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return INVALID_VALUE;
   return new Intl.DateTimeFormat(locale, options).format(date);
+}
+
+/** A `Date` whose local fields are the UTC ones: its time zone offset is always 0. */
+class UtcFieldsDate extends Date {
+  override getFullYear = () => this.getUTCFullYear();
+  override getMonth = () => this.getUTCMonth();
+  override getDate = () => this.getUTCDate();
+  override getHours = () => this.getUTCHours();
+  override getMinutes = () => this.getUTCMinutes();
+  override getSeconds = () => this.getUTCSeconds();
+  override getMilliseconds = () => this.getUTCMilliseconds();
+}
+
+const inUtcFields = (value: Date | number | string) => new UtcFieldsDate(value);
+
+/** Under this age, `formatDistance` words minutes alone and reads no calendar. */
+const CALENDAR_FREE_AGE = 60 * 24 * 60 * 60 * 1000;
+
+/**
+ * The age of `time` at `now` in English words, `7 minutes ago`, as `formatDistance` of date-fns words it, but right
+ * across a clock change. `formatDistance` takes the change of the zone's offset between the two dates off the time
+ * elapsed, so just after a change an age is an hour off: an age under two months is measured between dates with no
+ * offset. A longer one keeps the viewer's calendar.
+ */
+export function formatAge(time: Date | number, now: Date | number): string {
+  const isCalendarFree = Math.abs(Number(now) - Number(time)) < CALENDAR_FREE_AGE;
+  return formatDistance(time, now, { addSuffix: true, in: isCalendarFree ? inUtcFields : undefined });
 }
 
 /** A whole number with the locale's grouping. */

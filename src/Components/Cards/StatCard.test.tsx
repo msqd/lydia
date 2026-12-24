@@ -82,4 +82,26 @@ describe("StatCard", () => {
     expect(screen.getByRole("heading").parentElement).toHaveClass("items-center");
     expect(screen.getByRole("heading").parentElement).not.toHaveClass("flex-wrap");
   });
+
+  it("keeps an aside of 0 in its own element", () => {
+    render(<StatCard title="Test Title" value="100" aside={0} />);
+
+    const row = screen.getByRole("heading").parentElement;
+    expect(screen.getByText("0").parentElement).toBe(row?.lastElementChild);
+    expect([...(row?.childNodes ?? [])].every((node) => node.nodeType === Node.ELEMENT_NODE)).toBe(true);
+  });
+
+  it.each([undefined, null, false, true, ""])("has no element for an aside of %j", (aside) => {
+    render(<StatCard title="Test Title" value="100" aside={aside} />);
+
+    expect(screen.getByRole("heading").parentElement?.children).toHaveLength(1);
+  });
+
+  it("puts the aside after the icon, at the end of the title's line", () => {
+    render(<StatCard title="Test Title" value="100" icon={<span>icon</span>} aside={<span>just now</span>} />);
+
+    const end = screen.getByRole("heading").parentElement?.lastElementChild;
+    expect(end).toHaveClass("ml-auto");
+    expect(end).toHaveTextContent(/^iconjust now$/);
+  });
 });

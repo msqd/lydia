@@ -1,9 +1,10 @@
 import { CircleStackIcon } from "@heroicons/react/24/solid";
 import { Badge } from "@msqd/lydia/Components/Badges";
 import { Card, StatCard } from "@msqd/lydia/Components/Cards";
+import { useIsHydrated } from "@msqd/lydia/Components/Utilities/useIsHydrated";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
-import { NoneRecorded, parseSampleTime, SampleAge, useClockTick, useIsHydrated } from "./SampleTime";
+import { NoneRecorded, parseSampleTime, SampleAge, useClockTick } from "./SampleTime";
 import { SystemEmptyState } from "./SystemEmptyState";
 
 export interface SystemStorageProps extends ComponentProps<"div"> {

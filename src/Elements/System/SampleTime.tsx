@@ -1,10 +1,13 @@
 import { ClockIcon } from "@heroicons/react/24/solid";
-import { formatDateTime } from "@msqd/lydia/Models/Formatting";
-import { formatDistance, parseISO } from "date-fns";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { formatAge, formatDateTime } from "@msqd/lydia/Models/Formatting";
+import { parseISO } from "date-fns";
+import { useEffect, useState } from "react";
 
-/** A date and a time of day in ISO 8601: `Date` and `parseISO` alone read `"0"` or `"12"` as a date. */
-const DATE_AND_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
+/**
+ * A date and a time of day in ISO 8601, with an optional zone, and nothing else: `Date` and `parseISO` alone read `"0"`
+ * or `"12"` as a date, and drop or misread a tail they do not know.
+ */
+const DATE_AND_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}([.,]\d+)?)?(Z|[+-]([01]\d|2[0-3])(:?[0-5]\d)?)?$/;
 
 /** How far ahead of the browser's clock a time still reads as just taken, for the skew with the server's. */
 const CLOCK_SKEW = 60_000;
@@ -28,20 +31,6 @@ export function useClockTick(enabled: boolean) {
   }, [enabled]);
 }
 
-const subscribeToNothing = () => () => {};
-
-/**
- * False while server rendering and hydrating, then true. React keeps the server's text where
- * `suppressHydrationWarning` hides a difference: key such an element on this, so that it is written again.
- */
-export function useIsHydrated() {
-  return useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false,
-  );
-}
-
 /** The age of a sample, with the exact date and time on hover and for a screen reader. */
 export function SampleAge({ time, now }: { time: Date; now: number }) {
   const exact = formatDateTime(time);
@@ -54,9 +43,7 @@ export function SampleAge({ time, now }: { time: Date; now: number }) {
       suppressHydrationWarning
     >
       <ClockIcon className="size-4 shrink-0" aria-hidden="true" />
-      <span suppressHydrationWarning>
-        {isAhead ? exact : formatDistance(Math.min(time.getTime(), now), now, { addSuffix: true })}
-      </span>
+      <span suppressHydrationWarning>{isAhead ? exact : formatAge(Math.min(time.getTime(), now), now)}</span>
       <span className="sr-only" suppressHydrationWarning>
         {isAhead ? "" : `, ${exact}`}
       </span>
