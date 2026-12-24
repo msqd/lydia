@@ -45,3 +45,18 @@ export const WithIcon: Story = {
     icon: <span>🚀</span>,
   },
 };
+
+export const WithAside: Story = {
+  args: {
+    title: "Stored items",
+    value: "1,234",
+    aside: <span className="text-xs text-gray-500">7 minutes ago</span>,
+  },
+};
+
+export const WithIconAndAside: Story = {
+  args: {
+    ...WithAside.args,
+    icon: <span>🚀</span>,
+  },
+};

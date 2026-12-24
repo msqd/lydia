@@ -1,9 +1,44 @@
-import { describe, expect, it } from "vitest";
-import { formatCount, formatDateTime, formatDuration, formatFileSize, formatPercent } from "./Formatting";
+import { formatDistance } from "date-fns";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { formatAge, formatCount, formatDateTime, formatDuration, formatFileSize, formatPercent } from "./Formatting";
 
 // Intl writes some spaces as U+202F or U+00A0, depending on the ICU version; durations use U+00A0 on purpose.
 const plain = (text: string): string => text.replace(/[\u202f\u00a0]/g, " ");
 const NBSP = "\u00a0";
+
+describe("formatAge", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const minute = 60_000;
+  const day = 24 * 60 * minute;
+  // From nothing to five years, dense where the wording changes often.
+  const ages = [
+    ...Array.from({ length: 3000 }, (_, index) => index * 0.5 * minute),
+    ...Array.from({ length: 2000 }, (_, index) => index * 47 * minute),
+    ...Array.from({ length: 1825 }, (_, index) => index * day + 90 * minute),
+  ];
+
+  it.each(["UTC", "Europe/Paris", "America/New_York"])(
+    "words an age as date-fns does outside a change, in %s",
+    (zone) => {
+      vi.stubEnv("TZ", zone);
+      const offsetOf = (time: number) => new Date(time).getTimezoneOffset();
+      // Midday, and the turn of a month, where the viewer's calendar and the UTC one disagree.
+      for (const at of ["2026-12-24T12:00:00Z", "2026-03-31T23:30:00Z"]) {
+        const now = Date.parse(at);
+        const sameOffset = ages.filter((age) => offsetOf(now - age) === offsetOf(now));
+        const differing = sameOffset.filter(
+          (age) => formatAge(now - age, now) !== formatDistance(now - age, now, { addSuffix: true }),
+        );
+
+        expect(sameOffset.length).toBeGreaterThan(2000);
+        expect(differing).toEqual([]);
+      }
+    },
+  );
+});
 
 describe("formatDuration", () => {
   it.each([

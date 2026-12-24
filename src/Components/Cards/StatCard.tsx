@@ -4,9 +4,11 @@ import { twMerge } from "tailwind-merge";
 
 export interface StatCardProps extends ComponentProps<"div"> {
   title: string;
-  value: string | number;
+  value: ReactNode;
   unit?: string;
   icon?: ReactNode;
+  /** Shown at the end of the title's line, after the icon, and under the title when they do not fit side by side. */
+  aside?: ReactNode;
   trend?: {
     value: number;
     direction: "up" | "down" | "neutral";
@@ -15,7 +17,7 @@ export interface StatCardProps extends ComponentProps<"div"> {
   className?: string;
 }
 
-export function StatCard({ title, value, unit, icon, trend, className, ...props }: StatCardProps) {
+export function StatCard({ title, value, unit, icon, aside, trend, className, ...props }: StatCardProps) {
   // Determine trend color
   const trendColor = trend
     ? trend.direction === "up"
@@ -27,11 +29,22 @@ export function StatCard({ title, value, unit, icon, trend, className, ...props 
 
   const trendIcon = trend ? (trend.direction === "up" ? "↑" : trend.direction === "down" ? "↓" : "→") : null;
 
+  // `0` is content, as for `value`; a boolean or "" is not.
+  const hasAside = aside === 0 || (aside !== true && Boolean(aside));
+  const iconElement = icon && <div className="text-gray-400">{icon}</div>;
+
   return (
     <div className={twMerge("flex flex-col", className)} {...props}>
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-gray-500">{title}</h3>
-        {icon && <div className="text-gray-400">{icon}</div>}
+      <div className={twMerge("flex items-center justify-between", hasAside ? "flex-wrap items-start gap-x-2" : "")}>
+        <h3 className={twMerge("text-sm font-medium text-gray-500", hasAside ? "min-w-0" : "")}>{title}</h3>
+        {hasAside ? (
+          <div className="ml-auto flex items-center gap-2">
+            {iconElement}
+            <div>{aside}</div>
+          </div>
+        ) : (
+          iconElement
+        )}
       </div>
       <div className="mt-1 flex items-baseline">
         <div className="text-2xl font-semibold text-gray-900">{value}</div>

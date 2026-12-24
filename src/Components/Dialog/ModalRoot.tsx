@@ -1,6 +1,6 @@
 import { Dialog as HeadlessDialog, Popover } from "@headlessui/react";
+import { useIsHydrated } from "@msqd/lydia/Components/Utilities/useIsHydrated";
 import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
-import { useCanPortal } from "./useCanPortal";
 
 interface ModalRootProps extends ComponentProps<typeof HeadlessDialog> {
   isOpen: boolean;
@@ -14,7 +14,7 @@ interface ModalRootProps extends ComponentProps<typeof HeadlessDialog> {
  * ref, it is the whole dialog that waits for the hydration, then mounts at once.
  */
 export function ModalRoot({ isOpen, ...props }: ModalRootProps) {
-  const canPortal = useCanPortal();
+  const canPortal = useIsHydrated();
   const [mountsOnceHydrated] = useState(!canPortal && isOpen && typeof props.ref === "function");
 
   if (!mountsOnceHydrated) return <HeadlessDialog open={isOpen && canPortal} {...props} />;
