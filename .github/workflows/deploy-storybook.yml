@@ -1,73 +1,77 @@
 name: Deploy Storybook to GitHub Pages
 
-# The site holds two Storybooks: the highest release at the root, `main` under `/next/`.
+# The site holds two Storybooks: the highest release npm serves at the root, `main` under `/next/`.
 # A Pages deploy replaces the whole site, so every run builds both.
 on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
-  # Allow manual triggering. Off `main` and `v*` tags, the run builds both and deploys nothing.
+  # A release: publish.yml calls it once the version is on npm. The event and ref are then the tag push's
+  workflow_call:
+    inputs:
+      release:
+        description: >-
+          Called for a release tag. The caller ran the gates on it and holds the `pages` concurrency group; `/next/` is
+          rebuilt from the last commit deployed from `main`
+        type: boolean
+        required: true
+  # Allow manual triggering. Off `main`, the run builds both and deploys nothing.
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One Pages deploy at a time. Queued, not cancelled: the running deploy
-# finishes, and only the newest pending run is kept.
+# One run at a time, from the choice of the root to the deploy: two that overlap could put an older root back. Every
+# pending run is kept (`queue: max`), so a release does not cancel a queued deploy of `main`.
+# On a release the calling job holds `pages`: the same group here could wait on its own caller, so the run gets its own.
 concurrency:
-  group: pages
+  group: ${{ inputs.release && format('pages-release-{0}', github.run_id) || 'pages' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
-  # The test workflow, which no longer runs on push by itself: one test run per push to main
+  # The test workflow, which does not run on push by itself: one test run per push to main. Not on a release: publish.yml
+  # ran it on the tag
   gates:
     name: Gates
+    if: ${{ !inputs.release }}
     uses: ./.github/workflows/run-tests.yml
 
   # Runs the repository code: no pages or id-token permission here
   build:
     name: Build Storybook
     needs: gates
+    # A release skips the gates, and a skipped job skips those that need it unless they say otherwise
+    if: ${{ !cancelled() && (needs.gates.result == 'success' || inputs.release) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      # The last deploy of `main`
+      actions: read
     env:
-      # A tag push documents that tag at the root, and `main` under /next/
-      NEXT_REF: ${{ github.ref_type == 'tag' && 'main' || github.ref_name }}
+      NEXT_REF: ${{ inputs.release && 'main' || github.ref_name }}
     steps:
+      # Its gates passed, unlike those of the newest commit of `main`, which may still run. The last one started, not the
+      # last one created: a re-run puts an older commit back under /next/. None found: the run fails and the site stays.
+      - name: Find the last commit deployed from main
+        id: main
+        if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha=$(gh run list --workflow deploy-storybook.yml --branch main --status success --limit 100 --json headSha,startedAt --jq 'max_by(.startedAt).headSha // empty')
+          [ -n "$sha" ] || { echo "::error::No successful deploy of main to build /next/ from"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       # Full history for the release tags
-      - name: Checkout the ref for /next/
+      - name: Checkout the commit for /next/
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref_type == 'tag' && 'main' || github.sha }}
+          ref: ${{ steps.main.outputs.sha || github.sha }}
           path: next
           fetch-depth: 0
-          persist-credentials: false
-
-      # The highest release: a v<major>.<minor>.<patch> tag on main, as publish.yml's check-tag requires.
-      # A tag off main, which publish.yml refuses, never becomes the root.
-      - name: Find the latest release
-        id: release
-        working-directory: next
-        run: |
-          tag=
-          for candidate in $(git tag --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'); do
-            if git merge-base --is-ancestor "refs/tags/$candidate" origin/main; then
-              tag=$candidate
-              break
-            fi
-            echo "::warning::$candidate is not on main, skipped"
-          done
-          [ -n "$tag" ] || { echo "::error::No release tag v<major>.<minor>.<patch> on main"; exit 1; }
-          echo "Root documents $tag, /next/ documents $NEXT_REF"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout the latest release
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/tags/${{ steps.release.outputs.tag }}
-          path: release
           persist-credentials: false
 
       # Before setup-node: its pnpm cache needs pnpm on PATH
@@ -76,16 +80,30 @@ jobs:
         with:
           package_json_file: next/package.json
 
-      # Caches only on a push to main, like the gates: a tag push restores no cache.
-      # zizmor cannot read that expression, and flags the cache because of the tag trigger.
+      # Caches only on a push to main, like the gates: a release restores no cache
       - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 # zizmor: ignore[cache-poisoning]
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: next/.nvmrc
-          cache: ${{ github.event_name == 'push' && github.ref_type == 'branch' && 'pnpm' || '' }}
-          cache-dependency-path: |
-            next/pnpm-lock.yaml
-            release/pnpm-lock.yaml
+          cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'pnpm' || '' }}
+          cache-dependency-path: next/pnpm-lock.yaml
+
+      # The highest v<major>.<minor>.<patch> tag on main whose version npm serves. Registry unreachable: the run fails and
+      # the site stays.
+      - name: Find the latest release
+        id: release
+        working-directory: next
+        run: |
+          tag=$(node scripts/latest-release.mjs)
+          echo "Root documents $tag, /next/ documents $NEXT_REF at $(git rev-parse HEAD)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the latest release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          path: release
+          persist-credentials: false
 
       - name: Build the release Storybook
         working-directory: release
@@ -117,7 +135,8 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    # `!cancelled()`: without it, the gates a release skips would skip this job too
+    if: ${{ !cancelled() && needs.build.result == 'success' && (inputs.release || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

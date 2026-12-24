@@ -29,7 +29,7 @@ Run the first block's PUT again when the repository goes public (#21 step 3) to 
 
 ## The `github-pages` environment
 
-Storybook deploys from `main` and from `v*` tags ([`deploy-storybook.yml`](../../.github/workflows/deploy-storybook.yml)). GitHub creates the environment with a `main` branch policy; the tag policy is added by hand:
+Storybook deploys from `main` ([`deploy-storybook.yml`](../../.github/workflows/deploy-storybook.yml)) and from `v*` tags, whose [`publish.yml`](../../.github/workflows/publish.yml) run calls that workflow: the environment matches its policies against the tag. GitHub creates the environment with a `main` branch policy; the tag policy is added by hand:
 
 ```sh
 gh api -X POST repos/msqd/lydia/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag

@@ -264,3 +264,25 @@ jobs:
     uses: ./.github/workflows/consumer-registry.yml
     with:
       version: ${{ needs.build.outputs.version }}
+
+  # Puts the release at the Storybook root once npm serves it: verified by this run, or already there before it. Apart from
+  # consumer-registry: neither waits on the other
+  storybook:
+    name: Storybook
+    needs: [build, verify]
+    # `!cancelled()`: `verify` is skipped when the version was already on npm
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.build.result == 'success' && (needs.verify.result == 'success' || needs.build.outputs.published == 'true') }}
+    # The most the called jobs can ask for: each takes its own share, and the one with `id-token` runs no repository code
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    # Shared with the deploys of main, in deploy-storybook.yml: one at a time, none cancelled
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+      queue: max
+    uses: ./.github/workflows/deploy-storybook.yml
+    with:
+      release: true
