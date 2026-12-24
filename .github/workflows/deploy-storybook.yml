@@ -79,7 +79,7 @@ jobs:
       # Caches only on a push to main, like the gates: a tag push restores no cache.
       # zizmor cannot read that expression, and flags the cache because of the tag trigger.
       - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.1.0 # zizmor: ignore[cache-poisoning]
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 # zizmor: ignore[cache-poisoning]
         with:
           node-version-file: next/.nvmrc
           cache: ${{ github.event_name == 'push' && github.ref_type == 'branch' && 'pnpm' || '' }}
