@@ -113,6 +113,8 @@
   --color-chart-rest: oklch(92.2% 0 0);
   --color-chart-label: oklch(47.5% 0.126 248.446);
   --color-chart-out-of-range: oklch(70.8% 0 0);
+  /* The hatch behind a bucket of incomplete data. */
+  --color-chart-incomplete: oklch(55.1% 0.027 264.364);
 
   /* Font Family Configuration */
   --font-sans:
