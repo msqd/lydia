@@ -1,3 +1,5 @@
+import { parseReleaseTag } from "../scripts/release-tag";
+
 /**
  * What a Storybook build documents, shown in the sidebar title and on the Documentation page.
  * Shared by the manager and the preview: no Node import here. The values come from `build-env.ts`
@@ -13,7 +15,7 @@ export interface DocumentedBuild {
 const repository = "https://github.com/msqd/lydia";
 
 export function isRelease(build: DocumentedBuild): boolean {
-  return build.ref === `v${build.version}`;
+  return parseReleaseTag(build.ref)?.version === build.version;
 }
 
 export function shortCommit(build: DocumentedBuild): string {
