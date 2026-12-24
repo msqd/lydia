@@ -1,18 +1,21 @@
 import { Card } from "@msqd/lydia/Components/Cards";
 import type { CircuitBreakerState, NetworkConnection, NetworkTopology } from "@msqd/lydia/Models/System";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { EndpointNode } from "./EndpointNode";
 import { EntrypointNode } from "./EntrypointNode";
-import { NetworkEdges } from "./NetworkEdges";
+import { EdgesGraphic } from "./NetworkEdges";
 import { layoutTop, pickerHeight, placePickers, stackBoxes } from "./networkLayout";
 import { ProxyNode } from "./ProxyNode";
 
 export interface NetworkMapProps {
-  /**
-   * The topology to render. A new `connections` array, even with equal content, resets the local circuit breaker
-   * edits; pass a stable (memoized) array to keep them.
-   */
+  /** The topology to render. The map shows the circuit breaker states it holds, and keeps none of its own. */
   topology: NetworkTopology;
+  /**
+   * Called when a state other than the one shown is picked for a circuit breaker, with the connection of `topology`.
+   * The map does not change: pass the new topology once the change is made. A thrown error or a rejected promise is
+   * yours to handle. Without this callback, the states are read-only.
+   */
+  onCircuitBreakerChange?: (connection: NetworkConnection, status: CircuitBreakerState) => void;
   className?: string;
 }
 
@@ -91,27 +94,18 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
   };
 }
 
-export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
-  const [connections, setConnections] = useState<NetworkConnection[]>(topology.connections);
-  const [syncedConnections, setSyncedConnections] = useState(topology.connections);
-  // Local circuit breaker edits live in state; new connections from the props replace them.
-  if (syncedConnections !== topology.connections) {
-    setSyncedConnections(topology.connections);
-    setConnections(topology.connections);
-  }
-
+export function NetworkMap({ topology, className = "", onCircuitBreakerChange }: NetworkMapProps) {
   const containerWidth = 1200;
   const positions = useMemo(() => calculateNodePositions(containerWidth, topology), [topology]);
 
-  const totalHeight = useMemo(
-    () =>
-      Math.max(
-        0,
-        ...[...positions.entrypoints, ...positions.proxies, ...positions.endpoints].map((p) => p.y + p.height),
-        ...placePickers(connections, positions).flatMap((picker) => (picker ? picker.y + pickerHeight : [])),
-      ) + 50,
-    [connections, positions],
-  );
+  const pickers = useMemo(() => placePickers(topology.connections, positions), [topology, positions]);
+
+  const totalHeight =
+    Math.max(
+      0,
+      ...[...positions.entrypoints, ...positions.proxies, ...positions.endpoints].map((p) => p.y + p.height),
+      ...pickers.flatMap((picker) => (picker ? picker.y + pickerHeight : [])),
+    ) + 50;
 
   const padding = columnsPadding;
   const columnWidth = (containerWidth - padding * 2) / 3;
@@ -121,22 +115,16 @@ export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
     ...[...positions.entrypoints, ...positions.proxies, ...positions.endpoints].map((p) => p.x + p.width),
   );
 
-  const handleCircuitBreakerChange = (from: string, to: string, newStatus: CircuitBreakerState) => {
-    setConnections((prevConnections) =>
-      prevConnections.map((conn) => {
-        if (conn.from === from && conn.to === to && conn.type === "proxy-endpoint") {
-          return { ...conn, circuitBreaker: { ...conn.circuitBreaker, status: newStatus } };
-        }
-        return conn;
-      }),
-    );
-  };
+  // With no picker to focus, the box takes focus itself, so that a keyboard can scroll it (WCAG 2.1.1).
+  const hasPickers = Boolean(onCircuitBreakerChange) && pickers.some(Boolean);
+  const scrollBoxProps = hasPickers ? {} : { role: "group", tabIndex: 0, "aria-label": "Network map" };
 
   return (
     <Card hasDefaultPadding={false} className={`p-3 ${className} overflow-visible`}>
       <div
         className="network-map-scroll relative w-full overflow-x-auto overflow-y-visible"
         style={{ minHeight: totalHeight }}
+        {...scrollBoxProps}
       >
         <div className="relative" style={{ minWidth: contentWidth, width: "100%", minHeight: totalHeight }}>
           {/* Column headers */}
@@ -199,10 +187,10 @@ export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
           })}
 
           {/* Network edges */}
-          <NetworkEdges
-            connections={connections}
+          <EdgesGraphic
+            connections={topology.connections}
             positions={positions}
-            onCircuitBreakerChange={handleCircuitBreakerChange}
+            onStatusChange={onCircuitBreakerChange}
           />
         </div>
       </div>
