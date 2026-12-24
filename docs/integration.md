@@ -158,7 +158,7 @@ Tokens you will want:
 | `--color-success-*`, `--color-warning-*`, `--color-danger-*` | Status badges, alerts, toasts. |
 | `--color-info-*` | Info toasts and alerts, `PerformanceMetrics`, the `RateBadge` ring of the overview summary, the explorer sidebar. Not tied to `--color-blue-*`: override it to re-theme them. |
 | `--color-tpdex-*` | One per TPDEX rating. |
-| `--color-chart-transactions`, `--color-chart-rest`, `--color-chart-label` | Charts. |
+| `--color-chart-transactions`, `--color-chart-rest`, `--color-chart-label`, `--color-chart-incomplete` | Charts. |
 | `--font-sans` | Text font. |
 
 The full list is in `src/theme.css`.

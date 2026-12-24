@@ -1,4 +1,5 @@
 import { stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
+import type { OverviewTransaction } from "@msqd/lydia/Models";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -226,6 +227,172 @@ describe("TransactionsChart", () => {
       render(<TransactionsChart data={twoPoints} />);
 
       expect(() => tooltipFormatter()([])).toThrow(TypeError);
+    });
+  });
+
+  describe("Incomplete data", () => {
+    const hour = (i: number) => new Date(Date.UTC(2026, 0, 1, i)).toISOString();
+    const bucket = (i: number, extra: object = {}) =>
+      ({ datetime: hour(i), count: 100, errors: 5, cached: 25, ...extra }) as OverviewTransaction;
+    // Few buckets draw separate bars, many draw unified ones.
+    const modes = [
+      ["wide", 3],
+      ["thin", 200],
+    ] as const;
+    const buckets = (length: number, flags: Record<number, object> = {}) =>
+      Array.from({ length }, (_, i) => bucket(i, flags[i]));
+
+    type Option = {
+      series: Array<{ name: string; data: number[]; xAxisIndex?: number; itemStyle?: { decal?: { color?: string } } }>;
+      tooltip: { confine?: boolean; formatter: (params: unknown) => string };
+    };
+    const option = () => lastOption() as unknown as Option;
+    const draw = (data: OverviewTransaction[], timeRange?: string) => {
+      cleanup();
+      return render(<TransactionsChart data={data} timeRange={timeRange} />);
+    };
+    // The whole option, its functions compared by their source.
+    const snapshot = () =>
+      JSON.stringify(option(), (_, value) => (typeof value === "function" ? String(value) : value));
+
+    const hover = (data: OverviewTransaction[], index: number) => {
+      draw(data);
+      const { count, errors, cached } = data[index] as OverviewTransaction;
+      const values = data.length > 3 ? [errors, cached, count - errors - cached] : [count, errors, cached, 0];
+      return option().tooltip.formatter(values.map((value) => ({ name: "00:00", value, dataIndex: index })));
+    };
+    const tooltipText = (html: string) => {
+      const element = document.createElement("div");
+      element.innerHTML = html.replaceAll("<br/>", "\n");
+      return element.textContent;
+    };
+    const added = (data: OverviewTransaction[]) => {
+      const lines = tooltipText(hover(data, 1)).split("Incomplete data: some traffic is missing.")[1];
+      return lines?.split("\n").filter(Boolean);
+    };
+
+    afterEach(() => {
+      cleanup();
+      document.documentElement.removeAttribute("data-theme");
+    });
+
+    it.each(modes)("hatches the flagged buckets with %s bars, a count of 0 included", (_mode, length) => {
+      stubThemeTokens({ "--color-chart-incomplete": "#123456" });
+
+      draw(buckets(length, { 1: { partial: true }, 2: { partial: true, count: 0, errors: 0, cached: 0 } }));
+
+      const hatch = option().series.at(-1);
+      expect(hatch?.name).toBe("incomplete");
+      expect(hatch?.data.slice(0, 4)).toEqual([0, 1, 1, ...(length > 3 ? [0] : [])]);
+      expect(hatch?.itemStyle?.decal?.color).toBe("#123456");
+      expect(screen.getByText("Incomplete data")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["missing", {}],
+      ["null", { partial: null }],
+      ["false", { partial: false }],
+      ["a string", { partial: "true" }],
+      ["a number", { partial: 1 }],
+    ])("leaves the chart unchanged when the flag is %s", (_name, flag) => {
+      for (const [, length] of modes) {
+        const empty = { count: 0, errors: 0, cached: 0 };
+        const plain = buckets(length, { 1: empty });
+        const { container } = draw(plain);
+        const before = { option: snapshot(), html: container.innerHTML, tooltip: hover(plain, 1) };
+
+        const flagged = buckets(length, { 1: { ...empty, ...flag, dropped: { transactions: 3 } } });
+        const after = draw(flagged);
+
+        expect({ option: snapshot(), html: after.container.innerHTML, tooltip: hover(flagged, 1) }).toEqual(before);
+        expect(screen.queryByText("Incomplete data")).not.toBeInTheDocument();
+      }
+    });
+
+    it.each(modes)("adds the sentence and the drop counts to the tooltip with %s bars", (_mode, length) => {
+      const data = buckets(length, { 1: { partial: true, dropped: { transactions: 1240, messages: 2 } } });
+
+      expect(tooltipText(hover(data, 1))).toContain("Transactions: 100\nCached: 25 (25.0%)\nErrors: 5 (5.0%)");
+      expect(added(data)).toEqual(["Dropped transactions: 1,240", "Dropped messages: 2"]);
+      expect(option().tooltip.confine).toBe(true);
+    });
+
+    it.each(modes)("leaves the tooltip of the other buckets as it was with %s bars", (_mode, length) => {
+      const plain = hover(buckets(length), 0);
+
+      expect(hover(buckets(length, { 1: { partial: true } }), 0)).toBe(plain);
+    });
+
+    it.each(modes)("says no transactions were recorded for a flagged count of 0 with %s bars", (_mode, length) => {
+      const data = buckets(length, { 1: { partial: true, count: 0, errors: 0, cached: 0 } });
+
+      expect(tooltipText(hover(data, 1))).toBe(
+        "00:00\nNo transactions recordedIncomplete data: some traffic is missing.",
+      );
+    });
+
+    it.each([
+      ["missing", undefined],
+      ["null", null],
+      ["empty", {}],
+      ["a string", "12"],
+      ["a number", 12],
+      ["an array", [12]],
+      ["only invalid counts", { transactions: "12" }],
+    ])("adds the sentence alone when the drop counts are %s", (_name, dropped) => {
+      expect(added(buckets(3, { 1: { partial: true, dropped } }))).toEqual([]);
+    });
+
+    it.each([
+      ["a string", "12"],
+      ["null", null],
+      ["an object", { total: 1 }],
+      ["negative", -1],
+      ["a fraction", 1.5],
+      ["not a number", Number.NaN],
+      ["infinite", Number.POSITIVE_INFINITY],
+    ])("skips a count that is %s among valid ones", (_name, count) => {
+      const data = buckets(3, { 1: { partial: true, dropped: { messages: count, transactions: 4 } } });
+
+      expect(added(data)).toEqual(["Dropped transactions: 4"]);
+    });
+
+    it("skips a blank kind", () => {
+      const data = buckets(3, { 1: { partial: true, dropped: { " ": 1, transactions: 4 } } });
+
+      expect(added(data)).toEqual(["Dropped transactions: 4"]);
+    });
+
+    it("escapes the name of a kind", () => {
+      const data = buckets(3, { 1: { partial: true, dropped: { '<img src=x onerror="alert(1)">': 4 } } });
+
+      const html = hover(data, 1);
+
+      expect(html).toContain("Dropped &lt;img src=x onerror=&quot;alert(1)&quot;&gt;: 4");
+      expect(html).not.toContain("<img");
+    });
+
+    it("lists each flagged label once, as text", () => {
+      const month = (value: string) => bucket(0, { datetime: value, partial: true });
+      const data = [
+        month("2026-11-10T12:00:00Z"),
+        month("2026-12-10T12:00:00Z"),
+        month("2026-12-11T12:00:00Z"),
+        bucket(0, { datetime: "2027-01-10T12:00:00Z" }),
+      ];
+
+      const { container } = draw(data, "1y");
+
+      expect(container).toHaveTextContent(/Incomplete data: Nov 2026, Dec 2026$/);
+    });
+
+    it("labels the flagged buckets like the axis with utcDays", () => {
+      vi.stubEnv("TZ", "America/New_York");
+      const data = [bucket(0, { datetime: "2026-12-10T00:00:00Z", partial: true })];
+
+      const { container } = render(<TransactionsChart data={data} timeRange="1m" utcDays />);
+
+      expect(container).toHaveTextContent("Incomplete data: Dec 10");
     });
   });
 
