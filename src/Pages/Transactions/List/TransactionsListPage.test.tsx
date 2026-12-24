@@ -35,6 +35,13 @@ const driven = {
 };
 
 describe("TransactionsListPage", () => {
+  it("passes the columns per width to its list", () => {
+    render(<TransactionsListPage transactions={sampleTransactions} columnsFrom={{ date: 640 }} />);
+
+    const headers = screen.getAllByRole("columnheader");
+    expect(headers.at(-1)).toHaveClass("@max-[640px]/transactions:hidden");
+  });
+
   describe("filters sidebar open state", () => {
     const hide = () => screen.getByRole("button", { name: "Hide filters sidebar" });
     const show = () => screen.getByRole("button", { name: "Show filters sidebar" });

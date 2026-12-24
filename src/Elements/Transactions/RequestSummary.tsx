@@ -45,7 +45,7 @@ export function RequestSummary({ transaction, stackable }: { transaction: Transa
         </span>
       )}
       {stackable ? (
-        <span className="@max-[1024px]/transactions:mt-1 @max-[1024px]/transactions:line-clamp-2 @max-[1024px]/transactions:break-all">
+        <span className="@max-[1024px]/transactions:mt-2 @max-[1024px]/transactions:line-clamp-2 @max-[1024px]/transactions:break-all @max-[1024px]/transactions:text-xs">
           {target}
         </span>
       ) : (
