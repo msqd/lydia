@@ -41,6 +41,15 @@ cannot state: **what it means when a field is absent**, and which fields are del
 An `"Abandoned"` transaction shows an "Abandoned" badge in place of its duration, even when it carries a
 `responseTime`, and no TPDEX grade is estimated for it. A measured `tpdex` still shows.
 
+## `DetailedTransaction`
+
+What the detail of one transaction renders from: a `Transaction`, with its two messages and what only the detail shows.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `request`, `response` | `HttpMessage` | Required. Headers and body of each message |
+| `ttfb` | `number \| null` | Optional. Time to first byte in milliseconds, a part of `responseTime`. The detail shows it under the duration, with a bar for its share of it; the bar is left out without a `responseTime` above 0 to compare it with, when `ttfb` is the longer of the two, and on an abandoned transaction. Absent, `null`, negative or not a finite number: none was recorded, and nothing shows |
+
 ## Three rules worth knowing before you populate it
 
 **An absent `tpdex` is not a low score, and not a middle one.** A transaction that is still running
