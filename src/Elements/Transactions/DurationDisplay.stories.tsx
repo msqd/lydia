@@ -16,6 +16,7 @@ const meta = {
           "render it, it is not part of the public API.",
           "",
           "The duration is written in the viewer's locale: milliseconds, seconds from 1 s, then minutes and hours.",
+          'An abandoned transaction shows the "Abandoned" badge instead. Without a duration, no grade is estimated.',
         ].join("\n"),
       },
     },
@@ -53,9 +54,27 @@ export const Cached: Story = {
   args: { transaction: { ...sampleTransactions[0], responseTime: 8, cached: true, cacheStatus: "hit" } },
 };
 
-export const Invalid: Story = {
-  args: { transaction: { ...sampleTransactions[0], responseTime: Number.NaN } },
+/** Nothing measured: a dash, announced "No duration", and no grade. */
+export const NoDuration: Story = {
+  args: { transaction: { ...sampleTransactions[0], responseTime: null, tpdex: undefined } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("—")).toBeInTheDocument();
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("img", { name: "No duration" })).toHaveTextContent("—");
+    await expect(canvas.queryByRole("img", { name: /TPDEX/ })).not.toBeInTheDocument();
+  },
+};
+
+export const MeasuredScoreWithoutDuration: Story = {
+  args: { transaction: { ...sampleTransactions[0], responseTime: undefined, tpdex: 90 } },
+};
+
+export const Abandoned: Story = {
+  args: {
+    transaction: { ...sampleTransactions[0], status: "Abandoned", responseTime: undefined, tpdex: undefined },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Abandoned")).toBeVisible();
+    await expect(canvas.queryByRole("img", { name: /TPDEX/ })).not.toBeInTheDocument();
   },
 };

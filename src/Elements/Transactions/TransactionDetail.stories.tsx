@@ -1,7 +1,7 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import { sampleDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { TransactionDetail } from "./TransactionDetail";
 
 const meta = {
@@ -57,5 +57,75 @@ export const SourceBody: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("4.9 kB")).toBeInTheDocument();
     await expect(canvas.getByText("application/pdf · 4.9 kB")).toBeInTheDocument();
+  },
+};
+
+const abandoned = {
+  ...sampleDetailedTransaction,
+  status: "Abandoned",
+  responseTime: undefined,
+  tpdex: undefined,
+} as const;
+
+export const Abandoned: Story = {
+  args: { transaction: abandoned },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Abandoned/ }));
+    await expect(canvas.getAllByText("Abandoned")).toHaveLength(2);
+    await expect(canvas.getByText("No end was recorded for this transaction.")).toBeVisible();
+    await expect(canvas.queryByText("TPDEX")).not.toBeInTheDocument();
+  },
+};
+
+export const AbandonedWithoutStatusCode: Story = {
+  args: { transaction: { ...abandoned, statusCode: null } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Abandoned/ }));
+    await expect(canvas.getByRole("img", { name: "No status code" })).toBeVisible();
+  },
+};
+
+/**
+ * On a phone the path is cut to fit on the first line, and the status and the duration stay whole below it: together
+ * on a second line when they fit, else the duration on a third, as with this long reason phrase.
+ */
+export const Phone: Story = {
+  args: {
+    transaction: {
+      ...sampleDetailedTransaction,
+      method: "DELETE",
+      url: "/v2/organizations/8f14e45f-ceea-467f-a830-3c1f5ad2e6b1/invoices/2026-000482/line-items?limit=100",
+      apiName: "billing-api",
+      statusCode: 431,
+      responseTime: 3_900_000,
+      tpdex: undefined,
+      cacheStatus: "bypass",
+    },
+  },
+  parameters: { viewport: { options: { phone: { name: "Phone", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "phone" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const header = canvas.getByRole("button", { name: /DELETE/ });
+    const line = header.firstElementChild as HTMLElement;
+    const { right } = line.getBoundingClientRect();
+
+    for (const element of [
+      within(header).getByTestId("method-badge-DELETE"),
+      within(header).getByTestId("status-badge-431"),
+      within(header).getByText(/min/),
+    ]) {
+      await expect(element.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+    }
+
+    // The path does not fit: its line is the one that is cut.
+    // The path carries the whole URL as its title; around it, the summary, then the line that holds it.
+    const [path] = within(header).getAllByTitle(/organizations/);
+    const request = path.parentElement?.parentElement as HTMLElement;
+    await expect(getComputedStyle(request).textOverflow).toBe("ellipsis");
+    await expect(request.scrollWidth).toBeGreaterThan(request.clientWidth);
+    await expect(line.scrollWidth).toBe(line.clientWidth);
   },
 };
