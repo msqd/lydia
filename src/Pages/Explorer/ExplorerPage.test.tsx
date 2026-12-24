@@ -20,6 +20,7 @@ import { ClientSideExplorerPage } from "./ExplorerPage.samples";
 vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@msqd/lydia/Elements/Transactions")>()),
   TransactionsList: ({
+    columnsFrom,
     transactions,
     searchSlot,
     filtersSlot,
@@ -30,6 +31,7 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
     total,
     onPageChange,
   }: {
+    columnsFrom?: object;
     transactions: any[];
     searchSlot?: ReactNode;
     filtersSlot?: ReactNode;
@@ -40,7 +42,7 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
     total?: number;
     onPageChange?: (page: number) => void;
   }) => (
-    <div data-testid="transactions-list" className={className}>
+    <div data-testid="transactions-list" data-columns-from={JSON.stringify(columnsFrom)} className={className}>
       <div>hideTitle: {searchSlot ? "false" : "true"}</div>
       <div>hideFilters: {filtersSlot ? "false" : "true"}</div>
       <div>selectedId: {selectedId ?? "none"}</div>
@@ -128,6 +130,19 @@ const mockBasicTransactions: Transaction[] = [
 const mockTransactions = mockBasicTransactions.map(toDetailedTransaction);
 
 describe("ExplorerPage", () => {
+  it("passes the columns per width to the list of the selected node", () => {
+    render(
+      <ExplorerPage
+        endpoints={[]}
+        transactions={[]}
+        selectedPath={{ type: "api", apiName: "users", segments: [] }}
+        columnsFrom={{ date: 640 }}
+      />,
+    );
+
+    expect(screen.getByTestId("transactions-list")).toHaveAttribute("data-columns-from", '{"date":640}');
+  });
+
   it("renders the ExplorerPage component", () => {
     const { container } = render(<ClientSideExplorerPage transactions={mockTransactions} />);
     expect(container).toMatchSnapshot();
