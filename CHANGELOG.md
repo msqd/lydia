@@ -9,6 +9,36 @@ Versions 0.1.0 to 0.4.0 were internal releases consumed from git as `lydia`, nev
 
 <!-- towncrier release notes start -->
 
+## [0.12.0] - 2026-12-24
+
+### Added
+
+- The network topology types `NetworkEntrypoint`, `NetworkProxy`, `NetworkEndpoint`, `NetworkConnection`,
+  `NetworkTopology` and `SystemDependency` can be imported from `@msqd/lydia/Models`. ([#366](https://github.com/msqd/lydia/issues/366))
+
+### Changed
+
+- `JsonTreeView` and `SystemSettings` open at most 2,000 rows by themselves, across the whole tree; past that, nodes
+  start closed under the note "Large document: some items start collapsed.". New `data`, `expandedDepth` or
+  `initiallyExpanded` after mount now opens and closes the nodes the user has not toggled, and rows added by "Show more"
+  start closed, in every document. ([#183](https://github.com/msqd/lydia/issues/183))
+- `TransactionsHistoryView` shows mean duration and error rate side by side, each value under its label, in a description list. The labels lose their colon: "Mean duration:" is now "Mean duration", and "Errors:" is now "Errors". ([#337](https://github.com/msqd/lydia/issues/337))
+- A body typed `text/xml`, `application/xml` or `+xml` with no filename from the server now downloads as `file.txt` instead of `file.xml`, as HTML, script and SVG bodies do: a browser can open XML as a page. ([#357](https://github.com/msqd/lydia/issues/357))
+
+### Fixed
+
+- A `Dialog` open at its first render no longer breaks a server render: the server leaves it out, and it opens once hydrated, without a hydration mismatch. A `Drawer` with its backdrop, open at its first render directly inside a Headless UI `Transition` with no `as`, no longer empties the page while hydrating. `unmount={false}`, `static` and `open={true}` are still not supported in a server render (#504). The remaining limits are in [the README of `Dialog`](https://github.com/msqd/lydia/blob/v0.12.0/src/Components/Dialog/README.md#server-rendering). ([#354](https://github.com/msqd/lydia/issues/354))
+- The header of a `TransactionMessage` now shows the size a card states for its body: `source.size` (body shown from its `source` only), else `message.size`, else `Content-Length`. It can now appear where only `Content-Length` is known, for any body, or only `source.size`, and it can change for a body shown from its `source`. The preview notice of a large body still counts its text. `findHeader` no longer throws on malformed headers. ([#364](https://github.com/msqd/lydia/issues/364))
+- The focused small-screen select of `Tabs` keeps its gray border and shows the focus ring of the desktop tabs. ([#380](https://github.com/msqd/lydia/issues/380))
+- A toast `duration` that is not a number from 0 to 2147483647 now gives the provider's `defaultDuration` (5000 for an invalid `defaultDuration` or a `<Toast>` used alone). Before, `NaN` (or `null` on a `<Toast>` alone or through `updateToast`) never closed, values below 0 or above 2147483647 (`Infinity` included) were not respected, and a numeric string such as `"3000"` closed after 3 s: it now closes after the default. ([#397](https://github.com/msqd/lydia/issues/397))
+- NetworkMap no longer draws overlapping proxies, endpoints or circuit breaker pickers on top of each other: they are stacked apart, the map grows to hold them, and no edge line is painted over a picker. NetworkEdges used on its own also stacks apart the overlapping pickers of a column, and draws every line under the pickers. ([#412](https://github.com/msqd/lydia/issues/412))
+- `DataTable` keeps the selected row's bar when the first column has its own shadow or is hidden at some widths. Safari is the exception: it paints no shadow on a table row, so both cases still lose the bar there. ([#414](https://github.com/msqd/lydia/issues/414))
+- A keyboard user can reach and scroll the headers of a transaction message: the box takes focus and is named "Request headers" or "Response headers". ([#421](https://github.com/msqd/lydia/issues/421))
+- `DataTable`: a click or a key press in a `Select` list, a `Dialog` or a `Drawer` with a backdrop, opened from a cell, no longer opens the row, moves the row focus or gets its default action prevented. The row no longer stops such a click either: one on a `Select` option, or outside the panel of a `Dialog` or a `Drawer`, now reaches an `onClick` on the table or above it. Clicks inside the panel still do not. ([#427](https://github.com/msqd/lydia/issues/427))
+- A toast's `onClose` no longer fires twice under React StrictMode. As in 0.11, it is not called for a toast dropped
+  by `maxToasts`, cleared by `clearAllToasts()` or unmounted with its provider. ([#431](https://github.com/msqd/lydia/issues/431))
+- The date range facet names its group of date inputs after its `title`, so a screen reader announces it. ([#446](https://github.com/msqd/lydia/issues/446))
+
 ## [0.11.0] - 2026-12-20
 
 ### Breaking
@@ -445,3 +475,4 @@ First release.
 [0.9.0]: https://github.com/msqd/lydia/releases/tag/v0.9.0
 [0.10.0]: https://github.com/msqd/lydia/releases/tag/v0.10.0
 [0.11.0]: https://github.com/msqd/lydia/releases/tag/v0.11.0
+[0.12.0]: https://github.com/msqd/lydia/releases/tag/v0.12.0
