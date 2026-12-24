@@ -290,7 +290,7 @@ export function DateRangeSelector({
         error && <div className="mb-1 flex">{errorMessage}</div>
       )}
       {hasPresets && (
-        <div className={twMerge("isolate flex rounded-sm shadow-xs", showInputs && "mb-2")}>
+        <div className={twMerge("isolate flex rounded-sm shadow-xs", showInputs && "mb-3")}>
           {presetKeys.map((key) => (
             <Button
               key={key}
