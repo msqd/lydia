@@ -31,8 +31,8 @@ vi.mock("@msqd/lydia/Elements/Charts/SummaryPerformancesChart", () => ({
   ),
 }));
 vi.mock("@msqd/lydia/Elements/Charts/TransactionsChart", () => ({
-  TransactionsChart: () => (
-    <div data-testid="transactions-chart" data-chart-type="transactions">
+  TransactionsChart: ({ utcDays }: { utcDays?: boolean }) => (
+    <div data-testid="transactions-chart" data-chart-type="transactions" data-utc-days={String(utcDays)}>
       Mocked TransactionsChart
     </div>
   ),
@@ -68,6 +68,16 @@ describe("OverviewPage", () => {
     const hasCharts =
       summaryPerformancesCharts.length > 0 || summaryRateCharts.length > 0 || transactionsCharts.length > 0;
     expect(hasCharts).toBe(true);
+  });
+
+  it("passes history.utcDays to every transactions chart", () => {
+    render(<OverviewPage summary={sampleSummary} history={{ ...sampleHistory, utcDays: true }} />);
+
+    const charts = screen.getAllByTestId("transactions-chart");
+    expect(charts).toHaveLength(1 + sampleHistory.endpoints.length);
+    for (const chart of charts) {
+      expect(chart).toHaveAttribute("data-utc-days", "true");
+    }
   });
 
   it("links the panes where the consumer says, through its link component", () => {

@@ -12,7 +12,10 @@ export interface TransactionsHistoryViewProps {
   data: OverviewData;
   title?: string;
   className?: string;
-  /** Labels the day and month buckets (`7d`, `1m`, `1y`) in UTC, for data whose days start at midnight UTC. */
+  /**
+   * Labels the day and month buckets (`7d`, `1m`, `1y`) in UTC, for data whose days start at midnight UTC;
+   * a `datetime` with a time needs `Z` or an offset.
+   */
   utcDays?: boolean;
 }
 
