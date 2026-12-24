@@ -1,5 +1,5 @@
 import { FacetListCard } from "@msqd/lydia/Components/Facets";
-import { DateRangeFacet, MultipleChoiceFacet } from "@msqd/lydia/Components/Facets/Variants";
+import { DateRangeFacet, type DateRangeFacetProps, MultipleChoiceFacet } from "@msqd/lydia/Components/Facets/Variants";
 import { PerformanceFacet } from "@msqd/lydia/Elements/Facets";
 import type { FilterChangeHandler, Filters } from "@msqd/lydia/Models/Filters";
 import { canonicalStatusToken } from "@msqd/lydia/Models/Transactions/encoding";
@@ -28,7 +28,22 @@ export interface TransactionFiltersCardProps
    * whole result set, so a facet with no entry here offers nothing rather than something invented.
    */
   facets?: TransactionFacets;
+
+  /**
+   * The facets to draw, by the name of their filter, in the card's own order. Missing or `null` draws them all, an
+   * empty list none; an unknown name is ignored. A facet left out keeps its filter, which still counts.
+   */
+  visibleFacets?: readonly TransactionFilterName[] | null;
+
+  /** Precision of the time facet, as on `DateRangeSelector`. */
+  timePrecision?: DateRangeFacetProps["precision"];
+
+  /** Relative presets of the time facet, as on `DateRangeSelector`. */
+  timePresets?: DateRangeFacetProps["presets"];
 }
+
+/** The filter name of one of the card's facets. */
+export type TransactionFilterName = "time" | (typeof MULTIPLE_CHOICE_FACETS)[number]["name"] | "tpdex";
 
 /** The multiple choice facets, in display order. `name` is both the filter name and the key of the options. */
 const MULTIPLE_CHOICE_FACETS = [
@@ -66,8 +81,14 @@ export function TransactionFiltersCard({
   title = "Filters",
   showDefaultHeader = true,
   facets = {},
+  visibleFacets,
+  timePrecision,
+  timePresets,
   ...cardProps
 }: TransactionFiltersCardProps) {
+  // Anything but a list, from an untyped consumer, is no choice: every facet is drawn.
+  const draws = (name: TransactionFilterName) => !Array.isArray(visibleFacets) || visibleFacets.includes(name);
+
   // "4xx" is a label, not a value: a consumer that still passes it means the class "4".
   const statusFilters = Array.isArray(filters.status)
     ? { ...filters, status: filters.status.map(canonicalStatusToken) }
@@ -82,17 +103,19 @@ export function TransactionFiltersCard({
       {...cardProps}
     >
       {/* Time Filter - Date Range Selection */}
-      <DateRangeFacet
-        name="time"
-        title="Time"
-        filters={filters}
-        onFiltersChange={onFiltersChange}
-        startDatePlaceholder="Start date"
-        endDatePlaceholder="End date"
-        defaultOpen={true}
-      />
+      {draws("time") && (
+        <DateRangeFacet
+          name="time"
+          title="Time"
+          filters={filters}
+          onFiltersChange={onFiltersChange}
+          precision={timePrecision}
+          presets={timePresets}
+          defaultOpen={true}
+        />
+      )}
 
-      {MULTIPLE_CHOICE_FACETS.map(({ name, title }) => (
+      {MULTIPLE_CHOICE_FACETS.filter(({ name }) => draws(name)).map(({ name, title }) => (
         <MultipleChoiceFacet
           key={name}
           name={name}
@@ -105,13 +128,15 @@ export function TransactionFiltersCard({
       ))}
 
       {/* Performance Index Filter - TPDEX Range Slider */}
-      <PerformanceFacet
-        name="tpdex"
-        title="Performance Index"
-        filters={filters}
-        onFiltersChange={onFiltersChange}
-        defaultOpen={true}
-      />
+      {draws("tpdex") && (
+        <PerformanceFacet
+          name="tpdex"
+          title="Performance Index"
+          filters={filters}
+          onFiltersChange={onFiltersChange}
+          defaultOpen={true}
+        />
+      )}
     </FacetListCard>
   );
 }

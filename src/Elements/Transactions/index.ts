@@ -13,7 +13,7 @@ export type { DownloadLinkProps } from "./DownloadLink";
 export { DownloadLink } from "./DownloadLink";
 export type { TransactionDetailProps } from "./TransactionDetail";
 export { TransactionDetail } from "./TransactionDetail";
-export type { TransactionFiltersCardProps } from "./TransactionFiltersCard";
+export type { TransactionFilterName, TransactionFiltersCardProps } from "./TransactionFiltersCard";
 export { TransactionFiltersCard } from "./TransactionFiltersCard";
 export type { TransactionMessageProps } from "./TransactionMessage";
 export { TransactionMessage } from "./TransactionMessage";

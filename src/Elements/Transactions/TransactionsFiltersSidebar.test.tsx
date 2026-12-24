@@ -227,3 +227,20 @@ describe("TransactionsFiltersSidebar", () => {
     expect(screen.getByRole("button", { name: "Reset all filters" })).toBeInTheDocument();
   });
 });
+
+describe("TransactionsFiltersSidebar facet choice", () => {
+  it("passes the choice and the time options to its card", () => {
+    const { container } = render(
+      <TransactionsFiltersSidebar
+        {...defaultProps}
+        visibleFacets={["time", "method"]}
+        timePrecision="hour"
+        timePresets={["7d"]}
+      />,
+    );
+
+    expect([...container.querySelectorAll("h4")].map((heading) => heading.textContent)).toEqual(["Time", "Method"]);
+    expect(screen.getByRole("button", { name: "7 d" })).toBeInTheDocument();
+    expect(container.querySelectorAll("[visiblefacets], [timeprecision], [timepresets]")).toHaveLength(0);
+  });
+});
