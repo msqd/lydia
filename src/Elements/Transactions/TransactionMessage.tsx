@@ -21,19 +21,42 @@ export interface TransactionMessageProps extends ComponentProps<"div"> {
   maxContentHeight?: number;
 }
 
-/** The entries a diff can read: those with a string name. A value that is not a string reads as empty. */
-function diffableHeaders(headers: HttpHeader[]): HttpHeader[] {
+/** Makes `JSON.stringify` throw where it would drop or merge something, such as a function, `NaN` or a `Map`. */
+function faithfulJson(_key: string, value: unknown) {
+  const kind = typeof value;
+  const faithful =
+    kind === "object"
+      ? value === null || Array.isArray(value) || [Object.prototype, null].includes(Object.getPrototypeOf(value))
+      : kind === "string" || kind === "boolean" || Number.isFinite(value);
+  if (!faithful) throw new TypeError("no faithful JSON");
+  return value;
+}
+
+/** The text a diff compares and shows. `unreadable` differs between the two sides, so that it never pairs. */
+function headerText(value: unknown, unreadable: string): string {
+  if (typeof value === "string") return value;
+  try {
+    if (["number", "bigint", "boolean", "undefined"].includes(typeof value)) return String(value);
+    return JSON.stringify(value, faithfulJson);
+  } catch {
+    return unreadable;
+  }
+}
+
+/** The entries a diff can read: those with a string name, their value as text. */
+function diffableHeaders(headers: HttpHeader[], unreadable: string): HttpHeader[] {
   return headers.flatMap((header) =>
-    typeof header?.name === "string"
-      ? [{ name: header.name, value: typeof header.value === "string" ? header.value : "" }]
-      : [],
+    typeof header?.name === "string" ? [{ name: header.name, value: headerText(header.value, unreadable) }] : [],
   );
 }
 
 /** What `HeadersDisplay` shows: a diff when the message carries a baseline, its headers as given otherwise. */
 function headersDisplayProps({ headers, baselineHeaders }: HttpMessage) {
   if (!Array.isArray(headers) || !Array.isArray(baselineHeaders)) return { headers };
-  return { headers: diffableHeaders(headers), baseline: diffableHeaders(baselineHeaders) };
+  return {
+    headers: diffableHeaders(headers, "[unreadable value]"),
+    baseline: diffableHeaders(baselineHeaders, "[unreadable baseline value]"),
+  };
 }
 
 /**

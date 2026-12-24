@@ -56,7 +56,10 @@ export interface HttpMessage {
   headers: HttpHeader[];
   /**
    * The headers as received by the proxy, before it changed them. When given, `headers` are shown as a diff against
-   * them; an empty array marks every header as added.
+   * them; an empty array marks every header as added. In the diff, a value that is not a string is compared and shown
+   * as text: a number, a bigint, a boolean or `undefined` as `String` writes it (`42` equals `"42"`), anything else as
+   * JSON. A value that JSON cannot write in full, such as a circular object, shows as unreadable and never reads as
+   * unchanged.
    */
   baselineHeaders?: HttpHeader[];
   /** The body in memory. A body kept elsewhere, or a text body, goes through `source`. */

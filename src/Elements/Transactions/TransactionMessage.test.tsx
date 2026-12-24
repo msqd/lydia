@@ -387,13 +387,71 @@ describe("TransactionMessage baseline headers", () => {
     expect(rows({ headers: [...nameless, ...headers], baselineHeaders: [...nameless, ...headers] })).toEqual(plain);
   });
 
-  it.each<unknown>([undefined, null, 42, true, { a: 1 }, ["a", "b"], { toString: 1 }])(
-    "reads a value of %j as empty, on both sides of the diff",
-    (value) => {
-      const raw = { headers: [{ name: "X-Now", value }], baselineHeaders: [{ name: "X-Then", value }] };
-      expect(rows(raw)).toEqual(["added X-Now: ", "removed X-Then: "]);
+  // The same name on both sides: only the value tells the two apart.
+  const compare = (before: unknown, now: unknown) =>
+    rows({ headers: [{ name: "X-F", value: now }], baselineHeaders: [{ name: "X-F", value: before }] });
+  const changed = (before: string, now: string) => [`removed X-F: ${before}`, `added X-F: ${now}`];
+  const circular = () => {
+    const value: Record<string, unknown> = {};
+    value.self = value;
+    return value;
+  };
+  const throwing = (method: "toString" | "toJSON") => ({
+    [method]() {
+      throw new Error(method);
     },
-  );
+  });
+
+  it.each<[unknown, unknown, string, string]>([
+    [42, 43, "42", "43"],
+    [true, false, "true", "false"],
+    [null, undefined, "null", "undefined"],
+    [null, "", "null", ""],
+    [0, "", "0", ""],
+    [Number.NaN, null, "NaN", "null"],
+    [["a"], ["a", "evil"], '["a"]', '["a","evil"]'],
+    [["a", "b"], ["ab"], '["a","b"]', '["ab"]'],
+    [{ a: 1 }, { a: 2 }, '{"a":1}', '{"a":2}'],
+    [{ a: { b: [1] } }, { a: { b: [2] } }, '{"a":{"b":[1]}}', '{"a":{"b":[2]}}'],
+    [1n, 2n, "1", "2"],
+  ])("reads %o and %o as different values", (before, now, shownBefore, shownNow) => {
+    expect(compare(before, now)).toEqual(changed(shownBefore, shownNow));
+  });
+
+  it.each<[unknown, unknown, string]>([
+    [42, 42, "42"],
+    [42, "42", "42"],
+    [0, 0, "0"],
+    [Number.NaN, Number.NaN, "NaN"],
+    [null, null, "null"],
+    [["a", "b"], ["a", "b"], '["a","b"]'],
+    [{ a: { b: 1 } }, { a: { b: 1 } }, '{"a":{"b":1}}'],
+    [{ toString: 1 }, { toString: 1 }, '{"toString":1}'],
+    [10n, "10", "10"],
+  ])("reads %o and %o as the same value", (before, now, shown) => {
+    expect(compare(before, now)).toEqual([`- X-F: ${shown}`]);
+  });
+
+  it.each<[string, unknown]>([
+    ["a throwing toString", throwing("toString")],
+    ["a throwing toJSON", throwing("toJSON")],
+    ["a circular object", circular()],
+    ["a symbol", Symbol("a")],
+    ["a function", () => 1],
+    ["a Map", new Map([["a", 1]])],
+    ["a nested BigInt", [1n]],
+    ["a nested NaN", [Number.NaN]],
+    ["a nested undefined", { a: undefined }],
+  ])("never reads %s as unchanged, even against itself", (_, value) => {
+    expect(compare(value, value)).toEqual(changed("[unreadable baseline value]", "[unreadable value]"));
+  });
+
+  it("reads each value of a long list once", () => {
+    const toJSON = vi.fn(() => "v");
+    const list = Array.from({ length: 2000 }, (_, index) => ({ name: `X-${index}`, value: { toJSON } }));
+    render(<TransactionMessage title="Request" message={{ headers: list, baselineHeaders: list } as never} />);
+    expect(toJSON).toHaveBeenCalledTimes(4000);
+  });
 
   it.each([undefined, null, {}, "Content-Type", 42])("renders a folded message with headers %j", (value) => {
     const raw = { headers: value, baselineHeaders } as unknown as HttpMessage;
