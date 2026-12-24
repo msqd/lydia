@@ -320,13 +320,25 @@ export const IncompleteThinBarsNarrow: Story = {
 export const IncompleteLongKind: Story = {
   args: {
     data: incompleteData(24, 3_600_000, {
-      23: { dropped: { [`transactions_${"over_the_quota_".repeat(8)}`]: 1240 } },
+      23: { dropped: { [`transactions_${"over_the_quota_".repeat(8)}`]: 1240, messages: 2480 } },
     }),
     timeRange: "24h",
   },
   ...viewport(390),
   play: async ({ canvasElement }) => {
-    await openTooltip(canvasElement, 23, sentence);
+    const tooltip = await openTooltip(canvasElement, 23, sentence);
+    const line = within(tooltip).getByText(/^transactions_/);
+    const count = within(tooltip).getByText(": 1,240");
+    const short = within(tooltip).getByText("messages").parentElement;
+    const wrapper = line.parentElement;
+    if (!short || !wrapper) throw new Error("No drop line");
+
+    // The long line is as high as a short one, and its count stays in the box.
+    await expect(wrapper.getBoundingClientRect().height).toBe(short.getBoundingClientRect().height);
+    await expect(count.getBoundingClientRect().right).toBeLessThanOrEqual(tooltip.getBoundingClientRect().right);
+    // The name is cut, and says so.
+    await expect(line.scrollWidth).toBeGreaterThan(line.clientWidth);
+    await expect(getComputedStyle(line).textOverflow).toBe("ellipsis");
   },
 };
 

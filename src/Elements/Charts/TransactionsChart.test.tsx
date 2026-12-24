@@ -309,6 +309,16 @@ describe("TransactionsChart", () => {
       }
     });
 
+    it.each(modes)("keeps a flagged chart's tooltip from widening the page with %s bars", (_mode, length) => {
+      const style = () => vi.mocked(ReactEChartsCore).mock.lastCall?.[0].style;
+
+      draw(buckets(length));
+      expect(style()).toBeUndefined();
+
+      draw(buckets(length, { 1: { partial: true } }));
+      expect(style()).toEqual({ contain: "layout" });
+    });
+
     it.each(modes)("adds the sentence and the drop counts to the tooltip with %s bars", (_mode, length) => {
       const data = buckets(length, { 1: { partial: true, dropped: { transactions: 1240, messages: 2 } } });
 
@@ -432,20 +442,16 @@ describe("TransactionsChart", () => {
       expect(added(withDropped({ [`a${"🚦".repeat(3000)}`]: 1 }))).toEqual([`Dropped a${"🚦".repeat(99)}…: 1`]);
     });
 
-    it("writes short kinds as plain text", () => {
-      const html = hover(withDropped({ transactions: 1240, messages: 2480 }), 1);
+    it("lays out every drop line the same, however short the name", () => {
+      const html = hover(withDropped({ a: 1 }), 1);
 
-      expect(html).toContain("<br/>Dropped transactions: 1,240<br/>Dropped messages: 2,480</small>");
+      expect(html).toContain('<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">a</span>');
     });
 
-    it.each([
-      ["long", { transactions_over_the_quota: 1 }],
-      ["of wide glyphs", { WWWWWWWWWWWW: 1 }],
-      ["beside a long count", { transactions: 1e15 }],
-    ])("keeps a line with a kind %s on one line", (_name, dropped) => {
-      const html = hover(withDropped(dropped), 1);
+    it("turns what would break the line of a kind's name into a space", () => {
+      const data = withDropped({ "a\u2028b\u2029c\nd\te\u0085f": 1 });
 
-      expect(html).toContain('<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">');
+      expect(added(data)).toEqual(["Dropped a b c d e f: 1"]);
     });
 
     it("escapes a name that is cut", () => {

@@ -27,18 +27,15 @@ const formatDropCount = (count: number): string =>
     ? new Intl.NumberFormat(undefined, { notation: "scientific" }).format(count)
     : formatCount(count);
 
-/** A kind and a count this short fit one line in any glyphs they can hold: they stay plain text. */
-const fitsOneLine = (kind: string, count: string): boolean => /^[a-z0-9_-]{1,12}$/.test(kind) && count.length <= 9;
+/** Line and paragraph separators break a line in WebKit, `nowrap` or not: like any control character, a space. */
+const lineSafe = (kind: string): string => kind.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ");
 
-/** One line whatever the kind: a name that may not fit shrinks to an ellipsis, and the count stays whole. */
+/** One line whatever the kind and the font: a name that does not fit ends with an ellipsis, and the count stays whole. */
 function formatDropLine([kind, count]: [string, number]): string {
-  const value = formatDropCount(count);
-  if (fitsOneLine(kind, value)) return `<br/>Dropped ${escapeTooltipHtml(kind)}: ${escapeTooltipHtml(value)}`;
-
   return (
     '<br/><span style="display:inline-flex;max-width:100%"><span style="white-space:pre">Dropped </span>' +
-    `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeTooltipHtml(cutKind(kind))}</span>` +
-    `<span style="white-space:pre">: ${escapeTooltipHtml(value)}</span></span>`
+    `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeTooltipHtml(lineSafe(cutKind(kind)))}</span>` +
+    `<span style="white-space:pre">: ${escapeTooltipHtml(formatDropCount(count))}</span></span>`
   );
 }
 
