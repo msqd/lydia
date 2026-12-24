@@ -4,9 +4,11 @@ import { twMerge } from "tailwind-merge";
 
 export interface StatCardProps extends ComponentProps<"div"> {
   title: string;
-  value: string | number;
+  value: ReactNode;
   unit?: string;
   icon?: ReactNode;
+  /** Shown at the end of the title's line, and under it when the two do not fit side by side. */
+  aside?: ReactNode;
   trend?: {
     value: number;
     direction: "up" | "down" | "neutral";
@@ -15,7 +17,7 @@ export interface StatCardProps extends ComponentProps<"div"> {
   className?: string;
 }
 
-export function StatCard({ title, value, unit, icon, trend, className, ...props }: StatCardProps) {
+export function StatCard({ title, value, unit, icon, aside, trend, className, ...props }: StatCardProps) {
   // Determine trend color
   const trendColor = trend
     ? trend.direction === "up"
@@ -29,8 +31,9 @@ export function StatCard({ title, value, unit, icon, trend, className, ...props 
 
   return (
     <div className={twMerge("flex flex-col", className)} {...props}>
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-gray-500">{title}</h3>
+      <div className={twMerge("flex items-center justify-between", aside ? "flex-wrap items-start gap-x-2" : "")}>
+        <h3 className={twMerge("text-sm font-medium text-gray-500", aside ? "min-w-0" : "")}>{title}</h3>
+        {aside && <div className="ml-auto">{aside}</div>}
         {icon && <div className="text-gray-400">{icon}</div>}
       </div>
       <div className="mt-1 flex items-baseline">

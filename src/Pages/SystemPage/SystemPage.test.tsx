@@ -90,6 +90,16 @@ describe("SystemPage", () => {
     expect(container).toMatchSnapshot();
   });
 
+  it("passes the times of the counts to the storage view", () => {
+    const sampledAt = { transactions: "2026-01-01T10:00:00Z" };
+    render(<SystemPage topology={sampleTopology} storage={{ ...sampleStorage, sampledAt }} selectedTab="storage" />);
+
+    expect(screen.getByRole("tabpanel", { name: "Storage" }).querySelector("time")).toHaveAttribute(
+      "datetime",
+      "2026-01-01T10:00:00.000Z",
+    );
+  });
+
   describe("tabs", () => {
     const allViews = { settings: sampleSettings, storage: sampleStorage, dependencies: sampleDependencies };
     const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);

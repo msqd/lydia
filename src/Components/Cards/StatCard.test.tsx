@@ -67,4 +67,19 @@ describe("StatCard", () => {
     expect(container).toHaveClass("custom-class");
     expect(container).toHaveClass("flex");
   });
+
+  it("shows the aside on the title's line, which wraps only then", () => {
+    render(<StatCard title="Test Title" value="100" aside={<span>just now</span>} />);
+
+    const row = screen.getByRole("heading").parentElement;
+    expect(row).toContainElement(screen.getByText("just now"));
+    expect(row).toHaveClass("flex-wrap", "items-start");
+  });
+
+  it("keeps the title's line as it was without an aside", () => {
+    render(<StatCard title="Test Title" value="100" />);
+
+    expect(screen.getByRole("heading").parentElement).toHaveClass("items-center");
+    expect(screen.getByRole("heading").parentElement).not.toHaveClass("flex-wrap");
+  });
 });
