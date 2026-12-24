@@ -117,7 +117,7 @@ export const OnlyIsVisibleWhenFocused: Story = {
           seen *= Number(getComputedStyle(at).opacity);
         }
         if (seen < 1) throw new Error(`only #${index + 1} at opacity ${seen}`);
-      }).catch((error: Error) => hidden.push(error.message.split("\n")[0]));
+      }).catch((error: Error) => hidden.push(error.message.split("\n")[0]!));
     }
 
     await expect(hidden).toEqual([]);
@@ -155,8 +155,8 @@ export const OnlyKeepsCountsStill: Story = {
       const row = rowOf(name);
       await user.hover(row);
       const shown = edges(row, name, count!);
-      await expect(shown.count.right).toBe(before[index].count.right);
-      await expect(shown.count.left).toBe(before[index].count.left);
+      await expect(shown.count.right).toBe(before[index]?.count.right);
+      await expect(shown.count.left).toBe(before[index]?.count.left);
       if (shown.only) {
         await expect(shown.only.left).toBeGreaterThanOrEqual(shown.name.right);
         await expect(shown.only.right).toBeLessThanOrEqual(shown.count.left);
@@ -394,7 +394,7 @@ export const EachControlReceivesItsOwnClick: Story = {
     await expect(tickedBy(hitAtCentre(box))).toBe(box.id);
     const name = within(row).getByText("failure");
     await expect(tickedBy(hitAtCentre(name))).toBe(box.id);
-    const count = row.querySelectorAll("label")[1];
+    const count = row.querySelectorAll("label")[1]!;
     await expect(tickedBy(hitAtCentre(count))).toBe(box.id);
   },
 };

@@ -42,12 +42,12 @@ const musicians: Musician[] = [
 
 const musicianColumn = columnsFor<Musician>();
 
-const musicianTypes: Record<string, Column<Musician, unknown>> = {
+const musicianTypes = {
   firstName: { label: "First name" },
   lastName: { label: "Last name" },
   instrument: { label: "Instrument" },
   country: { label: "Country" },
-};
+} satisfies Record<string, Column<Musician, unknown>>;
 
 const meta = {
   title: "Components/DataTable/DataTable",
@@ -102,7 +102,7 @@ export const WithSelection: Story = {
 
 export const InteractiveSelection: Story = {
   render: () => {
-    const [selectedMusician, setSelectedMusician] = React.useState<Musician>(musicians[0]);
+    const [selectedMusician, setSelectedMusician] = React.useState<Musician>(musicians[0]!);
 
     return (
       <div>
@@ -201,7 +201,7 @@ export const ControlsInRows: Story = {
   },
   // The controls beside the checkbox get their own click: the checkbox's label overlay stays on its own row.
   play: async ({ canvasElement }) => {
-    const row = within(canvasElement).getAllByRole("row")[1];
+    const row = within(canvasElement).getAllByRole("row")[1]!;
     const box = within(row).getByRole("checkbox", { name: "Favourite" });
     const atCentre = (element: Element) => {
       const { left, top, width, height } = element.getBoundingClientRect();
@@ -252,7 +252,7 @@ export const SelectInRows: Story = {
     },
   },
   play: async ({ args, canvasElement }) => {
-    const row = within(canvasElement).getAllByRole("row")[1];
+    const row = within(canvasElement).getAllByRole("row")[1]!;
     const trigger = within(row).getByRole("button", { name: /Seat of John/ });
     await userEvent.click(trigger);
     await userEvent.click(await screen.findByRole("option", { name: "Right" }));

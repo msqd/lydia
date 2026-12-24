@@ -110,7 +110,7 @@ describe("MultipleChoiceFacet", () => {
 
       const only = screen.getAllByRole("button", { name: "only" });
       expect(only).toHaveLength(3);
-      fireEvent.click(only[2]);
+      fireEvent.click(only[2]!);
       expect(changed()).toEqual(["testFilter", ["option3"]]);
     });
   });
@@ -312,7 +312,7 @@ describe("MultipleChoiceFacet's only button", () => {
     const onFiltersChange = vi.fn();
     render(<MultipleChoiceFacet {...chosen} onFiltersChange={onFiltersChange} />);
 
-    fireEvent.click(screen.getAllByRole("button", { name: "only" })[2]);
+    fireEvent.click(screen.getAllByRole("button", { name: "only" })[2]!);
 
     expect(onFiltersChange).toHaveBeenCalledTimes(1);
     expect(onFiltersChange).toHaveBeenCalledWith("testFilter", ["option3"]);
@@ -332,7 +332,7 @@ describe("MultipleChoiceFacet's only button", () => {
     }
     render(<Live />);
 
-    screen.getAllByRole("button", { name: "only" })[2].focus();
+    screen.getAllByRole("button", { name: "only" })[2]!.focus();
     await user.keyboard("{Enter}");
 
     expect(screen.getByRole("checkbox", { name: /Option 3/ })).toHaveFocus();

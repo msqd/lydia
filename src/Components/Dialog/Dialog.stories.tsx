@@ -71,7 +71,7 @@ export const Sizes: Story = {
             <Button onClick={() => toggleDialog(size)}>{size.toUpperCase()} Dialog</Button>
 
             <Dialog
-              isOpen={isOpen[size]}
+              isOpen={isOpen[size]!}
               onClose={() => toggleDialog(size)}
               title={`${size.toUpperCase()} Dialog`}
               description={sizeDescriptions[size as keyof typeof sizeDescriptions]}

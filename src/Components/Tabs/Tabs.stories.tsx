@@ -267,7 +267,7 @@ const routePanels = routeTabs.map((tab) => (
 ));
 
 const useRoute = () => {
-  const [route, setRoute] = useState(routeTabs[0].href);
+  const [route, setRoute] = useState(routeTabs[0]!.href);
   const navigate = (href: string) => {
     onRoute(href);
     setRoute(href);
@@ -358,7 +358,7 @@ const SelectRoutedTabs = () => {
           selectedIndex={selectedIndex}
           linkComponent={RoutedLink}
           onChange={(index, details) => {
-            if (details?.via === "select") navigate(routeTabs[index].href);
+            if (details?.via === "select") navigate(routeTabs[index]!.href);
           }}
         >
           {routePanels}
@@ -471,7 +471,7 @@ export const FocusedButtonTab: Story = {
 const ExternalPanels = () => {
   const [index, setIndex] = useState(0);
   const idPrefix = "external";
-  const tab = buttonTabs[index];
+  const tab = buttonTabs[index]!;
   return (
     <div>
       <Tabs tabs={buttonTabs} idPrefix={idPrefix} aria-label="System views" selectedIndex={index} onChange={setIndex} />

@@ -89,7 +89,7 @@ describe("Colors", () => {
     const onCopy = vi.fn();
 
     render(<Colors onCopy={onCopy} />);
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getAllByRole("button")[0]!);
 
     // First swatch is primary-900, an oklch() value converted without a canvas
     expect(onCopy).toHaveBeenCalledTimes(1);
@@ -99,7 +99,7 @@ describe("Colors", () => {
 
   it("does not throw on click without onCopy", () => {
     render(<Colors />);
-    expect(() => fireEvent.click(screen.getAllByRole("button")[0])).not.toThrow();
+    expect(() => fireEvent.click(screen.getAllByRole("button")[0]!)).not.toThrow();
   });
 
   it("converts oklch() colors without a canvas context", () => {

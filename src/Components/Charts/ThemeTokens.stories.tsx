@@ -94,7 +94,7 @@ type Story = StoryObj<typeof meta>;
 export const RuntimeRetheme: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const badge = canvas.getAllByRole("img", { name: /TPDEX A, / })[0] ?? canvas.getAllByRole("img")[0];
+    const badge = canvas.getAllByRole("img", { name: /TPDEX A, / })[0] ?? canvas.getAllByRole("img")[0]!;
     const before = getComputedStyle(badge).backgroundColor;
 
     await userEvent.click(canvas.getByRole("button", { name: /Retheme/ }));
