@@ -313,8 +313,8 @@ function planExpansion(data: unknown, initiallyExpanded: boolean, expandedDepth:
     siblings.set(name, plan);
     if (!opens(depth + 1)) continue;
 
-    for (let index = 0; index < cost; index++) {
-      const childName = keys ? keys[index] : `${index}`;
+    const childNames = keys ? keys.slice(0, cost) : Array.from({ length: cost }, (_, index) => `${index}`);
+    for (const childName of childNames) {
       try {
         const child = (value as Record<string, unknown>)[childName];
         queue.push({ value: child, name: childName, siblings: plan, depth: depth + 1 });

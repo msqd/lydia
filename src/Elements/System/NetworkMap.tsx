@@ -156,6 +156,7 @@ export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
           {/* Entrypoint nodes */}
           {topology.entrypoints.map((entrypoint, index) => {
             const pos = positions.entrypoints[index];
+            if (!pos) return null;
             return (
               <div
                 key={entrypoint.id}
@@ -170,6 +171,7 @@ export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
           {/* Proxy nodes */}
           {topology.proxies.map((proxy, index) => {
             const pos = positions.proxies[index];
+            if (!pos) return null;
             return (
               <div
                 key={proxy.id}
@@ -184,6 +186,7 @@ export function NetworkMap({ topology, className = "" }: NetworkMapProps) {
           {/* Endpoint nodes */}
           {topology.endpoints.map((endpoint, index) => {
             const pos = positions.endpoints[index];
+            if (!pos) return null;
             return (
               <div
                 key={endpoint.id}

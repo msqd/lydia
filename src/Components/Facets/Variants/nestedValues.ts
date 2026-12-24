@@ -107,7 +107,11 @@ export function writeSelection(states: OptionState[], options: FacetOption[], va
   const isKnown = (value: string) =>
     known.has(value) || (value.startsWith("-") && ownerOf(value.slice(1), options) !== undefined);
   return [
-    ...options.flatMap((option, index) => writeOption(states[index], option)),
+    ...options.flatMap((option, index) => {
+      const state = states[index];
+      if (state === undefined) throw new Error("writeSelection needs one state per option");
+      return writeOption(state, option);
+    }),
     ...values.filter((value) => !isKnown(value)),
   ];
 }

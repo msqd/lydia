@@ -11,7 +11,9 @@ export function parseLocalDay(day: string): Date | undefined {
     return undefined;
   }
 
-  const [year, month, date] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const date = Number(match[3]);
   const parsed = new Date(year, month - 1, date);
 
   return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === date
@@ -39,7 +41,11 @@ export function parseLocalDateTime(value: string): Date | undefined {
     return undefined;
   }
 
-  const [year, month, date, hours, minutes] = match.slice(1).map(Number);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const date = Number(match[3]);
+  const hours = Number(match[4]);
+  const minutes = Number(match[5]);
   const parsed = new Date(year, month - 1, date, hours, minutes);
 
   return parsed.getFullYear() === year &&

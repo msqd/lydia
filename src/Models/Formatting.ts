@@ -87,5 +87,6 @@ export function formatFileSize(bytes: number | undefined, locale?: string): stri
   if (!isValidAmount(bytes)) return INVALID_VALUE;
   bytes = unsigned(bytes);
   const power = bytes < 1 ? 0 : Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), FILE_SIZE_UNITS.length - 1);
-  return unit(locale, FILE_SIZE_UNITS[power], bytes / 1024 ** power);
+  const sizeUnit = FILE_SIZE_UNITS[power];
+  return sizeUnit === undefined ? INVALID_VALUE : unit(locale, sizeUnit, bytes / 1024 ** power);
 }

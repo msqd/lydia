@@ -2,6 +2,7 @@
   "extends": "./tsconfig.app.json",
   "compilerOptions": {
     "declaration": true,
+    "noUncheckedIndexedAccess": true,
     "declarationDir": "./dist",
     "emitDeclarationOnly": true,
     "noEmit": false,
