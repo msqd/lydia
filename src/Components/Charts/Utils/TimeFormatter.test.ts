@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TimeFormatter } from "./TimeFormatter";
 
 describe("TimeFormatter", () => {
@@ -152,6 +152,58 @@ describe("TimeFormatter", () => {
         expect(result1m.length).toBeGreaterThan(0);
         expect(result1y.length).toBeGreaterThan(0);
       });
+    });
+  });
+
+  describe("formatTick with utcDays", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    // A day bucket starting at midnight UTC: still the day before, west of UTC.
+    const midnight = "2026-12-01T00:00:00Z";
+    // Late in the UTC day: already the day after, east of UTC.
+    const evening = "2026-11-30T20:00:00Z";
+    const label = (tick: string, timeRange: string | undefined, utcDays?: boolean) =>
+      TimeFormatter.formatTick(tick, timeRange, "en-US", utcDays).replace(/\u202f/g, " ");
+
+    it.each([
+      ["America/New_York", midnight, "7d", "Mon, Nov 30", "Tue, Dec 1"],
+      ["America/New_York", midnight, "1m", "Nov 30", "Dec 1"],
+      ["America/New_York", midnight, "1y", "Nov 2026", "Dec 2026"],
+      ["Asia/Tokyo", evening, "7d", "Tue, Dec 1", "Mon, Nov 30"],
+      ["Asia/Tokyo", evening, "1m", "Dec 1", "Nov 30"],
+      ["Asia/Tokyo", evening, "1y", "Dec 2026", "Nov 2026"],
+    ])("in %s, labels %s for %s in the viewer's time zone as %s, in UTC as %s", (zone, tick, range, local, utc) => {
+      vi.stubEnv("TZ", zone);
+
+      expect(label(tick, range)).toBe(local);
+      expect(label(tick, range, true)).toBe(utc);
+    });
+
+    it.each([
+      ["America/New_York", "07:00 PM"],
+      ["Asia/Tokyo", "09:00 AM"],
+    ])("in %s, keeps 1h and 24h in the viewer's time zone", (zone, local) => {
+      vi.stubEnv("TZ", zone);
+
+      for (const range of ["1h", "24h"]) {
+        expect(label(midnight, range)).toBe(local);
+        expect(label(midnight, range, true)).toBe(local);
+      }
+    });
+
+    it.each([undefined, "", "90d"])("leaves the label of the time range %o as it is", (range) => {
+      vi.stubEnv("TZ", "America/New_York");
+
+      expect(label(midnight, range)).toBe("11/30/2026");
+      expect(label(midnight, range, true)).toBe("11/30/2026");
+    });
+
+    it.each([undefined, null, false, "false"])("keeps the viewer's time zone when utcDays is %o", (utcDays) => {
+      vi.stubEnv("TZ", "America/New_York");
+
+      expect(label(midnight, "7d", utcDays as boolean | undefined)).toBe("Mon, Nov 30");
     });
   });
 });
