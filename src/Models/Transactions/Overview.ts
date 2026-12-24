@@ -3,6 +3,10 @@ export interface OverviewTransaction {
   count: number;
   errors: number;
   cached: number;
+  /** `true` when some of the bucket's traffic was not recorded: the chart marks it as incomplete. */
+  partial?: boolean;
+  /** How many of each kind were dropped from a `partial` bucket, for example `{ transactions: 1240 }`. */
+  dropped?: Record<string, number>;
 }
 export interface OverviewTransactionsReport {
   transactions: Array<OverviewTransaction>;
