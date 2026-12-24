@@ -1,3 +1,4 @@
+import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { render, screen } from "@testing-library/react";
 import { refractor } from "refractor/core";
 import { describe, expect, it, vi } from "vitest";
@@ -134,8 +135,8 @@ describe("CodeFormatter Component", () => {
   });
 
   describe("body too large to highlight", () => {
-    const hostile = `<script>alert(1)</script><img src=x onerror="alert(1)">`;
-    const oneLine = `${hostile}${"x".repeat(HIGHLIGHT_CAP)}`;
+    const overCap = (markup: string) => `${markup}${"x".repeat(HIGHLIGHT_CAP)}`;
+    const oneLine = overCap(HOSTILE_MARKUP.join(""));
 
     it("shows plain text with a notice, without highlighting", () => {
       const highlight = vi.spyOn(refractor, "highlight");
@@ -144,7 +145,6 @@ describe("CodeFormatter Component", () => {
       expect(screen.getByRole("status")).toHaveTextContent("Too large to highlight: shown as plain text.");
       expect(container.querySelector(".token")).toBeNull();
       expect(highlight).not.toHaveBeenCalled();
-      highlight.mockRestore();
     });
 
     it("shows no notice for a body that is highlighted", () => {
@@ -152,11 +152,11 @@ describe("CodeFormatter Component", () => {
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
 
-    it("keeps markup as text, highlighted or not", () => {
-      for (const code of [hostile, oneLine]) {
+    it.each(HOSTILE_MARKUP)("keeps %j as text, highlighted or not", (markup) => {
+      for (const code of [markup, overCap(markup)]) {
         const { container, unmount } = render(<CodeFormatter code={code} language="html" />);
         expect(container.querySelector("script, img")).toBeNull();
-        expect(container).toHaveTextContent("alert(1)");
+        expect(container).toHaveTextContent(markup);
         unmount();
       }
     });

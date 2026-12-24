@@ -1,14 +1,12 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { restoreThemeTokens, stubThemeTokens } from "../../Utilities/Testing";
+import { stubThemeTokens } from "../../Utilities/Testing";
 import { useThemeColor, useThemeColors } from "./useThemeColors";
 
 const tokens = { danger: "--color-danger-200" } as const;
 
 describe("useThemeColors", () => {
   afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
     cleanup();
     document.documentElement.removeAttribute("style");
     document.documentElement.removeAttribute("data-theme");
@@ -134,8 +132,6 @@ describe("useThemeColors", () => {
 });
 
 describe("useThemeColor", () => {
-  afterEach(restoreThemeTokens);
-
   it("resolves a token", () => {
     stubThemeTokens({ "--color-danger-200": "oklch(100% 0 0)" });
 

@@ -3,12 +3,12 @@ import { HeadersDisplay } from "@msqd/lydia/Components/Formatter";
 import { Subheading } from "@msqd/lydia/Components/Typography/HeadingLevel";
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
-import { bodySize } from "@msqd/lydia/Models/Http/bodySize";
+import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
-import { type ComponentProps, useMemo } from "react";
+import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
-import { resolveBody } from "./Utils/bodyKind";
-import { ContentRenderer } from "./Utils/ContentRenderer";
+import { useResolvedBody } from "./Utils/bodyKind";
+import { ResolvedContent } from "./Utils/ContentRenderer";
 
 export interface TransactionMessageProps extends ComponentProps<"div"> {
   /** Section title, e.g. "Request" or "Response". */
@@ -19,6 +19,44 @@ export interface TransactionMessageProps extends ComponentProps<"div"> {
   defaultOpen?: boolean;
   /** Maximum height for content display. */
   maxContentHeight?: number;
+}
+
+/** Makes `JSON.stringify` throw where it would drop or merge something, such as a function, `NaN` or a `Map`. */
+function faithfulJson(_key: string, value: unknown) {
+  const kind = typeof value;
+  const faithful =
+    kind === "object"
+      ? value === null || Array.isArray(value) || [Object.prototype, null].includes(Object.getPrototypeOf(value))
+      : kind === "string" || kind === "boolean" || Number.isFinite(value);
+  if (!faithful) throw new TypeError("no faithful JSON");
+  return value;
+}
+
+/** The text a diff compares and shows. `unreadable` differs between the two sides, so that it never pairs. */
+function headerText(value: unknown, unreadable: string): string {
+  if (typeof value === "string") return value;
+  try {
+    if (["number", "bigint", "boolean", "undefined"].includes(typeof value)) return String(value);
+    return JSON.stringify(value, faithfulJson);
+  } catch {
+    return unreadable;
+  }
+}
+
+/** The entries a diff can read: those with a string name, their value as text. */
+function diffableHeaders(headers: HttpHeader[], unreadable: string): HttpHeader[] {
+  return headers.flatMap((header) =>
+    typeof header?.name === "string" ? [{ name: header.name, value: headerText(header.value, unreadable) }] : [],
+  );
+}
+
+/** What `HeadersDisplay` shows: a diff when the message carries a baseline, its headers as given otherwise. */
+function headersDisplayProps({ headers, baselineHeaders }: HttpMessage) {
+  if (!Array.isArray(headers) || !Array.isArray(baselineHeaders)) return { headers };
+  return {
+    headers: diffableHeaders(headers, "[unreadable value]"),
+    baseline: diffableHeaders(baselineHeaders, "[unreadable baseline value]"),
+  };
 }
 
 /**
@@ -32,28 +70,32 @@ export function TransactionMessage({
   className,
   ...props
 }: TransactionMessageProps) {
-  const { previewed } = useMemo(
-    () =>
-      resolveBody({
-        content: message.body,
-        contentType: message.contentType,
-        mediaType: message.mediaType,
-        source: message.source,
-        headers: message.headers,
-      }),
-    [message],
-  );
-
-  const size = bodySize(message.size, undefined);
+  const body = useResolvedBody({
+    content: message.body,
+    contentType: message.contentType,
+    mediaType: message.mediaType,
+    source: message.source,
+    headers: message.headers,
+    size: message.size,
+  });
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>
-      <Foldable title={title} defaultOpen={defaultOpen && !previewed}>
+      <Foldable title={title} defaultOpen={defaultOpen && !body.previewed}>
         <div className="space-y-4">
           <div>
             <Subheading className="text-sm font-medium text-gray-900 mb-2">Headers</Subheading>
-            <div className="max-h-64 overflow-auto">
-              <HeadersDisplay headers={message.headers} />
+            {/* A tab stop, so that a keyboard can scroll the box (WCAG 2.1.1). A group, not a region:
+                two landmarks named alike would share a page. */}
+            {/* biome-ignore lint/a11y/useSemanticElements: a named group on a scroll box, not a fieldset */}
+            <div
+              className="max-h-64 overflow-auto"
+              aria-label={`${title} headers`}
+              role="group"
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable-region-focusable (axe) needs the tab stop
+              tabIndex={0}
+            >
+              <HeadersDisplay {...headersDisplayProps(message)} />
             </div>
           </div>
 
@@ -61,14 +103,11 @@ export function TransactionMessage({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <Subheading className="text-sm font-medium text-gray-900">Body</Subheading>
-                {size !== undefined && <span className="text-xs text-gray-500">{formatFileSize(size)}</span>}
+                {body.size !== undefined && <span className="text-xs text-gray-500">{formatFileSize(body.size)}</span>}
               </div>
-              <ContentRenderer
+              <ResolvedContent
+                body={body}
                 content={message.body}
-                contentType={message.contentType}
-                mediaType={message.mediaType}
-                source={message.source}
-                size={message.size}
                 headers={message.headers}
                 maxHeight={maxContentHeight}
               />

@@ -2,6 +2,7 @@
 
 export * from "./Filters";
 export * from "./Http";
+export * from "./System/topology";
 export * from "./System/types";
 export * from "./Tpdex";
 export * from "./Transactions/encoding";

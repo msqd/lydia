@@ -631,3 +631,39 @@ export const BodyExpanded: Story = {
     await expect(await canvas.findByRole("button", { name: "Show preview only" })).toBeVisible();
   },
 };
+
+export const RequestHeadersChangedByProxy: Story = {
+  args: {
+    transaction: {
+      ...sampleDetailedTransaction,
+      request: {
+        ...sampleDetailedTransaction.request,
+        // As forwarded upstream.
+        headers: [
+          { name: "Accept", value: "application/json" },
+          { name: "Host", value: "users.internal:8080" },
+          { name: "X-Forwarded-For", value: "203.0.113.7" },
+        ],
+        // As received from the client.
+        baselineHeaders: [
+          { name: "Accept", value: "application/json" },
+          { name: "Host", value: "api.example.com" },
+          { name: "Proxy-Authorization", value: "Basic ZGVtbzpkZW1v" },
+        ],
+      },
+    },
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A proxy changed the request: with `baselineHeaders` (as received), `headers` (as forwarded) show as a diff. `Accept` is kept, `Proxy-Authorization` removed, `X-Forwarded-For` added and `Host` changed.",
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const request = within(within(canvasElement).getByRole("group", { name: "Request headers" }));
+    await expect(request.getAllByRole("img", { name: "removed" })).toHaveLength(2);
+    await expect(request.getAllByRole("img", { name: "added" })).toHaveLength(2);
+  },
+};

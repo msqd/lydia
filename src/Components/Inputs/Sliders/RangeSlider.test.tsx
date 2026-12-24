@@ -79,9 +79,9 @@ describe("RangeSlider", () => {
   it("renders with custom thumbSize", () => {
     const { container } = render(<RangeSlider thumbSize="24px" />);
 
-    // Check if thumbSize is applied to wrapper and controls
+    // Check if thumbSize is applied to wrapper (calc(24px + 1.6rem), which jsdom resolves) and controls
     const wrapper = container.firstChild as HTMLElement;
-    expect(wrapper).toHaveStyle("height: calc(24px + 1.6rem)");
+    expect(wrapper).toHaveStyle("height: 49.6px");
 
     const { minControl, maxControl } = getControls(container);
     expect(minControl).toHaveStyle("width: 24px");

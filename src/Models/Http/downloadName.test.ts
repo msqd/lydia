@@ -11,7 +11,7 @@ describe("downloadName", () => {
     ["image/png", "file.png"],
     ["text/plain; charset=utf-8", "file.txt"],
     ["application/vnd.api+json", "file.json"],
-    ["application/atom+xml", "file.xml"],
+    ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "file.bin"],
     ["application/x-unknown", "file.bin"],
     ["constructor", "file.bin"],
     ["__proto__", "file.bin"],
@@ -28,17 +28,32 @@ describe("downloadName", () => {
     "application/ecmascript",
     "text/ecmascript",
     "image/svg+xml",
+    "text/xml",
+    "application/xml",
+    "application/rss+xml",
+    "application/atom+xml",
   ])("names a body of %s file.txt, never a page or a script", (mediaType) => {
     expect(downloadName(undefined, mediaType)).toBe("file.txt");
     expect(downloadName(undefined, `${mediaType.toUpperCase()}; charset=utf-8`)).toBe("file.txt");
   });
 
-  it.each(["text/html", "application/javascript", "image/svg+xml"])(
-    "keeps the filename the server gave for a body of %s",
+  it.each(["Text/XML", " Application/Rss+Xml ; Charset=ISO-8859-1", 'application/soap+xml; action="urn:a"'])(
+    "names a body of %s file.txt",
     (mediaType) => {
-      expect(downloadName("page.html", mediaType)).toBe("page.html");
+      expect(downloadName(undefined, mediaType)).toBe("file.txt");
     },
   );
+
+  it.each([
+    ["page.html", "text/html"],
+    ["app.js", "application/javascript"],
+    ["logo.svg", "image/svg+xml"],
+    ["books.xml", "text/xml"],
+    ["books.xml", "application/xml; charset=utf-8"],
+    ["feed.xml", "application/rss+xml"],
+  ])("keeps the filename %s the server gave for a body of %s", (filename, mediaType) => {
+    expect(downloadName(filename, mediaType)).toBe(filename);
+  });
 
   it.each([undefined, null, "", "  ", 42, {}, ["a.txt"]])("treats the filename %j as absent", (filename) => {
     expect(downloadName(filename, "image/gif")).toBe("file.gif");

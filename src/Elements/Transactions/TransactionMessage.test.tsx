@@ -2,7 +2,7 @@ import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TransactionMessage } from "./TransactionMessage";
 
 const message: HttpMessage = {
@@ -29,6 +29,14 @@ describe("TransactionMessage", () => {
 
     expect(screen.getByText("Set-Cookie:")).toBeInTheDocument();
     expect(screen.getAllByText("set-cookie:")).toHaveLength(2);
+  });
+
+  it.each(["Request", "Response"])("puts the %s headers in a named group with a tab stop", (title) => {
+    render(<TransactionMessage title={title} message={message} />);
+
+    const group = screen.getByRole("group", { name: `${title} headers` });
+    expect(group).toHaveAttribute("tabindex", "0");
+    expect(group).toHaveTextContent("Content-Type:");
   });
 
   it("renders headers in the order they arrived", () => {
@@ -157,7 +165,7 @@ describe("TransactionMessage body kind and source", () => {
     expect(screen.getByText("Body")).toBeInTheDocument();
   });
 
-  it.each([null, ""])("renders no body section for body %j and a null source", (body) => {
+  it.each([null, ""])("guards the body section: none for body %j and a null source", (body) => {
     const raw = { headers: [], body, source: null } as unknown as HttpMessage;
     render(<TransactionMessage title="Response" message={raw} />);
     expect(screen.queryByText("Body")).not.toBeInTheDocument();
@@ -206,5 +214,265 @@ describe("TransactionMessage body kind and source", () => {
   it("shows no body section without a body or a source", () => {
     render(<TransactionMessage title="Response" message={{ headers: [] }} />);
     expect(screen.queryByText("Body")).not.toBeInTheDocument();
+  });
+});
+
+describe("TransactionMessage one size per body", () => {
+  const MISSING = Symbol("missing");
+  const invalidSizes = [MISSING, null, "", "  ", "abc", "12", {}, -1, 1.5, Number.NaN];
+  // A header value is a string: anything else, or anything but digits, counts as absent.
+  const invalidLengths = [MISSING, null, "", "  ", "abc", 12, true, "-1", "1.5", "NaN"];
+
+  interface Sizes {
+    source?: unknown;
+    message?: unknown;
+    length?: unknown;
+  }
+
+  const sourceMessage = ({ source = MISSING, message = MISSING, length = MISSING }: Sizes) =>
+    ({
+      headers: length === MISSING ? [] : [{ name: "Content-Length", value: length }],
+      mediaType: "application/pdf",
+      source: { url: "https://files.test/report.pdf", ...(source === MISSING ? {} : { size: source }) },
+      ...(message === MISSING ? {} : { size: message }),
+    }) as unknown as HttpMessage;
+
+  const headerSize = () => screen.getByText("Body").nextElementSibling?.textContent;
+
+  const expectSize = (sizes: Sizes, size: number | undefined) => {
+    render(<TransactionMessage title="Response" message={sourceMessage(sizes)} />);
+    expect(headerSize()).toBe(size === undefined ? undefined : formatFileSize(size));
+    expect(screen.getByText(/^application\/pdf · /).textContent).toBe(
+      `application/pdf · ${size === undefined ? "size unknown" : formatFileSize(size)}`,
+    );
+  };
+
+  it("takes source.size ahead of message.size and Content-Length", () => {
+    expectSize({ source: 100, message: 5000, length: "9000" }, 100);
+  });
+
+  it("takes message.size ahead of Content-Length", () => {
+    expectSize({ message: 5000, length: "9000" }, 5000);
+  });
+
+  it("takes Content-Length when it is the only size", () => {
+    expectSize({ length: "9000" }, 9000);
+  });
+
+  it("takes a Content-Length made of digits between spaces", () => {
+    expectSize({ length: " 12 " }, 12);
+  });
+
+  it.each([
+    ["source.size", { source: 0, message: 5, length: "9" }],
+    ["message.size", { message: 0, length: "9" }],
+    ["Content-Length", { length: "0" }],
+  ])("takes a %s of 0 as a size", (_, sizes) => {
+    expectSize(sizes, 0);
+  });
+
+  it.each(invalidSizes)("skips a source.size of %s", (source) => {
+    expectSize({ source, message: 5000, length: "9000" }, 5000);
+  });
+
+  it.each(invalidSizes)("skips a message.size of %s", (message) => {
+    expectSize({ message, length: "9000" }, 9000);
+  });
+
+  it.each(invalidSizes)("has no size with a source.size and a message.size of %s", (value) => {
+    expectSize({ source: value, message: value }, undefined);
+  });
+
+  it.each(invalidLengths)("has no size with a Content-Length of %s", (length) => {
+    expectSize({ length }, undefined);
+  });
+
+  it("ignores source.size for a body in memory", () => {
+    const message: HttpMessage = {
+      headers: [{ name: "Content-Length", value: "9000" }],
+      body: "[Binary data]",
+      mediaType: "application/octet-stream",
+      source: { url: "https://files.test/report.pdf", size: 100 },
+    };
+    render(<TransactionMessage title="Response" message={message} />);
+    expect(headerSize()).toBe(formatFileSize(9000));
+    expect(screen.getByText(`Size: ${formatFileSize(9000)}`)).toBeInTheDocument();
+  });
+});
+
+describe("TransactionMessage resolves its body once", () => {
+  it.each(["application/json", "application/octet-stream"])("stringifies an object body of %s once", (mediaType) => {
+    const body = { id: 7 };
+    const stringify = vi.spyOn(JSON, "stringify");
+    render(<TransactionMessage title="Response" message={{ headers: [], body, mediaType }} />);
+    expect(stringify.mock.calls.filter(([value]) => value === body)).toHaveLength(1);
+  });
+});
+
+describe("TransactionMessage malformed headers", () => {
+  // `HeadersDisplay` renders these. It throws on `headers` that is not an array (`null`, `{}`, a string, a number), so
+  // those are only shown folded.
+  const displayable = [[{}], [{ name: 42, value: "x" }], [null]];
+  const malformed = [...displayable, null, {}, "Content-Type", 42];
+
+  it.each(displayable)("renders a message with no body and headers %j", (...headers) => {
+    const raw = { headers } as unknown as HttpMessage;
+    render(<TransactionMessage title="Response" message={raw} />);
+    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it.each(malformed.map((headers) => [JSON.stringify(headers), headers]))(
+    "renders a folded message with headers %s",
+    (_, headers) => {
+      for (const content of [{}, { body: "{}" }, { source: { url: "https://files.test/blob" } }]) {
+        const raw = { headers, ...content } as unknown as HttpMessage;
+        const { unmount } = render(<TransactionMessage title="Response" message={raw} defaultOpen={false} />);
+        expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "false");
+        unmount();
+      }
+    },
+  );
+});
+
+describe("TransactionMessage baseline headers", () => {
+  const headers = [
+    { name: "Accept", value: "application/json" },
+    { name: "Host", value: "upstream.internal" },
+    { name: "X-Forwarded-For", value: "203.0.113.7" },
+  ];
+  const baselineHeaders = [
+    { name: "Accept", value: "application/json" },
+    { name: "Host", value: "api.example.com" },
+    { name: "Proxy-Authorization", value: "Basic Zm9v" },
+  ];
+
+  // One string per row: its marker's label, if any, then its text.
+  const rows = (raw: unknown) => {
+    const { unmount } = render(<TransactionMessage title="Request" message={raw as HttpMessage} />);
+    const group = screen.getByRole("group", { name: "Request headers" });
+    const read = Array.from(group.querySelectorAll(".font-mono > div"), (row) => {
+      const marker = row.querySelector('[role="img"]')?.getAttribute("aria-label");
+      const [name, value] = Array.from(row.querySelectorAll("span:not([class*='w-4'])"), (span) => span.textContent);
+      return `${marker ?? "-"} ${name} ${value}`;
+    });
+    unmount();
+    return read;
+  };
+  const plain = ["- Accept: application/json", "- Host: upstream.internal", "- X-Forwarded-For: 203.0.113.7"];
+
+  it("shows what changed from the baseline", () => {
+    expect(rows({ headers, baselineHeaders })).toEqual([
+      "- Accept: application/json",
+      "removed Host: api.example.com",
+      "added Host: upstream.internal",
+      "added X-Forwarded-For: 203.0.113.7",
+      "removed Proxy-Authorization: Basic Zm9v",
+    ]);
+  });
+
+  it("reads every header as added against an empty baseline", () => {
+    expect(rows({ headers, baselineHeaders: [] })).toEqual(plain.map((row) => row.replace("-", "added")));
+  });
+
+  it.each([undefined, null, "Accept: */*", { Accept: "*/*" }, 42, true])(
+    "shows the headers alone when the baseline is %j",
+    (value) => {
+      expect(rows({ headers, baselineHeaders: value })).toEqual(plain);
+    },
+  );
+
+  const nameless = [null, undefined, "Accept", 42, {}, { name: null, value: "x" }, { name: 42, value: "x" }];
+
+  it("skips the entries with no string name, on both sides of the diff", () => {
+    expect(rows({ headers: [...nameless, ...headers], baselineHeaders: [...nameless, ...headers] })).toEqual(plain);
+  });
+
+  // The same name on both sides: only the value tells the two apart.
+  const compare = (before: unknown, now: unknown) =>
+    rows({ headers: [{ name: "X-F", value: now }], baselineHeaders: [{ name: "X-F", value: before }] });
+  const changed = (before: string, now: string) => [`removed X-F: ${before}`, `added X-F: ${now}`];
+  const circular = () => {
+    const value: Record<string, unknown> = {};
+    value.self = value;
+    return value;
+  };
+  const throwing = (method: "toString" | "toJSON") => ({
+    [method]() {
+      throw new Error(method);
+    },
+  });
+
+  it.each<[unknown, unknown, string, string]>([
+    [42, 43, "42", "43"],
+    [true, false, "true", "false"],
+    [null, undefined, "null", "undefined"],
+    [null, "", "null", ""],
+    [0, "", "0", ""],
+    [Number.NaN, null, "NaN", "null"],
+    [["a"], ["a", "evil"], '["a"]', '["a","evil"]'],
+    [["a", "b"], ["ab"], '["a","b"]', '["ab"]'],
+    [{ a: 1 }, { a: 2 }, '{"a":1}', '{"a":2}'],
+    [{ a: { b: [1] } }, { a: { b: [2] } }, '{"a":{"b":[1]}}', '{"a":{"b":[2]}}'],
+    [1n, 2n, "1", "2"],
+  ])("reads %o and %o as different values", (before, now, shownBefore, shownNow) => {
+    expect(compare(before, now)).toEqual(changed(shownBefore, shownNow));
+  });
+
+  it.each<[unknown, unknown, string]>([
+    [42, 42, "42"],
+    [42, "42", "42"],
+    [0, 0, "0"],
+    [Number.NaN, Number.NaN, "NaN"],
+    [null, null, "null"],
+    [["a", "b"], ["a", "b"], '["a","b"]'],
+    [{ a: { b: 1 } }, { a: { b: 1 } }, '{"a":{"b":1}}'],
+    [{ toString: 1 }, { toString: 1 }, '{"toString":1}'],
+    [10n, "10", "10"],
+  ])("reads %o and %o as the same value", (before, now, shown) => {
+    expect(compare(before, now)).toEqual([`- X-F: ${shown}`]);
+  });
+
+  it.each<[string, unknown]>([
+    ["a throwing toString", throwing("toString")],
+    ["a throwing toJSON", throwing("toJSON")],
+    ["a circular object", circular()],
+    ["a symbol", Symbol("a")],
+    ["a function", () => 1],
+    ["a Map", new Map([["a", 1]])],
+    ["a nested BigInt", [1n]],
+    ["a nested NaN", [Number.NaN]],
+    ["a nested undefined", { a: undefined }],
+  ])("never reads %s as unchanged, even against itself", (_, value) => {
+    expect(compare(value, value)).toEqual(changed("[unreadable baseline value]", "[unreadable value]"));
+  });
+
+  it("reads each value of a long list once", () => {
+    const toJSON = vi.fn(() => "v");
+    const list = Array.from({ length: 2000 }, (_, index) => ({ name: `X-${index}`, value: { toJSON } }));
+    render(<TransactionMessage title="Request" message={{ headers: list, baselineHeaders: list } as never} />);
+    expect(toJSON).toHaveBeenCalledTimes(4000);
+  });
+
+  it.each([undefined, null, {}, "Content-Type", 42])("renders a folded message with headers %j", (value) => {
+    const raw = { headers: value, baselineHeaders } as unknown as HttpMessage;
+    render(<TransactionMessage title="Request" message={raw} defaultOpen={false} />);
+    expect(screen.getByRole("button", { name: /Request/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("takes nothing but the header rows from the baseline", () => {
+    const raw: HttpMessage = {
+      headers: [],
+      baselineHeaders: [
+        { name: "Content-Type", value: "image/png" },
+        { name: "Content-Length", value: "9999999" },
+        { name: "Content-Disposition", value: "attachment; filename=before.png" },
+      ],
+      body: "{}",
+    };
+    const view = render(<TransactionMessage title="Request" message={{ ...raw, baselineHeaders: undefined }} />);
+    const body = () => screen.getByText("Body").closest("div")?.parentElement?.outerHTML;
+    const expected = body();
+    view.rerender(<TransactionMessage title="Request" message={raw} />);
+    expect(body()).toBe(expected);
   });
 });

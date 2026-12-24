@@ -214,3 +214,14 @@ export const LargeObject: Story = {
     ).toBeInTheDocument();
   },
 };
+
+export const LargeNested: Story = {
+  args: {
+    data: Array.from({ length: 600 }, () => Array.from({ length: 100 }, (_, index) => index)),
+    expandedDepth: 2,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Large document: some items start collapsed.")).toBeVisible();
+  },
+};

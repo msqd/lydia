@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectiveCacheStatus } from "./encoding";
+import { effectiveCacheStatus, parseStatusSelection, tagPairsOf } from "./encoding";
 import type { Transaction } from "./types";
 
 describe("effectiveCacheStatus", () => {
@@ -23,5 +23,25 @@ describe("effectiveCacheStatus", () => {
     ["a status beside a contradicting cached", { cacheStatus: "miss", cached: true }, "miss"],
   ] as const)("%s resolves to %s", (_label, input, expected) => {
     expect(effectiveCacheStatus(input as Pick<Transaction, "cacheStatus" | "cached">)).toBe(expected);
+  });
+});
+
+describe("tagPairsOf", () => {
+  const pairsOf = (tags: Record<string, string>) => tagPairsOf({ tags } as unknown as Transaction);
+
+  // A known ambiguity: the pair is joined with an unescaped `=`.
+  it.fails("tells a key holding `=` from a value holding `=`", () => {
+    expect(pairsOf({ "a=b": "c" })).not.toEqual(pairsOf({ a: "b=c" }));
+  });
+});
+
+describe("parseStatusSelection", () => {
+  it("reads a code beside its own class as the class, and keeps an exclusion only there", () => {
+    expect(parseStatusSelection(["4", "404", "500", "-422", "-503"])).toEqual({
+      classes: ["4"],
+      codes: ["500"],
+      excluded: ["422"],
+      failure: false,
+    });
   });
 });

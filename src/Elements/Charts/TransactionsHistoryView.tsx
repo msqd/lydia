@@ -12,6 +12,11 @@ export interface TransactionsHistoryViewProps {
   data: OverviewData;
   title?: string;
   className?: string;
+  /**
+   * Labels the day and month buckets (`7d`, `1m`, `1y`) in UTC, for data whose days start at midnight UTC;
+   * a `datetime` with a time needs `Z` or an offset.
+   */
+  utcDays?: boolean;
 }
 
 // The icon, next to the label, is what tells states apart without colour.
@@ -37,7 +42,7 @@ const formatErrorRate = (rate: number, health: EndpointHealth): string => {
 
 const NOT_AVAILABLE = "n/a";
 
-export const TransactionsHistoryView = ({ data, title, className }: TransactionsHistoryViewProps) => {
+export const TransactionsHistoryView = ({ data, title, className, utcDays }: TransactionsHistoryViewProps) => {
   const health = endpointHealth(data);
   const hasTraffic = health !== "no-traffic";
   const meanTpdex = Math.trunc(data.meanTpdex);
@@ -68,15 +73,20 @@ export const TransactionsHistoryView = ({ data, title, className }: Transactions
               <div className="text-xs font-normal text-center text-gray-600">{data.timeRange} average</div>
             </div>
           )}
-          <div className="grid grid-cols-2 text-xs text-left align-text-bottom items-center self-center ml-10 mt-10">
-            <span className="font-bold">Mean duration:</span>
-            <span>{meanDuration}</span>
-            <span className="font-bold">Errors:</span>
-            <span>{errorsRate}</span>
-          </div>
+          <dl className="mt-6 flex gap-6 self-center text-center">
+            {[
+              ["Mean duration", meanDuration],
+              ["Errors", errorsRate],
+            ].map(([name, value]) => (
+              <div key={name}>
+                <dt className="text-xs text-gray-600">{name}</dt>
+                <dd className="text-sm font-bold">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <div className="grow h-full">
-          <TransactionsChart data={data.transactions} timeRange={data.timeRange} />
+          <TransactionsChart data={data.transactions} timeRange={data.timeRange} utcDays={utcDays} />
         </div>
       </div>
     </div>

@@ -1,20 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type LinkComponentType, NavBar } from "./NavBar";
 
-// Mock ResizeObserver which is not available in the jsdom test environment
-class ResizeObserverMock {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 describe("NavBar", () => {
-  // Setup mock before each test
-  beforeEach(() => {
-    window.ResizeObserver = ResizeObserverMock;
-  });
   it("draws only the lydia brand when given nothing", () => {
     render(<NavBar />);
 
@@ -114,6 +103,28 @@ describe("NavBar", () => {
 
     expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
     expect(screen.getByText("ada@example.com")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["null", null],
+    ["empty", ""],
+    ["blank", "  \t\n "],
+    ["a number", 42 as unknown as string],
+  ])("shows the name alone when the email is %s", (_, email) => {
+    render(<NavBar user={{ name: "Ada Lovelace", email }} />);
+    openMobileMenu();
+
+    const identity = screen.getByText("Ada Lovelace").parentElement;
+    expect(identity?.children).toHaveLength(1);
+    expect(identity).toHaveTextContent(/^Ada Lovelace$/);
+  });
+
+  it("draws neither the name nor the email on the bar itself", () => {
+    render(<NavBar user={{ name: "Ada Lovelace", email: "ada@example.com" }} />);
+
+    expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
+    expect(screen.queryByText("ada@example.com")).not.toBeInTheDocument();
   });
 
   it("invents no identity when no user is given", () => {

@@ -395,3 +395,181 @@ describe("JsonTreeView batches", { timeout: 30_000 }, () => {
     expect(document.activeElement).toHaveTextContent("key1000:1000");
   });
 });
+
+describe("JsonTreeView row budget", { timeout: 30_000 }, () => {
+  const note = "Large document: some items start collapsed.";
+  const rows = (container: HTMLElement) => container.querySelectorAll(".node").length;
+  const numbers = (length: number) => Array.from({ length }, (_, index) => index);
+  const grid = (outer: number, inner: number) => numbers(outer).map(() => numbers(inner));
+  // The row of a key, and the toggle button it starts with
+  const row = (key: string) => screen.getByText(`${key}:`).parentElement as HTMLElement;
+  const toggle = (key: string) => row(key).querySelector("button") as HTMLElement;
+  // The node of the root's nth child, where an index alone names rows at every level
+  const child = (container: HTMLElement, index: number) =>
+    container.querySelector(".node > div:nth-child(2)")?.children[index].firstElementChild as HTMLElement;
+
+  it("opens nodes level by level in document order until one does not fit", () => {
+    const { container } = render(<JsonTreeView data={grid(600, 100)} expandedDepth={2} />);
+    expect(rows(container)).toBe(1901);
+    expect(child(container, 13).querySelector("button")).toHaveTextContent("▼");
+    expect(child(container, 14)).toHaveTextContent("14:[ 100 items ]");
+  });
+
+  it("counts a node for its first 500 children", () => {
+    const { container } = render(<JsonTreeView data={grid(600, 600)} initiallyExpanded />);
+    expect(rows(container)).toBe(1501);
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it("does not count the children past the first 500 against the budget", () => {
+    const { container } = render(<JsonTreeView data={[numbers(5_000), numbers(500)]} initiallyExpanded />);
+    expect(rows(container)).toBe(1003);
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  it("goes on past a node that does not fit, and fills the budget to the last row", () => {
+    const data = [numbers(500), numbers(500), numbers(500), numbers(500), numbers(494)];
+    const { container } = render(<JsonTreeView data={data} initiallyExpanded />);
+    // 6 rows, then 500 + 500 + 500; the fourth does not fit, the fifth fills the 2 000
+    expect(rows(container)).toBe(2000);
+    expect(child(container, 3)).toHaveTextContent("3:[ 500 items ]");
+    expect(child(container, 4).querySelector("button")).toHaveTextContent("▼");
+  });
+
+  it("opens every node of a level before the next level", () => {
+    // Whichever side a depth-first walk starts from, it would spend the budget before reaching b
+    const data = { a: { deep: grid(4, 500) }, b: numbers(500), c: { deep: grid(4, 500) } };
+    render(<JsonTreeView data={data} initiallyExpanded />);
+    expect(toggle("b")).toHaveTextContent("▼");
+  });
+
+  it("shows the note above the root row, only when the budget closed a node", () => {
+    const { container } = render(<JsonTreeView data={grid(600, 100)} expandedDepth={2} />);
+    const paragraph = screen.getByText(note);
+    expect(container.firstElementChild?.firstElementChild).toBe(paragraph);
+    expect(paragraph).toHaveClass("mb-2", "font-sans", "text-xs", "text-gray-500", "whitespace-normal");
+    expect(paragraph).not.toHaveAttribute("aria-live");
+  });
+
+  it.each([
+    ["a document of exactly 2 000 rows", [numbers(500), numbers(500), numbers(500), numbers(495)], true],
+    ["nodes the depth alone closes", grid(600, 100), false],
+  ])("shows no note for %s", (_, data, initiallyExpanded) => {
+    render(<JsonTreeView data={data} initiallyExpanded={initiallyExpanded} />);
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  it("opens a node the budget closed on click, its children closed, and keeps the note", () => {
+    const data = numbers(600).map(() => numbers(100).map(() => [1]));
+    const { container } = render(<JsonTreeView data={data} initiallyExpanded />);
+    const before = rows(container);
+    const closed = child(container, 14);
+    fireEvent.click(closed.querySelector("button") as HTMLElement);
+    expect(rows(container)).toBe(before + 100);
+    expect(rows(closed)).toBe(100);
+    expect(Array.from(closed.querySelectorAll(".node button"), (button) => button.textContent)).toEqual([
+      "▼",
+      ...Array(100).fill("►"),
+    ]);
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a large document", () => grid(600, 100), 1901, 2001],
+    ["a small document", () => numbers(600).map(() => ({ a: 1 })), 1001, 1101],
+  ])("starts the rows added by Show more closed, in %s", (_, make, before, after) => {
+    const { container } = render(<JsonTreeView data={make()} initiallyExpanded />);
+    expect(rows(container)).toBe(before);
+    fireEvent.click(screen.getByRole("button", { name: "Show 100 more (100 remaining)" }));
+    expect(rows(container)).toBe(after);
+    expect(toggle("500")).toHaveTextContent("►");
+  });
+
+  it("applies the budget to a shared array as to distinct ones", () => {
+    const shared = numbers(500);
+    const { container } = render(<JsonTreeView data={numbers(500).map(() => shared)} initiallyExpanded />);
+    expect(rows(container)).toBe(1501);
+  });
+
+  it("follows keys that hold dots, not paths", () => {
+    const data = { "a.b": numbers(500), a: { b: numbers(500), c: numbers(500), d: numbers(500), e: numbers(500) } };
+    render(<JsonTreeView data={data} initiallyExpanded />);
+    expect(toggle("a.b")).toHaveTextContent("▼");
+    expect(toggle("e")).toHaveTextContent("►");
+  });
+
+  it("renders a cyclic object down to the depth cap, with no note", () => {
+    const data: Record<string, unknown> = { value: 1 };
+    data.self = data;
+    const { container } = render(<JsonTreeView data={data} initiallyExpanded />);
+    expect(rows(container)).toBe(129);
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  it("stops reading once the budget is spent", () => {
+    const reads = { count: 0 };
+    const counted = () =>
+      new Proxy(numbers(500), {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d/.test(key)) reads.count++;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+    render(<JsonTreeView data={numbers(500).map(counted)} initiallyExpanded />);
+    // The walk and the render each read the two arrays that fit, and no other
+    expect(reads.count).toBe(2_000);
+  });
+
+  it("applies the budget to a new document, and notes it then", () => {
+    const { container, rerender } = render(
+      <JsonTreeView data={numbers(400).map(() => ({ a: 1 }))} initiallyExpanded />,
+    );
+    expect(rows(container)).toBe(801);
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+    rerender(<JsonTreeView data={grid(400, 500)} initiallyExpanded />);
+    expect(rows(container)).toBe(1901);
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it("drops the note when the new document fits", () => {
+    const { rerender } = render(<JsonTreeView data={grid(600, 100)} initiallyExpanded />);
+    rerender(<JsonTreeView data={[1]} initiallyExpanded />);
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  it("follows a new expandedDepth and initiallyExpanded", () => {
+    const data = grid(600, 100);
+    const { container, rerender } = render(<JsonTreeView data={data} />);
+    expect(rows(container)).toBe(501);
+    rerender(<JsonTreeView data={data} expandedDepth={2} />);
+    expect(rows(container)).toBe(1901);
+    rerender(<JsonTreeView data={data} expandedDepth={0} />);
+    expect(rows(container)).toBe(1);
+    rerender(<JsonTreeView data={data} expandedDepth={0} initiallyExpanded />);
+    expect(rows(container)).toBe(1901);
+  });
+
+  it("keeps the state of the nodes the user toggled across a new plan", () => {
+    const make = () => ({ opened: [1], closed: [2], untouched: [3] });
+    const { rerender } = render(<JsonTreeView data={make()} />);
+    fireEvent.click(toggle("opened"));
+    fireEvent.click(toggle("closed"));
+    fireEvent.click(toggle("closed"));
+    rerender(<JsonTreeView data={make()} expandedDepth={2} />);
+    expect(toggle("opened")).toHaveTextContent("▼");
+    expect(toggle("closed")).toHaveTextContent("►");
+    expect(toggle("untouched")).toHaveTextContent("▼");
+  });
+
+  it("survives a throwing getter under a node the user closed", () => {
+    const { rerender } = render(<JsonTreeView data={{ box: { a: 1 } }} initiallyExpanded />);
+    fireEvent.click(toggle("box"));
+    const box = {
+      get a(): never {
+        throw new Error("unreadable");
+      },
+    };
+    rerender(<JsonTreeView data={{ box }} initiallyExpanded />);
+    expect(row("box")).toHaveTextContent("box:{ 1 property }");
+  });
+});

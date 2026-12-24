@@ -1,3 +1,4 @@
+import { HOSTILE_REQUEST_TARGETS } from "@msqd/lydia/hostileInputs.test-utils";
 import { sampleTransactions } from "@msqd/lydia/Models/Transactions/transactions.samples";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -100,15 +101,60 @@ describe("TransactionsListPage", () => {
   });
 
   it("renders the page title and description", () => {
-    const { container } = render(
-      <TransactionsListPage {...driven} transactions={sampleTransactions} data-testid="transaction-list" />,
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
+
+    expect(screen.getByRole("heading", { level: 2, name: "Transactions" })).toBeInTheDocument();
+    expect(screen.getByText("View and manage transaction history across all API endpoints.")).toBeInTheDocument();
+  });
+
+  it("orders its columns: request, response, duration, date", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
+
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Request",
+      "Response",
+      "Duration",
+      "Date",
+    ]);
+  });
+
+  it("shows a transaction's request, response, duration and date in its row", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
+
+    const firstRow = screen.getAllByRole("row")[1];
+    const [request, response, duration, date] = within(firstRow).getAllByRole("cell");
+
+    expect(within(request).getByText("GET")).toBeInTheDocument();
+    expect(within(request).getByText("users-api")).toBeInTheDocument();
+    expect(within(request).getByText("/api/users/123/profile")).toBeInTheDocument();
+    expect(within(response).getByText("200 OK")).toBeInTheDocument();
+    expect(within(duration).getByRole("img", { name: "TPDEX A++, 98 out of 100" })).toBeInTheDocument();
+    expect(within(duration).getByText("15 ms")).toBeInTheDocument();
+    expect(within(date).getByTitle("May 20, 2025, 10:30:00 AM")).toHaveTextContent("May 20, 2025, 10:30:00 AM");
+  });
+
+  it("lays out a transaction row", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
+
+    expect(screen.getAllByRole("row")[1]).toMatchSnapshot();
+  });
+
+  /** The sentence of both paginators, whose numbers sit in elements of their own. */
+  const summaries = (sentence: string) =>
+    screen.queryAllByText(
+      (_, element) => element?.tagName === "P" && element.textContent?.replace(/\s+/g, " ").trim() === sentence,
     );
 
-    expect(screen.getByText("Transactions")).toBeInTheDocument();
-    expect(screen.getByText("View and manage transaction history across all API endpoints.")).toBeInTheDocument();
+  it("sums up the results above and below the list", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
 
-    // Snapshot test
-    expect(container).toMatchSnapshot();
+    expect(summaries("Showing 1 to 10 of 10 results")).toHaveLength(2);
+  });
+
+  it("counts 20 rows per page by default", () => {
+    render(<TransactionsListPage {...driven} transactions={sampleTransactions} total={45} />);
+
+    expect(summaries("Showing 1 to 20 of 45 results")).toHaveLength(2);
   });
 
   describe("it renders what it is given", () => {
@@ -442,7 +488,6 @@ describe("TransactionsListPage", () => {
       expect(selectedRows(container)).toHaveLength(1);
       expect(onTransactionSelect).not.toHaveBeenCalledWith(null);
       expect([...add.mock.calls, ...windowAdd.mock.calls].filter(([type]) => type === "mousedown")).toHaveLength(0);
-      vi.restoreAllMocks();
     });
   });
 
@@ -563,18 +608,15 @@ describe("pagination landmarks of a named page", () => {
 });
 
 describe("TransactionsListPage with a hostile request target", () => {
-  it.each(["//[x", "http://[::1", "//a b/", "/static/../../etc/passwd", "http://other-host/x?y=1"])(
-    "renders the row of %j as received",
-    (url) => {
-      const transactions = [{ ...sampleTransactions[0], url }, ...sampleTransactions.slice(1)];
+  it.each(HOSTILE_REQUEST_TARGETS)("renders the row of %j as received", (url) => {
+    const transactions = [{ ...sampleTransactions[0], url }, ...sampleTransactions.slice(1)];
 
-      const { container } = render(<TransactionsListPage {...driven} transactions={transactions} />);
+    const { container } = render(<TransactionsListPage {...driven} transactions={transactions} />);
 
-      const shown = Array.from(container.querySelectorAll("[title]"))
-        .filter((element) => element.getAttribute("title") === url)
-        .map((element) => element.textContent)
-        .join("");
-      expect(shown).toBe(url);
-    },
-  );
+    const shown = Array.from(container.querySelectorAll("[title]"))
+      .filter((element) => element.getAttribute("title") === url)
+      .map((element) => element.textContent)
+      .join("");
+    expect(shown).toBe(url);
+  });
 });

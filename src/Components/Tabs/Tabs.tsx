@@ -156,10 +156,11 @@ export const Tabs: FC<TabsProps> = ({
       >
         {/* Mobile view with dropdown */}
         <div className="grid grid-cols-1 sm:hidden">
-          <div className="relative">
+          {/* The select draws its border with its outline: the focus ring is its container's. */}
+          <div className="relative rounded-md has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600">
             <select
               aria-label={selectLabel}
-              className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 focus-visible:outline-primary-600 focus:outline-none"
+              className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300"
               value={currentIndex}
               onChange={(e) => handleSelect(Number(e.target.value))}
             >
@@ -201,18 +202,18 @@ export const Tabs: FC<TabsProps> = ({
                   // Headless UI sets `aria-controls` only for the panels it renders: for panels rendered apart, point at them
                   // when the consumer gave the prefix, the only way to know their ids.
                   const controls = children || !hasPrefix ? undefined : joinId("panel", prefix, tab.id);
+                  const aria = { "aria-disabled": tab.disabled, "aria-controls": controls };
                   return tab.href ? (
                     <LinkComponent
                       href={tab.href}
                       className={className}
-                      aria-disabled={tab.disabled}
-                      aria-controls={controls}
+                      {...aria}
                       onKeyDown={linkComponent ? activateLink : undefined}
                     >
                       {tab.name}
                     </LinkComponent>
                   ) : (
-                    <button type="button" className={className} aria-disabled={tab.disabled} aria-controls={controls}>
+                    <button type="button" className={className} {...aria}>
                       {tab.name}
                     </button>
                   );

@@ -104,7 +104,7 @@ function App() {
 
 ### Prerequisites
 
-- Node.js, at the version in [`.nvmrc`](.nvmrc)
+- Node.js 24.15 or later: within Node 24, `jsdom` (the unit tests' DOM) supports nothing older. CI runs the version in [`.nvmrc`](.nvmrc)
 - pnpm
 - Playwright's Chromium, for the story tests (run once per machine):
   - `pnpm exec playwright install chromium`
@@ -123,8 +123,9 @@ function App() {
 - **Run unit tests only**: `pnpm test`
 - **Run story tests only** (browser): `pnpm test:storybook`
 - **Run unit and story tests**: `pnpm test:all`
+- **Run unit tests with coverage**: `pnpm test:coverage`
 - **Run tests in watch mode**: `pnpm test:watch`
-- **Update test snapshots**: `pnpm test:update` (generated ids become `[id-N]`, see [CONTRIBUTING.md](CONTRIBUTING.md#tests-and-stories))
+- **Update test snapshots**: `pnpm test:update` (generated ids become `[id-N]`, see [snapshot ids](docs/development/contributing.md#snapshot-ids))
 - **Type checking**: `pnpm types`
 - **Lint and format code**: `pnpm check`
 - **Run full QA check** (types, lint, `pnpm test:all`, Storybook and library builds): `make qa`
@@ -138,7 +139,7 @@ Lydia renders captured HTTP traffic. Every transaction field it shows (URL, head
 - No exported helper returns a URL. `ContentRenderer` renders two kinds from captured data: the `data:` image and PDF previews of an in-memory body, and the `source.url` you give for a body you keep elsewhere, as `<img src>` (images) and `<a href download>`. Lydia fetches nothing itself. `source.url` is filtered: only `http`, `https`, `blob` and relative URLs (protocol-relative URLs included: once leading and trailing controls and spaces and every tab and newline are removed, a URL whose first two characters are each `/` or `\` points to any host, on `http`, `https` and `file:` pages; `//host/path`, `\\host/path`, `/\host/path`, `\/host/path` and `/<TAB>/host/path` all do) are used; a `source.url` that is `javascript:`, `data:` or `file:`, or empty or made only of spaces and control characters (up to U+0020), is never an `href` or an image `src`: a "Download unavailable" notice replaces the link. Other blank-looking URLs, such as one made of a no-break space (U+00A0), U+3000 or U+200B alone, are not refused. Links in `NavBar`, `Menu`, `Tabs`, `SummarySection` and `ErrorFallback` come from the props you pass, unfiltered: a `Menu` item's `href` goes through `linkComponent` as given.
 - Serve the bodies behind `source.url` from a separate origin, with `Content-Disposition: attachment` or a sandboxing `Content-Security-Policy` (`sandbox`) header. A browser ignores `download` on a cross-origin link, so the saved name is the `Content-Disposition` filename your server sends: set and sanitize it, and send `X-Content-Type-Options: nosniff`. A user can open an image URL, an SVG included, directly: the response headers decide whether captured content runs.
 - Headers and the copied `method + url` are shown as captured: credentials in `Authorization`, `Cookie`, `Set-Cookie` or `X-Api-Key`, or tokens in a query string, appear in clear. Masking them is your job, before you hand the data to Lydia.
-- Every value the System page receives appears in the page, as given or formatted (the proxy implementation is upper-cased, failure rates are rounded, a breaker status is an icon), and stays in the DOM even when it is cut visually. An endpoint `url`, an entrypoint `path`, a dependency `version` (a `git+https://<token>@…` line), `storage.url` and the `settings` tree are the likely carriers of a password or a token. Mask them before you pass them: `settings` are plain JSON values, and masking replaces the value itself (`"****"`); a wrapper object redacting through `toJSON` or `toString` is not honoured, the tree shows its own keys. The `****` in the samples is that masking, done by the consumer, not by Lydia. A connection whose node is missing is skipped, and `Missing node for connection: <from> -> <to>` goes to the console.
+- The values you pass to the System page appear as given, so mask passwords and tokens first: see [Redaction](docs/integration.md#redaction).
 - Your Content-Security-Policy must allow `img-src data:` and `frame-src data:` for the previews, `img-src` the origin of your `source.url` images (and `blob:` if it may be a `blob:` URL), and `font-src data:` if you import `@msqd/lydia/styles`, which embeds its fonts.
 
 The [integration guide](docs/integration.md#security) has the details. Report vulnerabilities through [SECURITY.md](SECURITY.md).

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { growthRatio, LINEAR_GROWTH_LIMIT } from "@/linearTime.test-utils";
 import { resolveThemeColor, resolveThemeColors, toEchartsColor } from "./ThemeColor";
 
@@ -108,8 +108,6 @@ describe("toEchartsColor", () => {
 });
 
 describe("resolveThemeColor", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   const stubTokens = (tokens: Record<string, string>) =>
     vi.spyOn(window, "getComputedStyle").mockReturnValue({
       getPropertyValue: (name: string) => tokens[name] ?? "",
@@ -124,11 +122,7 @@ describe("resolveThemeColor", () => {
   it("resolves nothing without a DOM, as when rendering on the server", () => {
     vi.stubGlobal("document", undefined);
 
-    try {
-      expect(resolveThemeColor("--color-danger-200")).toBeUndefined();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    expect(resolveThemeColor("--color-danger-200")).toBeUndefined();
   });
 
   it("reads the token from the given element", () => {

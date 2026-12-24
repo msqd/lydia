@@ -1,6 +1,8 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
+import { HOSTILE_REQUEST_TARGETS } from "@msqd/lydia/hostileInputs.test-utils";
 import { formatDuration } from "@msqd/lydia/Models/Formatting";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
+import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { act, fireEvent } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -169,12 +171,7 @@ describe("TransactionMetadata", () => {
     const mockWriteText = vi.fn().mockResolvedValue(undefined);
 
     // Mock navigator.clipboard
-    Object.defineProperty(global.navigator, "clipboard", {
-      value: {
-        writeText: mockWriteText,
-      },
-      writable: true,
-    });
+    stubNavigator("clipboard", { writeText: mockWriteText });
 
     customRender(
       <ToastProvider>
@@ -190,15 +187,10 @@ describe("TransactionMetadata", () => {
 
     expect(mockWriteText).toHaveBeenCalledWith("GET /api/users/123");
     expect(await screen.findByText("Transaction URL copied to clipboard")).toBeInTheDocument();
-
-    vi.restoreAllMocks();
   });
 
   it("reports a rejected clipboard write as an error naming the value to copy by hand", async () => {
-    Object.defineProperty(global.navigator, "clipboard", {
-      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
-      writable: true,
-    });
+    stubNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
 
     customRender(
       <ToastProvider>
@@ -211,17 +203,12 @@ describe("TransactionMetadata", () => {
     const alert = await screen.findByText(/GET \/api\/users\/123/, { selector: "p" });
     expect(alert).toBeInTheDocument();
     expect(screen.queryByText(/copied to clipboard/i)).not.toBeInTheDocument();
-
-    vi.restoreAllMocks();
   });
 
   it("keeps the not-copied toast on screen until it is dismissed", async () => {
     vi.useFakeTimers();
     try {
-      Object.defineProperty(global.navigator, "clipboard", {
-        value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
-        writable: true,
-      });
+      stubNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
 
       customRender(
         <ToastProvider>
@@ -247,10 +234,7 @@ describe("TransactionMetadata", () => {
   it("still closes the copied toast by itself", async () => {
     vi.useFakeTimers();
     try {
-      Object.defineProperty(global.navigator, "clipboard", {
-        value: { writeText: vi.fn().mockResolvedValue(undefined) },
-        writable: true,
-      });
+      stubNavigator("clipboard", { writeText: vi.fn().mockResolvedValue(undefined) });
 
       customRender(
         <ToastProvider>
@@ -350,20 +334,17 @@ describe("TransactionMetadata", () => {
 });
 
 describe("TransactionMetadata with a hostile request target", () => {
-  it.each(["//[x", "http://[::1", "//a b/", "/static/../../etc/passwd", "http://other-host/x?y=1"])(
-    "renders %j as received",
-    (url) => {
-      const { container } = customRender(
-        <ToastProvider>
-          <TransactionMetadata transaction={{ ...mockTransaction, url }} />
-        </ToastProvider>,
-      );
+  it.each(HOSTILE_REQUEST_TARGETS)("renders %j as received", (url) => {
+    const { container } = customRender(
+      <ToastProvider>
+        <TransactionMetadata transaction={{ ...mockTransaction, url }} />
+      </ToastProvider>,
+    );
 
-      const shown = Array.from(container.querySelectorAll("[title]"))
-        .filter((element) => element.getAttribute("title") === url)
-        .map((element) => element.textContent)
-        .join("");
-      expect(shown).toBe(url);
-    },
-  );
+    const shown = Array.from(container.querySelectorAll("[title]"))
+      .filter((element) => element.getAttribute("title") === url)
+      .map((element) => element.textContent)
+      .join("");
+    expect(shown).toBe(url);
+  });
 });

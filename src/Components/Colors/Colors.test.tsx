@@ -1,16 +1,15 @@
+import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Colors } from "./Colors";
 
 // Mock getComputedStyle
 const mockGetComputedStyle = vi.fn();
-Object.assign(window, {
-  getComputedStyle: mockGetComputedStyle,
-});
 
 describe("Colors", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal("getComputedStyle", mockGetComputedStyle);
     // jsdom has no canvas: colours must convert without one
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     // Mock getComputedStyle to return different colors based on the element's className
@@ -35,10 +34,6 @@ describe("Colors", () => {
       // Default fallback
       return { backgroundColor: "rgb(128, 128, 128)" }; // #808080
     });
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it("renders default color palettes in table format", () => {
@@ -90,7 +85,7 @@ describe("Colors", () => {
 
   it("reports the swatch's hex through onCopy and leaves the clipboard alone", () => {
     const writeText = vi.fn();
-    Object.assign(navigator, { clipboard: { writeText } });
+    stubNavigator("clipboard", { writeText });
     const onCopy = vi.fn();
 
     render(<Colors onCopy={onCopy} />);

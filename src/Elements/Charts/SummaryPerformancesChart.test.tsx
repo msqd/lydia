@@ -1,4 +1,5 @@
-import { restoreThemeTokens, stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
+import { stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
+import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { tpdexScale } from "@msqd/lydia/Models/Tpdex";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
@@ -14,6 +15,12 @@ vi.mock("echarts-for-react/lib/core.js", () => ({
     </div>
   )),
 }));
+
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
 
 describe("SummaryPerformancesChart", () => {
   const mockData = [
@@ -35,11 +42,12 @@ describe("SummaryPerformancesChart", () => {
 
     const calls = vi.mocked(ReactEChartsCore).mock.calls;
     const option = calls[calls.length - 1][0].option as { xAxis: { data: string[] } };
-    expect(option.xAxis.data).toEqual(
-      mockData.map(({ datetime }) =>
-        new Date(datetime).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
-      ),
-    );
+    // Some ICU versions put a narrow no-break space before AM.
+    expect(option.xAxis.data.map((label) => label.replace(/\u202f/g, " "))).toEqual([
+      "10:00 AM",
+      "10:05 AM",
+      "10:10 AM",
+    ]);
   });
 
   describe("colours", () => {
@@ -55,7 +63,6 @@ describe("SummaryPerformancesChart", () => {
     };
 
     afterEach(() => {
-      restoreThemeTokens();
       cleanup();
       document.documentElement.removeAttribute("data-theme");
     });
@@ -130,18 +137,17 @@ describe("SummaryPerformancesChart", () => {
       );
     });
 
-    it("escapes the name and the value", () => {
+    it.each(HOSTILE_MARKUP)("escapes the name and the value %j", (hostile) => {
       render(<SummaryPerformancesChart data={mockData} />);
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
       const { tooltip } = calls[calls.length - 1][0].option as {
         tooltip: { formatter: (params: unknown[]) => string };
       };
-      const hostile = "<img src=x onerror=alert(1)>";
-
       const html = tooltip.formatter([{ name: hostile, value: hostile }]);
 
-      expect(html).toContain("&lt;img");
+      expect(html).toContain(`&lt;${hostile.slice(1, hostile.search(/[ >]/))}`);
       expect(html).not.toContain("<img");
+      expect(html).not.toContain("<script");
     });
   });
 });

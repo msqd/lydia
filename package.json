@@ -27,8 +27,9 @@
     "@vitejs/plugin-react": "^5.2.0",
     "@vitest/browser": "^4.1.12",
     "@vitest/browser-playwright": "^4.1.12",
+    "@vitest/coverage-v8": "^4.1.12",
     "echarts": "^6.1.0",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "playwright": "^1.61.0",
     "remark-gfm": "^4.0.1",
     "storybook": "^10.6.3",
@@ -372,6 +373,7 @@
     "prepublishOnly": "pnpm build",
     "test": "vitest run --project unit",
     "test:all": "vitest run",
+    "test:coverage": "vitest run --project unit --coverage",
     "test:storybook": "vitest run --project storybook",
     "test:storybook:update": "vitest run --project storybook -u",
     "test:storybook:watch": "vitest --project storybook",
@@ -385,7 +387,7 @@
   ],
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "packageManager": "pnpm@10.34.6+sha512.7e1ae66a83a9143c118cc1944f37cc4f2b8acddeda4b001cfa78908f6e46e45e15292739ca6c9d026426cc757e9318cc98c5551d6a16c165097b0028ba87b4e6",
   "publishConfig": {
     "access": "public"

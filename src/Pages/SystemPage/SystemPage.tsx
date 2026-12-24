@@ -37,11 +37,8 @@ interface TabView {
 /**
  * The system page: the topology map, and the settings, storage and dependencies views as tabs.
  *
- * Every value the page receives appears in it, as given or formatted (the proxy implementation is upper-cased, failure
- * rates are rounded, a breaker status is an icon), and stays in the DOM even when it is cut visually. Likely carriers of
- * a secret: an endpoint `url`, an entrypoint `path`, a dependency `version`, `storage.url` and the `settings` tree. The
- * consumer masks them (passwords, tokens) before passing them. `settings` are plain JSON values: masking replaces the
- * value itself (`"****"`), a wrapper redacting through `toJSON` or `toString` is not applied.
+ * Values appear in the page as given or formatted, so mask secrets (passwords, tokens) before you pass them: see
+ * https://github.com/msqd/lydia/blob/main/docs/integration.md#redaction
  *
  * A connection whose node is missing is skipped, with `Missing node for connection: <from> -> <to>` in the console.
  */
@@ -58,7 +55,7 @@ export function SystemPage({
   const idPrefix = useId();
   const [internalTab, setInternalTab] = useState<SystemTab>("topology");
 
-  const views: TabView[] = [
+  const views: [TabView, ...TabView[]] = [
     {
       value: "topology",
       name: "Topology",
@@ -85,16 +82,14 @@ export function SystemPage({
   }
 
   const requested = selectedTab ?? internalTab;
-  const selectedIndex = Math.max(
-    0,
-    views.findIndex((view) => view.value === requested),
-  );
-  const selectedView = views[selectedIndex];
+  const selectedView = views.find((view) => view.value === requested) ?? views[0];
+  const selectedIndex = views.indexOf(selectedView);
 
   const select = (index: number) => {
-    const { value } = views[index];
-    setInternalTab(value);
-    onSelectTab?.(value);
+    const view = views[index];
+    if (!view) return;
+    setInternalTab(view.value);
+    onSelectTab?.(view.value);
   };
 
   // Headless UI reports no change when the tab shown as fallback is activated: report it here,

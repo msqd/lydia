@@ -131,10 +131,6 @@ describe("filterTransactions", () => {
         report = vi.spyOn(console, "error").mockImplementation(() => undefined);
       });
 
-      afterEach(() => {
-        report.mockRestore();
-      });
-
       it.each(["banana", "4x", "xx", "6x", "44", "4040", "-4", "--404", "-failure", "", "Failure"])(
         "is reported and ignored: %j",
         (value) => {
@@ -199,10 +195,6 @@ describe("filterTransactions", () => {
 
     beforeEach(() => {
       report = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      report.mockRestore();
     });
 
     it("keeps an hour range as [start, end)", () => {
@@ -297,6 +289,12 @@ describe("filterTransactions", () => {
     it("reports an unknown preset by name and matches nothing", () => {
       expect(matching({ preset: "2h" }, { now })).toEqual([]);
       expect(report).toHaveBeenCalledWith(expect.stringContaining('"2h"'));
+    });
+
+    it("lists every accepted preset in the report", () => {
+      matching({ preset: "2h" }, { now });
+
+      expect(report).toHaveBeenCalledWith('Unknown time preset "2h": expected "1h", "24h", "7d", "30d" or "custom".');
     });
 
     it.each([new Date("garbage"), "2025-05-20", 3])("reports an invalid now %j and matches nothing", (invalid) => {

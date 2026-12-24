@@ -1,13 +1,13 @@
 import {
   DialogBackdrop,
   DialogPanel,
-  Dialog as HeadlessDialog,
   DialogDescription as HeadlessDialogDescription,
   DialogTitle as HeadlessDialogTitle,
 } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
+import { ModalRoot } from "./ModalRoot";
 import { type BaseModalProps, type ModalSize, modalSizeClasses } from "./modal.types";
 
 export type DialogSize = ModalSize;
@@ -18,6 +18,12 @@ export interface DialogProps extends BaseModalProps {
 
 /**
  * Dialog component for displaying modal dialogs and popovers.
+ *
+ * Open at its first render, it is left out of the server render and opens once hydrated. `unmount={false}`, `static`
+ * and `open={true}` are not supported in a server render, open or closed (#504).
+ *
+ * Directly inside a Headless UI `Transition`, give the `Transition` `as="div"`: with no `as`, it throws if it shows
+ * while the dialog is closed. The README lists the other limits.
  *
  * @example
  * ```tsx
@@ -64,10 +70,10 @@ export function Dialog({
   const handleClose = backdrop ? onClose : () => {};
 
   return (
-    <HeadlessDialog
+    <ModalRoot
       transition
       as="div"
-      open={isOpen}
+      isOpen={isOpen}
       className={twMerge("relative z-10 transition duration-100 data-[closed]:opacity-0", className)}
       onClose={handleClose}
       initialFocus={typeof initialFocus === "boolean" ? undefined : initialFocus}
@@ -123,7 +129,7 @@ export function Dialog({
           </DialogPanel>
         </div>
       </div>
-    </HeadlessDialog>
+    </ModalRoot>
   );
 }
 

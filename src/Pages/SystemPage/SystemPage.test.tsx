@@ -458,7 +458,6 @@ describe("SystemPage", () => {
       render(<SystemPage topology={topology} />);
 
       expect(warn).toHaveBeenCalledWith("Missing node for connection: ghost-from -> ghost-to");
-      warn.mockRestore();
     });
   });
 });

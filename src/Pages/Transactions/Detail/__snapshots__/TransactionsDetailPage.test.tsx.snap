@@ -213,7 +213,10 @@ exports[`TransactionsDetailPage > renders the transaction details correctly 1`] 
                   Headers
                 </h6>
                 <div
+                  aria-label="Request headers"
                   class="max-h-64 overflow-auto"
+                  role="group"
+                  tabindex="0"
                 >
                   <div
                     class="font-mono text-xs"
@@ -483,7 +486,10 @@ exports[`TransactionsDetailPage > renders the transaction details correctly 1`] 
                   Headers
                 </h6>
                 <div
+                  aria-label="Response headers"
                   class="max-h-64 overflow-auto"
+                  role="group"
+                  tabindex="0"
                 >
                   <div
                     class="font-mono text-xs"

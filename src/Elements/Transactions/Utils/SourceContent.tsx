@@ -1,7 +1,6 @@
 import { DocumentIcon } from "@heroicons/react/24/outline";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { ContentSource } from "@msqd/lydia/Models/Http/body";
-import { bodySize } from "@msqd/lydia/Models/Http/bodySize";
 import { downloadName } from "@msqd/lydia/Models/Http/downloadName";
 import type { MediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 import { mediaTypeEssence } from "@msqd/lydia/Models/Http/mediaType";
@@ -19,7 +18,7 @@ export interface SourceContentProps {
   mediaType?: string;
   /** Name the body is saved under. */
   filename?: string;
-  /** Size of the body in bytes, when the source does not give its own. */
+  /** Size of the body in bytes, as `resolveBody` decided it. */
   size?: number;
 }
 
@@ -30,7 +29,6 @@ export interface SourceContentProps {
 export function SourceContent({ kind, source, mediaType, filename, size }: SourceContentProps) {
   const url = safeUrl(source.url);
   const name = downloadName(filename, mediaType);
-  const bytes = bodySize(source.size, undefined) ?? size;
 
   if (kind === "image" && url !== undefined) {
     return (
@@ -45,7 +43,7 @@ export function SourceContent({ kind, source, mediaType, filename, size }: Sourc
     <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-gray-300 bg-gray-50 p-6 text-center">
       <DocumentIcon className="h-10 w-10 text-gray-400" aria-hidden="true" />
       <p className="max-w-full break-all text-sm font-medium text-gray-900">{title}</p>
-      <p className="text-xs text-gray-500">{`${type} · ${bytes === undefined ? "size unknown" : formatFileSize(bytes)}`}</p>
+      <p className="text-xs text-gray-500">{`${type} · ${size === undefined ? "size unknown" : formatFileSize(size)}`}</p>
       <DownloadLink url={source.url} filename={name} />
     </div>
   );

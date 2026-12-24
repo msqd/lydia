@@ -1,7 +1,8 @@
+import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { restoreThemeTokens, stubThemeTokens } from "../Utilities/Testing";
+import { stubThemeTokens } from "../Utilities/Testing";
 import { SummaryRateChart } from "./SummaryRateChart";
 
 // ECharts renders to a canvas, which jsdom does not provide. This is an environment boundary
@@ -14,19 +15,17 @@ vi.mock("echarts-for-react/lib/core.js", () => ({
   )),
 }));
 
-// Mock ResizeObserver
-class MockResizeObserver {
-  observe = vi.fn();
-  disconnect = vi.fn();
-  unobserve = vi.fn();
-}
-global.ResizeObserver = MockResizeObserver as any;
+// The assertions read formatted text: pin its locale, whatever the machine's.
+vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
+  const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
+  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+});
 
 describe("SummaryRateChart", () => {
   const createMockData = (count: number) => {
     return Array.from({ length: count }, (_, i) => ({
-      value: Math.floor(Math.random() * 100) + 10,
-      datetime: new Date(Date.now() + i * 300000).toISOString(), // 5-minute intervals
+      value: 10 + ((i * 37) % 100),
+      datetime: new Date(Date.UTC(2025, 5, 4, 10, i * 5)).toISOString(), // 5-minute intervals
     }));
   };
 
@@ -156,31 +155,6 @@ describe("SummaryRateChart", () => {
     });
   });
 
-  describe("Bar Width Adaptations", () => {
-    it("adapts to container constraints", () => {
-      // The component should render without crashing regardless of container size
-      // The actual bar width calculation is tested implicitly through successful rendering
-
-      const mockData = createMockData(20);
-      render(<SummaryRateChart data={mockData} />);
-
-      const chart = screen.getByTestId("mock-echarts");
-      expect(chart).toBeInTheDocument();
-    });
-
-    it("maintains consistency with gap spacing", () => {
-      // Test that 2px gaps are consistently applied (implementation detail)
-      // This is verified through the fact that the component renders successfully
-      // with the gap calculation logic
-
-      const mockData = createMockData(15);
-      render(<SummaryRateChart data={mockData} />);
-
-      const chart = screen.getByTestId("mock-echarts");
-      expect(chart).toBeInTheDocument();
-    });
-  });
-
   describe("Pinned output", () => {
     const lastOption = () => {
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
@@ -202,13 +176,10 @@ describe("SummaryRateChart", () => {
     });
 
     it("labels the x axis with the time of each point", () => {
-      const datetime = "2025-06-04T10:05:00Z";
+      render(<SummaryRateChart data={[{ value: 1, datetime: "2025-06-04T10:05:00Z" }]} />);
 
-      render(<SummaryRateChart data={[{ value: 1, datetime }]} />);
-
-      expect(lastOption().xAxis.data).toEqual([
-        new Date(datetime).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
-      ]);
+      // Some ICU versions put a narrow no-break space before AM.
+      expect(lastOption().xAxis.data.map((label) => label.replace(/\u202f/g, " "))).toEqual(["10:05 AM"]);
     });
   });
 
@@ -220,7 +191,6 @@ describe("SummaryRateChart", () => {
     };
 
     afterEach(() => {
-      restoreThemeTokens();
       cleanup();
       document.documentElement.removeAttribute("data-theme");
     });
@@ -283,32 +253,17 @@ describe("SummaryRateChart", () => {
       expect(tooltipFormatter()([{ name: "10:05" }])).toBe("<strong>10:05</strong><br/><small>undefined</small>");
     });
 
-    it("escapes the name and the value", () => {
+    it.each(HOSTILE_MARKUP)("escapes the name and the value %j", (hostile) => {
       render(<SummaryRateChart data={createMockData(3)} />);
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
       const { tooltip } = calls[calls.length - 1][0].option as {
         tooltip: { formatter: (params: unknown[]) => string };
       };
-      const hostile = "<img src=x onerror=alert(1)>";
-
       const html = tooltip.formatter([{ name: hostile, value: hostile }]);
 
-      expect(html).toContain("&lt;img");
+      expect(html).toContain(`&lt;${hostile.slice(1, hostile.search(/[ >]/))}`);
       expect(html).not.toContain("<img");
-    });
-  });
-
-  describe("Integration with ResizeObserver", () => {
-    it("sets up resize observation for responsive behavior", () => {
-      const mockData = createMockData(10);
-      render(<SummaryRateChart data={mockData} />);
-
-      // Verify that ResizeObserver is being used (through successful render)
-      const chart = screen.getByTestId("mock-echarts");
-      expect(chart).toBeInTheDocument();
-
-      // The mock ResizeObserver should have been instantiated
-      expect(MockResizeObserver).toBeDefined();
+      expect(html).not.toContain("<script");
     });
   });
 });

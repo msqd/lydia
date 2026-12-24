@@ -91,6 +91,36 @@ function CustomExample() {
 }
 ```
 
+## Server rendering
+
+A `Dialog`, or a `Drawer` with its backdrop, open at its first render (a deep link) is left out of the server render
+and opens once hydrated.
+
+`unmount={false}`, `static` and `open={true}` are not supported in a server render, open or closed
+([#504](https://github.com/msqd/lydia/issues/504)):
+
+- where `window` is defined, they can fail on the server: "Portals are not currently supported by the server renderer";
+- elsewhere, they can fail while hydrating.
+
+A `Drawer` with `backdrop={false}` uses no portal: the server renders it when open, and it ignores these three props.
+
+### Directly inside a Headless UI `Transition`
+
+Give the `Transition` `as="div"`, and a leave that animates the `div` for 100 ms or more, such as
+`leave="transition duration-100"` with `leaveTo="opacity-0"`: otherwise, the dialog may go before its own leave animation
+ends. The `enter` and `leave` classes go to that `div`, not to the dialog. With no `as`, or `as={Fragment}`:
+
+- hydrated or not, it throws "Did you forget to passthrough the `ref` to the actual DOM node?" if it shows while the
+  dialog is closed, or around a `Drawer` with `backdrop={false}`, open or closed;
+- hydrated or not, it may not call `afterLeave`, for instance if it closes after the dialog;
+- a dialog open when the page hydrates has three more limits:
+  - a `PopoverButton` inside it does not reach a `Popover` around it;
+  - closed by an effect before it opens, it is still mounted, hidden, for a few frames;
+  - reopened during these frames, it leaves without a call to `afterLeave` the next time both close.
+
+With a function `ref` of its own, a dialog open when the page hydrates keeps the first two of these three limits, with
+`as="div"` or outside a `Transition` too: pass it a ref object instead.
+
 ## API
 
 ### Dialog Props

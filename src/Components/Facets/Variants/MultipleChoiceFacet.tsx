@@ -165,7 +165,12 @@ export function MultipleChoiceFacet({
     setSeen([...seen, ...arrived.map((option) => option.name)]);
     setUnfolded([
       ...unfolded,
-      ...arrived.filter((option) => selection[options.indexOf(option)].kind !== "none").map((option) => option.name),
+      ...arrived
+        .filter((option) => {
+          const state = selection[options.indexOf(option)];
+          return state !== undefined && state.kind !== "none";
+        })
+        .map((option) => option.name),
     ]);
   }
   const fold = (optionName: string, unfold: boolean) =>
@@ -187,10 +192,10 @@ export function MultipleChoiceFacet({
     emitOrClear({ name, onFiltersChange }, next);
   };
 
-  const tickOption = (index: number) => {
-    const next = toggleOption(selection[index]);
+  const tickOption = (option: FacetOption, index: number, state: OptionState) => {
+    const next = toggleOption(state);
     setState(index, next);
-    if (isNested(options[index])) fold(options[index].name, next.kind === "whole");
+    if (isNested(option)) fold(option.name, next.kind === "whole");
   };
 
   // Ids follow position, not value: values may hold spaces, and two facets may share a `name`.
@@ -243,10 +248,17 @@ export function MultipleChoiceFacet({
    * The pressed cross is about to go, and the last one takes the whole line with it. Focus moves to the next
    * cross, or to the class box, before that (WCAG 2.4.3).
    */
-  const includeAgain = (option: NestedOption, index: number, excluded: string[], state: OptionState, at: number) => {
+  const includeAgain = (
+    option: NestedOption,
+    index: number,
+    excluded: string[],
+    state: OptionState,
+    code: string,
+    at: number,
+  ) => {
     const next = at + 1 < excluded.length ? idOf(index, "except", at + 1) : idOf(index);
     document.getElementById(next)?.focus();
-    setState(index, toggleCode(state, option, excluded[at]));
+    setState(index, toggleCode(state, option, code));
   };
 
   const renderExcluded = (option: NestedOption, index: number, excluded: string[], state: OptionState) => (
@@ -261,7 +273,7 @@ export function MultipleChoiceFacet({
           id={idOf(index, "except", at)}
           type="button"
           aria-label={`Include ${code} again`}
-          onClick={() => includeAgain(option, index, excluded, state, at)}
+          onClick={() => includeAgain(option, index, excluded, state, code, at)}
           className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-gray-100 px-1.5 leading-5 text-gray-800 hover:bg-gray-200"
         >
           {code}
@@ -273,6 +285,7 @@ export function MultipleChoiceFacet({
 
   const renderOption = (option: FacetOption, index: number) => {
     const state = selection[index];
+    if (state === undefined) return null;
     const row = (extra: Partial<OptionRowProps> = {}) => (
       <OptionRow
         id={idOf(index)}
@@ -280,7 +293,7 @@ export function MultipleChoiceFacet({
         description={option.description}
         count={option.count}
         checked={state.kind === "whole"}
-        onChange={() => tickOption(index)}
+        onChange={() => tickOption(option, index, state)}
         onOnly={onlyFor(option.name, idOf(index))}
         {...extra}
       />

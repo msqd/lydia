@@ -2,11 +2,12 @@
  * Locale-aware formatting of dates, counts, percents, durations and file sizes.
  *
  * Internal: neither the `Models` barrel nor the package root exports it. Every function is pure and takes an optional
- * `locale`; without it, the browser default applies. Dates use the viewer's time zone.
+ * `locale`; without it, the browser default applies. Dates use the viewer's time zone unless `options` set
+ * `timeZone`.
  */
 
 /** Shown in place of a value that cannot be formatted. */
-export const INVALID_VALUE = "—";
+const INVALID_VALUE = "—";
 
 const isValidAmount = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value) && value >= 0;
@@ -32,8 +33,8 @@ const unit = (locale: string | undefined, name: string, value: number, fractionD
 const DEFAULT_DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "medium" };
 
 /**
- * A date and time, `medium` style, in the viewer's time zone; the locale sets 12 h or 24 h. `options` replace the
- * style (chart axes). An unparsable date gives `—`.
+ * A date and time, `medium` style, in the viewer's time zone unless `options` set `timeZone`; the locale sets 12 h or
+ * 24 h. `options` replace the style (chart axes). An unparsable date gives `—`.
  */
 export function formatDateTime(
   value: Date | string | number,
@@ -86,5 +87,6 @@ export function formatFileSize(bytes: number | undefined, locale?: string): stri
   if (!isValidAmount(bytes)) return INVALID_VALUE;
   bytes = unsigned(bytes);
   const power = bytes < 1 ? 0 : Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), FILE_SIZE_UNITS.length - 1);
-  return unit(locale, FILE_SIZE_UNITS[power], bytes / 1024 ** power);
+  const sizeUnit = FILE_SIZE_UNITS[power];
+  return sizeUnit === undefined ? INVALID_VALUE : unit(locale, sizeUnit, bytes / 1024 ** power);
 }

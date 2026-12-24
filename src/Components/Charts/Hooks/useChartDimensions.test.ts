@@ -1,5 +1,6 @@
-import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useChartDimensions } from "./useChartDimensions";
 
 // Mock ResizeObserver
@@ -9,17 +10,10 @@ const mockResizeObserver = vi.fn(() => ({
   unobserve: vi.fn(),
 }));
 
-// Store original ResizeObserver
-const originalResizeObserver = global.ResizeObserver;
-
 describe("useChartDimensions", () => {
   beforeEach(() => {
-    global.ResizeObserver = mockResizeObserver;
+    vi.stubGlobal("ResizeObserver", mockResizeObserver);
     vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    global.ResizeObserver = originalResizeObserver;
   });
 
   it("should return default dimensions initially", () => {
@@ -80,30 +74,24 @@ describe("useChartDimensions", () => {
   });
 
   it("should set up ResizeObserver when available", () => {
-    const mockObserve = vi.fn();
-    const mockDisconnect = vi.fn();
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observe;
+        disconnect = disconnect;
+        unobserve = vi.fn();
+      },
+    );
+    const Chart = () => createElement("div", { ref: useChartDimensions().containerRef, "data-testid": "chart" });
 
-    mockResizeObserver.mockReturnValue({
-      observe: mockObserve,
-      disconnect: mockDisconnect,
-      unobserve: vi.fn(),
-    });
+    const { getByTestId, unmount } = render(createElement(Chart));
 
-    const { result, unmount } = renderHook(() => useChartDimensions());
-
-    // Create a mock container element
-    const mockElement = {
-      offsetWidth: 800,
-      offsetHeight: 400,
-    };
-
-    act(() => {
-      // Simulate ref being set
-      (result.current.containerRef as any).current = mockElement;
-    });
-
-    // Cleanup
+    expect(observe).toHaveBeenCalledWith(getByTestId("chart"));
+    expect(disconnect).not.toHaveBeenCalled();
     unmount();
+    expect(disconnect).toHaveBeenCalled();
   });
 
   it("should handle window resize events", () => {
@@ -117,9 +105,6 @@ describe("useChartDimensions", () => {
     unmount();
 
     expect(removeEventListenerSpy).toHaveBeenCalledWith("resize", expect.any(Function));
-
-    addEventListenerSpy.mockRestore();
-    removeEventListenerSpy.mockRestore();
   });
 
   it("should use custom debounce timing", () => {
@@ -133,7 +118,7 @@ describe("useChartDimensions", () => {
   });
 
   it("should handle case when ResizeObserver is not available", () => {
-    global.ResizeObserver = undefined as any;
+    vi.stubGlobal("ResizeObserver", undefined);
 
     const { result } = renderHook(() => useChartDimensions());
 

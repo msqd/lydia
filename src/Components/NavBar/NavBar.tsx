@@ -1,5 +1,6 @@
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react";
 import { Bars3Icon, Cog6ToothIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
 import { twMerge } from "tailwind-merge";
 import { Menu } from "../Menu";
 import { DefaultLink, type LinkComponentType } from "../Navigation";
@@ -20,7 +21,8 @@ export const DefaultBrand = ({ text = "lydia" }: DefaultBrandProps) => (
 
 export interface User {
   name: string;
-  email: string;
+  /** Shown under the name in the mobile panel. Missing, `null`, blank or not a string, the name shows alone. */
+  email?: string | null;
   avatar?: React.ReactNode;
 }
 
@@ -33,6 +35,10 @@ export interface NavigationItem {
 
 export interface NavBarProps {
   navigation?: NavigationItem[];
+  /**
+   * The entries of the signed-in user's menu, ignored without `user`. Omitted or empty, the user menu
+   * button is disabled; the mobile panel, which has no such button, lists no user entry.
+   */
   userNavigation?: NavigationItem[];
   /**
    * The signed-in user. Omit it for a signed-out bar: no identity, no avatar and no user menu.
@@ -76,7 +82,7 @@ export function NavBar({
   /*
    * Whether the mobile panel holds content.
    *
-   * The panel holds the navigation, and the user's name, email and menu. With
+   * The panel holds the navigation, and the user's name, email (if any) and menu. With
    * neither there is nothing to open, and a button announcing "Open main menu"
    * that opens an empty panel is the same defect this component already
    * refuses for `user` and for `onSettings`: a control that names itself and
@@ -87,6 +93,7 @@ export function NavBar({
    * it, and that is a supported way to use this bar rather than a misuse.
    */
   const hasMenu = navigation.length > 0 || Boolean(user);
+  const email = nonBlank(user?.email);
 
   return (
     <Disclosure as="nav" data-testid="navbar" className="bg-primary-900 shadow">
@@ -196,7 +203,7 @@ export function NavBar({
                 <div className="shrink-0">{user.avatar ?? <DefaultAvatar className="size-10 rounded-full" />}</div>
                 <div className="ml-3">
                   <div className="text-base font-medium text-white">{user.name}</div>
-                  <div className="text-sm font-medium text-primary-300">{user.email}</div>
+                  {email && <div className="text-sm font-medium text-primary-300">{email}</div>}
                 </div>
                 <div className="ml-auto flex space-x-2">
                   {onSettings && (

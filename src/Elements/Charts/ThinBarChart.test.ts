@@ -1,8 +1,8 @@
 import type { BarConfiguration } from "@msqd/lydia/Components/Charts/Utils/ChartBarCalculator";
 import { chartColorTokens } from "@msqd/lydia/Components/Charts/Utils/ChartColors";
-import { restoreThemeTokens, stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
+import { stubThemeTokens } from "@msqd/lydia/Components/Utilities/Testing";
 import type { OverviewTransaction } from "@msqd/lydia/Models";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { createThinBarSeries } from "./ThinBarChart";
 
 describe("ThinBarChart", () => {
@@ -21,8 +21,6 @@ describe("ThinBarChart", () => {
       ),
     );
   });
-
-  afterEach(restoreThemeTokens);
 
   const sampleData: OverviewTransaction[] = [
     { datetime: "2024-01-01T00:00:00Z", count: 100, errors: 5, cached: 25 },

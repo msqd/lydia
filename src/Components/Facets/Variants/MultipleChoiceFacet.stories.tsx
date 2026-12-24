@@ -144,6 +144,10 @@ export const OnlyKeepsCountsStill: Story = {
       only: within(row).queryByRole("button", { name: "only" })?.getBoundingClientRect(),
     });
 
+    // Measured in Lato: a face that arrives between two measures moves the counts. `ready` alone can resolve
+    // before a face has been requested, so both are asked for first.
+    await Promise.all([document.fonts.load('400 11px "Lato"'), document.fonts.load('700 14px "Lato"')]);
+    await document.fonts.ready;
     const before = methodOptions.map(({ name, count }) => edges(rowOf(name), name, count!));
     await expect(new Set(before.map((row) => row.count.right)).size).toBe(1);
 

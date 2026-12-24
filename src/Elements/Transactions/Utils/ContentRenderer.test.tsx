@@ -1,8 +1,10 @@
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { HOSTILE_MARKUP, HOSTILE_URLS } from "@msqd/lydia/hostileInputs.test-utils";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
+import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { fireEvent } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 import { ContentRenderer } from "./ContentRenderer";
 
@@ -57,7 +59,6 @@ describe("ContentRenderer", () => {
       rerender(<ContentRenderer content={content} contentType="json" maxHeight={200} />);
 
       expect(stringify.mock.calls.filter(([value]) => value === content)).toHaveLength(afterMount);
-      stringify.mockRestore();
     });
 
     it("renders an array without a content type", () => {
@@ -204,22 +205,17 @@ describe("ContentRenderer", () => {
       expect(screen.getByTitle("PDF Preview")).toBeInTheDocument();
     });
 
-    it("shows HTML as source text, never as markup", () => {
-      const { container } = customRender(
-        <ContentRenderer
-          content={'<img src=x onerror="alert(1)"><script>alert(2)</script><b>bold</b>'}
-          mediaType="text/html; charset=utf-8"
-        />,
-      );
-      expect(screen.getByText(/alert\(2\)/)).toBeInTheDocument();
+    it.each(HOSTILE_MARKUP)("shows the HTML %j as source text, never as markup", (markup) => {
+      const content = `${markup}<b>bold</b>`;
+      const { container } = customRender(<ContentRenderer content={content} mediaType="text/html; charset=utf-8" />);
+      expect(container).toHaveTextContent(content);
       expect(container.querySelector("script, img, b, iframe, object, embed")).toBeNull();
     });
 
-    it("shows JSON text that looks like markup as text", () => {
-      const { container } = customRender(
-        <ContentRenderer content={{ html: "<script>alert(1)</script>" }} mediaType="application/json" />,
-      );
-      expect(container.querySelector("script")).toBeNull();
+    it.each(HOSTILE_MARKUP)("shows JSON holding %j as text", (html) => {
+      const { container } = customRender(<ContentRenderer content={{ html }} mediaType="application/json" />);
+      expect(container).toHaveTextContent(JSON.stringify(html));
+      expect(container.querySelector("script, img")).toBeNull();
     });
   });
 
@@ -255,19 +251,14 @@ describe("ContentRenderer", () => {
     let xhrOpen: ReturnType<typeof vi.spyOn>;
     let beacon: ReturnType<typeof vi.fn>;
     let imageSpy: ReturnType<typeof vi.fn>;
-    const originalImage = window.Image;
 
     beforeEach(() => {
       fetchSpy = vi.spyOn(globalThis, "fetch");
       xhrOpen = vi.spyOn(XMLHttpRequest.prototype, "open");
       beacon = vi.fn();
-      Object.defineProperty(navigator, "sendBeacon", { value: beacon, configurable: true });
+      stubNavigator("sendBeacon", beacon);
       imageSpy = vi.fn();
-      window.Image = imageSpy as unknown as typeof Image;
-    });
-    afterEach(() => {
-      vi.restoreAllMocks();
-      window.Image = originalImage;
+      vi.stubGlobal("Image", imageSpy);
     });
 
     const expectNoRequest = (container: HTMLElement) => {
@@ -431,14 +422,7 @@ describe("ContentRenderer", () => {
     });
 
     describe("hostile URL", () => {
-      it.each([
-        ["javascript:alert(1)"],
-        ["JaVaScRiPt:alert(1)"],
-        ["java\tscript:alert(1)"],
-        [" javascript:alert(1)"],
-        ["data:text/html,<script>alert(1)</script>"],
-        ["vbscript:msgbox(1)"],
-      ])("never makes %j a link", (url) => {
+      it.each(HOSTILE_URLS)("never makes %j a link", (url) => {
         const { container } = customRender(
           <ContentRenderer mediaType="application/octet-stream" source={{ url, size: 1 }} />,
         );
@@ -448,15 +432,12 @@ describe("ContentRenderer", () => {
         expectNoRequest(container);
       });
 
-      it.each([["javascript:alert(1)"], ["data:image/svg+xml,<svg onload=alert(1)>"]])(
-        "never makes %j an image source",
-        (url) => {
-          const { container } = customRender(<ContentRenderer mediaType="image/png" source={{ url }} />);
-          expect(container.querySelector("img, a")).toBeNull();
-          expect(screen.getByText("image/png · size unknown")).toBeInTheDocument();
-          expect(screen.getByText("Content not shown.")).toBeInTheDocument();
-        },
-      );
+      it.each(HOSTILE_URLS)("never makes %j an image source", (url) => {
+        const { container } = customRender(<ContentRenderer mediaType="image/png" source={{ url }} />);
+        expect(container.querySelector("img, a")).toBeNull();
+        expect(screen.getByText("image/png · size unknown")).toBeInTheDocument();
+        expect(screen.getByText("Content not shown.")).toBeInTheDocument();
+      });
     });
   });
 
@@ -511,19 +492,14 @@ describe("ContentRenderer", () => {
     });
   });
   describe("download names", () => {
-    const urls = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
     let saved: string[];
     beforeEach(() => {
       saved = [];
-      URL.createObjectURL = vi.fn(() => "blob:mock");
-      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock");
+      vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
       vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
         saved.push(this.download);
       });
-    });
-    afterEach(() => {
-      vi.restoreAllMocks();
-      Object.assign(URL, urls);
     });
 
     const downloadedName = () => {
@@ -539,6 +515,18 @@ describe("ContentRenderer", () => {
     it("names a large text body without a media type file.txt", () => {
       customRender(<ContentRenderer content={"x".repeat(FORMAT_CAP + 1)} contentType="text" />);
       expect(downloadedName()).toBe("file.txt");
+    });
+
+    it("names a large XML body file.txt", () => {
+      customRender(<ContentRenderer content={"x".repeat(FORMAT_CAP + 1)} mediaType="application/xml" />);
+      expect(downloadedName()).toBe("file.txt");
+    });
+
+    it("names an XML body kept by URL file.txt", () => {
+      customRender(
+        <ContentRenderer mediaType="application/atom+xml" source={{ url: "https://files.example.com/1" }} />,
+      );
+      expect(screen.getByRole("link", { name: /download/i })).toHaveAttribute("download", "file.txt");
     });
 
     it("names an image after its media type", () => {

@@ -2,7 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { expectListAtTrigger } from "../../Components/Inputs/Select/Select.play.samples";
 import { NetworkMap } from "./NetworkMap";
-import { sampleTopology } from "./NetworkMap.samples";
+import {
+  crossingTopology,
+  meshTopology,
+  sampleTopology,
+  sharedEntrypointTopology,
+  unevenTopology,
+} from "./NetworkMap.samples";
 import { narrowFrameWidth } from "./System.samples";
 
 const meta: Meta<typeof NetworkMap> = {
@@ -27,14 +33,67 @@ const scrollBox = (canvasElement: HTMLElement) => {
   return box;
 };
 
+/**
+ * No node covers another, no picker covers another, and the middle of each picker is its own to click. Positions do not
+ * depend on the width of the window.
+ */
+const nothingOverlaps: Story["play"] = async ({ canvasElement, args }) => {
+  const box = scrollBox(canvasElement);
+  const nodes = [...box.querySelectorAll<HTMLElement>(":scope > div > div.absolute[style*='height']")];
+  const pickers = within(box).getAllByRole("button", { name: /Circuit breaker state/ });
+  const { entrypoints, proxies, endpoints, connections } = args.topology as NonNullable<typeof args.topology>;
+  await expect(nodes).toHaveLength(entrypoints.length + proxies.length + endpoints.length);
+  await expect(pickers).toHaveLength(connections.filter((connection) => connection.type === "proxy-endpoint").length);
+
+  for (const elements of [nodes, pickers]) {
+    const rects = elements.map((element) => element.getBoundingClientRect());
+    const overlapping = rects.flatMap((a, i) =>
+      rects.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+    );
+    await expect(overlapping).toEqual([]);
+  }
+
+  for (const picker of pickers) {
+    picker.scrollIntoView({ block: "center", inline: "center" });
+    const rect = picker.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    await expect(picker.contains(hit)).toBe(true);
+  }
+};
+
 /** Where the map has room for its three columns, nothing scrolls and no scrollbar shows. */
 export const Default: Story = {
   args: {},
   play: async ({ canvasElement }) => {
     const box = scrollBox(canvasElement);
     await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+
+    // Tab reaches the pickers from the top one down.
+    const pickers = within(box).getAllByRole("button", { name: /Circuit breaker state/ });
+    const reached: HTMLElement[] = [];
+    for (let i = 0; i < pickers.length; i++) {
+      await userEvent.tab();
+      reached.push(document.activeElement as HTMLElement);
+    }
+    await expect(reached).toEqual(pickers);
+    const tops = reached.map((picker) => picker.getBoundingClientRect().top);
+    await expect(tops).toEqual([...tops].sort((a, b) => a - b));
   },
 };
+
+/** The sample's three services share a proxy: they are stacked around it, their pickers apart. */
+export const SampleWithoutOverlap: Story = { play: nothingOverlaps };
+
+export const TwoByTwo: Story = { args: { topology: meshTopology(2) }, play: nothingOverlaps };
+
+/** Too many pickers for the room between the nodes: they stack from the first row down and the map grows. */
+export const FiveByFive: Story = { args: { topology: meshTopology(5) }, play: nothingOverlaps };
+
+export const CrossingEdges: Story = { args: { topology: crossingTopology }, play: nothingOverlaps };
+
+export const SharedEntrypoint: Story = { args: { topology: sharedEntrypointTopology }, play: nothingOverlaps };
+
+export const UnevenProxies: Story = { args: { topology: unevenTopology }, play: nothingOverlaps };
 
 export const FullWidth: Story = {
   args: {},
@@ -53,7 +112,7 @@ export const Constrained: Story = {
     ),
   ],
   parameters: {
-    layout: "centered",
+    layout: "padded",
   },
 };
 
@@ -61,6 +120,7 @@ export const Constrained: Story = {
 export const Narrow: Story = {
   args: {},
   decorators: [(Story) => <div style={{ width: narrowFrameWidth }}>{Story()}</div>],
+  tags: ["!autodocs"],
   play: async ({ canvasElement }) => {
     const box = scrollBox(canvasElement);
     const frame = canvasElement.firstElementChild as HTMLElement;
@@ -70,10 +130,11 @@ export const Narrow: Story = {
     // The page does not scroll sideways.
     await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
     // The first column starts at the card's content edge, no margin of its own.
-    const card = box.parentElement as HTMLElement;
+    // The box sits in the card's unpadded inner div: the padding is the card's own, one level up.
+    const card = box.parentElement?.parentElement as HTMLElement;
+    const contentEdge = card.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(card).paddingLeft);
     const heading = within(box).getByText("Entrypoints");
-    const gap = heading.getBoundingClientRect().left - card.getBoundingClientRect().left;
-    await expect(gap).toBeLessThanOrEqual(16);
+    await expect(heading.getBoundingClientRect().left - contentEdge).toBeLessThanOrEqual(4);
     // Every node stays reachable by scrolling.
     box.scrollLeft = box.scrollWidth;
     await expect(within(box).getByText("Endpoints")).toBeInTheDocument();

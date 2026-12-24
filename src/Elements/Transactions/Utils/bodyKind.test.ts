@@ -87,3 +87,32 @@ describe("resolveBody", () => {
     expect(resolved.text).toBeUndefined();
   });
 });
+
+describe("resolveBody media type and size", () => {
+  const headers = [
+    { name: "Content-Type", value: "text/html; charset=utf-8" },
+    { name: "Content-Length", value: "9" },
+  ];
+  const source = { url: "/a", size: 100 };
+
+  it.each([
+    ["in memory", { content: "x" }],
+    ["from a source", { source }],
+  ])("takes the media type, else the Content-Type header, for a body %s", (_, body) => {
+    expect(resolveBody({ ...body, mediaType: "application/pdf", headers }).mediaType).toBe("application/pdf");
+    expect(resolveBody({ ...body, mediaType: " ", headers }).mediaType).toBe("text/html; charset=utf-8");
+    expect(resolveBody(body).mediaType).toBeUndefined();
+  });
+
+  it("takes source.size for a source body only", () => {
+    expect(resolveBody({ source, size: 5, headers }).size).toBe(100);
+    expect(resolveBody({ content: "x", source, size: 5, headers }).size).toBe(5);
+    expect(resolveBody({ content: "x", source, headers }).size).toBe(9);
+    expect(resolveBody({ content: "x" }).size).toBeUndefined();
+  });
+
+  it("carries the source of a source body", () => {
+    const resolved = resolveBody({ source });
+    expect(resolved.fromSource && resolved.source).toBe(source);
+  });
+});

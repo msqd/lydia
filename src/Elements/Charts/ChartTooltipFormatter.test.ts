@@ -1,3 +1,4 @@
+import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import type { OverviewTransaction } from "@msqd/lydia/Models";
 import { describe, expect, it, vi } from "vitest";
 import { ChartTooltipFormatter } from "./ChartTooltipFormatter";
@@ -235,16 +236,21 @@ describe("ChartTooltipFormatter", () => {
   });
 });
 
-describe("ChartTooltipFormatter with hostile input", () => {
-  const hostile = "<img src=x onerror=alert(1)>";
-  const expectEscaped = (html: string) => {
-    expect(html).toContain("&lt;img");
+describe.each(HOSTILE_MARKUP)("ChartTooltipFormatter with the hostile input %j", (hostile) => {
+  const expectNoHostileTag = (html: string) => {
     expect(html).not.toContain("<img");
+    expect(html).not.toContain("<script");
+  };
+
+  const expectEscaped = (html: string) => {
+    expect(html).toContain(`&lt;${hostile.slice(1, hostile.search(/[ >]/))}`);
+    expectNoHostileTag(html);
   };
 
   const expectDash = (html: string) => {
-    expect(html).not.toContain("<img");
+    expectNoHostileTag(html);
     expect(html).not.toContain("onerror");
+    expect(html).not.toContain("alert");
     expect(html).toContain("—");
   };
 

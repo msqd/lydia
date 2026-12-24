@@ -3,8 +3,8 @@ import { twMerge } from "tailwind-merge";
 
 export interface SystemSettingsProps extends Omit<JsonTreeViewProps, "data"> {
   /**
-   * Settings as plain JSON values. Every value appears as given, and the tree walks an object's own keys: `toJSON` and
-   * `toString` are not applied. Masking is the consumer's job: replace the value itself (`"****"`), not a wrapper.
+   * Settings as plain JSON values. They appear as given, so mask a secret by replacing the value itself (`"****"`): a
+   * wrapper redacting through `toJSON` or `toString` is not applied.
    */
   data: Record<string, unknown>;
 }

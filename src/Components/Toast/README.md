@@ -100,7 +100,7 @@ You can customize the toast provider with the following props:
 
 ```tsx
 <ToastProvider
-  // The default duration for toasts in milliseconds (default: 5000)
+  // The default duration for toasts in milliseconds (default: 5000), see "Duration"
   defaultDuration={3000}
   
   // Maximum number of toasts to show at once (default: 5). Past it the oldest auto-dismissing
@@ -126,10 +126,28 @@ addToast({
   
   // Optional fields
   message: "Your changes have been saved.", // Additional details
-  duration: 3000, // Override default duration in milliseconds (set to 0 for no auto-dismiss)
-  onClose: () => console.log("Toast closed"), // Callback when toast is closed
+  duration: 3000, // Override default duration in milliseconds (0 for no auto-dismiss), see "Duration"
+  onClose: () => console.log("Toast closed"), // Called when the toast closes, see below
 });
 ```
+
+`onClose` is called once when the toast closes: by its timer, its close button, Escape, `removeToast` or
+`updateToast(id, { show: false })`. It is not called for a toast dropped by `maxToasts`, cleared by
+`clearAllToasts()` or unmounted with its provider, even while the toast is leaving.
+
+## Duration
+
+A `duration` is a number of milliseconds from 0 to 2147483647, the longest delay a timer holds. 0 means persistent: the
+toast stays until it is dismissed. For a toast that stays, use 0, not `Infinity`.
+
+Anything else is invalid: missing, `null`, `NaN`, a negative number, `Infinity`, a larger number, or a non-number,
+numeric strings such as `"3000"` included. An invalid value is replaced:
+
+- on a toast added or updated through the provider, by the provider's `defaultDuration`;
+- on the provider's `defaultDuration`, and on a `<Toast>` used alone, by 5000.
+
+`updateToast` changes the duration only when the change has a `duration` key. A new value restarts the timer for its
+full length; the same value leaves the running timer alone.
 
 ## Advanced Usage
 
