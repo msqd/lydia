@@ -9,7 +9,7 @@ import type { DetailedTransaction, Transaction } from "./types";
  * renders it as an estimate rather than a measurement. For a mix of both, see the badge's own
  * stories.
  */
-export const sampleTransactions: Transaction[] = [
+export const sampleTransactions: [Transaction, ...Transaction[]] = [
   {
     id: "tx001",
     url: "/api/users/123/profile",
