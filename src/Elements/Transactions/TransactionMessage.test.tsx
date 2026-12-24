@@ -333,3 +333,88 @@ describe("TransactionMessage malformed headers", () => {
     },
   );
 });
+
+describe("TransactionMessage baseline headers", () => {
+  const headers = [
+    { name: "Accept", value: "application/json" },
+    { name: "Host", value: "upstream.internal" },
+    { name: "X-Forwarded-For", value: "203.0.113.7" },
+  ];
+  const baselineHeaders = [
+    { name: "Accept", value: "application/json" },
+    { name: "Host", value: "api.example.com" },
+    { name: "Proxy-Authorization", value: "Basic Zm9v" },
+  ];
+
+  // One string per row: its marker's label, if any, then its text.
+  const rows = (raw: unknown) => {
+    const { unmount } = render(<TransactionMessage title="Request" message={raw as HttpMessage} />);
+    const group = screen.getByRole("group", { name: "Request headers" });
+    const read = Array.from(group.querySelectorAll(".font-mono > div"), (row) => {
+      const marker = row.querySelector('[role="img"]')?.getAttribute("aria-label");
+      const [name, value] = Array.from(row.querySelectorAll("span:not([class*='w-4'])"), (span) => span.textContent);
+      return `${marker ?? "-"} ${name} ${value}`;
+    });
+    unmount();
+    return read;
+  };
+  const plain = ["- Accept: application/json", "- Host: upstream.internal", "- X-Forwarded-For: 203.0.113.7"];
+
+  it("shows what changed from the baseline", () => {
+    expect(rows({ headers, baselineHeaders })).toEqual([
+      "- Accept: application/json",
+      "removed Host: api.example.com",
+      "added Host: upstream.internal",
+      "added X-Forwarded-For: 203.0.113.7",
+      "removed Proxy-Authorization: Basic Zm9v",
+    ]);
+  });
+
+  it("reads every header as added against an empty baseline", () => {
+    expect(rows({ headers, baselineHeaders: [] })).toEqual(plain.map((row) => row.replace("-", "added")));
+  });
+
+  it.each([undefined, null, "Accept: */*", { Accept: "*/*" }, 42, true])(
+    "shows the headers alone when the baseline is %j",
+    (value) => {
+      expect(rows({ headers, baselineHeaders: value })).toEqual(plain);
+    },
+  );
+
+  const nameless = [null, undefined, "Accept", 42, {}, { name: null, value: "x" }, { name: 42, value: "x" }];
+
+  it("skips the entries with no string name, on both sides of the diff", () => {
+    expect(rows({ headers: [...nameless, ...headers], baselineHeaders: [...nameless, ...headers] })).toEqual(plain);
+  });
+
+  it.each<unknown>([undefined, null, 42, true, { a: 1 }, ["a", "b"], { toString: 1 }])(
+    "reads a value of %j as empty, on both sides of the diff",
+    (value) => {
+      const raw = { headers: [{ name: "X-Now", value }], baselineHeaders: [{ name: "X-Then", value }] };
+      expect(rows(raw)).toEqual(["added X-Now: ", "removed X-Then: "]);
+    },
+  );
+
+  it.each([undefined, null, {}, "Content-Type", 42])("renders a folded message with headers %j", (value) => {
+    const raw = { headers: value, baselineHeaders } as unknown as HttpMessage;
+    render(<TransactionMessage title="Request" message={raw} defaultOpen={false} />);
+    expect(screen.getByRole("button", { name: /Request/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("takes nothing but the header rows from the baseline", () => {
+    const raw: HttpMessage = {
+      headers: [],
+      baselineHeaders: [
+        { name: "Content-Type", value: "image/png" },
+        { name: "Content-Length", value: "9999999" },
+        { name: "Content-Disposition", value: "attachment; filename=before.png" },
+      ],
+      body: "{}",
+    };
+    const view = render(<TransactionMessage title="Request" message={{ ...raw, baselineHeaders: undefined }} />);
+    const body = () => screen.getByText("Body").closest("div")?.parentElement?.outerHTML;
+    const expected = body();
+    view.rerender(<TransactionMessage title="Request" message={raw} />);
+    expect(body()).toBe(expected);
+  });
+});

@@ -52,7 +52,13 @@ export interface Transaction {
  * HTTP message (request or response) with headers and body
  */
 export interface HttpMessage {
+  /** The headers as forwarded by the proxy. */
   headers: HttpHeader[];
+  /**
+   * The headers as received by the proxy, before it changed them. When given, `headers` are shown as a diff against
+   * them; an empty array marks every header as added.
+   */
+  baselineHeaders?: HttpHeader[];
   /** The body in memory. A body kept elsewhere, or a text body, goes through `source`. */
   body?: HttpBody;
   /** @deprecated Give a `mediaType`: it decides the kind of the body. Kept for 0.x. */

@@ -3,6 +3,7 @@ import { HeadersDisplay } from "@msqd/lydia/Components/Formatter";
 import { Subheading } from "@msqd/lydia/Components/Typography/HeadingLevel";
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
+import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
@@ -18,6 +19,21 @@ export interface TransactionMessageProps extends ComponentProps<"div"> {
   defaultOpen?: boolean;
   /** Maximum height for content display. */
   maxContentHeight?: number;
+}
+
+/** The entries a diff can read: those with a string name. A value that is not a string reads as empty. */
+function diffableHeaders(headers: HttpHeader[]): HttpHeader[] {
+  return headers.flatMap((header) =>
+    typeof header?.name === "string"
+      ? [{ name: header.name, value: typeof header.value === "string" ? header.value : "" }]
+      : [],
+  );
+}
+
+/** What `HeadersDisplay` shows: a diff when the message carries a baseline, its headers as given otherwise. */
+function headersDisplayProps({ headers, baselineHeaders }: HttpMessage) {
+  if (!Array.isArray(headers) || !Array.isArray(baselineHeaders)) return { headers };
+  return { headers: diffableHeaders(headers), baseline: diffableHeaders(baselineHeaders) };
 }
 
 /**
@@ -56,7 +72,7 @@ export function TransactionMessage({
               // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable-region-focusable (axe) needs the tab stop
               tabIndex={0}
             >
-              <HeadersDisplay headers={message.headers} />
+              <HeadersDisplay {...headersDisplayProps(message)} />
             </div>
           </div>
 
