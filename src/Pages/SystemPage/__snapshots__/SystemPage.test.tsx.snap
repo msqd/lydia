@@ -25,8 +25,11 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
           class=""
         >
           <div
+            aria-label="Network map"
             class="network-map-scroll relative w-full overflow-x-auto overflow-y-visible"
+            role="group"
             style="min-height: 455px;"
+            tabindex="0"
           >
             <div
               class="relative"
@@ -434,60 +437,29 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                   y="120.5"
                 >
                   <div
-                    class="relative w-fit"
-                    data-headlessui-state=""
+                    class="w-fit rounded-sm bg-white px-1.5 py-0.5"
                   >
-                    <label
+                    <span
                       class="sr-only"
-                      data-headlessui-state=""
-                      for="headlessui-listbox-button-[id-1]"
-                      id="headlessui-label-[id-2]"
                     >
-                      Circuit breaker state
-                    </label>
-                    <button
-                      aria-expanded="false"
-                      aria-haspopup="listbox"
-                      aria-labelledby="headlessui-label-[id-2] headlessui-listbox-button-[id-1]"
-                      class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
-                      data-headlessui-state=""
-                      id="headlessui-listbox-button-[id-1]"
-                      type="button"
+                      Circuit breaker state: 
+                      Closed
+                    </span>
+                    <span
+                      class="flex items-center space-x-1"
                     >
                       <span
-                        class="flex min-w-0 flex-1 items-center gap-2"
+                        class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                        data-testid="badge-success"
                       >
-                        <span
-                          class="flex items-center space-x-1"
-                        >
-                          <span
-                            class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
-                            data-testid="badge-success"
-                          >
-                            ●
-                          </span>
-                          <span
-                            class="text-xs font-normal text-gray-600"
-                          >
-                            1.2%
-                          </span>
-                        </span>
+                        ●
                       </span>
-                      <svg
-                        aria-hidden="true"
-                        class="size-4 shrink-0 text-gray-400"
-                        data-slot="icon"
-                        fill="currentColor"
-                        viewBox="0 0 16 16"
-                        xmlns="http://www.w3.org/2000/svg"
+                      <span
+                        class="text-xs font-normal text-gray-600"
                       >
-                        <path
-                          clip-rule="evenodd"
-                          d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
-                          fill-rule="evenodd"
-                        />
-                      </svg>
-                    </button>
+                        1.2%
+                      </span>
+                    </span>
                   </div>
                 </foreignobject>
                 <foreignobject
@@ -499,60 +471,29 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                   y="168"
                 >
                   <div
-                    class="relative w-fit"
-                    data-headlessui-state=""
+                    class="w-fit rounded-sm bg-white px-1.5 py-0.5"
                   >
-                    <label
+                    <span
                       class="sr-only"
-                      data-headlessui-state=""
-                      for="headlessui-listbox-button-[id-3]"
-                      id="headlessui-label-[id-4]"
                     >
-                      Circuit breaker state
-                    </label>
-                    <button
-                      aria-expanded="false"
-                      aria-haspopup="listbox"
-                      aria-labelledby="headlessui-label-[id-4] headlessui-listbox-button-[id-3]"
-                      class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
-                      data-headlessui-state=""
-                      id="headlessui-listbox-button-[id-3]"
-                      type="button"
+                      Circuit breaker state: 
+                      Closed
+                    </span>
+                    <span
+                      class="flex items-center space-x-1"
                     >
                       <span
-                        class="flex min-w-0 flex-1 items-center gap-2"
+                        class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                        data-testid="badge-success"
                       >
-                        <span
-                          class="flex items-center space-x-1"
-                        >
-                          <span
-                            class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
-                            data-testid="badge-success"
-                          >
-                            ●
-                          </span>
-                          <span
-                            class="text-xs font-normal text-gray-600"
-                          >
-                            0.8%
-                          </span>
-                        </span>
+                        ●
                       </span>
-                      <svg
-                        aria-hidden="true"
-                        class="size-4 shrink-0 text-gray-400"
-                        data-slot="icon"
-                        fill="currentColor"
-                        viewBox="0 0 16 16"
-                        xmlns="http://www.w3.org/2000/svg"
+                      <span
+                        class="text-xs font-normal text-gray-600"
                       >
-                        <path
-                          clip-rule="evenodd"
-                          d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
-                          fill-rule="evenodd"
-                        />
-                      </svg>
-                    </button>
+                        0.8%
+                      </span>
+                    </span>
                   </div>
                 </foreignobject>
                 <foreignobject
@@ -564,60 +505,29 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                   y="215.5"
                 >
                   <div
-                    class="relative w-fit"
-                    data-headlessui-state=""
+                    class="w-fit rounded-sm bg-white px-1.5 py-0.5"
                   >
-                    <label
+                    <span
                       class="sr-only"
-                      data-headlessui-state=""
-                      for="headlessui-listbox-button-[id-5]"
-                      id="headlessui-label-[id-6]"
                     >
-                      Circuit breaker state
-                    </label>
-                    <button
-                      aria-expanded="false"
-                      aria-haspopup="listbox"
-                      aria-labelledby="headlessui-label-[id-6] headlessui-listbox-button-[id-5]"
-                      class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
-                      data-headlessui-state=""
-                      id="headlessui-listbox-button-[id-5]"
-                      type="button"
+                      Circuit breaker state: 
+                      Open
+                    </span>
+                    <span
+                      class="flex items-center space-x-1"
                     >
                       <span
-                        class="flex min-w-0 flex-1 items-center gap-2"
+                        class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-danger-50 text-danger-700 ring-danger-600/20 text-xs px-1 py-0"
+                        data-testid="badge-danger"
                       >
-                        <span
-                          class="flex items-center space-x-1"
-                        >
-                          <span
-                            class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-danger-50 text-danger-700 ring-danger-600/20 text-xs px-1 py-0"
-                            data-testid="badge-danger"
-                          >
-                            ○
-                          </span>
-                          <span
-                            class="text-xs font-normal text-gray-600"
-                          >
-                            15.3%
-                          </span>
-                        </span>
+                        ○
                       </span>
-                      <svg
-                        aria-hidden="true"
-                        class="size-4 shrink-0 text-gray-400"
-                        data-slot="icon"
-                        fill="currentColor"
-                        viewBox="0 0 16 16"
-                        xmlns="http://www.w3.org/2000/svg"
+                      <span
+                        class="text-xs font-normal text-gray-600"
                       >
-                        <path
-                          clip-rule="evenodd"
-                          d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
-                          fill-rule="evenodd"
-                        />
-                      </svg>
-                    </button>
+                        15.3%
+                      </span>
+                    </span>
                   </div>
                 </foreignobject>
                 <foreignobject
@@ -629,60 +539,29 @@ exports[`SystemPage > renders the topology page unchanged when no other view is 
                   y="358"
                 >
                   <div
-                    class="relative w-fit"
-                    data-headlessui-state=""
+                    class="w-fit rounded-sm bg-white px-1.5 py-0.5"
                   >
-                    <label
+                    <span
                       class="sr-only"
-                      data-headlessui-state=""
-                      for="headlessui-listbox-button-[id-7]"
-                      id="headlessui-label-[id-8]"
                     >
-                      Circuit breaker state
-                    </label>
-                    <button
-                      aria-expanded="false"
-                      aria-haspopup="listbox"
-                      aria-labelledby="headlessui-label-[id-8] headlessui-listbox-button-[id-7]"
-                      class="flex items-center rounded-sm bg-white text-left font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 w-auto gap-1 px-1.5 py-0.5 text-xs"
-                      data-headlessui-state=""
-                      id="headlessui-listbox-button-[id-7]"
-                      type="button"
+                      Circuit breaker state: 
+                      Closed
+                    </span>
+                    <span
+                      class="flex items-center space-x-1"
                     >
                       <span
-                        class="flex min-w-0 flex-1 items-center gap-2"
+                        class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
+                        data-testid="badge-success"
                       >
-                        <span
-                          class="flex items-center space-x-1"
-                        >
-                          <span
-                            class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-success-50 text-success-700 ring-success-600/20 text-xs px-1 py-0"
-                            data-testid="badge-success"
-                          >
-                            ●
-                          </span>
-                          <span
-                            class="text-xs font-normal text-gray-600"
-                          >
-                            2.1%
-                          </span>
-                        </span>
+                        ●
                       </span>
-                      <svg
-                        aria-hidden="true"
-                        class="size-4 shrink-0 text-gray-400"
-                        data-slot="icon"
-                        fill="currentColor"
-                        viewBox="0 0 16 16"
-                        xmlns="http://www.w3.org/2000/svg"
+                      <span
+                        class="text-xs font-normal text-gray-600"
                       >
-                        <path
-                          clip-rule="evenodd"
-                          d="M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z"
-                          fill-rule="evenodd"
-                        />
-                      </svg>
-                    </button>
+                        2.1%
+                      </span>
+                    </span>
                   </div>
                 </foreignobject>
               </svg>

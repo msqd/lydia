@@ -14,12 +14,13 @@ export const statusClassOf = (statusCode: number): string => String(Math.floor(s
 
 /**
  * The status tokens a transaction answers to (ADR 0002): its class (`"4"`), its code (`"404"`), and
- * `failure`, which is the transaction's own status and not a code.
+ * `failure`, which is the transaction's own status and not a code. Without a status code it has no
+ * class and no code.
  */
-export const statusGroupsOf = (transaction: Transaction): string[] => {
-  const tokens = [statusClassOf(transaction.statusCode), String(transaction.statusCode)];
+export const statusGroupsOf = ({ statusCode, status }: Transaction): string[] => {
+  const tokens = statusCode == null ? [] : [statusClassOf(statusCode), String(statusCode)];
 
-  if (transaction.status === "Failed") {
+  if (status === "Failed") {
     tokens.push("failure");
   }
 

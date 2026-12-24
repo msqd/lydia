@@ -15,6 +15,12 @@ export interface RangeSliderProps {
   thumbSize?: string;
   marks?: Mark[];
   /**
+   * Lets the two thumbs meet, to select a single value; without it they stay one `step` apart. While they share a
+   * value, a pointer takes the minimum thumb, or the maximum one when that value is `min`. The taken thumb moves
+   * away from the other only, which frees it.
+   */
+  allowSameValue?: boolean;
+  /**
    * What the range bounds, for the names of its two thumbs: "Response time,
    * minimum" and "Response time, maximum". Without it they are "Minimum" and
    * "Maximum", which still tells the two apart.
@@ -171,6 +177,7 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
   onPointerUp,
   thumbSize = "16px",
   marks,
+  allowSameValue = false,
   label,
   className,
   ...moreProps
@@ -184,6 +191,10 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
   const minValue = clamp(value?.min ?? uncontrolledMin);
   const maxValue = clamp(value?.max ?? uncontrolledMax);
   const isControlled = value !== undefined;
+  const gap = allowSameValue ? 0 : step;
+  // The maximum input comes last, so it takes the pointer where the two overlap. Met thumbs only part outwards: the
+  // minimum one has to be on top at `max`, and the maximum one at `min`.
+  const isMinOnTop = allowSameValue && minValue === maxValue && minValue > min;
 
   const handlePointerUp = (e: React.PointerEvent<HTMLInputElement> | React.MouseEvent<HTMLInputElement>) => {
     e.preventDefault();
@@ -194,7 +205,7 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
 
   const handleMinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const newMinVal = Math.min(Number(e.target.value), maxValue - step);
+    const newMinVal = Math.min(Number(e.target.value), maxValue - gap);
     if (!isControlled) {
       setUncontrolledMin(newMinVal);
     }
@@ -205,7 +216,7 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
 
   const handleMaxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const newMaxVal = Math.max(Number(e.target.value), minValue + step);
+    const newMaxVal = Math.max(Number(e.target.value), minValue + gap);
     if (!isControlled) {
       setUncontrolledMax(newMaxVal);
     }
@@ -223,6 +234,7 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
       <InputWrapper thumbSize={thumbSize}>
         <Input
           aria-label={label ? `${label}, minimum` : "Minimum"}
+          className={isMinOnTop ? "z-[4]" : undefined}
           value={minValue}
           min={min}
           max={max}

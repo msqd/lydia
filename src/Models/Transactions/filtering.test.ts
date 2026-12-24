@@ -522,3 +522,34 @@ describe("filterTransactions", () => {
     });
   });
 });
+
+describe("filterTransactions, a transaction with nothing recorded", () => {
+  const without = [
+    transaction({ id: "missing", statusCode: undefined, responseTime: undefined }),
+    transaction({ id: "null", statusCode: null, responseTime: null }),
+  ];
+
+  it.each(["4", "200", "4xx"])("matches no status selection: %s", (value) => {
+    expect(filterTransactions(without, { filters: { status: [value] } })).toEqual([]);
+  });
+
+  it("matches no class selected whole with a code excluded", () => {
+    expect(filterTransactions(without, { filters: { status: ["2", "-204"] } })).toEqual([]);
+  });
+
+  it("still matches failure, which is its own status and not a code", () => {
+    const failed = transaction({ id: "failed", status: "Failed", statusCode: null });
+
+    expect(ids(filterTransactions([failed], { filters: { status: ["failure"] } }))).toEqual(["failed"]);
+  });
+
+  it.each(["undef", "null"])("is not found by searching %s", (search) => {
+    expect(filterTransactions(without, { search })).toEqual([]);
+  });
+
+  it.each([{ min: 0 }, { max: 100 }, { min: 0, max: 100 }])("reads a null tpdex as absent: %o", (tpdex) => {
+    const unscored = transaction({ id: "a", tpdex: null as unknown as undefined });
+
+    expect(filterTransactions([unscored], { filters: { tpdex } })).toEqual([]);
+  });
+});

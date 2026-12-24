@@ -74,3 +74,27 @@ describe("TransactionsList", () => {
     expect(screen.getByText("No transactions yet.")).toBeInTheDocument();
   });
 });
+
+describe("TransactionsList, a transaction with nothing recorded", () => {
+  const [finished] = sampleTransactions;
+
+  it("shows the abandoned badge in place of the duration", () => {
+    render(
+      <TransactionsList
+        transactions={[{ ...finished, status: "Abandoned", responseTime: undefined, tpdex: undefined }]}
+      />,
+    );
+
+    const [, row] = screen.getAllByRole("row");
+    expect(within(row).getByText("Abandoned")).toBeInTheDocument();
+    expect(within(row).queryByRole("img", { name: /TPDEX/ })).not.toBeInTheDocument();
+  });
+
+  it.each([undefined, null])("shows a status code of %s as a dash, announced as none", (statusCode) => {
+    render(<TransactionsList transactions={[{ ...finished, statusCode }]} />);
+
+    const [, row] = screen.getAllByRole("row");
+    expect(within(row).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
+    expect(within(row).queryByTestId(/status-badge/)).not.toBeInTheDocument();
+  });
+});
