@@ -37,7 +37,7 @@ gh api -X POST repos/msqd/lydia/environments/github-pages/deployment-branch-poli
 
 ## Rulesets
 
-Both are exported, as returned by `gh api repos/msqd/lydia/rulesets/<id>`, in [`.github/rulesets/`](../../.github/rulesets). The exports are a record, not an input: they hold read-only fields (`id`, timestamps, `_links`, `current_user_can_bypass`). Apply the commands below.
+Each is exported, as returned by `gh api repos/msqd/lydia/rulesets/<id>`, in [`.github/rulesets/`](../../.github/rulesets). The exports are a record, not an input: they hold read-only fields (`id`, timestamps, `_links`, `current_user_can_bypass`). Apply the commands below.
 
 ### Release tags
 
@@ -58,6 +58,40 @@ gh api -X POST repos/msqd/lydia/rulesets --input - <<'JSON'
 {"name":"main","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},"rules":[{"type":"deletion"},{"type":"non_fast_forward"},{"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false}},{"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":false,"required_status_checks":[{"context":"Run Tests"},{"context":"Changelog fragment"}]}}]}
 JSON
 ```
+
+### Screenshots branch
+
+[`screenshots.json`](../../.github/rulesets/screenshots.json). The orphan `screenshots` branch holds the images that
+issues and pull requests show: no deletion, no force push, ordinary pushes pass. There is no bypass actor.
+
+```sh
+gh api -X POST repos/msqd/lydia/rulesets --input - <<'JSON'
+{"name":"screenshots","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["refs/heads/screenshots"],"exclude":[]}},"rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}
+JSON
+```
+
+Read-only check, which lists `deletion` and `non_fast_forward`. Never check by trying to delete or force-push the branch.
+
+```sh
+gh api repos/msqd/lydia/rules/branches/screenshots
+```
+
+To prune, remove an image only by an ordinary commit on `screenshots`, never by deleting or force-pushing the branch, and
+only once no issue or pull request body or comment links to it. Removed images stay in the branch history. `gh search`
+misses most paths, so read the text through the API and look for the path in it:
+
+```sh
+bodies=$(mktemp)
+for list in 'issues?state=all&' 'issues/comments?' 'pulls/comments?' 'comments?'; do
+  gh api --paginate "repos/msqd/lydia/${list}per_page=100" --jq '.[].body' >>"$bodies" || echo FAILED
+done
+for n in $(gh api --paginate 'repos/msqd/lydia/pulls?state=all&per_page=100' --jq '.[].number'); do
+  gh api --paginate "repos/msqd/lydia/pulls/$n/reviews?per_page=100" --jq '.[].body' >>"$bodies" || echo FAILED
+done
+grep -F '<path of the image>' "$bodies"
+```
+
+The image is unused when `grep` prints nothing and no line says `FAILED`.
 
 To change a ruleset, `PUT repos/msqd/lydia/rulesets/<id>` with the new body, then refresh its export in the same pull request.
 
@@ -104,7 +138,8 @@ Read-only: every command only reads. Each prints the value in the last column on
 | `npm` protection | `gh api repos/msqd/lydia/environments/npm --jq '{bypass: .can_admins_bypass, rules: [.protection_rules[].type]}'` | `{"bypass":false,"rules":["required_reviewers","branch_policy"]}`; `["branch_policy"]` only, until the reviewer is added at the flip (#21 step 3) |
 | `npm` deployments | `gh api repos/msqd/lydia/environments/npm/deployment-branch-policies --jq '[.branch_policies[] \| {name, type}]'` | `[{"name":"v*","type":"tag"}]` |
 | `github-pages` deployments | `gh api repos/msqd/lydia/environments/github-pages/deployment-branch-policies --jq '[.branch_policies[] \| {name, type}]'` | `[{"name":"main","type":"branch"},{"name":"v*","type":"tag"}]` |
-| Rulesets | `gh api repos/msqd/lydia/rulesets --jq '[.[] \| {name, target, enforcement}]'` | `main` (`branch`) and `release tags` (`tag`), both `active` |
+| Rulesets | `gh api repos/msqd/lydia/rulesets --jq '[.[] \| {name, target, enforcement}]'` | `main` (`branch`), `release tags` (`tag`) and `screenshots` (`branch`), all `active` |
+| `screenshots` rules | `gh api repos/msqd/lydia/rules/branches/screenshots --jq '[.[].type]'` | `["deletion","non_fast_forward"]` |
 | Actions policy | `gh api repos/msqd/lydia/actions/permissions --jq '{enabled, allowed_actions, sha_pinning_required}'` | `{"enabled":true,"allowed_actions":"selected","sha_pinning_required":true}` |
 | Allowed actions | `gh api repos/msqd/lydia/actions/permissions/selected-actions` | `github_owned_allowed` `true`, `verified_allowed` `false`, `patterns_allowed` `["pnpm/action-setup@*","zizmorcore/zizmor-action@*"]` |
 | Dependabot alerts | `gh api repos/msqd/lydia/vulnerability-alerts --silent && echo enabled` | `enabled` (a 404 means off) |
@@ -119,4 +154,5 @@ Compare a ruleset with its export, ids and timestamps aside:
 gh api repos/msqd/lydia/rulesets/<id> | jq 'del(.id, .node_id, .created_at, .updated_at, ._links, .current_user_can_bypass)' | diff - <(jq 'del(.id, .node_id, .created_at, .updated_at, ._links, .current_user_can_bypass)' .github/rulesets/<file>.json)
 ```
 
-No output means no drift. The ids are `25812213` (`release-tags.json`) and `25812214` (`main.json`).
+No output means no drift. The ids are `25812213` (`release-tags.json`), `25812214` (`main.json`) and `30405480`
+(`screenshots.json`).
