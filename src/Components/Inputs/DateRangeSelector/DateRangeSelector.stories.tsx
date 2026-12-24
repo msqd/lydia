@@ -385,12 +385,12 @@ const layoutCases: { name: string; dir?: "rtl"; props: DateRangeSelectorProps; b
   {
     name: "hour precision, error",
     props: { label: "Time range", precision: "hour", value: INVALID_HOURS },
-    before: { 240: [244, 2, 2], 390: [220, 1, 1], 1280: [142, 1, 1] },
+    before: { 240: [248, 2, 2], 390: [224, 1, 1], 1280: [146, 1, 1] },
   },
   {
     name: "longest error, short label",
     props: { label: "Time range", precision: "hour", value: EMPTY_HOURS },
-    before: { 240: [244, 2, 2], 390: [220, 1, 1], 1280: [142, 1, 1] },
+    before: { 240: [248, 2, 2], 390: [224, 1, 1], 1280: [146, 1, 1] },
   },
   {
     name: "right-to-left, long label, error",
