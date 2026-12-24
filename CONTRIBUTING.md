@@ -77,7 +77,7 @@ Read [the test details](docs/development/contributing.md#tests-and-stories) befo
 
 Feature from another project? Read [what it needs](docs/development/contributing.md#features-from-other-projects).
 
-An ADR merges with the code that implements it, in the same pull request or after it, never ahead of a feature that has not passed acceptance testing.
+An ADR merges with the code that implements it, in the same pull request or after it, never ahead of a feature that has not passed acceptance testing. One exception: an ADR that ends a spike and sets the shape of later issues merges alone, once the maintainer has accepted it.
 
 ## Licensing
 
