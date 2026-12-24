@@ -6,6 +6,7 @@
  * UI components with transaction-specific business logic.
  */
 
+export type { TransactionsListColumnsFrom, TransactionsListColumnWidth } from "./columnsFrom";
 export type { DownloadButtonProps } from "./DownloadButton";
 export { DownloadButton } from "./DownloadButton";
 export type { DownloadLinkProps } from "./DownloadLink";

@@ -15,6 +15,7 @@ import { sampleAlerts, sampleAlertTransactions } from "./AlertsPage.samples";
 vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@msqd/lydia/Elements/Transactions")>()),
   TransactionsList: ({
+    columnsFrom,
     transactions,
     total,
     page,
@@ -23,6 +24,7 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
     filtersSlot,
     className,
   }: {
+    columnsFrom?: object;
     transactions: any[];
     total?: number;
     page?: number;
@@ -31,7 +33,7 @@ vi.mock("@msqd/lydia/Elements/Transactions", async (importOriginal) => ({
     filtersSlot?: ReactNode;
     className?: string;
   }) => (
-    <div data-testid="transactions-list" className={className}>
+    <div data-testid="transactions-list" data-columns-from={JSON.stringify(columnsFrom)} className={className}>
       {searchSlot}
       {filtersSlot}
       <div>
@@ -65,6 +67,12 @@ const badgeColors = {
 };
 
 describe("AlertsPage", () => {
+  it("passes the columns per width to the list of the selected alert", async () => {
+    render(<AlertsPage alerts={sampleAlerts} selectedAlertId={sampleAlerts[0].id} columnsFrom={{ date: 640 }} />);
+
+    expect(await screen.findByTestId("transactions-list")).toHaveAttribute("data-columns-from", '{"date":640}');
+  });
+
   it("lays out an alert row", () => {
     render(<AlertsPage alerts={sampleAlerts} />);
     expect(rowOf(sampleAlerts[0].name)).toMatchSnapshot();

@@ -129,6 +129,29 @@ export interface DataTableProps<TRow extends object, TComputed extends object = 
   isLoading?: boolean;
 }
 
+/**
+ * Classes a list of this library adds to restyle its own table, to stack its rows say. Not part of the package's
+ * API: it is used through `LayoutDataTable`, which the `DataTable` entry point does not export.
+ *
+ * Given a layout, every part of the table states the role it has: a `display` other than the table's own takes the
+ * implicit one away in some browsers.
+ */
+export interface DataTableLayout {
+  /** For the element around the table, whose width the other classes may query. The caller sets it. */
+  container: string;
+  table: string;
+  head: string;
+  body: string;
+  row: string;
+  placeholderRow: string;
+  emptyRow: string;
+  emptyCell: string;
+  /** By column name: its header cell, its cells and its placeholders. */
+  columns: Record<string, string>;
+  /** By column name: its placeholders only. */
+  placeholders: Record<string, string>;
+}
+
 const CONTROL_SELECTOR = [
   "a[href]",
   "button",
@@ -179,13 +202,24 @@ const skeletonRowClasses = "h-10";
 const selectedBarClasses = "shadow-[inset_4px_0_0_var(--color-primary-600)]";
 const emptyCellClasses = "h-50 px-2 text-center text-sm font-normal text-gray-500";
 
-function LoadingRows({ columnCount, count }: { columnCount: number; count: number }) {
+/** `classes`, then what a layout adds to them, if anything. */
+const withLayout = (classes: string, added: string | undefined) => (added ? `${classes} ${added}` : classes);
+
+/** `columns` are the known column names, none when the table has no `columns` yet: one placeholder is drawn then. */
+function LoadingRows({ columns, count, layout }: { columns: string[]; count: number; layout?: DataTableLayout }) {
   return Array.from({ length: count }, (_, index) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows are identical placeholders with no identity
-    <tr key={index} className={skeletonRowClasses}>
-      {Array.from({ length: columnCount }, (_, cell) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: skeleton cells are identical placeholders with no identity
-        <td key={cell} className="px-2">
+    <tr
+      // biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows are identical placeholders with no identity
+      key={index}
+      role={layout && "row"}
+      className={withLayout(skeletonRowClasses, layout?.placeholderRow)}
+    >
+      {(columns.length > 0 ? columns : [""]).map((name) => (
+        <td
+          key={name}
+          role={layout && "gridcell"}
+          className={withLayout(withLayout("px-2", layout?.columns[name]), layout?.placeholders[name])}
+        >
           <div aria-hidden="true" className="h-3 rounded bg-gray-200 motion-safe:animate-pulse" />
         </td>
       ))}
@@ -193,10 +227,18 @@ function LoadingRows({ columnCount, count }: { columnCount: number; count: numbe
   ));
 }
 
-function EmptyRow({ columnCount, children }: { columnCount: number; children: ReactNode }) {
+function EmptyRow({
+  columnCount,
+  children,
+  layout,
+}: {
+  columnCount: number;
+  children: ReactNode;
+  layout?: DataTableLayout;
+}) {
   return (
-    <tr>
-      <td colSpan={columnCount} className={emptyCellClasses}>
+    <tr role={layout && "row"} className={layout?.emptyRow}>
+      <td role={layout && "gridcell"} colSpan={columnCount} className={withLayout(emptyCellClasses, layout?.emptyCell)}>
         {children || children === 0 ? (
           children
         ) : (
@@ -248,7 +290,15 @@ function formatRowValue<TRow extends object, TComputed extends object>(
   }
 }
 
-export function DataTable<TRow extends object, TComputed extends object = BaseRow>({
+export function DataTable<TRow extends object, TComputed extends object = BaseRow>(
+  props: DataTableProps<TRow, TComputed>,
+) {
+  return <LayoutDataTable<TRow, TComputed> {...props} />;
+}
+
+/** `DataTable` with the classes of a layout: see `DataTableLayout`. */
+export function LayoutDataTable<TRow extends object, TComputed extends object = BaseRow>({
+  layout,
   columns,
   onRowClick,
   rows,
@@ -260,7 +310,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   isLoading = false,
   className,
   ...table
-}: DataTableProps<TRow, TComputed>) {
+}: DataTableProps<TRow, TComputed> & { layout?: DataTableLayout }) {
   const body = useRef<HTMLTableSectionElement>(null);
 
   const isKnown = (name: keyof (TRow & TComputed)) => types[String(name)] !== undefined;
@@ -364,18 +414,23 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
     */}
       <table
         {...table}
-        className={twMerge(tableClasses, className)}
-        role={onRowClick ? "grid" : undefined}
+        className={withLayout(twMerge(tableClasses, className), layout?.table)}
+        role={onRowClick ? "grid" : layout && "table"}
         aria-busy={isLoading || table["aria-busy"]}
       >
-        <thead>
-          <tr>
+        <thead role={layout && "rowgroup"} className={layout?.head}>
+          <tr role={layout && "row"}>
             {knownColumns?.map((name) => {
               const colName = String(name);
               const colType = types[colName];
               if (colType === undefined) return null;
               return (
-                <th scope="col" key={colName} className={`${thClasses} ${colType.headerClassName ?? ""}`}>
+                <th
+                  role={layout && "columnheader"}
+                  scope="col"
+                  key={colName}
+                  className={withLayout(`${thClasses} ${colType.headerClassName ?? ""}`, layout?.columns[colName])}
+                >
                   {colType.labelHidden ? (
                     <span className="sr-only">{colType.label ?? name}</span>
                   ) : (
@@ -386,17 +441,27 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
             })}
           </tr>
         </thead>
-        <tbody ref={body} className="divide-y divide-gray-200 bg-white">
+        <tbody
+          ref={body}
+          role={layout && "rowgroup"}
+          className={withLayout("divide-y divide-gray-200 bg-white", layout?.body)}
+        >
           {isLoading && (
             <LoadingRows
-              columnCount={columnCount}
+              columns={knownColumns?.map(String) ?? []}
+              layout={layout}
               count={rows.length > 0 ? Math.min(rows.length, MAX_SKELETON_ROWS) : SKELETON_ROWS}
             />
           )}
-          {isEmpty && <EmptyRow columnCount={columnCount}>{emptyState}</EmptyRow>}
+          {isEmpty && (
+            <EmptyRow columnCount={columnCount} layout={layout}>
+              {emptyState}
+            </EmptyRow>
+          )}
           {(isLoading ? [] : rows).map((row, index) => {
             return (
               <tr
+                role={layout && "row"}
                 key={row[rowKey] === undefined ? index : String(row[rowKey])}
                 onClick={
                   onRowClick
@@ -420,6 +485,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
                     ? "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
                     : "",
                   isSelected(row) ? `bg-slate-50 ${selectedBarClasses}` : "",
+                  layout?.row ?? "",
                 ]
                   .filter(Boolean)
                   .join(" ")}
@@ -436,9 +502,13 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
                   const Cell = colType.rowHeader ? "th" : "td";
                   return (
                     <Cell
+                      role={layout && (colType.rowHeader ? "rowheader" : "gridcell")}
                       key={colName}
                       scope={colType.rowHeader ? "row" : undefined}
-                      className={`${tdClasses} ${colType.className ?? ""}${index === 0 && isSelected(row) ? ` ${selectedBarClasses}` : ""}`}
+                      className={withLayout(
+                        `${tdClasses} ${colType.className ?? ""}${index === 0 && isSelected(row) ? ` ${selectedBarClasses}` : ""}`,
+                        layout?.columns[colName],
+                      )}
                       {...colProps}
                     >
                       {formatRowValue<TRow, TComputed>(colType, row, name)}
