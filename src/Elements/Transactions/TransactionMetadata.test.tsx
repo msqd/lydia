@@ -3,8 +3,9 @@ import { HOSTILE_REQUEST_TARGETS } from "@msqd/lydia/hostileInputs.test-utils";
 import { formatDuration } from "@msqd/lydia/Models/Formatting";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 
@@ -346,5 +347,173 @@ describe("TransactionMetadata with a hostile request target", () => {
       .map((element) => element.textContent)
       .join("");
     expect(shown).toBe(url);
+  });
+});
+
+describe("TransactionMetadata, a transaction with nothing recorded", () => {
+  const reason = "No end was recorded for this transaction.";
+  const show = (overrides: Partial<DetailedTransaction>) =>
+    customRender(
+      <ToastProvider>
+        <TransactionMetadata transaction={{ ...mockTransaction, ...overrides }} defaultOpen />
+      </ToastProvider>,
+    );
+  const title = () => screen.getByRole("button", { name: /\/api\/users\/123/ });
+  const field = (name: string) =>
+    screen.getByText(name, { selector: "div.text-gray-500" }).parentElement as HTMLElement;
+
+  it("shows the abandoned badge in the top line and in the duration field, which says why", () => {
+    show({ status: "Abandoned", responseTime: undefined });
+
+    expect(within(title()).getByText("Abandoned")).toBeInTheDocument();
+    expect(within(field("Duration")).getByText("Abandoned")).toBeInTheDocument();
+    expect(within(field("Duration")).getByText(reason)).toBeInTheDocument();
+    expect(screen.queryByText("TPDEX")).not.toBeInTheDocument();
+  });
+
+  it("shows the badge even with a duration, and no estimated grade", () => {
+    show({ status: "Abandoned" });
+
+    expect(within(field("Duration")).getByText("Abandoned")).toBeInTheDocument();
+    expect(screen.queryByText(shown(120))).not.toBeInTheDocument();
+    expect(screen.queryByText("TPDEX")).not.toBeInTheDocument();
+  });
+
+  it.each([undefined, null])("leaves the TPDEX field out with neither a score nor a duration (%s)", (responseTime) => {
+    show({ responseTime });
+
+    expect(within(field("Duration")).getByRole("img", { name: "No duration" })).toHaveTextContent("—");
+    expect(screen.queryByText("TPDEX")).not.toBeInTheDocument();
+    expect(screen.queryByText(reason)).not.toBeInTheDocument();
+  });
+
+  it("keeps the TPDEX field for a measured score", () => {
+    show({ responseTime: null, tpdex: 90 });
+
+    expect(within(field("TPDEX")).getByRole("img", { name: "TPDEX B, 90 out of 100" })).toBeInTheDocument();
+  });
+
+  it.each([undefined, null])("leaves a status code of %s out of the top line, with its arrow", (statusCode) => {
+    show({ statusCode });
+
+    expect(within(title()).queryByRole("img", { name: "No status code" })).not.toBeInTheDocument();
+    expect(within(title()).queryByTestId(/status-badge/)).not.toBeInTheDocument();
+    expect(within(title()).queryByTestId("status-arrow")).not.toBeInTheDocument();
+    expect(within(field("Status")).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
+  });
+
+  it("keeps the status and its arrow in the top line of a finished transaction", () => {
+    show({ responseTime: 0 });
+
+    expect(within(title()).getByTestId("status-badge-200")).toBeInTheDocument();
+    expect(within(title()).queryByTestId("status-arrow")).toBeInTheDocument();
+    expect(within(field("Duration")).getByText(shown(0))).toBeInTheDocument();
+    expect(within(field("TPDEX")).getByRole("img", { name: /^Estimated TPDEX A\+\+/ })).toBeInTheDocument();
+  });
+});
+
+describe("TransactionMetadata, time to first byte", () => {
+  const metadata = (overrides: Partial<DetailedTransaction>, defaultOpen = true) => (
+    <ToastProvider>
+      <TransactionMetadata
+        transaction={{ ...mockTransaction, responseTime: 4000, ...overrides }}
+        defaultOpen={defaultOpen}
+      />
+    </ToastProvider>
+  );
+  const show = (overrides: Partial<DetailedTransaction>) => customRender(metadata(overrides));
+  const duration = () => screen.getByText("Duration", { selector: "div.text-gray-500" }).parentElement as HTMLElement;
+  const text = () => within(duration()).getByText(/to first byte$/);
+  const bar = () => duration().querySelector<HTMLElement>('div[aria-hidden="true"]');
+  const filled = () => (bar()?.firstElementChild as HTMLElement | null | undefined)?.style.width;
+
+  it("draws its share of the duration under it, then says it", () => {
+    show({ ttfb: 1000 });
+
+    expect(filled()).toBe("25%");
+    expect(text()).toHaveTextContent(`${shown(1000)} to first byte`);
+    expect(
+      within(duration())
+        .getByText(shown(4000))
+        .compareDocumentPosition(bar() as HTMLElement),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(bar()?.compareDocumentPosition(text())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("shows a first byte of 0 with an empty bar", () => {
+    show({ ttfb: 0 });
+
+    expect(filled()).toBe("0%");
+    expect(text()).toHaveTextContent(`${shown(0)} to first byte`);
+  });
+
+  it.each([
+    ["equal to the duration", 4000, 4000, "100%"],
+    ["1 of 100,000", 1, 100_000, "2%"],
+    ["huge", 1e300, 2e300, "50%"],
+    ["fractional", 120.6, 4000, "3%"],
+    ["below a millisecond", 0.04, 4000, "2%"],
+  ])("draws a first byte %s", (_label, ttfb, responseTime, width) => {
+    show({ ttfb, responseTime });
+
+    expect(filled()).toBe(width);
+    // Written as the duration is.
+    expect(text().textContent).toBe(`${formatDuration(ttfb)} to first byte`);
+  });
+
+  it.each([
+    ["no duration", { responseTime: undefined }],
+    ["a null duration", { responseTime: null }],
+    ["a duration that is not a number", { responseTime: Number.NaN }],
+    ["an infinite duration", { responseTime: Number.POSITIVE_INFINITY }],
+    ["a negative duration", { responseTime: -5 }],
+    ["a duration of 0", { responseTime: 0 }],
+    ["a duration of 0 and a first byte of 0", { responseTime: 0, ttfb: 0 }],
+    ["a duration shorter than the first byte", { responseTime: 100 }],
+    ["an abandoned transaction", { status: "Abandoned" as const }],
+  ])("says it without a bar for %s", (_label, overrides) => {
+    show({ ttfb: 120, ...overrides });
+
+    expect(text()).toBeInTheDocument();
+    expect(bar()).not.toBeInTheDocument();
+  });
+
+  it("follows the Abandoned badge and its reason", () => {
+    show({ ttfb: 120, status: "Abandoned" });
+
+    const reason = within(duration()).getByText("No end was recorded for this transaction.");
+    expect(reason.compareDocumentPosition(text())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(duration()).getByText("Abandoned")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["null", null],
+    ["negative", -1],
+    ["not a number", Number.NaN],
+    ["infinite", Number.POSITIVE_INFINITY],
+    ["a string", "120" as unknown as number],
+  ])("leaves the metadata unchanged for a first byte that is %s", (_label, ttfb) => {
+    const { container, rerender } = show({});
+    const without = container.innerHTML;
+
+    rerender(metadata({ ttfb }));
+
+    expect(container.innerHTML).toBe(without);
+  });
+
+  it("keeps it out of the top line", () => {
+    show({ ttfb: 120 });
+
+    const title = screen.getByRole("button", { name: /\/api\/users\/123/ });
+    expect(title).not.toHaveTextContent(/first byte/);
+    expect(screen.getAllByText(/first byte/)).toHaveLength(1);
+  });
+
+  it("renders on a server", () => {
+    const html = renderToString(metadata({ ttfb: 1000 }));
+
+    expect(html).toContain("to first byte");
+    expect(html).toContain("width:25%");
   });
 });

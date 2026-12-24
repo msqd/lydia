@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { expectListAtTrigger } from "../../Components/Inputs/Select/Select.play.samples";
 import { NetworkMap } from "./NetworkMap";
 import {
@@ -19,6 +19,7 @@ const meta: Meta<typeof NetworkMap> = {
   },
   args: {
     topology: sampleTopology,
+    onCircuitBreakerChange: fn(),
   },
   tags: ["autodocs"],
 };
@@ -140,6 +141,55 @@ export const Narrow: Story = {
     await expect(within(box).getByText("Endpoints")).toBeInTheDocument();
   },
 };
+
+/**
+ * The consumer refuses the change, or it fails: it passes no new topology, and the map still shows the state it had.
+ * The callback here does nothing but record the request.
+ */
+export const RefusedChange: Story = {
+  play: async ({ canvasElement, args }) => {
+    const trigger = within(canvasElement).getAllByRole("button", { name: /Circuit breaker state/ })[0] as HTMLElement;
+    const shown = trigger.textContent;
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole("option", { name: "Open" }));
+
+    await expect(args.onCircuitBreakerChange).toHaveBeenCalledTimes(1);
+    await expect(args.onCircuitBreakerChange).toHaveBeenCalledWith(
+      args.topology?.connections.find((connection) => connection.type === "proxy-endpoint"),
+      "open",
+    );
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await expect(trigger).toHaveTextContent(shown ?? "");
+  },
+};
+
+/** Without `onCircuitBreakerChange` there is no picker, and the scroll box is the tab stop. */
+export const ReadOnly: Story = {
+  args: { onCircuitBreakerChange: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+    await expect(canvas.getAllByText(/^Circuit breaker state:/)).toHaveLength(4);
+    await userEvent.tab();
+    await expect(canvas.getByRole("group", { name: "Network map" })).toHaveFocus();
+  },
+};
+
+/** The smallest width the map is checked at, narrower than `narrowFrameWidth`. */
+const smallestWidth = 320;
+
+const atSmallestWidth: Story = {
+  decorators: [(Story) => <div style={{ width: smallestWidth }}>{Story()}</div>],
+  tags: ["!autodocs"],
+  play: async ({ canvasElement }) => {
+    const box = scrollBox(canvasElement);
+    await expect(box.scrollWidth).toBeGreaterThan(box.clientWidth);
+  },
+};
+
+export const SmallestWidth: Story = { ...atSmallestWidth };
+
+export const ReadOnlySmallestWidth: Story = { ...atSmallestWidth, args: { onCircuitBreakerChange: undefined } };
 
 const viewports = {
   options: {

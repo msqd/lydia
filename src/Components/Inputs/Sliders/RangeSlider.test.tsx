@@ -241,6 +241,34 @@ describe("RangeSlider", () => {
     expect(Number(maxInput.value)).toBeLessThanOrEqual(60);
   });
 
+  describe("allowSameValue", () => {
+    it.each([
+      ["minimum", "80"],
+      ["maximum", "20"],
+    ])("lets the %s thumb reach the other one, and no further", (thumb, value) => {
+      const handleChange = vi.fn();
+      render(
+        <RangeSlider allowSameValue max={100} step={10} defaultValue={{ min: 30, max: 70 }} onChange={handleChange} />,
+      );
+
+      fireEvent.change(screen.getByRole("slider", { name: new RegExp(thumb, "i") }), { target: { value } });
+
+      const met = thumb === "minimum" ? 70 : 30;
+      expect(handleChange).toHaveBeenCalledWith({ min: met, max: met });
+      const { minInput, maxInput } = getInputs();
+      expect([minInput, maxInput].map((input) => (input as HTMLInputElement).value)).toStrictEqual([
+        `${met}`,
+        `${met}`,
+      ]);
+    });
+
+    it("keeps the option off the DOM", () => {
+      const { container } = render(<RangeSlider allowSameValue />);
+
+      expect(container.firstChild).not.toHaveAttribute("allowsamevalue");
+    });
+  });
+
   /**
    * Two thumbs, two inputs, and a screen reader has to be able to tell them
    * apart: unnamed, each was announced as "slider" alone (axe `label`).

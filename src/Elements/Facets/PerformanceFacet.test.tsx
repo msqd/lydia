@@ -1,4 +1,5 @@
 import type { Filters } from "@msqd/lydia/Models/Filters";
+import { getTpdexRating, tpdexScale } from "@msqd/lydia/Models/Tpdex";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { filterToSlider, PerformanceFacet, sliderToFilter } from "./PerformanceFacet";
@@ -157,17 +158,23 @@ describe("PerformanceFacet in the document outline", () => {
 });
 
 describe("tpdex slider mapping", () => {
-  // Slider marks follow tpdexScale, best rating first: A++ 0, A+ 10, ... G 80.
+  // Slider marks follow tpdexScale, best rating first: A++ 0, A+ 10, ... G 80. Both thumbs are included.
   it.each([
     [{ min: 0, max: 80 }, {}],
-    [{ min: 10, max: 80 }, { max: 95 }],
+    [{ min: 10, max: 80 }, { max: 97 }],
     [{ min: 0, max: 70 }, { min: 17 }],
     [
       { min: 30, max: 50 },
-      { min: 49, max: 82 },
+      { min: 49, max: 92 },
     ],
+    [{ min: 0, max: 0 }, { min: 98 }],
+    [
+      { min: 20, max: 20 },
+      { min: 93, max: 95 },
+    ],
+    [{ min: 80, max: 80 }, { max: 16 }],
   ])("maps slider %j to filter %j", (slider, filter) => {
-    expect(sliderToFilter(slider)).toEqual(filter);
+    expect(sliderToFilter(slider)).toStrictEqual(filter);
   });
 
   it.each([
@@ -177,15 +184,113 @@ describe("tpdex slider mapping", () => {
       { min: 10, max: 30 },
     ],
     [{ min: 49 }, { min: 0, max: 50 }],
-    [{ max: 92 }, { min: 20, max: 80 }],
+    [{ max: 92 }, { min: 30, max: 80 }],
     [{ min: 0 }, { min: 0, max: 80 }],
     [{ max: 100 }, { min: 0, max: 80 }],
-    // Between two marks: the next mark at or below the threshold.
+    // Between two marks: the rating that holds the bound.
     [{ min: 50 }, { min: 0, max: 50 }],
     [{ min: 90 }, { min: 0, max: 30 }],
     [{ max: 90 }, { min: 30, max: 80 }],
+    [{ max: 96 }, { min: 10, max: 80 }],
+    [{ max: 98 }, { min: 0, max: 80 }],
+    [
+      { min: 94, max: 94 },
+      { min: 20, max: 20 },
+    ],
+    [
+      { min: 93, max: 95 },
+      { min: 20, max: 20 },
+    ],
+    [{ max: 0 }, { min: 80, max: 80 }],
+    // Outside the scale: the nearest end.
+    [
+      { min: -5, max: 200 },
+      { min: 0, max: 80 },
+    ],
+    [{ min: 200 }, { min: 0, max: 0 }],
+    [{ max: -5 }, { min: 80, max: 80 }],
+    // Inverted bounds select nothing and are drawn as given.
+    [
+      { min: 96, max: 50 },
+      { min: 50, max: 10 },
+    ],
   ])("maps filter %j to slider %j", (filter, slider) => {
-    expect(filterToSlider(filter)).toEqual(slider);
+    expect(filterToSlider(filter)).toStrictEqual(slider);
+  });
+
+  const marks = tpdexScale.map((_, index) => index * 10);
+  const pairs = marks.flatMap((min) => marks.filter((max) => max >= min).map((max) => ({ min, max })));
+
+  it("restores every pair of thumbs from its bounds, none of them empty", () => {
+    expect(pairs).toHaveLength(45);
+    for (const slider of pairs) {
+      const { min = 0, max = 100 } = sliderToFilter(slider);
+
+      expect({ slider, restored: filterToSlider(sliderToFilter(slider)) }).toStrictEqual({ slider, restored: slider });
+      expect(min).toBeLessThanOrEqual(max);
+    }
+  });
+
+  it("selects exactly the ratings from one thumb to the other", () => {
+    for (const slider of pairs) {
+      const { min = 0, max = 100 } = sliderToFilter(slider);
+      const scores = Array.from({ length: 101 }, (_, score) => score).filter((score) => score >= min && score <= max);
+      const selected = new Set(scores.map((score) => getTpdexRating(score).label));
+
+      expect([...selected].reverse()).toStrictEqual(
+        tpdexScale.slice(slider.min / 10, slider.max / 10 + 1).map((rating) => rating.label),
+      );
+    }
+  });
+});
+
+describe("PerformanceFacet saved filters", () => {
+  const thumbValues = () => screen.getAllByRole("slider").map((slider) => (slider as HTMLInputElement).value);
+
+  it.each([
+    ["A alone, saved with both its bounds", { min: 93, max: 95 }, ["20", "20"]],
+    ["no bound", {}, ["0", "80"]],
+    ["a null bound", { min: null, max: 95 }, ["20", "80"]],
+    ["bounds that are not numbers", { min: Number.NaN, max: "95" }, ["0", "80"]],
+  ])("draws %s without touching it", (_, tpdex, expected) => {
+    const onFiltersChange = vi.fn();
+    render(<PerformanceFacet {...defaultProps} filters={{ tpdex } as Filters} onFiltersChange={onFiltersChange} />);
+
+    expect(thumbValues()).toStrictEqual(expected);
+    expect(onFiltersChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["minimum", "80"],
+    ["maximum", "0"],
+  ])("keeps the bounds when the %s thumb is pushed against the other", (thumb, value) => {
+    const onFiltersChange = vi.fn();
+    render(
+      <PerformanceFacet
+        {...defaultProps}
+        filters={{ tpdex: { min: 94, max: 94 } }}
+        onFiltersChange={onFiltersChange}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole("slider", { name: new RegExp(thumb) }), { target: { value } });
+
+    expect(onFiltersChange).not.toHaveBeenCalled();
+  });
+
+  it("rewrites both bounds once a thumb moves", () => {
+    const onFiltersChange = vi.fn();
+    render(
+      <PerformanceFacet
+        {...defaultProps}
+        filters={{ tpdex: { min: 94, max: 94 } }}
+        onFiltersChange={onFiltersChange}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole("slider", { name: /maximum/ }), { target: { value: "30" } });
+
+    expect(onFiltersChange).toHaveBeenCalledWith("tpdex", { min: 83, max: 95 });
   });
 });
 

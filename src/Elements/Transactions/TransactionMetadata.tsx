@@ -2,13 +2,19 @@ import { ArrowRightIcon, ClipboardDocumentIcon } from "@heroicons/react/24/outli
 import { Badge } from "@msqd/lydia/Components/Badges";
 import { Button } from "@msqd/lydia/Components/Buttons";
 import { contentPaddingClassName } from "@msqd/lydia/Components/Cards";
+import { ProportionBar } from "@msqd/lydia/Components/DataTable/ProportionBar";
 import { useCopyToClipboard } from "@msqd/lydia/Components/Toast/useCopyToClipboard";
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import { CacheBadge, RequestMethodBadge, ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
-import { DurationDisplay } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
+import {
+  DurationDisplay,
+  DurationValue,
+  recordedDuration,
+  tpdexReading,
+} from "@msqd/lydia/Elements/Transactions/DurationDisplay";
 import { RequestSummary } from "@msqd/lydia/Elements/Transactions/RequestSummary";
-import { formatDateTime, formatDuration } from "@msqd/lydia/Models/Formatting";
+import { formatDateTime, formatDuration, isValidAmount } from "@msqd/lydia/Models/Formatting";
 import { effectiveCacheStatus } from "@msqd/lydia/Models/Transactions/encoding";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
@@ -18,6 +24,27 @@ const copyMessages = {
   copied: () => ({ title: "Copied", message: "Transaction URL copied to clipboard" }),
   notCopied: (text: string) => ({ title: "Transaction URL not copied", message: `Copy it by hand: ${text}` }),
 };
+
+/**
+ * The time to first byte, under the duration it is a part of: its share of it as a bar, then in words. Nothing when none
+ * was recorded, and no bar when there is no share to draw.
+ */
+function TimeToFirstByte({ transaction }: { transaction: DetailedTransaction }) {
+  const { ttfb } = transaction;
+  if (!isValidAmount(ttfb)) return null;
+
+  const duration = recordedDuration(transaction);
+
+  return (
+    <div className="mt-1">
+      {duration !== undefined && duration > 0 && ttfb <= duration && (
+        // A `max` of 0 draws an empty bar, where a value of 0 would draw the bar's smallest mark.
+        <ProportionBar className="h-1 w-48 max-w-full" value={ttfb} max={ttfb === 0 ? 0 : duration} />
+      )}
+      <div className="mt-1 text-sm text-gray-500">{formatDuration(ttfb)} to first byte</div>
+    </div>
+  );
+}
 
 export interface TransactionMetadataProps extends ComponentProps<"div"> {
   /**
@@ -47,18 +74,26 @@ export function TransactionMetadata({
 }: TransactionMetadataProps) {
   const copy = useCopyToClipboard(copyMessages);
   const formattedDate = formatDateTime(transaction.timestamp);
+  const reading = tpdexReading(transaction);
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>
       <Foldable
         title={
-          <div className="flex gap-x-1 items-center">
-            <RequestSummary transaction={transaction} />
-            <ArrowRightIcon className="h-4 w-4 text-gray-400 mx-1" />
-            <span className="font-normal">
-              <ResponseStatusBadge statusCode={transaction.statusCode} />
+          // On a phone the request takes the first line, its path cut to fit, and the outcome wraps below it.
+          <div className="flex gap-x-1 items-center max-sm:flex-wrap max-sm:gap-y-2">
+            <span className="contents max-sm:block max-sm:w-full max-sm:truncate">
+              <RequestSummary transaction={transaction} />
             </span>
-            <div className="flex-1" />
+            {transaction.statusCode != null && (
+              <>
+                <ArrowRightIcon data-testid="status-arrow" className="h-4 w-4 text-gray-400 mx-1 max-sm:hidden" />
+                <span className="font-normal">
+                  <ResponseStatusBadge statusCode={transaction.statusCode} />
+                </span>
+              </>
+            )}
+            <div className="flex-1 max-sm:hidden" />
             <DurationDisplay transaction={transaction} />
           </div>
         }
@@ -92,14 +127,22 @@ export function TransactionMetadata({
             </div>
             <div>
               <div className="text-sm font-medium text-gray-500">Duration</div>
-              <div className="mt-1 text-sm text-gray-900">{formatDuration(transaction.responseTime)}</div>
-            </div>
-            <div>
-              <div className="text-sm font-medium text-gray-500">TPDEX</div>
-              <div className="mt-1">
-                <TpdexBadge score={transaction.tpdex} responseTime={transaction.responseTime} showScore={true} />
+              <div className="mt-1 text-sm text-gray-900">
+                <DurationValue transaction={transaction} />
               </div>
+              {transaction.status === "Abandoned" && (
+                <div className="mt-1 text-sm text-gray-500">No end was recorded for this transaction.</div>
+              )}
+              <TimeToFirstByte transaction={transaction} />
             </div>
+            {reading && (
+              <div>
+                <div className="text-sm font-medium text-gray-500">TPDEX</div>
+                <div className="mt-1">
+                  <TpdexBadge {...reading} showScore={true} />
+                </div>
+              </div>
+            )}
             {effectiveCacheStatus(transaction) !== "unknown" && (
               <div>
                 <div className="text-sm font-medium text-gray-500">Cache Status</div>

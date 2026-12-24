@@ -17,10 +17,13 @@ export interface Transaction {
   id: string;
   url: string;
   method: string;
-  status: "Successful" | "Pending" | "Failed";
-  statusCode: number;
+  /** `"Abandoned"`: the transaction never finished recording, so no end was recorded for it. */
+  status: "Successful" | "Pending" | "Failed" | "Abandoned";
+  /** Absent or `null` when no response status was recorded. */
+  statusCode?: number | null;
   timestamp: string;
-  responseTime: number;
+  /** Milliseconds. Absent or `null` when no duration was recorded. */
+  responseTime?: number | null;
   client: string;
   apiName?: string;
   /**
@@ -36,7 +39,8 @@ export interface Transaction {
    * TPDEX performance score, 0-100. Absent while a transaction is still running,
    * since there is nothing to score yet. Never substitute a value for absence: a
    * fabricated score is indistinguishable from a measured one. When absent and a
-   * score is needed, derive it with `calculateTpdexScore(responseTime)`.
+   * score is needed, derive it with `calculateTpdexScore(responseTime)`, only
+   * where there is a response time and the transaction was not abandoned.
    */
   tpdex?: number;
 }
@@ -79,4 +83,9 @@ export interface HttpMessage {
 export interface DetailedTransaction extends Transaction {
   request: HttpMessage;
   response: HttpMessage;
+  /**
+   * Time to first byte, in milliseconds: how long until the response started, a part of `responseTime`. Absent,
+   * `null`, negative or not a finite number: none was recorded.
+   */
+  ttfb?: number | null;
 }

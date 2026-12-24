@@ -28,7 +28,7 @@ export interface TransactionCriteria {
 const searchableValues = (transaction: Transaction) => [
   transaction.url,
   transaction.method,
-  String(transaction.statusCode),
+  String(transaction.statusCode ?? ""),
   transaction.apiName ?? "",
 ];
 
@@ -43,14 +43,13 @@ const statusMatcher = (selected: string[]): ((transaction: Transaction) => boole
     return () => true;
   }
 
-  return (transaction) => {
-    const code = String(transaction.statusCode);
+  return ({ status, statusCode }) => {
+    if (failure && status === "Failed") return true;
+    if (statusCode == null) return false;
 
-    return (
-      (failure && transaction.status === "Failed") ||
-      codes.includes(code) ||
-      (classes.includes(statusClassOf(transaction.statusCode)) && !excluded.includes(code))
-    );
+    const code = String(statusCode);
+
+    return codes.includes(code) || (classes.includes(statusClassOf(statusCode)) && !excluded.includes(code));
   };
 };
 
@@ -136,7 +135,8 @@ const timeMatcher = (range: DateRangeFilter, now: Date | undefined): ((transacti
  * score indistinguishable from a measured one, so an absent score matches no bounded range.
  */
 const matchesTpdex = (transaction: Transaction, range: MinMaxFilter) => {
-  if (transaction.tpdex === undefined) {
+  // `== null`: JSON writes an absent score as `null`, which would otherwise pass a `max` bound.
+  if (transaction.tpdex == null) {
     return false;
   }
 
