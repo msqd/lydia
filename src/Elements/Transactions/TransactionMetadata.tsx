@@ -60,7 +60,7 @@ export function TransactionMetadata({
             </span>
             {transaction.statusCode != null && (
               <>
-                <ArrowRightIcon data-slot="status-arrow" className="h-4 w-4 text-gray-400 mx-1 max-sm:hidden" />
+                <ArrowRightIcon data-testid="status-arrow" className="h-4 w-4 text-gray-400 mx-1 max-sm:hidden" />
                 <span className="font-normal">
                   <ResponseStatusBadge statusCode={transaction.statusCode} />
                 </span>

@@ -397,7 +397,7 @@ describe("TransactionMetadata, a transaction with nothing recorded", () => {
 
     expect(within(title()).queryByRole("img", { name: "No status code" })).not.toBeInTheDocument();
     expect(within(title()).queryByTestId(/status-badge/)).not.toBeInTheDocument();
-    expect(title().querySelector("[data-slot='status-arrow']")).not.toBeInTheDocument();
+    expect(within(title()).queryByTestId("status-arrow")).not.toBeInTheDocument();
     expect(within(field("Status")).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
   });
 
@@ -405,7 +405,7 @@ describe("TransactionMetadata, a transaction with nothing recorded", () => {
     show({ responseTime: 0 });
 
     expect(within(title()).getByTestId("status-badge-200")).toBeInTheDocument();
-    expect(title().querySelector("[data-slot='status-arrow']")).toBeInTheDocument();
+    expect(within(title()).queryByTestId("status-arrow")).toBeInTheDocument();
     expect(within(field("Duration")).getByText(shown(0))).toBeInTheDocument();
     expect(within(field("TPDEX")).getByRole("img", { name: /^Estimated TPDEX A\+\+/ })).toBeInTheDocument();
   });
