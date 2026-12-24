@@ -83,6 +83,7 @@ export function ExplorerPage({
   favorites,
   onFavoriteChange,
   isLoading,
+  columnsFrom,
   // Accepted so that `useClientSideTransactions`'s result spreads onto the page, and dropped: only the
   // list props above are passed on, so an extra key never reaches the list's DOM.
   facets: _facets,
@@ -134,6 +135,7 @@ export function ExplorerPage({
               favorites={favorites}
               onFavoriteChange={onFavoriteChange}
               isLoading={isLoading}
+              columnsFrom={columnsFrom}
               onTransactionSelect={handleTransactionSelect}
               selectedId={transactionId}
               className="h-full"
