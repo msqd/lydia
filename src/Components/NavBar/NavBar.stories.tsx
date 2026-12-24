@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import type { NavigationItem, User } from "./NavBar";
 import { DefaultBrand, NavBar } from "./NavBar";
 
@@ -69,7 +69,7 @@ export const Empty: Story = {};
 
 /**
  * A signed-in user with `userNavigation` omitted or empty: the avatar is drawn and the user menu button is disabled.
- * Below 768px there is no such button: the mobile panel shows the name and email with no user entry.
+ * Below 768px there is no such button: the mobile panel shows the name, and the email if any, with no user entry.
  */
 export const UserWithoutUserNavigation: Story = {
   args: {
@@ -112,6 +112,28 @@ export const SignedOut: Story = {
   args: {
     navigation: defaultNavigation,
     userNavigation: defaultUserNavigation,
+  },
+};
+
+/** A user with no email, on a phone: the open mobile panel shows the name alone. */
+export const UserWithoutEmail: Story = {
+  args: {
+    navigation: defaultNavigation,
+    userNavigation: defaultUserNavigation,
+    user: { name: "Tom Cook" },
+  },
+  parameters: {
+    viewport: { options: { phone: { name: "Phone", styles: { width: "390px", height: "844px" } } } },
+  },
+  globals: { viewport: { value: "phone" } },
+  tags: ["!autodocs"],
+  play: async ({ canvas, userEvent }) => {
+    await expect(window.innerWidth).toBe(390);
+    await userEvent.click(canvas.getByRole("button", { name: "Open main menu" }));
+
+    const name = await canvas.findByText("Tom Cook");
+    await expect(name).toBeVisible();
+    await expect(name.parentElement?.children).toHaveLength(1);
   },
 };
 
