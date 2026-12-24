@@ -90,6 +90,7 @@ export function AlertsPage({
   favorites,
   onFavoriteChange,
   isLoading,
+  columnsFrom,
   className,
   // Accepted so that `useClientSideTransactions`'s result spreads onto the page, and kept off the div.
   facets: _facets,
@@ -214,6 +215,7 @@ export function AlertsPage({
               favorites={favorites}
               onFavoriteChange={onFavoriteChange}
               isLoading={isLoading}
+              columnsFrom={columnsFrom}
               className="h-full"
             />
           </div>

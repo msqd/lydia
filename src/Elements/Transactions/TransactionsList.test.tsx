@@ -1,8 +1,9 @@
 import { sampleTransactions } from "@msqd/lydia/Models/Transactions/transactions.samples";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { TransactionsList } from "./TransactionsList";
+import { TransactionsList, type TransactionsListProps } from "./TransactionsList";
 
 describe("TransactionsList", () => {
   it("renders the transactions it is given, with no title, search or filters of its own", () => {
@@ -96,5 +97,86 @@ describe("TransactionsList, a transaction with nothing recorded", () => {
     const [, row] = screen.getAllByRole("row");
     expect(within(row).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
     expect(within(row).queryByTestId(/status-badge/)).not.toBeInTheDocument();
+  });
+});
+
+describe("TransactionsList, columns chosen per width", () => {
+  const markup = (columnsFrom?: unknown) => {
+    const { container, unmount } = render(
+      <TransactionsList
+        transactions={sampleTransactions}
+        favorites={new Set([sampleTransactions[0]?.id ?? ""])}
+        onFavoriteChange={() => undefined}
+        columnsFrom={columnsFrom as TransactionsListProps["columnsFrom"]}
+      />,
+    );
+    const html = container.innerHTML;
+    unmount();
+    return html;
+  };
+
+  it.each([
+    ["missing", undefined],
+    ["null", null],
+    ["a string", "date"],
+    ["a number", 640],
+    ["a boolean", true],
+    ["an array", ["date"]],
+  ])("leaves the list's markup unchanged when the prop is %s", (_, value) => {
+    const unchanged = markup();
+
+    expect(markup(value)).toBe(unchanged);
+    expect(unchanged).not.toMatch(/@max-|@container|role="row"|role="gridcell"/);
+  });
+
+  it.each([
+    ["an unknown column", { flags: 640, bogus: 768 }],
+    ["an inherited key", Object.create({ date: 640 })],
+    ["a width as a string", { date: "640" }],
+    ["a width outside the set", { date: 800 }],
+    ["a null width", { date: null }],
+    ["a missing width", { date: undefined }],
+  ])("shows every column, as an empty object does, for %s", (_, value) => {
+    expect(markup(value)).toBe(markup({}));
+  });
+
+  it("states each column's width in CSS alone, so a server render holds it", () => {
+    const html = renderToStaticMarkup(
+      <TransactionsList
+        transactions={sampleTransactions}
+        columnsFrom={{ request: 640, response: 768, duration: 1024, date: 640 }}
+      />,
+    );
+    const table = new DOMParser().parseFromString(html, "text/html");
+    const classesOf = (cells: Iterable<Element>) => [...cells].map((cell) => cell.getAttribute("class") ?? "");
+
+    for (const cells of [table.querySelectorAll("thead th"), table.querySelectorAll("tbody tr:first-child td")]) {
+      const [request, response, duration, date] = classesOf(cells);
+      expect(request).toContain("@max-[640px]/transactions:hidden");
+      expect(response).toContain("@max-[768px]/transactions:hidden");
+      expect(duration).toContain("@max-[1024px]/transactions:hidden");
+      expect(date).toContain("@max-[640px]/transactions:hidden");
+    }
+  });
+
+  it("gives its placeholders the same columns as its rows", () => {
+    const { container } = render(<TransactionsList transactions={[]} isLoading columnsFrom={{ date: 768 }} />);
+
+    for (const row of container.querySelectorAll("tbody tr")) {
+      expect(row).toHaveAttribute("role", "row");
+      const cells = row.querySelectorAll("td");
+      expect(cells).toHaveLength(4);
+      expect(cells[3]?.getAttribute("class")).toContain("@max-[768px]/transactions:hidden");
+    }
+  });
+
+  it("keeps a table's roles when its rows are given explicit ones", () => {
+    render(<TransactionsList transactions={sampleTransactions} columnsFrom={{}} />);
+
+    const grid = screen.getByRole("grid");
+    expect(within(grid).getAllByRole("rowgroup")).toHaveLength(2);
+    expect(within(grid).getAllByRole("columnheader")).toHaveLength(4);
+    expect(within(grid).getAllByRole("row")).toHaveLength(sampleTransactions.length + 1);
+    for (const cell of grid.querySelectorAll("tbody td")) expect(cell).toHaveAttribute("role", "gridcell");
   });
 });
