@@ -12,8 +12,9 @@ the background, never use commands to start it, just ensures it builds.
 
 Always prefer scoped test runs/updates so that it does not conflict with other changes. Do not ignore "act(...)" warnings.
 
-Story tests run one at a time on a machine, scoped runs included. Every run of the `storybook` project waits for its turn:
-`flock -w 1800 /tmp/lydia-heavy.lock timeout 20m pnpm test:storybook <path>`.
+Story tests run one at a time on a machine. Every command that runs them, scoped or not (`pnpm test:storybook`,
+`pnpm test:all`, `make qa`...), waits for its turn: `flock -o /tmp/lydia-heavy.lock timeout 20m <command>`. Run it in the
+background: the wait has no limit. Exit code 124 means that the run was cut after 20 minutes: it is not a test result.
 
 A script that walks deployed stories fails on an error page or when the element it checks is missing, and each capture it
 takes is looked at before its result is reported.
@@ -41,7 +42,8 @@ descriptions, code comments or documentation.
 
 ## Experiments
 
-They go into every engineer and reviewer brief, and each acceptance record says how they were applied.
+Each rule below goes into every engineer and reviewer brief, and the PO's acceptance comment on a PR says how those that
+apply were followed.
 
 Since 0.12:
 
@@ -54,5 +56,5 @@ Since 0.13:
 
 - A change request that dictates a fix or a sentence names what it rests on (upstream doc, code, a run at the head).
   Without one, it states the problem only.
-- The simplify pass runs once per version, on the whole diff. After a round of fixes, only the audit and the
-  comprehensive review run again.
+- Among the three reviews of a whole version, the simplify pass runs once. After a round of fixes, the adversarial audit
+  and the comprehensive review run again, without it. The reviews of each PR do not change.
