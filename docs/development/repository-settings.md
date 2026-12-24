@@ -85,7 +85,8 @@ bodies=$(mktemp)
 for list in 'issues?state=all&' 'issues/comments?' 'pulls/comments?' 'comments?'; do
   gh api --paginate "repos/msqd/lydia/${list}per_page=100" --jq '.[].body' >>"$bodies" || echo FAILED
 done
-for n in $(gh api --paginate 'repos/msqd/lydia/pulls?state=all&per_page=100' --jq '.[].number'); do
+nums=$(gh api --paginate 'repos/msqd/lydia/pulls?state=all&per_page=100' --jq '.[].number') || echo FAILED
+for n in $(echo "$nums"); do
   gh api --paginate "repos/msqd/lydia/pulls/$n/reviews?per_page=100" --jq '.[].body' >>"$bodies" || echo FAILED
 done
 grep -F '<path of the image>' "$bodies"
