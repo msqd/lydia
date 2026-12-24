@@ -5,12 +5,18 @@ import { parseReleaseTag } from "./release-tag.ts";
 
 // Prints the tag the Storybook root documents: the highest release on origin/main, in the repository at the current
 // directory, whose version npm serves. Exits 1 if there is none, or if the registry could not tell.
+//
+// `node latest-release.mjs [<tag>]`: the release that deploys, if one does. The root is then never lower: npm served
+// that version a moment ago, so a "not found" is a replica that lags. A prerelease sets no such floor.
 const { name } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const isPublished = fileURLToPath(new URL("is-published.mjs", import.meta.url));
 
-const tags = execFileSync("git", ["tag", "--list", "v*", "--merged", "origin/main", "--sort=-version:refname"], {
+const own = process.argv[2];
+const floor = own && !parseReleaseTag(own)?.prerelease ? own : undefined;
+let tags = execFileSync("git", ["tag", "--list", "v*", "--merged", "origin/main", "--sort=-version:refname"], {
   encoding: "utf8",
 }).split("\n");
+if (floor) tags = tags.slice(0, tags.indexOf(floor) + 1);
 
 for (const tag of tags) {
   const release = parseReleaseTag(tag);
@@ -28,5 +34,7 @@ for (const tag of tags) {
   console.error(`::warning::${tag} is not on npm, skipped`);
 }
 
-console.error("::error::No release tag v<major>.<minor>.<patch> on main whose version npm serves");
+console.error(
+  `::error::No release tag v<major>.<minor>.<patch> on main${floor ? `, from ${floor} up,` : ""} whose version npm serves`,
+);
 process.exit(1);

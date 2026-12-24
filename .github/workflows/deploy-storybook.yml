@@ -51,27 +51,55 @@ jobs:
       actions: read
     env:
       NEXT_REF: ${{ inputs.release && 'main' || github.ref_name }}
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
-      # Its gates passed, unlike those of the newest commit of `main`, which may still run. The last one started, not the
-      # last one created: a re-run puts an older commit back under /next/. None found: the run fails and the site stays.
+      # The scripts that choose what to build come from the run's own commit, on `main` for whatever deploys: check-tag
+      # verified a release's. Never from the commit they choose. Full history for the tags and `origin/main`
+      - name: Checkout the commit of the run
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: run
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js for the scripts
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version-file: run/.nvmrc
+
+      # Its gates passed, unlike those of the newest commit of `main`, which may still run. No code of that commit runs
+      # before the script has checked it. None found: the run fails and the site stays.
       - name: Find the last commit deployed from main
         id: main
         if: inputs.release
+        working-directory: run
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          sha=$(gh run list --workflow deploy-storybook.yml --branch main --status success --limit 100 --json headSha,startedAt --jq 'max_by(.startedAt).headSha // empty')
-          [ -n "$sha" ] || { echo "::error::No successful deploy of main to build /next/ from"; exit 1; }
+          sha=$(node scripts/last-main-deploy.mjs)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-      # Full history for the release tags
+      # The highest v<major>.<minor>.<patch> tag on main whose version npm serves; on a release, never lower than its own.
+      # Registry unreachable: the run fails and the site stays.
+      - name: Find the latest release
+        id: release
+        working-directory: run
+        env:
+          NEXT_SHA: ${{ steps.main.outputs.sha || github.sha }}
+          OWN_TAG: ${{ inputs.release && github.ref_name || '' }}
+        run: |
+          tag=$(node scripts/latest-release.mjs "$OWN_TAG")
+          echo "Root documents $tag, /next/ documents $NEXT_REF at $NEXT_SHA"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - name: Checkout the commit for /next/
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.main.outputs.sha || github.sha }}
           path: next
-          fetch-depth: 0
           persist-credentials: false
 
       # Before setup-node: its pnpm cache needs pnpm on PATH
@@ -81,22 +109,12 @@ jobs:
           package_json_file: next/package.json
 
       # Caches only on a push to main, like the gates: a release restores no cache
-      - name: Set up Node.js
+      - name: Set up Node.js for the builds
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: next/.nvmrc
           cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'pnpm' || '' }}
           cache-dependency-path: next/pnpm-lock.yaml
-
-      # The highest v<major>.<minor>.<patch> tag on main whose version npm serves. Registry unreachable: the run fails and
-      # the site stays.
-      - name: Find the latest release
-        id: release
-        working-directory: next
-        run: |
-          tag=$(node scripts/latest-release.mjs)
-          echo "Root documents $tag, /next/ documents $NEXT_REF at $(git rev-parse HEAD)"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Checkout the latest release
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -126,9 +144,11 @@ jobs:
           cp -R next/storybook-static site/next
           find site -maxdepth 1 | sort
 
+      # One name per attempt: upload-artifact fails on a name the run already has, deploy-pages on two of the same name
       - name: Upload artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: ./site
 
   # Runs no repository code: it only deploys the artifact built above
@@ -150,3 +170,6 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          # Not this attempt's number: re-run alone, this job deploys what an earlier attempt uploaded
+          artifact_name: ${{ needs.build.outputs.artifact }}

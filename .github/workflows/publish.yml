@@ -9,10 +9,12 @@ on:
 permissions:
   contents: read
 
-# Tags publish one after the other; a queued run is never cancelled by a newer one in flight
+# Tags publish one after the other, and a queued run is not cancelled by a newer one (`queue: max`, up to 100). A run holds
+# the group until its Storybook deploy is done
 concurrency:
   group: publish
   cancel-in-progress: false
+  queue: max
 
 jobs:
   check-tag:

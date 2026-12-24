@@ -116,7 +116,7 @@ describe("a tag against the package version", () => {
 });
 
 describe("the release at the Storybook root", () => {
-  const latestRelease = () => run(process.execPath, "scripts/latest-release.mjs");
+  const latestRelease = (...own: string[]) => run(process.execPath, "scripts/latest-release.mjs", ...own);
 
   function tagOnMain(...tags: string[]): void {
     for (const tag of tags) git("tag", tag);
@@ -177,5 +177,38 @@ describe("the release at the Storybook root", () => {
     registry([]);
 
     expect(latestRelease()).toMatchObject({ status: 1, stdout: "" });
+  });
+
+  describe("on a release", () => {
+    it("fails when npm does not serve the release's own version yet, rather than falling back to an older one", () => {
+      tagOnMain("v0.12.0", "v0.13.0");
+      registry(["0.12.0"]);
+
+      const { status, stdout, stderr } = latestRelease("v0.13.0");
+
+      expect({ status, stdout }).toEqual({ status: 1, stdout: "" });
+      expect(stderr).toContain("from v0.13.0 up");
+    });
+
+    it("fails when its own tag is not on main", () => {
+      tagOnMain("v0.12.0");
+      registry(["0.12.0", "0.13.0"]);
+
+      expect(latestRelease("v0.13.0")).toMatchObject({ status: 1, stdout: "" });
+    });
+
+    it.each([
+      ["its own version", "v0.13.0", ["0.12.0", "0.13.0"], "v0.13.0"],
+      ["its own version, below one that npm does not serve", "v0.12.0", ["0.12.0"], "v0.12.0"],
+      ["a higher version, for a backport", "v0.12.0", ["0.12.0", "0.13.0"], "v0.13.0"],
+      ["the highest release, for a prerelease", "v0.14.0-rc.1", ["0.12.0", "0.14.0-rc.1"], "v0.12.0"],
+      // What the workflow passes on a push to main
+      ["the highest release, for a run with no version of its own", "", ["0.12.0"], "v0.12.0"],
+    ])("is %s", (_case, own, served, root) => {
+      tagOnMain("v0.12.0", "v0.13.0", "v0.14.0-rc.1");
+      registry(served);
+
+      expect(latestRelease(own)).toMatchObject({ status: 0, stdout: `${root}\n` });
+    });
   });
 });
