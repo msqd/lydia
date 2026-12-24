@@ -95,6 +95,13 @@ describe("stackApart", () => {
 
     expect([result.length, result[0], result[1], result[count - 1]]).toEqual([count, 50, 74, 50 + 24 * (count - 1)]);
   });
+
+  it("places the other boxes of a sparse column as if the hole were not there", () => {
+    // biome-ignore lint/suspicious/noSparseArray: a sparse `topology` column gives sparse tops
+    const [first, , last] = stackApart([145, , 145] as number[], 70, 95);
+
+    expect([first, last]).toEqual([97.5, 192.5]);
+  });
 });
 
 describe("stackBoxes", () => {

@@ -15,20 +15,21 @@ export const layoutTop = 50;
  * @returns the new tops, in the order of `tops`.
  */
 export function stackApart(tops: number[], height: number, step: number): number[] {
-  const order = tops.map((_, i) => i).sort((a, b) => tops[a] - tops[b]);
-  // A group is the boxes `order[start]` to `order[end - 1]`, from the highest.
-  type Group = { start: number; end: number; sum: number };
+  // `flatMap` skips the holes of a sparse array.
+  const order = tops.flatMap((top, index) => ({ top, index })).sort((a, b) => a.top - b.top);
+  // A group is the boxes `order[start]` to `order[end - 1]`, from the highest, whose top is `first`.
+  type Group = { start: number; end: number; sum: number; first: number };
   // A box alone is its own floor, so it stays.
-  const topOf = ({ start, end, sum }: Group) =>
-    Math.max(Math.min(layoutTop, tops[order[start]]), sum / (end - start) - (step * (end - start - 1)) / 2);
+  const topOf = ({ start, end, sum, first }: Group) =>
+    Math.max(Math.min(layoutTop, first), sum / (end - start) - (step * (end - start - 1)) / 2);
   const bottomOf = (group: Group) => topOf(group) + step * (group.end - group.start - 1) + height;
 
   const groups: Group[] = [];
-  for (const [position, index] of order.entries()) {
-    let group: Group = { start: position, end: position + 1, sum: tops[index] };
+  for (const [position, { top }] of order.entries()) {
+    let group: Group = { start: position, end: position + 1, sum: top, first: top };
     let above = groups.at(-1);
     while (above && topOf(group) < bottomOf(above)) {
-      group = { start: above.start, end: group.end, sum: above.sum + group.sum };
+      group = { start: above.start, end: group.end, sum: above.sum + group.sum, first: above.first };
       groups.pop();
       above = groups.at(-1);
     }
@@ -37,8 +38,8 @@ export function stackApart(tops: number[], height: number, step: number): number
 
   const result = [...tops];
   for (const group of groups) {
-    for (let position = group.start; position < group.end; position++) {
-      result[order[position]] = topOf(group) + step * (position - group.start);
+    for (const [offset, { index }] of order.slice(group.start, group.end).entries()) {
+      result[index] = topOf(group) + step * offset;
     }
   }
   return result;
@@ -51,9 +52,10 @@ export function stackBoxes(boxes: Array<{ y: number }>, height: number, step: nu
     height,
     step,
   );
-  boxes.forEach((box, i) => {
-    box.y = tops[i];
-  });
+  for (const [i, top] of tops.entries()) {
+    const box = boxes[i];
+    if (box) box.y = top;
+  }
 }
 
 /**

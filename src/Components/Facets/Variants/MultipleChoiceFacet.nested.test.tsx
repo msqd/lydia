@@ -291,6 +291,12 @@ describe("nested values: transitions", () => {
     expect(written()).toEqual(["4", "-422"]);
   });
 
+  it("class minus codes, press the second cross: that code is included again", () => {
+    const { written } = renderFacet(["4", "-404", "-422"]);
+    fireEvent.click(screen.getByRole("button", { name: "Include 422 again" }));
+    expect(written()).toEqual(["4", "-404"]);
+  });
+
   it("class minus codes, include the last excluded code: whole class", () => {
     const { written } = renderFacet(["4", "-404"]);
     fireEvent.click(screen.getByRole("button", { name: "Include 404 again" }));

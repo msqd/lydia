@@ -18,19 +18,19 @@ const clamp = (value: number, min: number, max: number): number => Math.min(max,
 /** A number, a percentage of `percentScale`, or `none` (0), clamped to `[min, max]`; `undefined` if unparseable. */
 function parseComponent(raw: string, percentScale: number, min: number, max: number): number | undefined {
   if (raw.toLowerCase() === "none") return clamp(0, min, max);
-  const match = PLAIN_OR_PERCENT.exec(raw);
-  if (!match) return undefined;
-  const value = Number.parseFloat(match[1]);
-  return clamp(match[2] ? (value / 100) * percentScale : value, min, max);
+  const [, number, percent] = PLAIN_OR_PERCENT.exec(raw) ?? [];
+  if (number === undefined) return undefined;
+  const value = Number.parseFloat(number);
+  return clamp(percent ? (value / 100) * percentScale : value, min, max);
 }
 
 /** A hue in degrees, from a number (degrees), an angle with its unit, or `none` (0); `undefined` if unparseable. */
 function parseHue(raw: string): number | undefined {
   if (raw.toLowerCase() === "none") return 0;
-  const match = ANGLE.exec(raw);
-  if (!match) return undefined;
-  const unit = (match[2]?.toLowerCase() ?? "deg") as keyof typeof DEGREES_PER_UNIT;
-  return Number.parseFloat(match[1]) * DEGREES_PER_UNIT[unit];
+  const [, angle, rawUnit] = ANGLE.exec(raw) ?? [];
+  if (angle === undefined) return undefined;
+  const unit = (rawUnit?.toLowerCase() ?? "deg") as keyof typeof DEGREES_PER_UNIT;
+  return Number.parseFloat(angle) * DEGREES_PER_UNIT[unit];
 }
 
 const toGamma = (linear: number): number => {
@@ -66,10 +66,9 @@ export function toEchartsColor(value: string): string | undefined {
   if (UNSUPPORTED.test(color)) return undefined;
   if (!OKLCH_START.test(color)) return color;
 
-  const match = OKLCH.exec(color);
-  if (!match) return undefined;
+  const [, rawLightness, rawChroma, rawHue, rawAlpha] = OKLCH.exec(color) ?? [];
+  if (rawLightness === undefined || rawChroma === undefined || rawHue === undefined) return undefined;
 
-  const [, rawLightness, rawChroma, rawHue, rawAlpha] = match;
   const lightness = parseComponent(rawLightness, 1, 0, 1);
   const chroma = parseComponent(rawChroma, 0.4, 0, Number.POSITIVE_INFINITY);
   const hue = parseHue(rawHue);

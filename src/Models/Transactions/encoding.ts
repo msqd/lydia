@@ -60,7 +60,7 @@ export function parseStatusSelection(values: string[]): StatusSelection {
   });
 
   const classes = tokens.filter((token) => token.length === 1);
-  const beside = (code: string) => classes.includes(code[0]);
+  const beside = (code: string) => classes.some((statusClass) => code.startsWith(statusClass));
 
   return {
     classes,

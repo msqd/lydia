@@ -49,6 +49,7 @@ export class ChartTooltipFormatter {
    */
   static formatSplitBarsTooltip(params: SplitTooltipParams[]): string {
     const [countSerie, errorsSerie, cachedSerie] = params;
+    if (!countSerie) throw new TypeError("An axis tooltip needs at least one series");
 
     return ChartTooltipFormatter.formatTooltipFromData({
       name: countSerie.name,
@@ -64,14 +65,16 @@ export class ChartTooltipFormatter {
    * @returns HTML, with every interpolated input escaped
    */
   static formatUnifiedBarsTooltip(params: SplitTooltipParams[], data: OverviewTransaction[]): string {
-    const dataIndex = params[0]?.dataIndex;
-    if (dataIndex === undefined || !data[dataIndex]) {
-      return `<strong>${escapeTooltipHtml(params[0]?.name || "Unknown")}</strong><br/><small>No data available</small>`;
+    const [first] = params;
+    const dataIndex = first?.dataIndex;
+    const point = dataIndex === undefined ? undefined : data[dataIndex];
+    if (!first || !point) {
+      return `<strong>${escapeTooltipHtml(first?.name || "Unknown")}</strong><br/><small>No data available</small>`;
     }
 
-    const { count, errors, cached } = data[dataIndex];
+    const { count, errors, cached } = point;
 
-    return `<strong>${escapeTooltipHtml(params[0].name)}</strong><br/>${ChartTooltipFormatter.formatBreakdown({ count, errors, cached })}`;
+    return `<strong>${escapeTooltipHtml(first.name)}</strong><br/>${ChartTooltipFormatter.formatBreakdown({ count, errors, cached })}`;
   }
 
   /**
