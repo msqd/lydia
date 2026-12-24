@@ -27,9 +27,20 @@ export interface HistorySectionProps {
   transactions: OverviewData;
   /** Per-endpoint history for the selected range. */
   endpoints: HistoryEndpoint[];
+  /**
+   * Labels the day and month buckets (`7d`, `1m`, `1y`) in UTC, for data whose days start at midnight UTC;
+   * a `datetime` with a time needs `Z` or an offset.
+   */
+  utcDays?: boolean;
 }
 
-export const HistorySection = ({ timeRange, onTimeRangeChange, transactions, endpoints }: HistorySectionProps) => {
+export const HistorySection = ({
+  timeRange,
+  onTimeRangeChange,
+  transactions,
+  endpoints,
+  utcDays,
+}: HistorySectionProps) => {
   return (
     <>
       <div className="flex justify-end my-2">
@@ -38,13 +49,13 @@ export const HistorySection = ({ timeRange, onTimeRangeChange, transactions, end
       </div>
 
       <Card className="mb-4">
-        <TransactionsHistoryView title="Transactions" data={transactions} />
+        <TransactionsHistoryView title="Transactions" data={transactions} utcDays={utcDays} />
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {endpoints.map((endpoint) => (
           <Card key={endpoint.name}>
-            <TransactionsHistoryView title={endpoint.name} data={endpoint.data} />
+            <TransactionsHistoryView title={endpoint.name} data={endpoint.data} utcDays={utcDays} />
           </Card>
         ))}
       </div>

@@ -2,7 +2,8 @@
  * Locale-aware formatting of dates, counts, percents, durations and file sizes.
  *
  * Internal: neither the `Models` barrel nor the package root exports it. Every function is pure and takes an optional
- * `locale`; without it, the browser default applies. Dates use the viewer's time zone.
+ * `locale`; without it, the browser default applies. Dates use the viewer's time zone unless `options` set
+ * `timeZone`.
  */
 
 /** Shown in place of a value that cannot be formatted. */
@@ -32,8 +33,8 @@ const unit = (locale: string | undefined, name: string, value: number, fractionD
 const DEFAULT_DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "medium" };
 
 /**
- * A date and time, `medium` style, in the viewer's time zone; the locale sets 12 h or 24 h. `options` replace the
- * style (chart axes). An unparsable date gives `—`.
+ * A date and time, `medium` style, in the viewer's time zone unless `options` set `timeZone`; the locale sets 12 h or
+ * 24 h. `options` replace the style (chart axes). An unparsable date gives `—`.
  */
 export function formatDateTime(
   value: Date | string | number,

@@ -12,6 +12,11 @@ export interface TransactionsHistoryViewProps {
   data: OverviewData;
   title?: string;
   className?: string;
+  /**
+   * Labels the day and month buckets (`7d`, `1m`, `1y`) in UTC, for data whose days start at midnight UTC;
+   * a `datetime` with a time needs `Z` or an offset.
+   */
+  utcDays?: boolean;
 }
 
 // The icon, next to the label, is what tells states apart without colour.
@@ -37,7 +42,7 @@ const formatErrorRate = (rate: number, health: EndpointHealth): string => {
 
 const NOT_AVAILABLE = "n/a";
 
-export const TransactionsHistoryView = ({ data, title, className }: TransactionsHistoryViewProps) => {
+export const TransactionsHistoryView = ({ data, title, className, utcDays }: TransactionsHistoryViewProps) => {
   const health = endpointHealth(data);
   const hasTraffic = health !== "no-traffic";
   const meanTpdex = Math.trunc(data.meanTpdex);
@@ -81,7 +86,7 @@ export const TransactionsHistoryView = ({ data, title, className }: Transactions
           </dl>
         </div>
         <div className="grow h-full">
-          <TransactionsChart data={data.transactions} timeRange={data.timeRange} />
+          <TransactionsChart data={data.transactions} timeRange={data.timeRange} utcDays={utcDays} />
         </div>
       </div>
     </div>
