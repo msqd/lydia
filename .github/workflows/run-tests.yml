@@ -1,12 +1,12 @@
 name: Run Tests
 
-# A push to main or a `v*` tag runs it through deploy-storybook.yml, whose build waits on it
+# A push to main runs it through deploy-storybook.yml, whose build waits on it; a `v*` tag through publish.yml
 on:
   pull_request:
     branches: [ main ]
   # Allow manual triggering
   workflow_dispatch:
-  # Reused as the gates of the npm publish workflow, of the Storybook deploy, and by the weekly run
+  # Reused as the gates of the npm publish workflow, of the Storybook deploy of main, and by the weekly run
   workflow_call:
     inputs:
       upload-package:
