@@ -639,4 +639,20 @@ describe("TransactionsListPage filters card props", () => {
     expect(screen.queryByRole("button", { name: "24 h" })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /GET/ })).not.toBeInTheDocument();
   });
+
+  it("passes the time precision to the sidebar", () => {
+    render(
+      <TransactionsListPage
+        {...driven}
+        transactions={sampleTransactions}
+        filtersOpen
+        onFiltersOpenChange={() => undefined}
+        visibleFacets={["time"]}
+        timePrecision="hour"
+      />,
+    );
+
+    // Hour precision offers the presets by default; day precision offers none.
+    expect(screen.getByRole("button", { name: "24 h" })).toBeInTheDocument();
+  });
 });

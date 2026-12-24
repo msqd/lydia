@@ -72,6 +72,35 @@ export const CustomPlaceholders: Story = {
   },
 };
 
+export const DayPresets: Story = {
+  args: { ...defaultArgs, presets: ["7d", "30d"], filters: { dateRange: { preset: "7d" } } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("button", { name: "7 d", pressed: true })).toBeVisible();
+  },
+};
+
+export const HourPrecision: Story = {
+  args: {
+    ...defaultArgs,
+    precision: "hour",
+    startDatePlaceholder: undefined,
+    endDatePlaceholder: undefined,
+    filters: { dateRange: { preset: "custom", startDate: "2026-12-21T08:00", endDate: "2026-12-22T18:00" } },
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-64">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: "Custom", pressed: true })).toBeVisible();
+    await expect(canvas.getByLabelText("End date and time")).toHaveValue("2026-12-22T18:00");
+  },
+};
+
 export const InteractiveExample: Story = {
   render: (args) => {
     const { filters, handleFilterChange } = useFacetState();

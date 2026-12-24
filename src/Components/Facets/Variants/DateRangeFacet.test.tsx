@@ -317,4 +317,22 @@ describe("DateRangeFacet presets and hour precision", () => {
     expect(html).toContain('aria-pressed="true"');
     expect(html).not.toContain("2026");
   });
+
+  it.each([
+    ["with its dates", { startDate: "2026-12-04T14:00", endDate: "2026-12-05T09:00" }],
+    ["as from and to alone", {}],
+  ])("without the new props, shows the days of a stored hour range %s, and an edit keeps days", (_name, dates) => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = "Europe/Paris";
+    const spy = vi.fn();
+    const time = { ...dates, preset: "custom", from: "2026-12-04T14:00:00+01:00", to: "2026-12-05T09:00:00+01:00" };
+    render(<Controlled initial={{ time }} spy={spy} />);
+
+    expect(screen.getByLabelText("Start date")).toHaveValue("2026-12-04");
+    expect(screen.getByLabelText("End date")).toHaveValue("2026-12-05");
+    fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2026-12-08" } });
+
+    expect(spy.mock.lastCall?.[0].time).toEqual({ startDate: "2026-12-04", endDate: "2026-12-08" });
+    process.env.TZ = originalTimeZone;
+  });
 });

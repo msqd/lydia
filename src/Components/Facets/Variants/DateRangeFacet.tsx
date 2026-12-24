@@ -68,11 +68,8 @@ export function DateRangeFacet({
 
   // Get current date range value
   const stored = readDates(filters, name);
-  const dateRange = {
-    startDate: "",
-    endDate: "",
-    ...Object.fromEntries(fields.flatMap((field) => (stored[field] ? [[field, stored[field]]] : []))),
-  } as DateRange;
+  // All of them, even where only the dates are kept: `from` and `to` are what applies, so what is shown.
+  const dateRange = { startDate: "", endDate: "", ...stored } as DateRange;
 
   // A preset alone filters too
   const hasActiveFilters = ALL_FIELDS.some((field) => Boolean(stored[field]));
