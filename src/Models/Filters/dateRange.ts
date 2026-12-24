@@ -37,7 +37,8 @@ export interface DateRange {
   preset?: DatePresetKey | "custom";
   /**
    * Start of the range, ISO 8601 with the local offset. Set when presets are shown, at hour precision, or
-   * when the edited value carried `preset`, `from` or `to`, and left out when the range is empty or reversed.
+   * when the edited value carried `preset`, `from` or `to`. Left out when the range is empty or reversed, and
+   * while a year is half typed (`0202`).
    */
   from?: string;
   /** End of the range, exclusive: the range is `[from, to)`. Same form as `from`. */

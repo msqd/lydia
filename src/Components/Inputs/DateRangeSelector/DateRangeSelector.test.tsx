@@ -1481,13 +1481,12 @@ describe("DateRangeSelector shows the range that applies", () => {
     expect(last()).toMatchObject({ from: "2026-12-21T02:00:00-05:00", to: "2026-12-21T05:00:00-05:00" });
   });
 
-  it("leaves a year being typed in the input", () => {
+  it("leaves a year of five digits in the input, without bounds", () => {
     const last = open("Europe/Paris", paris, { precision: "day" });
 
-    type(end(), "0002-12-22");
-    expect(end()).toHaveValue("0002-12-22");
-    expect(last().from).toBeUndefined();
-    expect(last().to).toBeUndefined();
+    type(end(), "20265-12-22");
+    expect(end()).toHaveValue("20265-12-22");
+    expect(last()).toEqual({ startDate: "2026-12-21", endDate: "20265-12-22", preset: "custom" });
   });
 
   it.each([
@@ -1544,84 +1543,87 @@ describe("DateRangeSelector shows the range that applies", () => {
     expect(last()).toMatchObject({ startDate: "2026-02-28", to: "2026-03-09T00:00:00-04:00" });
   });
 
-  // What a `datetime-local` input reports as 2025 is typed over 2026, key by key.
-  const years = ["0002", "0020", "0202", "2025"];
-  const december = custom("2026-12-21", "2026-12-22", "2026-12-21T00:00:00+01:00", "2026-12-23T00:00:00+01:00");
-  const atPrecision = (precision: "day" | "hour", bound: "startDate" | "endDate", year: string) => {
-    const day = `${year}-12-${bound === "startDate" ? "21" : "22"}`;
-    return precision === "day" ? day : `${day}T${bound === "startDate" ? "09" : "17"}:00`;
-  };
-
-  /** Types a year over a bound, and answers what each key leaves: the input, the value and the error. */
-  const typeYear = (precision: "day" | "hour", bound: "startDate" | "endDate", store = (range: DateRange) => range) => {
-    const stored =
-      precision === "day"
-        ? december
-        : custom("2026-12-21T09:00", "2026-12-22T17:00", "2026-12-21T09:00:00+01:00", "2026-12-22T17:00:00+01:00");
-    const spy = vi.fn<(range: DateRange) => void>();
-    const Consumer = () => {
-      const [range, setRange] = useState(store(stored));
-      return (
-        <DateRangeSelector
-          precision={precision}
-          presets={["24h"]}
-          value={range}
-          onChange={(next) => {
-            spy(next);
-            setRange(store(next));
-          }}
-        />
-      );
+  describe("a year typed key by key", () => {
+    // What an input reports as 2025 is typed over 2026.
+    const years = ["0002", "0020", "0202", "2025"];
+    const ranges = {
+      day: custom("2026-12-21", "2026-12-22", "2026-12-21T00:00:00+01:00", "2026-12-23T00:00:00+01:00"),
+      hour: custom("2026-12-21T09:00", "2026-12-22T17:00", "2026-12-21T09:00:00+01:00", "2026-12-22T17:00:00+01:00"),
     };
-    const view = render(<Consumer />);
-    const input = bound === "startDate" ? start : end;
-    const steps = years.map((year) => {
-      type(input(), atPrecision(precision, bound, year));
-      return {
-        shown: (input() as HTMLInputElement).value,
-        value: spy.mock.lastCall?.[0] as DateRange,
-        error: screen.queryByText(/after|valid date range/)?.textContent ?? "",
-      };
-    });
-    view.unmount();
-    return steps;
-  };
-
-  it.each(["startDate", "endDate"] as const)("keeps a year being typed over the %s, as at day precision", (bound) => {
-    process.env.TZ = "Europe/Paris";
-    const days = typeYear("day", bound);
-    const hours = typeYear("hour", bound);
-    const transactions = ["2025-12-22T12:00:00+01:00", "2026-12-21T12:00:00+01:00", "2027-01-01T12:00:00+01:00"].map(
-      (timestamp) => ({ id: timestamp, timestamp }) as Transaction,
+    const consumers: Record<string, (range: DateRange) => DateRange> = {
+      "every field": (range) => range,
+      // As "Keeping the time filter" does in `TransactionsListPage.mdx`.
+      "the bounds, else the dates": ({ from, to, ...dates }) =>
+        from && to ? ({ preset: "custom", from, to } as DateRange) : dates,
+      "the dates alone": ({ startDate, endDate }) => ({ startDate, endDate }),
+    };
+    const invalid = "Enter a valid date range";
+    const reversed = "Start date cannot be after end date";
+    const cases = (["day", "hour"] as const).flatMap((precision) =>
+      Object.keys(consumers).flatMap((consumer) => [
+        { precision, consumer, field: "startDate" as const, errors: [invalid, invalid, "", ""] },
+        { precision, consumer, field: "endDate" as const, errors: [reversed, reversed, reversed, reversed] },
+      ]),
     );
-    const matched = (time: DateRange) => filterTransactions(transactions, { filters: { time: { ...time } } });
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const transactions = ["2025-12-22T12:00:00+01:00", "2026-12-21T12:00:00+01:00", "2027-01-01T12:00:00+01:00"].map(
+      (timestamp) => ({ id: timestamp.slice(0, 4), timestamp }) as Transaction,
+    );
 
-    expect(hours.map((step) => step.shown)).toEqual(years.map((year) => atPrecision("hour", bound, year)));
-    expect(hours.map((step) => step.error)).toEqual(days.map((step) => step.error));
-    for (const [index, { value }] of hours.slice(0, 3).entries()) {
-      expect(value).not.toHaveProperty("from");
-      expect(value).not.toHaveProperty("to");
-      // The other bound stands for itself at both precisions, so only the typed one is compared.
-      const edge = bound === "startDate" ? "from" : "to";
-      const day = days[index].value;
-      expect(resolveDateRange(value)[edge]?.slice(0, 4)).toBe(resolveDateRange(day)[edge]?.slice(0, 4));
-      expect(matched(value)).toEqual(matched(day));
-    }
-  });
-
-  it.each(["startDate", "endDate"] as const)(
-    "leaves a consumer that stores preset, from and to alone as at day precision, a year typed over the %s",
-    (bound) => {
+    it.each(cases)("$field at $precision precision, stored as $consumer", ({ precision, consumer, field, errors }) => {
       process.env.TZ = "Europe/Paris";
-      const alone = ({ preset, from, to }: DateRange) => ({ preset, from, to }) as DateRange;
-      const days = typeYear("day", bound, alone);
-      const hours = typeYear("hour", bound, alone);
+      // An unusable range is reported there.
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const stored = ranges[precision];
+      const store = consumers[consumer];
+      let emitted = stored;
+      const Consumer = () => {
+        const [range, setRange] = useState(store(stored));
+        const handleChange = (next: DateRange) => {
+          emitted = next;
+          setRange(store(next));
+        };
+        return <DateRangeSelector precision={precision} presets={["24h"]} value={range} onChange={handleChange} />;
+      };
+      render(<Consumer />);
 
-      expect(hours.map((step) => step.shown === "")).toEqual(days.map((step) => step.shown === ""));
-      expect(hours.map((step) => step.error)).toEqual(days.map((step) => step.error));
-    },
-  );
+      for (const [index, year] of years.entries()) {
+        const typed = { ...stored, [field]: stored[field].replace("2026", year) };
+        type(field === "startDate" ? start() : end(), typed[field]);
+
+        expect(start()).toHaveValue(typed.startDate);
+        expect(end()).toHaveValue(typed.endDate);
+        expect(screen.queryByText(/after|valid date range/)?.textContent ?? "").toBe(errors[index]);
+        const complete = year === "2025" && field === "startDate";
+        const { startDate, endDate, preset } = typed;
+        expect(emitted).toEqual(
+          complete ? { ...typed, from: stored.from?.replace("2026", year) } : { startDate, endDate, preset }, // half typed, or an end before the start
+        );
+        const matched = filterTransactions(transactions, { filters: { time: { ...store(emitted) } } });
+        expect(matched.map(({ id }) => id)).toEqual(complete ? ["2025", "2026"] : []);
+      }
+    });
+
+    it.each(["day", "hour"] as const)(
+      "emits no bounds while the other input holds a half-typed year, %s",
+      (precision) => {
+        const stored = ranges[precision];
+        const last = open("Europe/Paris", stored, { precision });
+        const halfTyped = (date: string) => date.replace("2026", "0202");
+
+        type(start(), halfTyped(stored.startDate));
+        type(end(), stored.endDate.replace("-22", "-25"));
+        expect(last()).toEqual({
+          startDate: halfTyped(stored.startDate),
+          endDate: stored.endDate.replace("-22", "-25"),
+          preset: "custom",
+        });
+
+        type(end(), halfTyped(stored.endDate));
+        type(start(), "");
+        expect(last()).toEqual({ startDate: "", endDate: halfTyped(stored.endDate), preset: "custom" });
+      },
+    );
+  });
 
   it.each(["2026-12-05T10:00", ""])("shows the typed dates, %j first, beside a preset key", (startDate) => {
     open("Europe/Paris", { ...paris, startDate, endDate: "2026-12-05T12:00", preset: "24h" }, { presets: [] });

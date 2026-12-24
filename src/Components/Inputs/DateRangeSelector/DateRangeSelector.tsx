@@ -255,14 +255,17 @@ export function DateRangeSelector({
 
   /**
    * The bounds of an edited range. The bound left untouched stays the stored one, which its input shows floored
-   * to the hour or to the day: reading it back from the input would move it.
+   * to the hour or to the day: reading it back from the input would move it. A year still typed gives no bounds.
    */
   const editedBounds = (field: "startDate" | "endDate", startDate: string, endDate: string) => {
+    if ([startDate, endDate].some(stillTyped)) {
+      return {};
+    }
     if (!(showsBounds && startDate && endDate)) {
       return resolveDateRange({ startDate, endDate });
     }
     const edited = resolveDateRange(field === "startDate" ? { startDate } : { endDate });
-    // A date still being typed (year `0002`) resolves to nothing: the stored bound must not bring the old one back.
+    // A date out of range (year `20265`) resolves to nothing: the stored bound must not bring the old one back.
     return edited.from || edited.to ? resolveDateRange({ ...stored, ...edited }) : {};
   };
 
@@ -278,8 +281,7 @@ export function DateRangeSelector({
     const bound = precision === "hour" ? floorInputToHour(typed) : typed;
     const startDate = field === "startDate" ? bound : shown.startDate;
     const endDate = field === "endDate" ? bound : shown.endDate;
-    const typing = precision === "hour" && [startDate, endDate].some(stillTyped);
-    onChange?.({ startDate, endDate, preset: "custom", ...(typing ? {} : editedBounds(field, startDate, endDate)) });
+    onChange?.({ startDate, endDate, preset: "custom", ...editedBounds(field, startDate, endDate) });
   };
 
   const selectPreset = (key: DatePresetKey) => {
