@@ -9,14 +9,56 @@ export const hatchToken = "--color-chart-incomplete";
 /** `partial` comes from the consumer: only `true` flags a bucket. */
 export const isIncomplete = (bucket: OverviewTransaction | undefined): boolean => bucket?.partial === true;
 
-/** The `Dropped <kind>: <count>` lines. `dropped` comes from the consumer: what is not a count by kind is left out. */
+/** The drop lines that keep the tooltip inside the 300 px chart. */
+const maxDroppedLines = 6;
+/** More of a kind's name than one line can show: what is past it never reaches the page. */
+const maxKindLength = 100;
+
+const cutKind = (kind: string): string => {
+  if (kind.length <= maxKindLength) return kind;
+  // By code point, so that no surrogate pair is cut in half.
+  const start = Array.from(kind.slice(0, 2 * maxKindLength + 1));
+  return start.length <= maxKindLength ? kind : `${start.slice(0, maxKindLength).join("")}…`;
+};
+
+// Past the safe integers the digits mean nothing, and they would take many lines.
+const formatDropCount = (count: number): string =>
+  count > Number.MAX_SAFE_INTEGER
+    ? new Intl.NumberFormat(undefined, { notation: "scientific" }).format(count)
+    : formatCount(count);
+
+/** A kind and a count this short fit one line in any glyphs they can hold: they stay plain text. */
+const fitsOneLine = (kind: string, count: string): boolean => /^[a-z0-9_-]{1,12}$/.test(kind) && count.length <= 9;
+
+/** One line whatever the kind: a name that may not fit shrinks to an ellipsis, and the count stays whole. */
+function formatDropLine([kind, count]: [string, number]): string {
+  const value = formatDropCount(count);
+  if (fitsOneLine(kind, value)) return `<br/>Dropped ${escapeTooltipHtml(kind)}: ${escapeTooltipHtml(value)}`;
+
+  return (
+    '<br/><span style="display:inline-flex;max-width:100%"><span style="white-space:pre">Dropped </span>' +
+    `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeTooltipHtml(cutKind(kind))}</span>` +
+    `<span style="white-space:pre">: ${escapeTooltipHtml(value)}</span></span>`
+  );
+}
+
+/**
+ * The `Dropped <kind>: <count>` lines. `dropped` comes from the consumer: what is not a count by kind is left out.
+ * When the kinds do not all fit, those with the largest counts stay, in the consumer's order, above `and N more`.
+ */
 function formatDropped(dropped: unknown): string {
   if (typeof dropped !== "object" || dropped === null || Array.isArray(dropped)) return "";
 
-  return Object.entries(dropped)
-    .filter(([kind, count]) => kind.trim() !== "" && Number.isInteger(count) && count >= 0)
-    .map(([kind, count]) => `<br/>Dropped ${escapeTooltipHtml(kind)}: ${escapeTooltipHtml(formatCount(count))}`)
-    .join("");
+  const entries = Object.entries(dropped).filter(
+    (entry): entry is [string, number] => entry[0].trim() !== "" && Number.isInteger(entry[1]) && entry[1] >= 0,
+  );
+  if (entries.length <= maxDroppedLines) return entries.map(formatDropLine).join("");
+
+  // The sort is stable: of two equal counts, the earlier one stays.
+  const largest = new Set([...entries].sort((a, b) => b[1] - a[1]).slice(0, maxDroppedLines - 1));
+  const shown = entries.filter((entry) => largest.has(entry));
+
+  return `${shown.map(formatDropLine).join("")}<br/>and ${formatCount(entries.length - shown.length)} more`;
 }
 
 /**
@@ -30,7 +72,7 @@ export function formatIncompleteTooltip(name: string, bucket: OverviewTransactio
       ? `<strong>${escapeTooltipHtml(name)}</strong><br/><small>No transactions recorded</small>`
       : tooltip;
 
-  // A long kind wraps instead of widening the tooltip past the chart. `max-content` keeps the width the same
+  // The text wraps instead of widening the tooltip past the chart. `max-content` keeps the width the same
   // wherever ECharts places the tooltip.
   return (
     `${body}<hr style="margin:4px 0;border:0;border-top:1px solid #e5e7eb"/>` +

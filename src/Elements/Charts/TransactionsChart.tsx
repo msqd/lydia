@@ -105,8 +105,11 @@ export const TransactionsChart = ({ data, timeRange, utcDays }: TransactionsChar
         confine: true,
         formatter: (params: DefaultLabelFormatterCallbackParams[] & SplitTooltipParams[]) => {
           const tooltip = formatter(params);
-          const bucket = data[params[0]?.dataIndex ?? -1];
-          return bucket && isIncomplete(bucket) ? formatIncompleteTooltip(params[0].name, bucket, tooltip) : tooltip;
+          const [first] = params;
+          const bucket = data[first?.dataIndex ?? -1];
+          return first && bucket && isIncomplete(bucket)
+            ? formatIncompleteTooltip(first.name, bucket, tooltip)
+            : tooltip;
         },
       },
       // Last: the split bars' formatter reads its series by position.

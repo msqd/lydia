@@ -316,7 +316,7 @@ export const IncompleteThinBarsNarrow: Story = {
   play: thinPlay,
 };
 
-/** A kind name as long as a consumer may send it wraps inside the tooltip. */
+/** A kind name as long as a consumer may send it ends with an ellipsis, on one line, its count whole. */
 export const IncompleteLongKind: Story = {
   args: {
     data: incompleteData(24, 3_600_000, {
@@ -327,5 +327,29 @@ export const IncompleteLongKind: Story = {
   ...viewport(390),
   play: async ({ canvasElement }) => {
     await openTooltip(canvasElement, 23, sentence);
+  },
+};
+
+/**
+ * More kinds than the tooltip holds, among them a name too long for a line and a count past the safe integers: the
+ * largest stay, above `and N more`, and the tooltip stays inside the chart.
+ */
+export const IncompleteManyKinds: Story = {
+  args: {
+    data: incompleteData(24, 3_600_000, {
+      23: {
+        dropped: {
+          ...Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`kind_${i}`, i])),
+          [`transactions_${"over_the_quota_".repeat(200)}`]: 1240,
+          messages: 1e308,
+        },
+      },
+    }),
+    timeRange: "24h",
+  },
+  ...viewport(390),
+  play: async ({ canvasElement }) => {
+    const tooltip = await openTooltip(canvasElement, 23, sentence);
+    await expect(tooltip).toHaveTextContent("Dropped messages: 1E308and 997 more");
   },
 };

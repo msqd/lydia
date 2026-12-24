@@ -368,8 +368,98 @@ describe("TransactionsChart", () => {
 
       const html = hover(data, 1);
 
-      expect(html).toContain("Dropped &lt;img src=x onerror=&quot;alert(1)&quot;&gt;: 4");
+      expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;</span>");
       expect(html).not.toContain("<img");
+    });
+
+    const kinds = (length: number, count = (i: number) => 100 - i) =>
+      Object.fromEntries(Array.from({ length }, (_, i) => [`kind_${i}`, count(i)]));
+    const withDropped = (dropped: object, length = 3, extra: object = {}) =>
+      buckets(length, { 1: { partial: true, dropped, ...extra } });
+
+    it.each(modes)("lists as many kinds as fit with %s bars", (_mode, length) => {
+      const lines = added(withDropped(kinds(6), length));
+
+      expect(lines).toHaveLength(6);
+      expect(lines?.at(-1)).toBe("Dropped kind_5: 95");
+    });
+
+    it.each(modes)("says how many kinds are left out past that with %s bars", (_mode, length) => {
+      expect(added(withDropped(kinds(7), length))).toEqual([
+        "Dropped kind_0: 100",
+        "Dropped kind_1: 99",
+        "Dropped kind_2: 98",
+        "Dropped kind_3: 97",
+        "Dropped kind_4: 96",
+        "and 2 more",
+      ]);
+    });
+
+    it.each(modes)("bounds the list of a flagged count of 0 with %s bars", (_mode, length) => {
+      const many = kinds(10_000, () => 1);
+      const lines = added(withDropped(many, length, { count: 0, errors: 0, cached: 0 }));
+
+      expect(lines).toHaveLength(6);
+      expect(lines?.at(-1)).toBe("and 9,995 more");
+    });
+
+    it("keeps the largest counts, in the consumer's order, the earlier of two equal ones", () => {
+      const dropped = { a: 1, b: 9, c: 3, d: 1, e: 8, f: 3, g: 3, h: 7 };
+
+      expect(added(withDropped(dropped))).toEqual([
+        "Dropped b: 9",
+        "Dropped c: 3",
+        "Dropped e: 8",
+        "Dropped f: 3",
+        "Dropped h: 7",
+        "and 3 more",
+      ]);
+    });
+
+    it("counts neither as a line nor as left out what is not a count by kind", () => {
+      const invalid = { " ": 1, a: "2", b: -1, c: 1.5, d: null };
+
+      expect(added(withDropped({ ...invalid, ...kinds(6) }))).toHaveLength(6);
+      expect(added(withDropped({ ...invalid, ...kinds(7) }))?.at(-1)).toBe("and 2 more");
+    });
+
+    it("cuts a kind's name past what a line can show, without halving a character", () => {
+      const fits = "k".repeat(100);
+
+      expect(added(withDropped({ [fits]: 1 }))).toEqual([`Dropped ${fits}: 1`]);
+      expect(added(withDropped({ ["k".repeat(3000)]: 1 }))).toEqual([`Dropped ${fits}…: 1`]);
+      expect(added(withDropped({ ["🚦".repeat(100)]: 1 }))).toEqual([`Dropped ${"🚦".repeat(100)}: 1`]);
+      expect(added(withDropped({ [`a${"🚦".repeat(3000)}`]: 1 }))).toEqual([`Dropped a${"🚦".repeat(99)}…: 1`]);
+    });
+
+    it("writes short kinds as plain text", () => {
+      const html = hover(withDropped({ transactions: 1240, messages: 2480 }), 1);
+
+      expect(html).toContain("<br/>Dropped transactions: 1,240<br/>Dropped messages: 2,480</small>");
+    });
+
+    it.each([
+      ["long", { transactions_over_the_quota: 1 }],
+      ["of wide glyphs", { WWWWWWWWWWWW: 1 }],
+      ["beside a long count", { transactions: 1e15 }],
+    ])("keeps a line with a kind %s on one line", (_name, dropped) => {
+      const html = hover(withDropped(dropped), 1);
+
+      expect(html).toContain('<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">');
+    });
+
+    it("escapes a name that is cut", () => {
+      const html = hover(withDropped({ [`<img src=x onerror=alert(1)>${"<b>".repeat(100)}`]: 4 }), 1);
+
+      expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;&lt;b&gt;");
+      expect(html).not.toMatch(/<(img|b)\b/);
+    });
+
+    it("writes a count past the safe integers in scientific notation", () => {
+      expect(added(withDropped({ a: Number.MAX_SAFE_INTEGER, b: 1e308 }))).toEqual([
+        "Dropped a: 9,007,199,254,740,991",
+        "Dropped b: 1E308",
+      ]);
     });
 
     it("lists each flagged label once, as text", () => {
