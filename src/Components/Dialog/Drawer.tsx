@@ -31,6 +31,9 @@ const positionClasses: Record<DrawerPosition, { container: string; panel: string
  * `unmount={false}`, `static` and `open={true}` are not supported in a server render, open or closed (#504). With
  * `backdrop={false}` the server renders it when open, and those three props are ignored.
  *
+ * Directly inside a Headless UI `Transition`, give the `Transition` `as="div"`: with no `as`, it throws if it shows
+ * while the drawer is closed, or with `backdrop={false}`. The README of `Dialog` lists the other limits.
+ *
  * @example
  * ```tsx
  * const [isOpen, setIsOpen] = useState(false);

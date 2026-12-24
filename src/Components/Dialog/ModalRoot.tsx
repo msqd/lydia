@@ -20,8 +20,8 @@ export function ModalRoot({ isOpen, ...props }: ModalRootProps) {
   if (!mountsOnceHydrated) return <HeadlessDialog open={isOpen && canPortal} {...props} />;
 
   return (
-    // A dialog mounted open looks for the page to make inert too late: `Popover`, which shows nothing here, finds it
-    // before. `PopoverGroup` would too, but it changes how the popovers inside the dialog close.
+    // A dialog mounted open looks for the page to make inert too early, before it is known: `Popover`, which shows
+    // nothing here, finds it first. `PopoverGroup` would too, but it changes how the popovers inside the dialog close.
     <Popover as={Children}>{canPortal && <HydratedDialog isOpen={isOpen} {...props} />}</Popover>
   );
 }
@@ -33,8 +33,9 @@ const Children = ({ children }: { children?: ReactNode }) => children;
 const LEAVE_FRAMES = 4;
 
 /**
- * Closed by an effect before it mounts, the dialog still has a ref to fill: it mounts hidden, and stays until the
- * `Transition` around it, closed too, has left. Without its element, that one never calls `afterLeave`.
+ * Closed by an effect before it mounts, the dialog still has a ref to fill: it mounts hidden, and stays long enough for
+ * a `Transition` closed with it to leave and call `afterLeave`. A `Transition` closed later may not call it; nor does
+ * it at its next leave, if the dialog is reopened while it is still hidden.
  */
 function HydratedDialog({ isOpen, ...props }: ModalRootProps) {
   const [isDismissed, setIsDismissed] = useState(!isOpen);

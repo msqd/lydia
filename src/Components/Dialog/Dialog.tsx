@@ -22,6 +22,9 @@ export interface DialogProps extends BaseModalProps {
  * Open at its first render, it is left out of the server render and opens once hydrated. `unmount={false}`, `static`
  * and `open={true}` are not supported in a server render, open or closed (#504).
  *
+ * Directly inside a Headless UI `Transition`, give the `Transition` `as="div"`: with no `as`, it throws if it shows
+ * while the dialog is closed. The README lists the other limits.
+ *
  * @example
  * ```tsx
  * const [isOpen, setIsOpen] = useState(false);

@@ -181,6 +181,37 @@ describe.each([
 describe.each([
   ["Dialog", Dialog],
   ["Drawer", Drawer],
+])("%s with no ref, closed by an effect of the first commit, hydrated", (_name, Modal) => {
+  it("never mounts its content, until opened again", async () => {
+    const mounted = vi.fn();
+    let setIsOpen: (isOpen: boolean) => void = () => {};
+    function Content() {
+      useEffect(() => mounted(), []);
+      return <button type="button">Inside</button>;
+    }
+    function Page() {
+      const [isOpen, setOpen] = useState(true);
+      setIsOpen = setOpen;
+      useEffect(() => setOpen(false), []);
+      return (
+        <Modal isOpen={isOpen} onClose={() => {}} title="Welcome">
+          <Content />
+        </Modal>
+      );
+    }
+
+    await hydrate(<Page />);
+    expect(mounted).not.toHaveBeenCalled();
+
+    await act(async () => setIsOpen(true));
+
+    expect(mounted).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe.each([
+  ["Dialog", Dialog],
+  ["Drawer", Drawer],
 ])("%s with a ref of its own, outside of a Transition, hydrated", (_name, Modal) => {
   const modal = (ref: Ref<HTMLElement>, isOpen = true) => (
     <Modal isOpen={isOpen} onClose={() => {}} title="Confirm" ref={ref}>
