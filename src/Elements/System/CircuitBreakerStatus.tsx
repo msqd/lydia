@@ -1,7 +1,13 @@
 import { Badge } from "@msqd/lydia/Components/Badges";
 import { Select, type SelectOption } from "@msqd/lydia/Components/Inputs/Select";
 import { formatPercent } from "@msqd/lydia/Models/Formatting";
-import { type CircuitBreakerState, circuitBreakerStatusMap, type StatusTone } from "@msqd/lydia/Models/System";
+import {
+  type CircuitBreakerState,
+  type CircuitBreakerStatusConfig,
+  circuitBreakerStatusMap,
+  isCircuitBreakerStatus,
+  type StatusTone,
+} from "@msqd/lydia/Models/System";
 
 export interface CircuitBreakerStatusProps {
   circuitBreaker: {
@@ -28,8 +34,19 @@ const stateOptions: SelectOption[] = Object.entries(circuitBreakerStatusMap).map
   }),
 );
 
+const unknownState: CircuitBreakerStatusConfig = {
+  color: "default",
+  icon: "?",
+  label: "Unknown",
+  description: "State not reported",
+};
+
+/** How a state is shown. The data is the consumer's: a state that is not one of the three reads as unknown. */
+export const circuitBreakerConfig = (status: CircuitBreakerState) =>
+  isCircuitBreakerStatus(status) ? circuitBreakerStatusMap[status] : unknownState;
+
 function CompactSummary({ circuitBreaker }: Pick<CircuitBreakerStatusProps, "circuitBreaker">) {
-  const config = circuitBreakerStatusMap[circuitBreaker.status];
+  const config = circuitBreakerConfig(circuitBreaker.status);
   return (
     <span className="flex items-center space-x-1">
       <Badge color={config.color} className="text-xs px-1 py-0">
@@ -46,7 +63,7 @@ export function CircuitBreakerStatus({
   editable = false,
   onChange,
 }: CircuitBreakerStatusProps) {
-  const config = circuitBreakerStatusMap[circuitBreaker.status];
+  const config = circuitBreakerConfig(circuitBreaker.status);
   const picker = (
     <Select
       label=""

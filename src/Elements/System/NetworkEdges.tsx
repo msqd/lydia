@@ -1,5 +1,5 @@
 import type { CircuitBreakerState } from "@msqd/lydia/Models/System";
-import { CircuitBreakerStatus } from "./CircuitBreakerStatus";
+import { CircuitBreakerStatus, circuitBreakerConfig } from "./CircuitBreakerStatus";
 import { pickerHeight, pickerWidth, placePickers } from "./networkLayout";
 
 export interface NetworkEdgesProps {
@@ -17,10 +17,35 @@ export interface NetworkEdgesProps {
     proxies: Array<{ id: string; x: number; y: number; width: number; height: number }>;
     endpoints: Array<{ id: string; x: number; y: number; width: number; height: number }>;
   };
+  /**
+   * Called when a state other than the one shown is picked. The pickers show the state of `connections` only: pass
+   * the new one once the change is made. Without this callback, the states are read-only.
+   */
   onCircuitBreakerChange?: (from: string, to: string, status: CircuitBreakerState) => void;
 }
 
 export function NetworkEdges({ connections, positions, onCircuitBreakerChange }: NetworkEdgesProps) {
+  return (
+    <EdgesGraphic
+      connections={connections}
+      positions={positions}
+      onStatusChange={
+        onCircuitBreakerChange &&
+        ((connection, status) => onCircuitBreakerChange(connection.from, connection.to, status))
+      }
+    />
+  );
+}
+
+/** `NetworkEdges`, reporting the connection itself: two connections may have the same ends. */
+export function EdgesGraphic<Connection extends NetworkEdgesProps["connections"][number]>({
+  connections,
+  positions,
+  onStatusChange,
+}: Pick<NetworkEdgesProps, "positions"> & {
+  connections: Connection[];
+  onStatusChange?: (connection: Connection, status: CircuitBreakerState) => void;
+}) {
   const allNodes = [...positions.entrypoints, ...positions.proxies, ...positions.endpoints];
 
   const getNodePosition = (id: string) => {
@@ -105,12 +130,24 @@ export function NetworkEdges({ connections, positions, onCircuitBreakerChange }:
               className="pointer-events-auto"
               style={{ overflow: "visible" }}
             >
-              <CircuitBreakerStatus
-                circuitBreaker={connection.circuitBreaker}
-                compact
-                editable
-                onChange={(status) => onCircuitBreakerChange?.(connection.from, connection.to, status)}
-              />
+              {onStatusChange ? (
+                <CircuitBreakerStatus
+                  circuitBreaker={connection.circuitBreaker}
+                  compact
+                  editable
+                  onChange={(status) => {
+                    if (status !== connection.circuitBreaker?.status) onStatusChange(connection, status);
+                  }}
+                />
+              ) : (
+                // Opaque, so that the line under it does not cross the text.
+                <div className="w-fit rounded-sm bg-white px-1.5 py-0.5">
+                  <span className="sr-only">
+                    Circuit breaker state: {circuitBreakerConfig(connection.circuitBreaker.status).label}
+                  </span>
+                  <CircuitBreakerStatus circuitBreaker={connection.circuitBreaker} compact />
+                </div>
+              )}
             </foreignObject>
           ),
       )}
