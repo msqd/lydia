@@ -17,10 +17,10 @@ export type DatePrecision = "day" | "hour";
  *
  * To keep a selection (in a URL, in storage), store `preset` alone when it is a preset key (`"24h"`: the range
  * is relative to now, so it must be recomputed, never frozen). Else store `preset: "custom"` with `from` and
- * `to`, which are exact where `startDate` and `endDate` are floored to the hour. Unless `preset` is a preset key,
- * the component fills its inputs from `from` and `to`, in the viewer's time zone, whatever `startDate` and
- * `endDate` hold (and presses Custom, when presets are shown). An edit keeps the instant of the bound left
- * untouched. To get the bounds back without the component, pass what was stored to `resolveDateRange`.
+ * `to`, exact where the dates are floored, or with the dates while a bound is absent. With `preset: "custom"`, or
+ * dates and no preset key, the component fills its inputs from `from` and `to`, in the viewer's time zone (and
+ * presses Custom, when presets are shown). While the range stays valid, an edit keeps the other instant. To get
+ * the bounds back without the component, pass what was stored to `resolveDateRange`.
  */
 export interface DateRange {
   /**

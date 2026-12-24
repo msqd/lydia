@@ -26,8 +26,8 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"fieldset">,
    */
   label?: string;
   /**
-   * The current date range. Unless `preset` is a preset key, valid `from` and `to` fill the inputs, in the viewer's
-   * time zone; dates stored at the other precision are shown at this one.
+   * The date range. With `preset: "custom"`, or dates and no preset key, valid `from` and `to` fill the inputs, in
+   * the viewer's time zone; other-precision dates are converted.
    */
   value?: DateRange;
   /**
@@ -116,9 +116,13 @@ const convertInputs = (precision: DatePrecision, startDate: string, endDate: str
     : undefined;
 };
 
+/** A year being typed starts with a zero (`0002`, `0202`). */
+const stillTyped = (value: string): boolean => value.startsWith("0");
+
+/** The hour of a typed date and time. What is not one yet stays as typed, so that the input keeps it. */
 const floorInputToHour = (value: string): string => {
   const parsed = parseLocalDateTime(value);
-  return parsed ? floorToHour(parsed) : "";
+  return parsed && !stillTyped(value) ? floorToHour(parsed) : value;
 };
 
 const OPTIONAL_FIELDS = ["preset", "from", "to"] as const;
@@ -274,7 +278,8 @@ export function DateRangeSelector({
     const bound = precision === "hour" ? floorInputToHour(typed) : typed;
     const startDate = field === "startDate" ? bound : shown.startDate;
     const endDate = field === "endDate" ? bound : shown.endDate;
-    onChange?.({ startDate, endDate, preset: "custom", ...editedBounds(field, startDate, endDate) });
+    const typing = precision === "hour" && [startDate, endDate].some(stillTyped);
+    onChange?.({ startDate, endDate, preset: "custom", ...(typing ? {} : editedBounds(field, startDate, endDate)) });
   };
 
   const selectPreset = (key: DatePresetKey) => {

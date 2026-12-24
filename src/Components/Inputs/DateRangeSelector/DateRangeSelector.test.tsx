@@ -1,4 +1,6 @@
 import { type DatePresetKey, type DateRange, localToday, resolveDateRange } from "@msqd/lydia/Models/Filters";
+import { filterTransactions } from "@msqd/lydia/Models/Transactions/filtering";
+import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ComponentProps, useState } from "react";
@@ -1540,6 +1542,92 @@ describe("DateRangeSelector shows the range that applies", () => {
     type(end(), "2026-03-08");
     expect(instant(last().from)).toBe(instant(stored.from));
     expect(last()).toMatchObject({ startDate: "2026-02-28", to: "2026-03-09T00:00:00-04:00" });
+  });
+
+  // What a `datetime-local` input reports as 2025 is typed over 2026, key by key.
+  const years = ["0002", "0020", "0202", "2025"];
+  const december = custom("2026-12-21", "2026-12-22", "2026-12-21T00:00:00+01:00", "2026-12-23T00:00:00+01:00");
+  const atPrecision = (precision: "day" | "hour", bound: "startDate" | "endDate", year: string) => {
+    const day = `${year}-12-${bound === "startDate" ? "21" : "22"}`;
+    return precision === "day" ? day : `${day}T${bound === "startDate" ? "09" : "17"}:00`;
+  };
+
+  /** Types a year over a bound, and answers what each key leaves: the input, the value and the error. */
+  const typeYear = (precision: "day" | "hour", bound: "startDate" | "endDate", store = (range: DateRange) => range) => {
+    const stored =
+      precision === "day"
+        ? december
+        : custom("2026-12-21T09:00", "2026-12-22T17:00", "2026-12-21T09:00:00+01:00", "2026-12-22T17:00:00+01:00");
+    const spy = vi.fn<(range: DateRange) => void>();
+    const Consumer = () => {
+      const [range, setRange] = useState(store(stored));
+      return (
+        <DateRangeSelector
+          precision={precision}
+          presets={["24h"]}
+          value={range}
+          onChange={(next) => {
+            spy(next);
+            setRange(store(next));
+          }}
+        />
+      );
+    };
+    const view = render(<Consumer />);
+    const input = bound === "startDate" ? start : end;
+    const steps = years.map((year) => {
+      type(input(), atPrecision(precision, bound, year));
+      return {
+        shown: (input() as HTMLInputElement).value,
+        value: spy.mock.lastCall?.[0] as DateRange,
+        error: screen.queryByText(/after|valid date range/)?.textContent ?? "",
+      };
+    });
+    view.unmount();
+    return steps;
+  };
+
+  it.each(["startDate", "endDate"] as const)("keeps a year being typed over the %s, as at day precision", (bound) => {
+    process.env.TZ = "Europe/Paris";
+    const days = typeYear("day", bound);
+    const hours = typeYear("hour", bound);
+    const transactions = ["2025-12-22T12:00:00+01:00", "2026-12-21T12:00:00+01:00", "2027-01-01T12:00:00+01:00"].map(
+      (timestamp) => ({ id: timestamp, timestamp }) as Transaction,
+    );
+    const matched = (time: DateRange) => filterTransactions(transactions, { filters: { time: { ...time } } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(hours.map((step) => step.shown)).toEqual(years.map((year) => atPrecision("hour", bound, year)));
+    expect(hours.map((step) => step.error)).toEqual(days.map((step) => step.error));
+    for (const [index, { value }] of hours.slice(0, 3).entries()) {
+      expect(value).not.toHaveProperty("from");
+      expect(value).not.toHaveProperty("to");
+      // The other bound stands for itself at both precisions, so only the typed one is compared.
+      const edge = bound === "startDate" ? "from" : "to";
+      const day = days[index].value;
+      expect(resolveDateRange(value)[edge]?.slice(0, 4)).toBe(resolveDateRange(day)[edge]?.slice(0, 4));
+      expect(matched(value)).toEqual(matched(day));
+    }
+  });
+
+  it.each(["startDate", "endDate"] as const)(
+    "leaves a consumer that stores preset, from and to alone as at day precision, a year typed over the %s",
+    (bound) => {
+      process.env.TZ = "Europe/Paris";
+      const alone = ({ preset, from, to }: DateRange) => ({ preset, from, to }) as DateRange;
+      const days = typeYear("day", bound, alone);
+      const hours = typeYear("hour", bound, alone);
+
+      expect(hours.map((step) => step.shown === "")).toEqual(days.map((step) => step.shown === ""));
+      expect(hours.map((step) => step.error)).toEqual(days.map((step) => step.error));
+    },
+  );
+
+  it.each(["2026-12-05T10:00", ""])("shows the typed dates, %j first, beside a preset key", (startDate) => {
+    open("Europe/Paris", { ...paris, startDate, endDate: "2026-12-05T12:00", preset: "24h" }, { presets: [] });
+
+    expect(start()).toHaveValue(startDate);
+    expect(end()).toHaveValue("2026-12-05T12:00");
   });
 
   describe("a range stored at the other precision", () => {
