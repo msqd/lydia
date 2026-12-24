@@ -313,7 +313,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
   const focusRow = (index: number) => {
     const elements = body.current?.rows;
     if (!elements?.length) return;
-    elements[Math.max(0, Math.min(index, elements.length - 1))].focus();
+    elements[Math.max(0, Math.min(index, elements.length - 1))]?.focus();
   };
 
   const onRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: TRow, index: number) => {
@@ -373,6 +373,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
             {knownColumns?.map((name) => {
               const colName = String(name);
               const colType = types[colName];
+              if (colType === undefined) return null;
               return (
                 <th scope="col" key={colName} className={`${thClasses} ${colType.headerClassName ?? ""}`}>
                   {colType.labelHidden ? (
@@ -426,6 +427,7 @@ export function DataTable<TRow extends object, TComputed extends object = BaseRo
                 {knownColumns?.map((name, index) => {
                   const colName = String(name);
                   const colType = types[colName];
+                  if (colType === undefined) return null;
                   const colProps: { onClick?: () => unknown } = {};
                   if (colType.onClick !== undefined) {
                     const onClick = colType.onClick;

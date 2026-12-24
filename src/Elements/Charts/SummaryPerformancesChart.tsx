@@ -23,6 +23,7 @@ export interface SummaryPerformancesChartProps {
 // An axis tooltip receives one entry per series; ECharts types a value as any data item, this series holds numbers.
 const tooltipFormatter = (params: DefaultLabelFormatterCallbackParams[]) => {
   const tpdexSerie = params[0];
+  if (!tpdexSerie) throw new TypeError("An axis tooltip needs at least one series");
   let tooltipContent = `<strong>${escapeTooltipHtml(tpdexSerie.name)}</strong><br/>`;
   const rating = getTpdexRating(tpdexSerie.value as number);
   tooltipContent += `<small>Average TPDEX: ${escapeTooltipHtml(tpdexSerie.value)} (${rating.label})</small>`;
@@ -72,7 +73,8 @@ export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps
         bottom: 4,
         right: 4,
         pieces: tpdexScale.map((scale, i) => {
-          if (i === 0) {
+          const above = tpdexScale[i - 1];
+          if (!above) {
             // First item (A++): from its threshold to 100
             return {
               label: scale.label,
@@ -83,7 +85,7 @@ export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps
             // Last item (G): from 0 to previous threshold
             return {
               label: scale.label,
-              lt: tpdexScale[i - 1].threshold,
+              lt: above.threshold,
               gte: 0,
               color: colors[scale.label],
             };
@@ -91,7 +93,7 @@ export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps
             // Middle items: between thresholds
             return {
               label: scale.label,
-              lt: tpdexScale[i - 1].threshold,
+              lt: above.threshold,
               gte: scale.threshold,
               color: colors[scale.label],
             };
