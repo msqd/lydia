@@ -106,12 +106,13 @@ A `Drawer` with `backdrop={false}` uses no portal: the server renders it when op
 
 ### Directly inside a Headless UI `Transition`
 
-Give the `Transition` `as="div"`: its `enter` and `leave` classes then go to that `div`, not to the dialog. With no `as`,
-or `as={Fragment}`:
+Give the `Transition` `as="div"`, and a leave that animates the `div` for 100 ms or more, such as
+`leave="transition duration-100"` with `leaveTo="opacity-0"`: otherwise, the dialog may go before its own leave animation
+ends. The `enter` and `leave` classes go to that `div`, not to the dialog. With no `as`, or `as={Fragment}`:
 
 - hydrated or not, it throws "Did you forget to passthrough the `ref` to the actual DOM node?" if it shows while the
   dialog is closed, or around a `Drawer` with `backdrop={false}`, open or closed;
-- hydrated or not, it may not call `afterLeave` if it closes after the dialog: close both in the same update;
+- hydrated or not, it may not call `afterLeave`, for instance if it closes after the dialog;
 - a dialog open when the page hydrates has three more limits:
   - a `PopoverButton` inside it does not reach a `Popover` around it;
   - closed by an effect before it opens, it is still mounted, hidden, for a few frames;
