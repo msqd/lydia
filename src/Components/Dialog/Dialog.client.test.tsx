@@ -119,6 +119,20 @@ describe("Dialog open at its first client render, outside of a hydration", () =>
 });
 
 describe.each([
+  ["Dialog", Dialog],
+  ["Drawer", Drawer],
+])("%s open at its first client render, outside of a hydration", (_name, Modal) => {
+  it("hands a function ref the dialog only, in the first commit", async () => {
+    const received = vi.fn();
+    render(<Modal isOpen={true} onClose={() => {}} title="Confirm" ref={(element) => received(element)} />);
+    expect(received.mock.calls).toEqual([[screen.getByRole("dialog")]]);
+    await settle();
+
+    expect(received).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe.each([
   ["a Dialog inside a Drawer", Drawer, Dialog],
   ["a Drawer inside a Dialog", Dialog, Drawer],
 ])("%s", (_name, Outer, Inner) => {
