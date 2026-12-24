@@ -1,5 +1,5 @@
-import type { CircuitBreakerState } from "@msqd/lydia/Models/System";
-import { CircuitBreakerStatus, circuitBreakerConfig } from "./CircuitBreakerStatus";
+import { type CircuitBreakerState, circuitBreakerStatusMap } from "@msqd/lydia/Models/System";
+import { CircuitBreakerStatus } from "./CircuitBreakerStatus";
 import { pickerHeight, pickerWidth, placePickers } from "./networkLayout";
 
 export interface NetworkEdgesProps {
@@ -54,7 +54,8 @@ export function EdgesGraphic<Connection extends NetworkEdgesProps["connections"]
 
   const pickers = placePickers(connections, positions);
 
-  // One key per connection, two between the same nodes included.
+  // A connection has no id: its ends name it. Those with the same ends are told apart only while none of them changes,
+  // so their keys hold them all: a change among them remounts their pickers, and no choice moves to another one.
   const seen = new Map<string, number>();
   const edges = connections.flatMap((connection, index) => {
     const fromNode = getNodePosition(connection.from);
@@ -78,11 +79,14 @@ export function EdgesGraphic<Connection extends NetworkEdgesProps["connections"]
 
     const pathData = `M ${fromX} ${fromY} C ${controlX1} ${fromY}, ${controlX2} ${toY}, ${toX} ${toY}`;
 
-    const pair = `${connection.from}-${connection.to}`;
-    const occurrence = seen.get(pair) ?? 0;
-    seen.set(pair, occurrence + 1);
+    const sameEnds = connections.filter((other) => other.from === connection.from && other.to === connection.to);
+    // Not the two ends joined by a text: `a` to `b-c` and `a-b` to `c` would read the same.
+    const ends = JSON.stringify([connection.from, connection.to]);
+    const occurrence = seen.get(ends) ?? 0;
+    seen.set(ends, occurrence + 1);
+    const key = sameEnds.length === 1 ? ends : JSON.stringify([sameEnds, occurrence]);
 
-    return [{ key: `${pair}-${occurrence}`, connection, pathData, picker: pickers[index] }];
+    return [{ key, connection, pathData, picker: pickers[index] }];
   });
 
   return (
@@ -143,7 +147,7 @@ export function EdgesGraphic<Connection extends NetworkEdgesProps["connections"]
                 // Opaque, so that the line under it does not cross the text.
                 <div className="w-fit rounded-sm bg-white px-1.5 py-0.5">
                   <span className="sr-only">
-                    Circuit breaker state: {circuitBreakerConfig(connection.circuitBreaker.status).label}
+                    Circuit breaker state: {circuitBreakerStatusMap[connection.circuitBreaker.status].label}
                   </span>
                   <CircuitBreakerStatus circuitBreaker={connection.circuitBreaker} compact />
                 </div>

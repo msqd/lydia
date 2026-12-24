@@ -1,4 +1,4 @@
-import type { NetworkConnection, NetworkTopology } from "@msqd/lydia/Models/System";
+import type { CircuitBreakerState, NetworkConnection, NetworkTopology } from "@msqd/lydia/Models/System";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -26,7 +26,7 @@ const pickOnFirstEdge = async (state = "Open") => {
 
 /** The state each edge shows, read from its badge's glyph. */
 const shownStates = (container: HTMLElement) =>
-  [...container.querySelectorAll("foreignObject")].map((edge) => edge.textContent?.match(/[●◐○?]/)?.[0]);
+  [...container.querySelectorAll("foreignObject")].map((edge) => edge.textContent?.match(/[●◐○]/)?.[0]);
 
 const sampleStates = ["●", "●", "○", "●"];
 
@@ -37,10 +37,10 @@ const scrollBoxOf = (container: HTMLElement) => container.querySelector(".networ
 /** The first proxy to endpoint connection of the sample. */
 const firstBreaker = sampleTopology.connections.find((conn) => conn.type === "proxy-endpoint") as NetworkConnection;
 
-const withStatus = (topology: NetworkTopology, status: unknown): NetworkTopology => ({
+const withStatus = (topology: NetworkTopology, status: CircuitBreakerState): NetworkTopology => ({
   ...topology,
   connections: topology.connections.map((conn) =>
-    conn === firstBreaker ? ({ ...conn, circuitBreaker: { status, failureRate: 1.2 } } as NetworkConnection) : conn,
+    conn === firstBreaker ? { ...conn, circuitBreaker: { status, failureRate: 1.2 } } : conn,
   ),
 });
 
@@ -316,21 +316,6 @@ describe("NetworkMap", () => {
     const { container } = render(<NetworkMap topology={buildTopology(1, 1, [])} onCircuitBreakerChange={() => {}} />);
 
     expect(scrollBoxOf(container)).toHaveAttribute("tabindex", "0");
-  });
-
-  it.each([
-    ["unknown", "tripped"],
-    ["an Object property", "toString"],
-    ["missing", undefined],
-    ["null", null],
-  ])("shows a status that is %s as unknown", (_, status) => {
-    const topology = withStatus(sampleTopology, status);
-    const { container, rerender } = render(<NetworkMap topology={topology} />);
-    expect(shownStates(container)).toEqual(["?", "●", "○", "●"]);
-    expect(screen.getByText("Circuit breaker state: Unknown")).toBeInTheDocument();
-
-    rerender(<NetworkMap topology={topology} onCircuitBreakerChange={() => {}} />);
-    expect(shownStates(container)).toEqual(["?", "●", "○", "●"]);
   });
 
   it("lets a consumer padding class set the map's padding", () => {

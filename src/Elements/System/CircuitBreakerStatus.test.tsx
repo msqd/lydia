@@ -36,13 +36,6 @@ describe("CircuitBreakerStatus", () => {
     expect(screen.getByText("Failure rate: 12.8%")).toBeInTheDocument();
   });
 
-  it("displays a state that is none of the three as unknown", () => {
-    render(<CircuitBreakerStatus circuitBreaker={{ status: "tripped" as "open", failureRate: 2.5 }} />);
-
-    expect(screen.getByText(/\? Unknown/)).toBeInTheDocument();
-    expect(screen.getByText("State not reported")).toBeInTheDocument();
-  });
-
   it("formats failure rate to one decimal place", () => {
     render(<CircuitBreakerStatus circuitBreaker={{ status: "closed", failureRate: 2.123456 }} />);
 

@@ -6,7 +6,7 @@ A network architecture visualization page that displays a map of the system topo
 
 The SystemPage presents a network diagram showing traffic flow from ingresses through proxies to endpoints, with the circuit breaker status and health status each connection and endpoint carries. It renders the `topology` it is given; fetching and refreshing it is up to the consuming application.
 
-The map holds no circuit breaker state of its own. With `onCircuitBreakerChange(connection, status)`, each proxy-endpoint connection has a picker, which reports a state other than the one shown; the map shows the change once you pass the new `topology`, and stays as it was if you refuse it or it fails. Without the callback, the states are read-only.
+The map holds no circuit breaker state of its own. With `onCircuitBreakerChange(connection, status)`, each connection with a `circuitBreaker` has a picker, which reports a state other than the one shown; the map shows the change once you pass the new `topology`, and stays as it was if you refuse it or it fails. Without the callback, the states are read-only.
 
 ## Architecture
 
@@ -45,7 +45,7 @@ A directed acyclic graph (DAG) visualization that displays the system architectu
 
 **NetworkEdges** - SVG-based connection visualization:
 - Curved lines with arrow heads
-- Circuit breaker indicators on proxy-endpoint connections, read-only without `onCircuitBreakerChange`
+- Circuit breaker indicators on connections with a `circuitBreaker`, read-only without `onCircuitBreakerChange`
 - Proper DAG layout positioning
 
 ## Features
