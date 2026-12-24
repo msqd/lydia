@@ -6,10 +6,12 @@ A network architecture visualization page that displays a map of the system topo
 
 The SystemPage presents a network diagram showing traffic flow from ingresses through proxies to endpoints, with the circuit breaker status and health status each connection and endpoint carries. It renders the `topology` it is given; fetching and refreshing it is up to the consuming application.
 
+The map holds no circuit breaker state of its own. With `onCircuitBreakerChange(connection, status)`, each connection with a `circuitBreaker` has a picker, which reports a state other than the one shown; the map shows the change once you pass the new `topology`, and stays as it was if you refuse it or it fails. Without the callback, the states are read-only.
+
 ## Architecture
 
 ### SystemPage
-The page component in `src/Pages/SystemPage/SystemPage.tsx`. It takes a required `topology` prop and renders it in a `NetworkMap`. The optional `settings`, `storage` and `dependencies` props add a tab each (`SystemSettings`, `SystemStorage`, `SystemDependencies`); a tab whose data is absent is not rendered, and with none of them the page has no tabs. `selectedTab` / `onSelectTab` (`"topology" | "settings" | "storage" | "dependencies"`) control the selection, which is uncontrolled when omitted. The tabs sit in the header row, right of the title; on narrow screens the tabs become a dropdown (a `<select>`) under it. The tab list and the dropdown are named "System views", and the panel is named after its tab. Every view stays mounted and the unselected ones are `hidden`, so local state (circuit breaker edits, "Show more", expanded settings) survives a tab switch.
+The page component in `src/Pages/SystemPage/SystemPage.tsx`. It takes a required `topology` prop and renders it in a `NetworkMap`. The optional `settings`, `storage` and `dependencies` props add a tab each (`SystemSettings`, `SystemStorage`, `SystemDependencies`); a tab whose data is absent is not rendered, and with none of them the page has no tabs. `selectedTab` / `onSelectTab` (`"topology" | "settings" | "storage" | "dependencies"`) control the selection, which is uncontrolled when omitted. The tabs sit in the header row, right of the title; on narrow screens the tabs become a dropdown (a `<select>`) under it. The tab list and the dropdown are named "System views", and the panel is named after its tab. Every view stays mounted and the unselected ones are `hidden`, so local state ("Show more", expanded settings) survives a tab switch.
 
 ### Elements/System Components
 Network visualization components are organized in the `src/Elements/System/` namespace:
@@ -43,7 +45,7 @@ A directed acyclic graph (DAG) visualization that displays the system architectu
 
 **NetworkEdges** - SVG-based connection visualization:
 - Curved lines with arrow heads
-- Circuit breaker indicators on proxy-endpoint connections
+- Circuit breaker indicators on connections with a `circuitBreaker`, read-only without `onCircuitBreakerChange`
 - Proper DAG layout positioning
 
 ## Features
@@ -83,6 +85,16 @@ function App() {
 // Using the map on its own
 function CustomSystemView() {
   return <NetworkMap topology={topology} />;
+}
+
+// Changing circuit breaker states: `requestChange` is yours, and `refresh` passes the new topology
+function EditableSystemView() {
+  return (
+    <SystemPage
+      topology={topology}
+      onCircuitBreakerChange={(connection, status) => requestChange(connection, status).then(refresh, showError)}
+    />
+  );
 }
 ```
 
