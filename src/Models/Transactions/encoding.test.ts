@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectiveCacheStatus, tagPairsOf } from "./encoding";
+import { effectiveCacheStatus, statusGroupsOf, tagPairsOf } from "./encoding";
 import type { Transaction } from "./types";
 
 describe("effectiveCacheStatus", () => {
@@ -32,5 +32,14 @@ describe("tagPairsOf", () => {
   // A known ambiguity: the pair is joined with an unescaped `=`.
   it.fails("tells a key holding `=` from a value holding `=`", () => {
     expect(pairsOf({ "a=b": "c" })).not.toEqual(pairsOf({ a: "b=c" }));
+  });
+});
+
+describe("statusGroupsOf, a transaction with no status code", () => {
+  const transaction = { id: "a", url: "/", method: "GET", timestamp: "", client: "" };
+
+  it.each([undefined, null])("answers to no class and no code for %s", (statusCode) => {
+    expect(statusGroupsOf({ ...transaction, status: "Successful", statusCode })).toEqual([]);
+    expect(statusGroupsOf({ ...transaction, status: "Failed", statusCode })).toEqual(["failure"]);
   });
 });

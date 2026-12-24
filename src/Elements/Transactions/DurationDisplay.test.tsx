@@ -69,4 +69,12 @@ describe("DurationDisplay", () => {
     expect(screen.getByRole("img", { name: "TPDEX B, 90 out of 100" })).toBeInTheDocument();
     expect(screen.getByText("Abandoned")).toBeInTheDocument();
   });
+
+  // Written out: a text derived from `formatDuration` would follow it, were it to read 0 as no duration.
+  it("reads a duration of 0 as measured", () => {
+    customRender(<DurationDisplay transaction={{ ...transaction, responseTime: 0 }} />);
+
+    expect(screen.getByText("0.0 ms")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /^Estimated TPDEX A\+\+/ })).toBeInTheDocument();
+  });
 });
