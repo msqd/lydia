@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -171,6 +171,14 @@ describe("the release at the Storybook root", () => {
     registry(["0.12.0", "0.13.0"]);
 
     expect(latestRelease()).toMatchObject({ status: 0, stdout: "v0.12.0\n" });
+  });
+
+  // Without a `ref`, actions/checkout sets origin/main to the run's commit once main has moved
+  it("is chosen in a checkout that leaves origin/main at the tip when an older deploy is re-run", () => {
+    const workflow = readFileSync(resolve(__dirname, "../.github/workflows/deploy-storybook.yml"), "utf8");
+    const checkout = workflow.split(/^ {6}- /m).find((step) => /^ {10}path: run$/m.test(step));
+
+    expect(checkout).toMatch(/^ {10}ref: \$\{\{ github\.sha \}\}$/m);
   });
 
   it("fails when the registry cannot tell, rather than falling back to an older release", () => {

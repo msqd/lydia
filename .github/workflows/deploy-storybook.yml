@@ -59,6 +59,9 @@ jobs:
       - name: Checkout the commit of the run
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Not redundant: without it, once `main` has moved (a queued or re-run deploy), the action sets `origin/main`
+          # to the run's commit, which hides the later releases
+          ref: ${{ github.sha }}
           path: run
           fetch-depth: 0
           persist-credentials: false
