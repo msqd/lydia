@@ -35,6 +35,9 @@ export function TransactionsFiltersSidebar({
   onFiltersChange,
   onResetFilters,
   facets,
+  visibleFacets,
+  timePrecision,
+  timePresets,
   title = "Filters",
   showDefaultHeader = true,
   className,
@@ -65,6 +68,9 @@ export function TransactionsFiltersSidebar({
             onFiltersChange={onFiltersChange}
             onResetFilters={onResetFilters}
             facets={facets}
+            visibleFacets={visibleFacets}
+            timePrecision={timePrecision}
+            timePresets={timePresets}
             showDefaultHeader={false}
             skipCardWrapper={true}
           />

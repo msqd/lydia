@@ -1,9 +1,14 @@
 import type { Filters } from "./types";
 
+/** The fields of a `DateRangeFilter`: an object with one of them is a time range. */
+const DATE_RANGE_FIELDS = ["startDate", "endDate", "preset", "from", "to"];
+
+const isSet = (value: unknown) => value !== undefined && value !== null && value !== "";
+
 /**
- * Number of individually selected filter values, counting each bound of a range and each
- * selected choice of a facet. An empty selection and an unset bound are not
- * selections, so a facet the user has not touched contributes nothing.
+ * Number of individually selected filter values, counting each bound of a min and max range and each
+ * selected choice of a facet. A time range counts as one, whatever fields it holds. An empty selection and
+ * an unset bound are not selections, so a facet the user has not touched contributes nothing.
  */
 export function countActiveFilters(filters: Filters | undefined): number {
   if (!filters) {
@@ -16,12 +21,11 @@ export function countActiveFilters(filters: Filters | undefined): number {
     }
 
     if (typeof value === "object" && value !== null) {
-      return (
-        count + Object.values(value).filter((bound) => bound !== undefined && bound !== null && bound !== "").length
-      );
+      const set = Object.values(value).filter(isSet).length;
+      return count + (DATE_RANGE_FIELDS.some((field) => field in value) ? Math.min(set, 1) : set);
     }
 
-    return value !== undefined && value !== null && value !== "" ? count + 1 : count;
+    return isSet(value) ? count + 1 : count;
   }, 0);
 }
 

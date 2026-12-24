@@ -1,9 +1,11 @@
 import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from "@heroicons/react/16/solid";
 import type { FilterChangeHandler, Filters } from "@msqd/lydia/Models/Filters";
 import type { TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
+import type { TransactionFiltersCardProps } from "./TransactionFiltersCard";
 import { TransactionsFiltersSidebar } from "./TransactionsFiltersSidebar";
 
-export interface TransactionsListFiltersProps {
+export interface TransactionsListFiltersProps
+  extends Pick<TransactionFiltersCardProps, "visibleFacets" | "timePrecision" | "timePresets"> {
   /** Whether the sidebar is open. The consumer holds it: a closed one shows only a "filters" toggle. */
   open: boolean;
   /** Called with the state the toggle asks for. */
@@ -26,6 +28,9 @@ export function TransactionsListFilters({
   onFiltersChange,
   onResetFilters,
   facets,
+  visibleFacets,
+  timePrecision,
+  timePresets,
 }: TransactionsListFiltersProps) {
   if (!open) {
     return (
@@ -63,6 +68,9 @@ export function TransactionsListFilters({
         onFiltersChange={onFiltersChange}
         onResetFilters={onResetFilters ?? (() => undefined)}
         facets={facets}
+        visibleFacets={visibleFacets}
+        timePrecision={timePrecision}
+        timePresets={timePresets}
       />
     </div>
   );

@@ -28,6 +28,8 @@ sidebar around it. The page's `variant="embedded"` is deprecated in its favour.
 | `total` | | Total matching transactions. A page of results cannot infer it. |
 | `pageCount` | | Number of pages. Derived from `total` and `itemsPerPage` when omitted. |
 | `facets` | | Values each facet can offer, with counts. Displayed as given. |
+| `visibleFacets` | | The facets to draw, by filter name. All of them when omitted. |
+| `timePrecision`, `timePresets` | | Precision and relative presets of the time facet, as on `DateRangeSelector`. |
 | `isLoading` | | True while you are fetching. |
 | `selectedId` | `onTransactionSelect(transaction)` | Id of the highlighted row, `null` for none. Controlled, the page never clears it: clear it from the `onClose` of the drawer that shows the transaction. Left out, the page keeps its own, changed only by a row click. |
 | `favorites` | `onFavoriteChange(id, favorite)` | Ids of the favourite transactions, and a star toggle. Favourites are yours: the page keeps none, and shows the star column only when `onFavoriteChange` is given. |
@@ -71,6 +73,12 @@ facets={{
   endpoint: [{ name: "/v1/checkout", label: "/v1/checkout", count: 3120 }],
   method: [{ name: "POST", label: "POST", count: 4700 }],
 }}
+```
+
+A facet you have no use for is left out with `visibleFacets`, named as in `filters`:
+
+```tsx
+visibleFacets={["time", "endpoint", "method", "status", "tpdex"]}
 ```
 
 A facet you say nothing about renders empty and says so. It never falls back to a built-in list,

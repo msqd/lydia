@@ -1252,3 +1252,113 @@ describe("DateRangeSelector presets and hour precision", () => {
     });
   });
 });
+
+describe("DateRangeSelector bar and labelled inputs", () => {
+  const names = () => screen.queryAllByRole("button").map((button) => button.textContent);
+  const props = (value: unknown) => value as DatePresetKey[];
+
+  describe("visible labels", () => {
+    const custom = { startDate: "", endDate: "", preset: "custom" as const };
+
+    it.each([
+      ["hour precision", { precision: "hour" as const }, ["Start date and time", "End date and time"]],
+      [
+        "hour precision without presets",
+        { precision: "hour" as const, presets: [] },
+        ["Start date and time", "End date and time"],
+      ],
+      ["day precision with presets", { presets: ["24h" as const] }, ["Start date", "End date"]],
+    ])("labels both inputs at %s", (_name, extra, labels) => {
+      const { container } = render(<DateRangeSelector value={custom} {...extra} />);
+
+      expect([...container.querySelectorAll("label")].map((label) => label.textContent?.trim())).toEqual(labels);
+      for (const label of labels) {
+        expect(screen.getByLabelText(label)).toBeInstanceOf(HTMLInputElement);
+      }
+    });
+
+    it("draws no label at day precision without presets", () => {
+      const { container } = render(<DateRangeSelector />);
+
+      expect(container.querySelectorAll("label")).toHaveLength(0);
+    });
+
+    it("takes a given placeholder as the label", () => {
+      render(<DateRangeSelector precision="hour" presets={[]} startDatePlaceholder="From" />);
+
+      expect(screen.getByLabelText("From")).toBeInstanceOf(HTMLInputElement);
+    });
+
+    it.each([null, "", "   ", 3])("falls back to the default label for a placeholder of %j", (placeholder) => {
+      render(<DateRangeSelector precision="hour" presets={[]} startDatePlaceholder={placeholder as string} />);
+
+      expect(screen.getByLabelText("Start date and time")).toBeInstanceOf(HTMLInputElement);
+    });
+
+    it("draws Lydia's calendar icon once on each hour input", () => {
+      const { container } = render(<DateRangeSelector precision="hour" presets={[]} />);
+
+      expect(container.querySelectorAll("input + div > svg[aria-hidden]")).toHaveLength(2);
+      for (const input of container.querySelectorAll("input")) {
+        expect(input).toHaveClass("calendar-icon-right");
+      }
+    });
+  });
+
+  describe("presets prop", () => {
+    const all = ["1 h", "24 h", "7 d", "30 d", "Custom"];
+
+    it.each([undefined, null, "24h", "", 3, {}])("reads %j as missing", (presets) => {
+      const { unmount } = render(<DateRangeSelector precision="hour" presets={props(presets)} />);
+      expect(names()).toEqual(all);
+      unmount();
+
+      render(<DateRangeSelector presets={props(presets)} />);
+      expect(names()).toEqual([]);
+    });
+
+    it("leaves unknown entries out", () => {
+      render(<DateRangeSelector presets={props(["99y", null, 3, "", "7d"])} />);
+
+      expect(names()).toEqual(["7 d", "Custom"]);
+    });
+
+    it("shows no bar when no entry is known", () => {
+      render(<DateRangeSelector precision="hour" presets={props(["99y"])} />);
+
+      expect(names()).toEqual([]);
+    });
+
+    it("offers a range listed twice, or seven entries, once each", () => {
+      render(<DateRangeSelector presets={["24h", "24h", "1h", "7d", "30d", "1h", "7d"]} />);
+
+      expect(names()).toEqual(["24 h", "1 h", "7 d", "30 d", "Custom"]);
+    });
+  });
+
+  it.each([null, "", "minute", 3])("reads a precision of %j as day", (precision) => {
+    const handleChange = vi.fn();
+    render(<DateRangeSelector precision={precision as "day"} onChange={handleChange} />);
+
+    fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-12-05" } });
+
+    expect(screen.getByLabelText("Start date")).toHaveAttribute("type", "date");
+    expect(handleChange).toHaveBeenCalledWith({ startDate: "2026-12-05", endDate: "" });
+  });
+
+  it("keeps the toggles apart for the keyboard: Tab moves, only Enter or Space picks", async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+    render(<DateRangeSelector precision="hour" onChange={handleChange} />);
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: "1 h" })).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "24 h" })).toHaveFocus();
+    expect(handleChange).not.toHaveBeenCalled();
+
+    await user.keyboard(" ");
+    expect(handleChange).toHaveBeenCalledWith(expect.objectContaining({ preset: "24h" }));
+  });
+});

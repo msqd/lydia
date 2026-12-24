@@ -620,3 +620,22 @@ describe("TransactionsListPage with a hostile request target", () => {
     expect(shown).toBe(url);
   });
 });
+
+describe("TransactionsListPage filters card props", () => {
+  it("passes the facet choice and the time options to the sidebar", () => {
+    render(
+      <TransactionsListPage
+        {...driven}
+        transactions={sampleTransactions}
+        filtersOpen
+        onFiltersOpenChange={() => undefined}
+        visibleFacets={["time"]}
+        timePrecision="hour"
+        timePresets={["30d"]}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "30 d" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /GET/ })).not.toBeInTheDocument();
+  });
+});
