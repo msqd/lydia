@@ -6,9 +6,9 @@ import { useCopyToClipboard } from "@msqd/lydia/Components/Toast/useCopyToClipbo
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import { CacheBadge, RequestMethodBadge, ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
-import { DurationDisplay } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
+import { DurationDisplay, DurationValue, tpdexReading } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
 import { RequestSummary } from "@msqd/lydia/Elements/Transactions/RequestSummary";
-import { formatDateTime, formatDuration } from "@msqd/lydia/Models/Formatting";
+import { formatDateTime } from "@msqd/lydia/Models/Formatting";
 import { effectiveCacheStatus } from "@msqd/lydia/Models/Transactions/encoding";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
@@ -47,18 +47,26 @@ export function TransactionMetadata({
 }: TransactionMetadataProps) {
   const copy = useCopyToClipboard(copyMessages);
   const formattedDate = formatDateTime(transaction.timestamp);
+  const reading = tpdexReading(transaction);
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>
       <Foldable
         title={
-          <div className="flex gap-x-1 items-center">
-            <RequestSummary transaction={transaction} />
-            <ArrowRightIcon className="h-4 w-4 text-gray-400 mx-1" />
-            <span className="font-normal">
-              <ResponseStatusBadge statusCode={transaction.statusCode} />
+          // On a phone the request takes the first line, its path cut to fit, and the outcome the second.
+          <div className="flex gap-x-1 items-center max-sm:flex-wrap max-sm:gap-y-2">
+            <span className="contents max-sm:block max-sm:w-full max-sm:truncate">
+              <RequestSummary transaction={transaction} />
             </span>
-            <div className="flex-1" />
+            {transaction.statusCode != null && (
+              <>
+                <ArrowRightIcon data-slot="status-arrow" className="h-4 w-4 text-gray-400 mx-1 max-sm:hidden" />
+                <span className="font-normal">
+                  <ResponseStatusBadge statusCode={transaction.statusCode} />
+                </span>
+              </>
+            )}
+            <div className="flex-1 max-sm:hidden" />
             <DurationDisplay transaction={transaction} />
           </div>
         }
@@ -92,14 +100,21 @@ export function TransactionMetadata({
             </div>
             <div>
               <div className="text-sm font-medium text-gray-500">Duration</div>
-              <div className="mt-1 text-sm text-gray-900">{formatDuration(transaction.responseTime)}</div>
-            </div>
-            <div>
-              <div className="text-sm font-medium text-gray-500">TPDEX</div>
-              <div className="mt-1">
-                <TpdexBadge score={transaction.tpdex} responseTime={transaction.responseTime} showScore={true} />
+              <div className="mt-1 text-sm text-gray-900">
+                <DurationValue transaction={transaction} />
               </div>
+              {transaction.status === "Abandoned" && (
+                <div className="mt-1 text-sm text-gray-500">No end was recorded for this transaction.</div>
+              )}
             </div>
+            {reading && (
+              <div>
+                <div className="text-sm font-medium text-gray-500">TPDEX</div>
+                <div className="mt-1">
+                  <TpdexBadge {...reading} showScore={true} />
+                </div>
+              </div>
+            )}
             {effectiveCacheStatus(transaction) !== "unknown" && (
               <div>
                 <div className="text-sm font-medium text-gray-500">Cache Status</div>

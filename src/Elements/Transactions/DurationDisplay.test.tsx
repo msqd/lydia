@@ -31,4 +31,42 @@ describe("DurationDisplay", () => {
 
     expect(screen.getByText(shown(responseTime))).toBeInTheDocument();
   });
+
+  const noDuration = [undefined, null, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -1];
+
+  it.each(noDuration)("shows neither a duration nor an estimated grade for %s", (responseTime) => {
+    customRender(<DurationDisplay transaction={{ ...transaction, responseTime }} />);
+
+    expect(screen.getByRole("img", { name: "No duration" })).toHaveTextContent("—");
+    expect(screen.queryByRole("img", { name: /TPDEX/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps a measured grade without a duration", () => {
+    customRender(<DurationDisplay transaction={{ ...transaction, responseTime: null, tpdex: 90 }} />);
+
+    expect(screen.getByRole("img", { name: "TPDEX B, 90 out of 100" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "No duration" })).toBeInTheDocument();
+  });
+
+  it("estimates the grade of a null tpdex from the duration", () => {
+    customRender(<DurationDisplay transaction={{ ...transaction, tpdex: null as unknown as undefined }} />);
+
+    expect(screen.getByRole("img", { name: /^Estimated TPDEX/ })).toBeInTheDocument();
+  });
+
+  it.each([undefined, null, 4000])("shows the abandoned badge in place of a duration of %s", (responseTime) => {
+    customRender(<DurationDisplay transaction={{ ...transaction, status: "Abandoned", responseTime }} />);
+
+    expect(screen.getByText("Abandoned")).toBeInTheDocument();
+    expect(screen.queryByText(shown(4000))).not.toBeInTheDocument();
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("keeps a measured grade beside the abandoned badge", () => {
+    customRender(<DurationDisplay transaction={{ ...transaction, status: "Abandoned", tpdex: 90 }} />);
+
+    expect(screen.getByRole("img", { name: "TPDEX B, 90 out of 100" })).toBeInTheDocument();
+    expect(screen.getByText("Abandoned")).toBeInTheDocument();
+  });
 });

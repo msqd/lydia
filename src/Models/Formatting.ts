@@ -8,8 +8,9 @@
 /** Shown in place of a value that cannot be formatted. */
 const INVALID_VALUE = "—";
 
-const isValidAmount = (value: number | undefined): value is number =>
-  value !== undefined && Number.isFinite(value) && value >= 0;
+/** A finite, non-negative number: what a duration or a size can be. */
+export const isValidAmount = (value: number | null | undefined): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 /** `-0` (a backend's `-0.0` through `JSON.parse`) reads as `0`, never signed. */
 const unsigned = (value: number): number => (value === 0 ? 0 : value);
