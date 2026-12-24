@@ -166,8 +166,8 @@ data is never told its filters are at fault.
   scored. An absent score matches no bounded range, because substituting a value would make a
   fabricated score indistinguishable from a measured one. The list marks a grade it estimates from
   `responseTime` with a leading `~` and a dashed outline, and shows no grade on an abandoned row or
-  one without a usable `responseTime` (absent, `null`, negative or not a finite number). So a row
-  excluded by a `tpdex >= 90` filter never shows a grade that passes for a measured one.
+  one without a usable `responseTime` (absent, `null`, negative or not a finite number). So an
+  unscored row, which a `tpdex >= 90` filter excludes, never shows a grade that passes for a measured one.
 - **`statusCode`** may be absent or `null`. Such a row matches no status class, no code and no search
   for one; `failure`, which is the transaction's own status, still matches it.
 - **`tags`** are matched as `key=value` pairs, and offered the same way. `domain=user` is

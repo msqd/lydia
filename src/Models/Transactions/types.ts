@@ -83,4 +83,9 @@ export interface HttpMessage {
 export interface DetailedTransaction extends Transaction {
   request: HttpMessage;
   response: HttpMessage;
+  /**
+   * Time to first byte, in milliseconds: how long until the response started, a part of `responseTime`. Absent,
+   * `null`, negative or not a finite number: none was recorded.
+   */
+  ttfb?: number | null;
 }
