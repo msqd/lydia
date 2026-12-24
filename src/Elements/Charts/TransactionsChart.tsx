@@ -1,5 +1,5 @@
 import { useChartDimensions } from "@msqd/lydia/Components/Charts/Hooks/useChartDimensions";
-import { useThemeColors } from "@msqd/lydia/Components/Charts/Hooks/useThemeColors";
+import { useThemeColor, useThemeColors } from "@msqd/lydia/Components/Charts/Hooks/useThemeColors";
 import { ChartBarCalculator } from "@msqd/lydia/Components/Charts/Utils/ChartBarCalculator";
 import { chartColorTokens } from "@msqd/lydia/Components/Charts/Utils/ChartColors";
 import { ReactEChartsCore } from "@msqd/lydia/Components/Charts/Utils/ReactEChartsCore";
@@ -14,6 +14,14 @@ import { CanvasRenderer } from "echarts/renderers";
 import { useMemo } from "react";
 import { defaultEchartOptions } from "../../Settings";
 import { ChartTooltipFormatter, type SplitTooltipParams } from "./ChartTooltipFormatter";
+import {
+  createHatchColumns,
+  formatIncompleteTooltip,
+  hatchToken,
+  IncompleteLegend,
+  incompleteLabels,
+  isIncomplete,
+} from "./IncompleteData";
 import { createThinBarSeries } from "./ThinBarChart";
 import { createWideBarSeries } from "./WideBarChart";
 
@@ -48,6 +56,7 @@ export const TransactionsChart = ({ data, timeRange, utcDays }: TransactionsChar
   });
 
   const colors = useThemeColors(chartColorTokens);
+  const hatchColor = useThemeColor(hatchToken);
 
   const echartOptions = useMemo(() => {
     // Calculate responsive configuration using chart dimensions
@@ -66,27 +75,51 @@ export const TransactionsChart = ({ data, timeRange, utcDays }: TransactionsChar
       }
     };
 
-    return {
+    const categories = data.map((x) => TimeFormatter.formatTick(x.datetime, timeRange, undefined, utcDays));
+    const formatter = barConfig.useSplitBars
+      ? ChartTooltipFormatter.formatSplitBarsTooltip
+      : // ECharts types a value as any data item, these series hold numbers.
+        (params: DefaultLabelFormatterCallbackParams[]) =>
+          ChartTooltipFormatter.formatUnifiedBarsTooltip(params as SplitTooltipParams[], data);
+
+    const option = {
       ...defaultEchartOptions,
-      xAxis: {
-        type: "category",
-        data: data.map((x) => TimeFormatter.formatTick(x.datetime, timeRange, undefined, utcDays)),
-      },
-      yAxis: {
-        type: "value",
-        min: 0,
-      },
-      tooltip: {
-        ...defaultEchartOptions.tooltip,
-        formatter: barConfig.useSplitBars
-          ? ChartTooltipFormatter.formatSplitBarsTooltip
-          : // ECharts types a value as any data item, these series hold numbers.
-            (params: DefaultLabelFormatterCallbackParams[]) =>
-              ChartTooltipFormatter.formatUnifiedBarsTooltip(params as SplitTooltipParams[], data),
-      },
+      xAxis: { type: "category", data: categories },
+      yAxis: { type: "value", min: 0 },
+      tooltip: { ...defaultEchartOptions.tooltip, formatter },
       series: createSeries(),
     };
-  }, [data, timeRange, utcDays, dimensions.chartAreaWidth, dimensions.containerWidth, colors]);
+
+    // A chart with nothing flagged keeps the option above, untouched.
+    if (!data.some(isIncomplete)) return option;
+
+    const hatch = createHatchColumns(data, categories, hatchColor);
+
+    return {
+      ...option,
+      xAxis: [option.xAxis, hatch.xAxis],
+      yAxis: [option.yAxis, hatch.yAxis],
+      tooltip: {
+        ...option.tooltip,
+        // The added lines make the tooltip tall and wide enough to leave a narrow chart.
+        confine: true,
+        formatter: (params: DefaultLabelFormatterCallbackParams[] & SplitTooltipParams[]) => {
+          const tooltip = formatter(params);
+          const [first] = params;
+          const bucket = data[first?.dataIndex ?? -1];
+          return first && bucket && isIncomplete(bucket)
+            ? formatIncompleteTooltip(first.name, bucket, tooltip)
+            : tooltip;
+        },
+      },
+      // Last: the split bars' formatter reads its series by position.
+      series: [...option.series, hatch.series],
+    };
+  }, [data, timeRange, utcDays, dimensions.chartAreaWidth, dimensions.containerWidth, colors, hatchColor]);
+
+  // WebKit keeps the overflow of the tooltip's first position, the chart's centre, after `confine` has moved it,
+  // and the page widens on a phone. Layout containment keeps it from the page, and clips nothing.
+  const chartStyle = data.some(isIncomplete) ? { contain: "layout" } : undefined;
 
   return (
     <div ref={containerRef} style={{ width: "100%" }}>
@@ -96,7 +129,9 @@ export const TransactionsChart = ({ data, timeRange, utcDays }: TransactionsChar
         notMerge={true}
         lazyUpdate={true}
         opts={{ height: 300, width: "auto" }}
+        {...(chartStyle && { style: chartStyle })}
       />
+      <IncompleteLegend labels={incompleteLabels(data, timeRange, utcDays)} />
     </div>
   );
 };
