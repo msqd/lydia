@@ -36,7 +36,7 @@ cannot state: **what it means when a field is absent**, and which fields are del
 | `userAgent`, `remoteAddress` | `string` | Not captured |
 | `cached` | `boolean` | Legacy. Prefer `cacheStatus`. `cached: true` reads as a `hit`, an explicit `cached: false` as a `miss`; any non-boolean value (`null`, for one) reads as absent |
 | `cacheStatus` | `CacheStatus` (`hit`, `miss`, `stale` or `bypass`) | Falls back to `cached`, then to `unknown`, which facets offer as **Not reported**. A status outside those four is `unknown` too |
-| `tpdex` | `number` | **The transaction has not finished**, so nothing has been scored yet. `null` reads as absent |
+| `tpdex` | `number` | **Nothing has been scored**: the transaction has not finished, or was abandoned. `null` reads as absent |
 
 An `"Abandoned"` transaction shows an "Abandoned" badge in place of its duration, even when it carries a
 `responseTime`, and no TPDEX grade is estimated for it. A measured `tpdex` still shows.
@@ -45,7 +45,7 @@ An `"Abandoned"` transaction shows an "Abandoned" badge in place of its duration
 
 **An absent `tpdex` is not a low score, and not a middle one.** A transaction that is still running
 has not been scored. Substituting a value would make a fabricated score indistinguishable from a
-measured one, so nothing here does: an absent score matches no bounded `tpdex` filter, and
+measured one, so no filter or view does: an absent score matches no bounded `tpdex` filter, and
 `TpdexBadge` marks the score it derives from `responseTime` as an estimate rather than showing it
 as a measurement. Populate `tpdex` only with a score you measured.
 

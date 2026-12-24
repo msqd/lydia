@@ -88,8 +88,8 @@ export const AbandonedWithoutStatusCode: Story = {
 };
 
 /**
- * On a phone the top line takes two lines: the path is cut to fit on the first, the status and the duration stay
- * whole on the second.
+ * On a phone the path is cut to fit on the first line, and the status and the duration stay whole below it: together
+ * on a second line when they fit, else the duration on a third, as with this long reason phrase.
  */
 export const Phone: Story = {
   args: {

@@ -53,7 +53,7 @@ export function TransactionMetadata({
     <div className={twMerge(contentPaddingClassName, className)} {...props}>
       <Foldable
         title={
-          // On a phone the request takes the first line, its path cut to fit, and the outcome the second.
+          // On a phone the request takes the first line, its path cut to fit, and the outcome wraps below it.
           <div className="flex gap-x-1 items-center max-sm:flex-wrap max-sm:gap-y-2">
             <span className="contents max-sm:block max-sm:w-full max-sm:truncate">
               <RequestSummary transaction={transaction} />
