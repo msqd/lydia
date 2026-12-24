@@ -24,6 +24,7 @@ export interface SummaryRateChartProps {
 // An axis tooltip receives one entry per series.
 const tooltipFormatter = (params: DefaultLabelFormatterCallbackParams[]) => {
   const serie = params[0];
+  if (!serie) throw new TypeError("An axis tooltip needs at least one series");
   let tooltipContent = `<strong>${escapeTooltipHtml(serie.name)}</strong><br/>`;
   tooltipContent += `<small>${escapeTooltipHtml(serie.value)}</small>`;
   return tooltipContent;
