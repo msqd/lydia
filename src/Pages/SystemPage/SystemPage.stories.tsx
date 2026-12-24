@@ -8,7 +8,7 @@ import {
 } from "@msqd/lydia/Elements/System/System.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { SystemPage, type SystemTab } from "./SystemPage";
 
 const meta: Meta<typeof SystemPage> = {
@@ -19,6 +19,7 @@ const meta: Meta<typeof SystemPage> = {
   },
   args: {
     topology: sampleTopology,
+    onCircuitBreakerChange: fn(),
   },
   tags: ["autodocs"],
 };

@@ -1,5 +1,6 @@
-import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { NetworkEdges, type NetworkEdgesProps } from "./NetworkEdges";
 
 // Two nodes against the top of the map: the line between them runs at y=10.
@@ -28,5 +29,28 @@ describe("NetworkEdges", () => {
 
   it("stacks colliding pickers downwards from there, not further down than that", () => {
     expect(pickerTops([connection, connection])).toEqual(["-2", "22"]);
+  });
+
+  it("is read-only without its callback, the state given as text", () => {
+    render(<NetworkEdges connections={[connection]} positions={positions} />);
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByText("Circuit breaker state: Closed")).toBeInTheDocument();
+  });
+
+  it("reports the ends and the state picked, not the state already shown", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<NetworkEdges connections={[connection]} positions={positions} onCircuitBreakerChange={onChange} />);
+    const pick = async (state: string) => {
+      await user.click(screen.getByRole("button", { name: /Circuit breaker state/ }));
+      await user.click(await screen.findByRole("option", { name: state }));
+    };
+
+    await pick("Closed");
+    expect(onChange).not.toHaveBeenCalled();
+    await pick("Open");
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("p", "e", "open");
   });
 });
