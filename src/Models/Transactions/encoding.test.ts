@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectiveCacheStatus, parseStatusSelection, tagPairsOf } from "./encoding";
+import { effectiveCacheStatus, parseStatusSelection, statusGroupsOf, tagPairsOf } from "./encoding";
 import type { Transaction } from "./types";
 
 describe("effectiveCacheStatus", () => {
@@ -43,5 +43,14 @@ describe("parseStatusSelection", () => {
       excluded: ["422"],
       failure: false,
     });
+  });
+});
+
+describe("statusGroupsOf, a transaction with no status code", () => {
+  const transaction = { id: "a", url: "/", method: "GET", timestamp: "", client: "" };
+
+  it.each([undefined, null])("answers to no class and no code for %s", (statusCode) => {
+    expect(statusGroupsOf({ ...transaction, status: "Successful", statusCode })).toEqual([]);
+    expect(statusGroupsOf({ ...transaction, status: "Failed", statusCode })).toEqual(["failure"]);
   });
 });

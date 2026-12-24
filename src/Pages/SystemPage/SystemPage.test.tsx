@@ -294,18 +294,27 @@ describe("SystemPage", () => {
   });
 
   describe("documented behaviour", () => {
-    it("keeps the local circuit breaker edits when switching tabs and back", async () => {
+    it("reports a circuit breaker change and keeps showing the topology's state", async () => {
       const user = userEvent.setup();
-      render(<SystemPage topology={sampleTopology} settings={sampleSettings} />);
+      const onChange = vi.fn();
+      render(<SystemPage topology={sampleTopology} onCircuitBreakerChange={onChange} />);
+
       await user.click(screen.getByText("1.2%"));
-      await user.click(screen.getByText("Open"));
-      expect(screen.getAllByText(/○/)).toHaveLength(2);
+      await user.click(screen.getByRole("option", { name: "Open" }));
 
-      await user.click(screen.getByRole("tab", { name: "Settings" }));
-      expect(screen.getByText("Entrypoints")).not.toBeVisible();
-      await user.click(screen.getByRole("tab", { name: "Topology" }));
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(
+        sampleTopology.connections.find((conn) => conn.type === "proxy-endpoint"),
+        "open",
+      );
+      expect(screen.getAllByText(/○/)).toHaveLength(1);
+    });
 
-      expect(screen.getAllByText(/○/)).toHaveLength(2);
+    it("shows the circuit breakers read-only without onCircuitBreakerChange", () => {
+      render(<SystemPage topology={sampleTopology} />);
+
+      expect(screen.queryByRole("button", { name: /Circuit breaker state/ })).not.toBeInTheDocument();
+      expect(screen.getAllByText(/^Circuit breaker state:/)).toHaveLength(4);
+      expect(screen.getByRole("group", { name: "Network map" })).toHaveAttribute("tabindex", "0");
     });
 
     // One row batch past the first is enough to prove the state is kept: a 1200-key fixture took up to 4.9 s under load.

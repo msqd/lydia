@@ -23,34 +23,29 @@ type SliderValue = { min: number; max: number };
 type TpdexBounds = { min?: number; max?: number };
 
 /**
- * Slider positions to tpdex bounds.
+ * Slider positions to tpdex bounds, the ratings under both thumbs included.
  *
  * Marks follow `tpdexScale`, best rating first, so the left thumb bounds the score from above and the
- * right thumb from below. A thumb at its end of the track sets no bound.
+ * right thumb from below. A thumb on the first or last rating of the track sets no bound on that side.
  */
 export function sliderToFilter(slider: SliderValue): TpdexBounds {
-  const upper = slider.min === range.min ? undefined : tpdexScale[slider.min / MARK_STEP]?.threshold;
+  const better = tpdexScale[slider.min / MARK_STEP - 1]?.threshold;
   const lower = tpdexScale[slider.max / MARK_STEP]?.threshold;
   return {
     ...(lower !== undefined && { min: lower }),
-    ...(upper !== undefined && { max: upper - 1 }),
+    ...(better !== undefined && { max: better - 1 }),
   };
 }
 
-/**
- * Tpdex bounds to slider positions. A bound between two marks sits on the next mark at or below it,
- * and a bound that no mark can show leaves its thumb at the end of the track.
- */
+/** The slider position of the rating that holds a score; the last rating, which has no threshold, holds the rest. */
+const markOf = (score: number) =>
+  tpdexScale.findIndex((r) => r.threshold === undefined || r.threshold <= score) * MARK_STEP;
+
+/** Tpdex bounds to slider positions: each thumb sits on the rating that holds its bound. */
 export function filterToSlider({ min, max }: TpdexBounds): SliderValue {
-  const lowerIndex =
-    min === undefined ? -1 : tpdexScale.findIndex((r) => r.threshold !== undefined && r.threshold <= min);
-  const upperIndex =
-    max === undefined
-      ? -1
-      : tpdexScale.findIndex((r, i) => i > 0 && r.threshold !== undefined && r.threshold - 1 <= max);
   return {
-    min: upperIndex < 0 || (max ?? 0) >= 100 ? range.min : upperIndex * MARK_STEP,
-    max: lowerIndex < 0 ? range.max : lowerIndex * MARK_STEP,
+    min: max === undefined ? range.min : markOf(max),
+    max: min === undefined ? range.max : markOf(min),
   };
 }
 
@@ -58,6 +53,8 @@ export type PerformanceFacetProps = FacetBaseProps;
 
 /**
  * PerformanceFacet component for TPDEX performance index filtering using a range slider.
+ *
+ * Both thumbs are included: on `A+` and `A` they select those two ratings, on one rating that one alone.
  *
  * @example
  * ```tsx
@@ -81,12 +78,14 @@ export function PerformanceFacet({
 }: PerformanceFacetProps) {
   const currentValue = readRange(filters, name);
 
-  const handleChange = (value: { min?: number; max?: number }) => {
-    const bounds = sliderToFilter({ min: value.min ?? range.min, max: value.max ?? range.max });
-    emitOrClear({ name, onFiltersChange }, bounds);
+  const sliderValues = filterToSlider(currentValue);
+
+  const handleChange = ({ min = range.min, max = range.max }: { min?: number; max?: number }) => {
+    // A push against the other thumb moves neither: a saved filter keeps its bounds.
+    if (min === sliderValues.min && max === sliderValues.max) return;
+    emitOrClear({ name, onFiltersChange }, sliderToFilter({ min, max }));
   };
 
-  const sliderValues = filterToSlider(currentValue);
   const hasActiveFilters = currentValue.min !== undefined || currentValue.max !== undefined;
 
   const titleAction = facetResetAction({ name, title, onFiltersChange }, hasActiveFilters);
@@ -107,6 +106,7 @@ export function PerformanceFacet({
         value={sliderValues}
         onChange={handleChange}
         marks={range.marks}
+        allowSameValue
         label={title}
         className="mt-4"
       />

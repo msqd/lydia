@@ -328,3 +328,15 @@ describe("the vocabulary and the filter agree", () => {
     ]);
   });
 });
+
+describe("deriveTransactionFacets, a transaction with no status code", () => {
+  it.each([undefined, null])("offers no status class or code for %s", (statusCode) => {
+    expect(deriveTransactionFacets([transaction({ statusCode })]).status).toEqual([]);
+  });
+
+  it("still counts it as a failure", () => {
+    const failed = transaction({ statusCode: null, status: "Failed" });
+
+    expect(deriveTransactionFacets([failed]).status).toEqual([{ name: "failure", label: "Failure", count: 1 }]);
+  });
+});

@@ -16,7 +16,15 @@ transaction.unknownField;
 // @ts-expect-error `unknownField` is not on DetailedTransaction
 detailed.unknownField;
 
+// What a transaction that never finished may lack.
+transaction.statusCode satisfies number | null | undefined;
+transaction.responseTime satisfies number | null | undefined;
+// @ts-expect-error a status code may be absent
 transaction.statusCode satisfies number;
+// @ts-expect-error a response time may be absent
+transaction.responseTime satisfies number;
+"Abandoned" satisfies Transaction["status"];
+({ id: "1", url: "/", method: "GET", status: "Abandoned", timestamp: "", client: "" }) satisfies Transaction;
 
 /** A body is the captured document or text, never `any`. */
 declare const message: HttpMessage;

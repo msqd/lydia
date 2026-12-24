@@ -1,4 +1,4 @@
-import type { NetworkTopology } from "@msqd/lydia/Models/System";
+import type { CircuitBreakerState, NetworkConnection, NetworkTopology } from "@msqd/lydia/Models/System";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -18,11 +18,31 @@ vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
   return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
 });
 
-const pickOpenOnFirstEdge = async () => {
+const pickOnFirstEdge = async (state = "Open") => {
   const user = userEvent.setup();
   await user.click(screen.getByText("1.2%"));
-  await user.click(await screen.findByRole("option", { name: "Open" }));
+  await user.click(await screen.findByRole("option", { name: state }));
 };
+
+/** The state each edge shows, read from its badge's glyph. */
+const shownStates = (container: HTMLElement) =>
+  [...container.querySelectorAll("foreignObject")].map((edge) => edge.textContent?.match(/[●◐○]/)?.[0]);
+
+const sampleStates = ["●", "●", "○", "●"];
+
+const pickers = () => screen.queryAllByRole("button", { name: /Circuit breaker state/ });
+
+const scrollBoxOf = (container: HTMLElement) => container.querySelector(".network-map-scroll") as HTMLElement;
+
+/** The first proxy to endpoint connection of the sample. */
+const firstBreaker = sampleTopology.connections.find((conn) => conn.type === "proxy-endpoint") as NetworkConnection;
+
+const withStatus = (topology: NetworkTopology, status: CircuitBreakerState): NetworkTopology => ({
+  ...topology,
+  connections: topology.connections.map((conn) =>
+    conn === firstBreaker ? { ...conn, circuitBreaker: { status, failureRate: 1.2 } } : conn,
+  ),
+});
 
 const failureRates = () => screen.getAllByText(/^\d+\.\d%$/).map((el) => el.textContent);
 
@@ -130,34 +150,172 @@ describe("NetworkMap", () => {
     expect(failureRates()).toEqual(["1.2%", "9.9%", "15.3%", "2.1%"]);
   });
 
-  it("keeps the current edges when re-rendered with the same topology", async () => {
-    const { rerender } = render(<NetworkMap topology={sampleTopology} />);
-    await pickOpenOnFirstEdge();
-    expect(screen.getAllByText(/○/)).toHaveLength(2);
+  describe("a circuit breaker change", () => {
+    it("is reported once, with the connection of the topology and the state picked", async () => {
+      const onChange = vi.fn();
+      render(<NetworkMap topology={sampleTopology} onCircuitBreakerChange={onChange} />);
 
-    rerender(<NetworkMap topology={sampleTopology} />);
+      await pickOnFirstEdge();
 
-    expect(screen.getAllByText(/○/)).toHaveLength(2);
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(firstBreaker, "open");
+      expect(onChange.mock.calls[0]?.[0]).toBe(firstBreaker);
+    });
+
+    it("is reported once when picked by keyboard", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const { container } = render(<NetworkMap topology={sampleTopology} onCircuitBreakerChange={onChange} />);
+
+      await user.tab();
+      await user.keyboard("{Enter}");
+      await screen.findByRole("listbox");
+      await user.keyboard("{End}{Enter}");
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(firstBreaker, "open");
+      expect(shownStates(container)).toEqual(sampleStates);
+    });
+
+    it("is not reported for the state already shown", async () => {
+      const onChange = vi.fn();
+      render(<NetworkMap topology={sampleTopology} onCircuitBreakerChange={onChange} />);
+
+      await pickOnFirstEdge("Closed");
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("shows only once the topology holds it", async () => {
+      const { container, rerender } = render(
+        <NetworkMap topology={sampleTopology} onCircuitBreakerChange={() => {}} />,
+      );
+
+      await pickOnFirstEdge();
+      expect(shownStates(container)).toEqual(sampleStates);
+      rerender(<NetworkMap topology={{ ...sampleTopology }} onCircuitBreakerChange={() => {}} />);
+      expect(shownStates(container)).toEqual(sampleStates);
+
+      rerender(<NetworkMap topology={withStatus(sampleTopology, "open")} onCircuitBreakerChange={() => {}} />);
+      expect(shownStates(container)).toEqual(["○", "●", "○", "●"]);
+    });
+
+    it("leaves the map as it was when the callback throws", async () => {
+      const thrown: unknown[] = [];
+      const catchThrown = (event: ErrorEvent) => {
+        event.preventDefault();
+        thrown.push(event.error);
+      };
+      window.addEventListener("error", catchThrown);
+      const refusal = new Error("refused");
+      const onChange = vi.fn(() => {
+        throw refusal;
+      });
+      const { container } = render(<NetworkMap topology={sampleTopology} onCircuitBreakerChange={onChange} />);
+
+      await pickOnFirstEdge();
+      await vi.waitFor(() => expect(thrown).toContain(refusal));
+      window.removeEventListener("error", catchThrown);
+
+      expect(onChange).toHaveBeenCalledOnce();
+      expect(shownStates(container)).toEqual(sampleStates);
+    });
+
+    it("leaves the map as it was when the callback returns a rejected promise", async () => {
+      const onChange = vi.fn(() => {
+        const refused = Promise.reject(new Error("refused"));
+        refused.catch(() => {});
+        return refused;
+      });
+      const { container } = render(<NetworkMap topology={sampleTopology} onCircuitBreakerChange={onChange} />);
+
+      await pickOnFirstEdge();
+
+      expect(onChange).toHaveBeenCalledOnce();
+      expect(shownStates(container)).toEqual(sampleStates);
+    });
+
+    it("names which of two edges with the same ends was picked", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const topology = buildTopology(1, 1, [
+        [1, 1],
+        [1, 1],
+      ]);
+      render(<NetworkMap topology={topology} onCircuitBreakerChange={onChange} />);
+
+      await user.click(pickers()[1] as HTMLElement);
+      await user.click(await screen.findByRole("option", { name: "Open" }));
+
+      expect(onChange).toHaveBeenCalledOnce();
+      expect(onChange.mock.calls[0]?.[0]).toBe(topology.connections.filter((c) => c.type === "proxy-endpoint")[1]);
+    });
+
+    it("is reported for the connection of a topology replaced while the picker is open", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const { rerender } = render(<NetworkMap topology={sampleTopology} onCircuitBreakerChange={onChange} />);
+      await user.click(screen.getByText("1.2%"));
+      await screen.findByRole("listbox");
+
+      const next = withStatus(sampleTopology, "half-open");
+      rerender(<NetworkMap topology={next} onCircuitBreakerChange={onChange} />);
+      expect(screen.getByRole("option", { name: "Half-Open" })).toHaveAttribute("aria-selected", "true");
+      await user.click(screen.getByRole("option", { name: "Closed" }));
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(
+        next.connections.find((c) => c.type === "proxy-endpoint"),
+        "closed",
+      );
+    });
   });
 
-  it("resets the local edits when re-rendered with a new connections array of equal content", async () => {
-    const { rerender } = render(<NetworkMap topology={sampleTopology} />);
-    await pickOpenOnFirstEdge();
-    expect(screen.getAllByText(/○/)).toHaveLength(2);
+  describe("without onCircuitBreakerChange", () => {
+    it("shows each state with no picker, and as text", () => {
+      const { container } = render(<NetworkMap topology={sampleTopology} />);
 
-    rerender(<NetworkMap topology={{ ...sampleTopology, connections: [...sampleTopology.connections] }} />);
+      expect(pickers()).toEqual([]);
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      expect(shownStates(container)).toEqual(sampleStates);
+      expect(screen.getAllByText(/^Circuit breaker state:/).map((el) => el.textContent)).toEqual([
+        "Circuit breaker state: Closed",
+        "Circuit breaker state: Closed",
+        "Circuit breaker state: Open",
+        "Circuit breaker state: Closed",
+      ]);
+    });
 
-    expect(screen.getAllByText(/○/)).toHaveLength(1);
+    it("makes its scroll box a named tab stop", async () => {
+      const { container } = render(<NetworkMap topology={sampleTopology} />);
+
+      await userEvent.tab();
+
+      expect(screen.getByRole("group", { name: "Network map" })).toBe(scrollBoxOf(container));
+      expect(scrollBoxOf(container)).toHaveFocus();
+    });
+
+    it("switches between the two modes as the callback comes and goes, an open list closing", async () => {
+      const user = userEvent.setup();
+      const { container, rerender } = render(<NetworkMap topology={sampleTopology} />);
+
+      rerender(<NetworkMap topology={sampleTopology} onCircuitBreakerChange={() => {}} />);
+      expect(pickers()).toHaveLength(4);
+      expect(scrollBoxOf(container)).not.toHaveAttribute("tabindex");
+      expect(screen.queryByRole("group", { name: "Network map" })).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Circuit breaker state:/)).not.toBeInTheDocument();
+      await user.click(screen.getByText("1.2%"));
+      await screen.findByRole("listbox");
+
+      rerender(<NetworkMap topology={sampleTopology} />);
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(pickers()).toEqual([]);
+      expect(scrollBoxOf(container)).toHaveAttribute("tabindex", "0");
+    });
   });
 
-  it("keeps the local edits when re-rendered with a new topology object reusing the same connections", async () => {
-    const { rerender } = render(<NetworkMap topology={sampleTopology} />);
-    await pickOpenOnFirstEdge();
-    expect(screen.getAllByText(/○/)).toHaveLength(2);
+  it("is a tab stop when it has no picker to focus, callback or not", () => {
+    const { container } = render(<NetworkMap topology={buildTopology(1, 1, [])} onCircuitBreakerChange={() => {}} />);
 
-    rerender(<NetworkMap topology={{ ...sampleTopology }} />);
-
-    expect(screen.getAllByText(/○/)).toHaveLength(2);
+    expect(scrollBoxOf(container)).toHaveAttribute("tabindex", "0");
   });
 
   it("lets a consumer padding class set the map's padding", () => {
@@ -183,7 +341,7 @@ describe("NetworkMap", () => {
   });
 
   it("names the connections graphic and leaves its picker reachable", () => {
-    const { container } = render(<NetworkMap topology={sampleTopology} />);
+    const { container } = render(<NetworkMap topology={sampleTopology} onCircuitBreakerChange={() => {}} />);
 
     const title = container.querySelector("svg > title");
     expect(title?.textContent).toBe("Connections");
