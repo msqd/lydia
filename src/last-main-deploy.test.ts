@@ -153,6 +153,14 @@ describe("the commit of the last deploy of main", () => {
     expect(lastMainDeploy()).toMatchObject({ status: 0, stdout: `${good}\n` });
   });
 
+  // git reads the short name `origin/main` as the tag first
+  it("is not a commit off main that a tag named origin/main holds", () => {
+    git("tag", "origin/main", offMain);
+    github(deploy({ id: 2, head_sha: offMain, run_started_at: at(1) }), deploy());
+
+    expect(lastMainDeploy()).toMatchObject({ status: 0, stdout: `${good}\n` });
+  });
+
   it("is found behind more pull request runs than a search returns", () => {
     const foreign = Array.from({ length: 1001 }, (_, index) =>
       deploy({ id: index + 2, event: "pull_request", head_repository: fork, run_started_at: at(index + 1) }),

@@ -162,6 +162,17 @@ describe("the release at the Storybook root", () => {
     expect(latestRelease()).toMatchObject({ status: 0, stdout: "v0.12.0\n" });
   });
 
+  // git reads the short name `origin/main` as the tag first
+  it("is never a tag off main that a tag named origin/main holds", () => {
+    tagOnMain("v0.12.0");
+    git("commit", "--allow-empty", "--quiet", "-m", "off main");
+    git("tag", "v0.13.0");
+    git("tag", "origin/main");
+    registry(["0.12.0", "0.13.0"]);
+
+    expect(latestRelease()).toMatchObject({ status: 0, stdout: "v0.12.0\n" });
+  });
+
   it("fails when the registry cannot tell, rather than falling back to an older release", () => {
     tagOnMain("v0.12.0", "v0.13.0");
     registry(["0.12.0"], "npm error code ECONNREFUSED");

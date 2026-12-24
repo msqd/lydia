@@ -21,7 +21,9 @@ const api = (path) =>
     }),
   );
 
-const isOnMain = (sha) => spawnSync("git", ["merge-base", "--is-ancestor", sha, "origin/main"]).status === 0;
+// The full ref: git reads the short `origin/main` as a tag of that name first
+const isOnMain = (sha) =>
+  spawnSync("git", ["merge-base", "--is-ancestor", sha, "refs/remotes/origin/main"]).status === 0;
 
 // A run off the branch `main` succeeds too, with its deploy job skipped
 const hasDeployed = (run) =>
