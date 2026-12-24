@@ -69,7 +69,7 @@ export function NoneRecorded({ time, now }: { time: Date; now: number }) {
   const isToday = time.toDateString() === new Date(now).toDateString();
   const asOf = formatDateTime(time, undefined, { dateStyle: isToday ? undefined : "medium", timeStyle: "short" });
   return (
-    <span className="block text-base leading-8" suppressHydrationWarning>
+    <span className="block py-1 text-base leading-6" suppressHydrationWarning>
       {`None recorded as of ${asOf}`}
     </span>
   );
