@@ -1,6 +1,7 @@
 import { sampleEndpointHealth } from "@msqd/lydia/Elements/Charts/TransactionsHistoryView.samples";
 import { render } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
+import { cloneElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HistorySection } from "./HistorySection";
 
@@ -74,8 +75,10 @@ describe("HistorySection with utcDays", () => {
   });
 
   it("relabels the charts when utcDays changes", () => {
-    const { rerender } = render(section("7d"));
-    rerender(section("7d", true));
+    // The same data both times: new data would redraw the charts whatever the prop does.
+    const element = section("7d");
+    const { rerender } = render(element);
+    rerender(cloneElement(element, { utcDays: true }));
 
     expect(axisLabels()).toEqual(["Tue, Dec 1", "Tue, Dec 1"]);
   });
