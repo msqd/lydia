@@ -6,13 +6,21 @@ import { formatDuration, isValidAmount } from "@msqd/lydia/Models/Formatting";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 
 /**
+ * How long a transaction took, in milliseconds. `undefined` when it has no duration to show or to reckon from: an
+ * abandoned transaction never finished, whatever its `responseTime`.
+ */
+export function recordedDuration({ status, responseTime }: Transaction) {
+  return status !== "Abandoned" && isValidAmount(responseTime) ? responseTime : undefined;
+}
+
+/**
  * What a transaction's `TpdexBadge` is given: its measured score, and the duration an estimate can be made from.
  * `null` when there is neither, so that no grade is made up: an abandoned transaction never finished, so nothing
  * is estimated for it.
  */
-export function tpdexReading({ status, responseTime, tpdex }: Transaction) {
-  const score = tpdex ?? undefined;
-  const estimableFrom = status !== "Abandoned" && isValidAmount(responseTime) ? responseTime : undefined;
+export function tpdexReading(transaction: Transaction) {
+  const score = transaction.tpdex ?? undefined;
+  const estimableFrom = recordedDuration(transaction);
 
   return score === undefined && estimableFrom === undefined ? null : { score, responseTime: estimableFrom };
 }
@@ -31,7 +39,9 @@ export function DurationValue({ transaction }: { transaction: Transaction }) {
     );
   }
 
-  if (!isValidAmount(transaction.responseTime)) {
+  const duration = recordedDuration(transaction);
+
+  if (duration === undefined) {
     return (
       <span className="text-sm" role="img" aria-label="No duration">
         —
@@ -39,7 +49,7 @@ export function DurationValue({ transaction }: { transaction: Transaction }) {
     );
   }
 
-  return <span className="text-sm">{formatDuration(transaction.responseTime)}</span>;
+  return <span className="text-sm">{formatDuration(duration)}</span>;
 }
 
 /**
