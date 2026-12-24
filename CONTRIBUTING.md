@@ -47,6 +47,7 @@ Everything is in English: code, comments, documentation, commits, issues and pul
 ## Code
 
 - Write clear code in strict TypeScript, without implicit types. Comment only what is complex or non-obvious, never what the code already says.
+- Shipped code and styles run on the [browser floor](README.md#-browser-support). The type check refuses newer ECMAScript APIs only: check browser (DOM) APIs and CSS features in review, against [MDN's compatibility data](https://github.com/mdn/browser-compat-data).
 - Do not copy code to modify it: factor it.
 - Keep each change focused on one concern. Suggest next steps instead of folding them in.
 - Components are simple, isolated, functional, with hooks and no class components, and have one responsibility. Split a component that does too much.
