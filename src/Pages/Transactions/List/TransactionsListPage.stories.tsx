@@ -213,7 +213,7 @@ const generateExtendedTransactions = (count: number, random: () => number = Math
 
   for (let i = 0; i < count; i++) {
     const baseIndex = i % baseTransactions.length;
-    const base = baseTransactions[baseIndex];
+    const base = baseTransactions[baseIndex]!;
 
     // Add some variation to response times
     const responseTimeVariation = random() * 20 - 10; // ±10ms variation for more realistic cache hits
@@ -330,7 +330,7 @@ const normaliseSpaces = (text: string | null) => (text ?? "").replace(/\u00a0/g,
 const openDrawerAndCompareDurations: NonNullable<Story["play"]> = async ({ canvas, userEvent }) => {
   const urls = ["/api/users/profile", "/api/reports/heavy"];
   for (const [index, url] of urls.entries()) {
-    const row = (await canvas.findAllByText(url))[0].closest("tr");
+    const row = (await canvas.findAllByText(url))[0]?.closest("tr");
     if (!row) throw new Error(`No row for ${url}`);
     const duration = normaliseSpaces(within(row).getByText(durationPattern).textContent);
 
@@ -557,7 +557,7 @@ const generateExtendedBadPerformance = (count: number): Transaction[] => {
 
   for (let i = 0; i < count; i++) {
     const endpointIndex = i % badEndpoints.length;
-    const endpoint = badEndpoints[endpointIndex];
+    const endpoint = badEndpoints[endpointIndex]!;
     const timestamp = new Date(baseTime.getTime() - i * 120 * 1000); // 2 minutes apart
 
     const responseTime = Math.floor(Math.random() * (endpoint.maxTime - endpoint.minTime)) + endpoint.minTime;
@@ -789,7 +789,7 @@ export const Filtered: Story = {
   render: (args) => <Driven {...args} />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByText("filters"));
-    await userEvent.click((await canvas.findAllByRole("checkbox"))[0]);
+    await userEvent.click((await canvas.findAllByRole("checkbox"))[0]!);
   },
   parameters: {
     docs: {
@@ -1036,10 +1036,10 @@ export const WithFavourites: Story = {
   render: (args) => <WithFavouritesList transactions={args.transactions} />,
   play: async ({ canvas, userEvent }) => {
     const stars = await canvas.findAllByRole("button", { name: /^Favourite / });
-    await userEvent.click(stars[2]);
+    await userEvent.click(stars[2]!);
     await expect(stars[2]).toHaveAttribute("aria-pressed", "true");
 
-    await userEvent.click((await canvas.findAllByRole("button", { name: /next/i }))[0]);
+    await userEvent.click((await canvas.findAllByRole("button", { name: /next/i }))[0]!);
     const nextPageStars = await canvas.findAllByRole("button", { name: /^Favourite / });
     await expect(nextPageStars[2]).toHaveAttribute("aria-pressed", "false");
   },

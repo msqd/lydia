@@ -143,7 +143,7 @@ const generateExplorerTransactions = (): DetailedTransaction[] => {
             : endpoint.includes("/remove") || endpoint.includes("/logout")
               ? ["DELETE"]
               : ["GET", "POST", "PUT"];
-        const method = methods[Math.floor(Math.random() * methods.length)];
+        const method = methods[Math.floor(Math.random() * methods.length)]!;
 
         // Vary response times and success rates by API type
         let responseTime: number;
@@ -175,7 +175,7 @@ const generateExplorerTransactions = (): DetailedTransaction[] => {
           statusCode,
           timestamp: timestamp.toISOString(),
           responseTime,
-          client: ["Mobile App", "Website", "Admin Dashboard", "External API"][Math.floor(Math.random() * 4)],
+          client: ["Mobile App", "Website", "Admin Dashboard", "External API"][Math.floor(Math.random() * 4)]!,
           apiName: api.name,
           userAgent: "ExplorerDemo/1.0",
           remoteAddress: `192.168.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
@@ -334,8 +334,8 @@ export const ControlledSelectedTransaction: Story = {
     await userEvent.click(canvas.getByText("users-api"));
     const rows = await canvas.findAllByRole("row");
     // Select tx001 (slow), then tx002 (fast): tx002's detail lands first, tx001's after it.
-    await userEvent.click(within(rows[1]).getByText("/api/users"));
-    await userEvent.click(within(rows[2]).getByText("/api/users/123"));
+    await userEvent.click(within(rows[1]!).getByText("/api/users"));
+    await userEvent.click(within(rows[2]!).getByText("/api/users/123"));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("Transaction Details")).toBeVisible();
     await new Promise((resolve) => setTimeout(resolve, SLOW_DETAIL_MS + FAST_DETAIL_MS));
@@ -376,7 +376,7 @@ export const WithDeepNesting: Story = {
           transactions.push({
             id: `tx${String(index * 5 + i + 1).padStart(3, "0")}`,
             url: path,
-            method: ["GET", "POST", "PUT"][Math.floor(Math.random() * 3)],
+            method: ["GET", "POST", "PUT"][Math.floor(Math.random() * 3)]!,
             status: Math.random() > 0.9 ? "Failed" : "Successful",
             statusCode: Math.random() > 0.9 ? 500 : 200,
             timestamp: new Date(Date.now() - (index * 5 + i) * 60000).toISOString(),
@@ -438,7 +438,7 @@ export const WithFailedTransactions: Story = {
           transactions.push({
             id: `tx${String(index * 6 + i + 4).padStart(3, "0")}`,
             url: scenario.url,
-            method: ["POST", "PUT", "DELETE"][i % 3],
+            method: ["POST", "PUT", "DELETE"][i % 3]!,
             status: "Failed",
             statusCode: scenario.code,
             timestamp: new Date(Date.now() - (index * 6 + i + 3) * 30000).toISOString(),

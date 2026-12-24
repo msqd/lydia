@@ -81,7 +81,7 @@ export const RoutedLinks: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     const links = await canvas.findAllByRole("link", { name: /details/ });
-    await userEvent.click(links[2]);
+    await userEvent.click(links[2]!);
     await expect(onRoute).toHaveBeenCalledWith("/transactions?status=failure");
   },
   parameters: {

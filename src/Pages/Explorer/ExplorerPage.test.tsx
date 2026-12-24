@@ -223,7 +223,7 @@ describe("ExplorerPage", () => {
     ["a query string", { url: "/api/users?page=2" }, "users-api", "Transactions: 3"],
     ["a full URL", { url: "https://host/api/users" }, "users-api", "Transactions: 3"],
   ])("lists the transactions the tree counts for %s", (_label, overrides, apiName, listed) => {
-    const extra = toDetailedTransaction({ ...mockBasicTransactions[0], id: "extra", ...overrides });
+    const extra = toDetailedTransaction({ ...mockBasicTransactions[0]!, id: "extra", ...overrides });
     render(<ClientSideExplorerPage transactions={[...mockTransactions, extra]} />);
 
     fireEvent.click(screen.getByText(apiName));
@@ -232,7 +232,7 @@ describe("ExplorerPage", () => {
   });
 
   it("does not list /api/users transactions under /api/user", () => {
-    const sibling = toDetailedTransaction({ ...mockBasicTransactions[0], id: "sibling", url: "/api/user" });
+    const sibling = toDetailedTransaction({ ...mockBasicTransactions[0]!, id: "sibling", url: "/api/user" });
     render(<ClientSideExplorerPage transactions={[sibling, ...mockTransactions]} />);
 
     fireEvent.click(screen.getByRole("button", { name: "users-api" }));
@@ -378,7 +378,7 @@ describe("ExplorerPage", () => {
     });
 
     it("lists the transactions given as given, whatever the selected path", () => {
-      render(<ExplorerPage endpoints={endpoints} transactions={[mockTransactions[2]]} selectedPath={usersApi} />);
+      render(<ExplorerPage endpoints={endpoints} transactions={[mockTransactions[2]!]} selectedPath={usersApi} />);
       expect(screen.getByText("Transactions: 1")).toBeInTheDocument();
       expect(screen.getByText("/api/products - products-api")).toBeInTheDocument();
     });
