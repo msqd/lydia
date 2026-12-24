@@ -714,6 +714,11 @@ export const UnparseableUrl: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(HOSTILE_REQUEST_TARGETS[0])).toBeVisible();
     await expect(canvas.getByText(`?q=${HOSTILE_MARKUP[0]}`)).toBeInTheDocument();
+    // The metadata section starts closed, and draws the whole URL once open.
+    await userEvent.click(canvas.getByRole("button", { name: /^GET/ }));
+    await canvas.findByRole("button", { name: "Copy" });
+    await expectNothingInjected(canvasElement);
+    await expect(canvas.getByText(UNPARSEABLE_URL)).toBeVisible();
   },
 };
 
@@ -747,6 +752,11 @@ export const HtmlBodyOverTwoMegabytes: Story = {
     await canvas.findByRole("region", { name: "Body preview" });
     await expectInertAndFoldable(canvasElement);
     await expect(canvas.getByRole("region", { name: "Body preview" })).toHaveTextContent(HOSTILE_MARKUP[2]);
+    // The whole body is drawn on request only, by another renderer than the preview.
+    await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
+    const body = await canvas.findByRole("group", { name: "Code" });
+    await expectNothingInjected(canvasElement);
+    await expect(body).toHaveTextContent(HOSTILE_MARKUP[2]);
   },
 };
 
