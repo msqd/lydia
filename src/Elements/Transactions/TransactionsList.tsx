@@ -1,5 +1,6 @@
 import { StarIcon } from "@heroicons/react/24/outline";
-import { DataTable, Paginator, type TypedColumn } from "@msqd/lydia/Components/DataTable";
+import { Paginator, type TypedColumn } from "@msqd/lydia/Components/DataTable";
+import { LayoutDataTable } from "@msqd/lydia/Components/DataTable/DataTable";
 import { ResponseStatusBadge } from "@msqd/lydia/Elements/Http";
 import { type Filters, hasActiveFilters } from "@msqd/lydia/Models/Filters";
 import { formatDateTime } from "@msqd/lydia/Models/Formatting";
@@ -7,6 +8,7 @@ import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { formatDistanceToNow } from "date-fns";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { twMerge } from "tailwind-merge";
+import { columnsLayout, type TransactionsListColumnsFrom } from "./columnsFrom";
 import { DurationDisplay } from "./DurationDisplay";
 import { RequestSummary } from "./RequestSummary";
 
@@ -26,6 +28,7 @@ export type TransactionsListDataProps = Pick<
   | "favorites"
   | "onFavoriteChange"
   | "isLoading"
+  | "columnsFrom"
 >;
 
 export interface TransactionsListProps extends ComponentProps<"div"> {
@@ -85,6 +88,15 @@ export interface TransactionsListProps extends ComponentProps<"div"> {
 
   /** True while the consumer is fetching, so an empty list reads as "not yet" rather than "none". */
   isLoading?: boolean;
+
+  /**
+   * The width from which each column shows: `{ date: 640 }` leaves the date out of a list narrower than 640 px. Given
+   * it, even `{}`, a list narrower than 1024 px also stacks each row on three lines (method and API name; the path, on
+   * two lines at most; status, duration and date), a fourth when a shown date does not fit, and no longer draws the
+   * column titles. Widths are those of the list itself, beside its filters, not the window's, so the list needs a width
+   * from its parent: it takes none from its content. Left out or `null`, the list is the same table at every width.
+   */
+  columnsFrom?: TransactionsListColumnsFrom | null;
 }
 
 const formatDate = (timestamp: string) => {
@@ -183,6 +195,12 @@ const types = {
   } satisfies TypedColumn<Transaction, Transaction>,
 };
 
+/** The request column of a list that can stack: its path then has lines of its own. */
+const stackedRequest: TypedColumn<Transaction, Transaction> = {
+  ...types.request,
+  format: (transaction: Transaction) => <RequestSummary transaction={transaction} stackable />,
+};
+
 /**
  * Landmark names must be unique in a document, and two lists can share one: the list's own name
  * leads. A named list reads "Errors, pagination above the list"; an unnamed one keeps "Pagination,
@@ -219,8 +237,10 @@ export function TransactionsList({
   isLoading = false,
   favorites = EMPTY_FAVORITES,
   onFavoriteChange,
+  columnsFrom,
   ...props
 }: TransactionsListProps) {
+  const layout = columnsLayout(columnsFrom, onFavoriteChange !== undefined);
   const [ownSelectedId, setOwnSelectedId] = useState<string | null>(null);
   const currentSelectedId = selectedId === undefined ? ownSelectedId : selectedId;
   const selectedTransaction = transactions.find((transaction) => transaction.id === currentSelectedId);
@@ -271,12 +291,17 @@ export function TransactionsList({
         {/* Main area */}
         <div className="flex-1 min-w-0">
           {/* Transactions table with pagination above and below */}
-          <div className="rounded-none border-0 overflow-hidden bg-white">
+          <div className={twMerge("rounded-none border-0 overflow-hidden bg-white", layout?.container)}>
             <div className="border-b border-gray-200">{paginator("above")}</div>
 
             <div className="overflow-x-auto">
-              <DataTable<Transaction>
-                types={onFavoriteChange ? { flags: favoriteColumn(favorites, onFavoriteChange), ...types } : types}
+              <LayoutDataTable<Transaction>
+                layout={layout}
+                types={{
+                  ...(onFavoriteChange && { flags: favoriteColumn(favorites, onFavoriteChange) }),
+                  ...types,
+                  ...(layout && { request: stackedRequest }),
+                }}
                 columns={onFavoriteChange ? ["flags", ...columns] : columns}
                 rows={transactions}
                 onRowClick={(row) => {
