@@ -1,5 +1,7 @@
 import type { Filters } from "@msqd/lydia/Models/Filters";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { type ComponentProps, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DateRangeFacet } from "./DateRangeFacet";
 
@@ -177,5 +179,160 @@ describe("DateRangeFacet error", () => {
     render(<DateRangeFacet {...defaultProps} filters={filters} />);
 
     expect(screen.getByText("Start date cannot be after end date")).toBeInTheDocument();
+  });
+});
+
+describe("DateRangeFacet presets and hour precision", () => {
+  const Controlled = ({
+    initial,
+    spy,
+    ...extra
+  }: Partial<ComponentProps<typeof DateRangeFacet>> & { initial?: Filters; spy?: (filters: Filters) => void }) => {
+    const [filters, setFilters] = useState<Filters>(initial ?? {});
+    spy?.(filters);
+    return (
+      <DateRangeFacet
+        name="time"
+        title="Time"
+        {...extra}
+        filters={filters}
+        onFiltersChange={(name, value) => setFilters({ ...filters, [name]: value })}
+      />
+    );
+  };
+  const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+  const reset = () => screen.queryByRole("button", { name: /reset/i });
+  const start = () => screen.getByLabelText("Start date and time");
+  const end = () => screen.getByLabelText("End date and time");
+
+  it("keeps a preset with its bounds in the filters and restores it", () => {
+    const spy = vi.fn();
+    const first = render(<Controlled precision="hour" spy={spy} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "24 h" }));
+    const stored: Filters = spy.mock.lastCall?.[0];
+    expect(stored.time).toEqual({
+      startDate: expect.any(String),
+      endDate: expect.any(String),
+      preset: "24h",
+      from: expect.any(String),
+      to: expect.any(String),
+    });
+    first.unmount();
+
+    render(<Controlled precision="hour" initial={JSON.parse(JSON.stringify(stored))} />);
+    expect(pressed("24 h")).toBe("true");
+    expect(reset()).toBeInTheDocument();
+  });
+
+  it("round-trips a custom range", () => {
+    const spy = vi.fn();
+    const first = render(<Controlled precision="hour" spy={spy} />);
+    fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+    fireEvent.change(start(), { target: { value: "2026-12-21T08:00" } });
+    fireEvent.change(end(), { target: { value: "2026-12-22T18:00" } });
+    const stored: Filters = spy.mock.lastCall?.[0];
+    expect(stored.time).toMatchObject({ preset: "custom", from: expect.any(String), to: expect.any(String) });
+    first.unmount();
+
+    render(<Controlled precision="hour" initial={JSON.parse(JSON.stringify(stored))} />);
+    expect(pressed("Custom")).toBe("true");
+    expect(start()).toHaveValue("2026-12-21T08:00");
+    expect(end()).toHaveValue("2026-12-22T18:00");
+  });
+
+  it("goes from a preset to a hand-typed date and back", () => {
+    const spy = vi.fn();
+    render(<Controlled precision="hour" spy={spy} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "7 d" }));
+    fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+    fireEvent.change(start(), { target: { value: "2020-01-02T03:00" } });
+    expect(pressed("7 d")).toBe("false");
+    expect(spy.mock.lastCall?.[0].time).toMatchObject({ preset: "custom", startDate: "2020-01-02T03:00" });
+
+    fireEvent.click(screen.getByRole("button", { name: "1 h" }));
+    expect(pressed("1 h")).toBe("true");
+    expect(spy.mock.lastCall?.[0].time.preset).toBe("1h");
+    expect(screen.queryByLabelText("Start date and time")).not.toBeInTheDocument();
+  });
+
+  it("keeps an end before the start as typed, without bounds", () => {
+    const spy = vi.fn();
+    render(<Controlled precision="hour" initial={{ time: { preset: "custom" } }} spy={spy} />);
+
+    fireEvent.change(start(), { target: { value: "2026-12-22T18:00" } });
+    fireEvent.change(end(), { target: { value: "2026-12-21T08:00" } });
+
+    expect(spy.mock.lastCall?.[0].time).toEqual({
+      startDate: "2026-12-22T18:00",
+      endDate: "2026-12-21T08:00",
+      preset: "custom",
+    });
+    expect(screen.getByText("Start date cannot be after end date")).toBeInTheDocument();
+  });
+
+  it.each([
+    { preset: "24h" },
+    { preset: "custom" },
+    { from: "2026-12-05T09:00:00+01:00" },
+    { to: "2026-12-05T09:00:00+01:00" },
+  ])("shows its reset link for %j alone, and clears", (time) => {
+    const spy = vi.fn();
+    render(<Controlled precision="hour" initial={{ time }} spy={spy} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /reset/i }));
+
+    expect(spy.mock.lastCall?.[0].time).toBeUndefined();
+    expect(reset()).not.toBeInTheDocument();
+  });
+
+  it("offers presets at day precision and keeps their fields", () => {
+    const spy = vi.fn();
+    render(<Controlled presets={["7d"]} spy={spy} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "7 d" }));
+
+    expect(spy.mock.lastCall?.[0].time).toMatchObject({ preset: "7d", from: expect.any(String) });
+  });
+
+  it("without the new props, emits the two dates alone, whatever the value holds", () => {
+    const spy = vi.fn();
+    render(<Controlled initial={{ time: { preset: "24h", from: "2026-12-05T09:00:00+01:00" } }} spy={spy} />);
+
+    expect(screen.queryAllByRole("button", { name: /24 h|Custom/ })).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-12-05" } });
+
+    expect(spy.mock.lastCall?.[0].time).toEqual({ startDate: "2026-12-05" });
+  });
+
+  it("renders a preset on the server without a date from its zone", () => {
+    const html = renderToStaticMarkup(
+      <Controlled
+        precision="hour"
+        initial={{ time: { preset: "24h", from: "2026-12-05T09:00:00+14:00", to: "2026-12-06T09:00:00+14:00" } }}
+      />,
+    );
+
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).not.toContain("2026");
+  });
+
+  it.each([
+    ["with its dates", { startDate: "2026-12-04T14:00", endDate: "2026-12-05T09:00" }],
+    ["as from and to alone", {}],
+  ])("without the new props, shows the days of a stored hour range %s, and an edit keeps days", (_name, dates) => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = "Europe/Paris";
+    const spy = vi.fn();
+    const time = { ...dates, preset: "custom", from: "2026-12-04T14:00:00+01:00", to: "2026-12-05T09:00:00+01:00" };
+    render(<Controlled initial={{ time }} spy={spy} />);
+
+    expect(screen.getByLabelText("Start date")).toHaveValue("2026-12-04");
+    expect(screen.getByLabelText("End date")).toHaveValue("2026-12-05");
+    fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2026-12-08" } });
+
+    expect(spy.mock.lastCall?.[0].time).toEqual({ startDate: "2026-12-04", endDate: "2026-12-08" });
+    process.env.TZ = originalTimeZone;
   });
 });

@@ -1,7 +1,9 @@
 import { type DatePresetKey, type DateRange, localToday, resolveDateRange } from "@msqd/lydia/Models/Filters";
+import { filterTransactions } from "@msqd/lydia/Models/Transactions/filtering";
+import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DateRangeSelector } from "./DateRangeSelector";
@@ -566,7 +568,7 @@ describe("DateRangeSelector presets and hour precision", () => {
           endDate: "2026-12-05T14:00",
           preset: "custom",
           from: "2026-12-04T15:00:00+01:00",
-          to: "2026-12-05T14:00:00+01:00",
+          to: "2026-12-05T14:37:12+01:00",
         });
       });
 
@@ -581,7 +583,7 @@ describe("DateRangeSelector presets and hour precision", () => {
           startDate: "2026-12-04T14:00",
           endDate: "2026-12-05T18:00",
           preset: "custom",
-          from: "2026-12-04T14:00:00+01:00",
+          from: "2026-12-04T14:37:12+01:00",
           to: "2026-12-05T18:00:00+01:00",
         });
       });
@@ -616,7 +618,7 @@ describe("DateRangeSelector presets and hour precision", () => {
           endDate: "2026-12-05",
           preset: "custom",
           from: "2026-12-03T00:00:00+01:00",
-          to: "2026-12-06T00:00:00+01:00",
+          to: "2026-12-05T01:30:00+01:00",
         });
       });
 
@@ -640,7 +642,8 @@ describe("DateRangeSelector presets and hour precision", () => {
         expect(screen.getByLabelText("End date and time")).toHaveValue("");
       });
 
-      it("shows the typed dates, not the stored bounds, when both are given", () => {
+      it("shows the stored bounds, which apply, not other typed dates", () => {
+        process.env.TZ = "Europe/Paris";
         render(
           <DateRangeSelector
             precision="hour"
@@ -648,8 +651,8 @@ describe("DateRangeSelector presets and hour precision", () => {
           />,
         );
 
-        expect(screen.getByLabelText("Start date and time")).toHaveValue("2026-12-01T08:00");
-        expect(screen.getByLabelText("End date and time")).toHaveValue("2026-12-02T08:00");
+        expect(screen.getByLabelText("Start date and time")).toHaveValue("2026-12-04T14:00");
+        expect(screen.getByLabelText("End date and time")).toHaveValue("2026-12-05T14:00");
       });
 
       it("restores the repeated hour of a DST fall-back without an error", () => {
@@ -722,7 +725,8 @@ describe("DateRangeSelector presets and hour precision", () => {
           const emitted = handleChange.mock.lastCall?.[0] as DateRange;
           expect(emitted).toStrictEqual({
             startDate: inputOf(precision, "2026-03-10"),
-            endDate: inputOf(precision, "2026-03-05"),
+            // The inputs show the stored bounds: at hour precision, the exclusive end of 5 March.
+            endDate: precision === "hour" ? "2026-03-06T00:00" : "2026-03-05",
             preset: "custom",
           });
           expect(resolveDateRange(emitted)).toStrictEqual({});
@@ -770,7 +774,7 @@ describe("DateRangeSelector presets and hour precision", () => {
       });
 
       it.each(configurations)(
-        "at %s precision %s, a reversed pair shows the error whatever bounds the value carries",
+        "at %s precision %s, shows the stored bounds of a value whose dates contradict them",
         (precision, _name, presets) => {
           process.env.TZ = "UTC";
           render(
@@ -781,7 +785,8 @@ describe("DateRangeSelector presets and hour precision", () => {
             />,
           );
 
-          expect(screen.getByText("Start date cannot be after end date")).toBeInTheDocument();
+          expect(screen.getByLabelText(startLabel(precision))).toHaveValue(inputOf(precision, "2026-03-01"));
+          expect(screen.queryByText("Start date cannot be after end date")).not.toBeInTheDocument();
         },
       );
     });
@@ -894,7 +899,7 @@ describe("DateRangeSelector presets and hour precision", () => {
         endDate: "2026-12-05T14:00",
         preset: "custom",
         from: "2026-12-04T15:00:00+01:00",
-        to: "2026-12-05T14:00:00+01:00",
+        to: "2026-12-05T14:37:12+01:00",
       });
     });
 
@@ -1249,6 +1254,435 @@ describe("DateRangeSelector presets and hour precision", () => {
       const value = Object.freeze({ startDate: "", endDate: "", extra: 1 });
 
       expect(changeFrom(value)).toHaveBeenCalledWith({ startDate: "2026-12-01", endDate: "", extra: 1 });
+    });
+  });
+});
+
+describe("DateRangeSelector bar and labelled inputs", () => {
+  const names = () => screen.queryAllByRole("button").map((button) => button.textContent);
+  const props = (value: unknown) => value as DatePresetKey[];
+
+  describe("visible labels", () => {
+    const custom = { startDate: "", endDate: "", preset: "custom" as const };
+
+    it.each([
+      ["hour precision", { precision: "hour" as const }, ["Start date and time", "End date and time"]],
+      [
+        "hour precision without presets",
+        { precision: "hour" as const, presets: [] },
+        ["Start date and time", "End date and time"],
+      ],
+      ["day precision with presets", { presets: ["24h" as const] }, ["Start date", "End date"]],
+    ])("labels both inputs at %s", (_name, extra, labels) => {
+      const { container } = render(<DateRangeSelector value={custom} {...extra} />);
+
+      expect([...container.querySelectorAll("label")].map((label) => label.textContent?.trim())).toEqual(labels);
+      for (const label of labels) {
+        expect(screen.getByLabelText(label)).toBeInstanceOf(HTMLInputElement);
+      }
+    });
+
+    it("draws no label at day precision without presets", () => {
+      const { container } = render(<DateRangeSelector />);
+
+      expect(container.querySelectorAll("label")).toHaveLength(0);
+    });
+
+    it("takes a given placeholder as the label", () => {
+      render(<DateRangeSelector precision="hour" presets={[]} startDatePlaceholder="From" />);
+
+      expect(screen.getByLabelText("From")).toBeInstanceOf(HTMLInputElement);
+    });
+
+    it.each([null, "", "   ", 3])("falls back to the default label for a placeholder of %j", (placeholder) => {
+      render(<DateRangeSelector precision="hour" presets={[]} startDatePlaceholder={placeholder as string} />);
+
+      expect(screen.getByLabelText("Start date and time")).toBeInstanceOf(HTMLInputElement);
+    });
+
+    it("draws Lydia's calendar icon once on each hour input", () => {
+      const { container } = render(<DateRangeSelector precision="hour" presets={[]} />);
+
+      expect(container.querySelectorAll("input + div > svg[aria-hidden]")).toHaveLength(2);
+      for (const input of container.querySelectorAll("input")) {
+        expect(input).toHaveClass("calendar-icon-right");
+      }
+    });
+  });
+
+  describe("presets prop", () => {
+    const all = ["1 h", "24 h", "7 d", "30 d", "Custom"];
+
+    it.each([undefined, null, "24h", "", 3, {}])("reads %j as missing", (presets) => {
+      const { unmount } = render(<DateRangeSelector precision="hour" presets={props(presets)} />);
+      expect(names()).toEqual(all);
+      unmount();
+
+      render(<DateRangeSelector presets={props(presets)} />);
+      expect(names()).toEqual([]);
+    });
+
+    it("leaves unknown entries out", () => {
+      render(<DateRangeSelector presets={props(["99y", null, 3, "", "7d"])} />);
+
+      expect(names()).toEqual(["7 d", "Custom"]);
+    });
+
+    it("shows no bar when no entry is known", () => {
+      render(<DateRangeSelector precision="hour" presets={props(["99y"])} />);
+
+      expect(names()).toEqual([]);
+    });
+
+    it("offers a range listed twice, or seven entries, once each", () => {
+      render(<DateRangeSelector presets={["24h", "24h", "1h", "7d", "30d", "1h", "7d"]} />);
+
+      expect(names()).toEqual(["24 h", "1 h", "7 d", "30 d", "Custom"]);
+    });
+  });
+
+  it.each([null, "", "minute", 3])("reads a precision of %j as day", (precision) => {
+    const handleChange = vi.fn();
+    render(<DateRangeSelector precision={precision as "day"} onChange={handleChange} />);
+
+    fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-12-05" } });
+
+    expect(screen.getByLabelText("Start date")).toHaveAttribute("type", "date");
+    expect(handleChange).toHaveBeenCalledWith({ startDate: "2026-12-05", endDate: "" });
+  });
+
+  it("keeps the toggles apart for the keyboard: Tab moves, only Enter or Space picks", async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+    render(<DateRangeSelector precision="hour" onChange={handleChange} />);
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: "1 h" })).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "24 h" })).toHaveFocus();
+    expect(handleChange).not.toHaveBeenCalled();
+
+    await user.keyboard(" ");
+    expect(handleChange).toHaveBeenCalledWith(expect.objectContaining({ preset: "24h" }));
+  });
+});
+
+describe("DateRangeSelector shows the range that applies", () => {
+  const originalTimeZone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = originalTimeZone;
+  });
+
+  const custom = (startDate: string, endDate: string, from: string, to: string): DateRange => ({
+    startDate,
+    endDate,
+    preset: "custom",
+    from,
+    to,
+  });
+  // 08:00 on 21 December to 18:00 on the 22nd, picked in Paris and stored with all five fields.
+  const paris = custom(
+    "2026-12-21T08:00",
+    "2026-12-22T18:00",
+    "2026-12-21T08:00:00+01:00",
+    "2026-12-22T18:00:00+01:00",
+  );
+
+  /** A consumer that keeps the value and gives back every change, in a zone set before the first render. */
+  const open = (zone: string, initial: DateRange, props: Partial<ComponentProps<typeof DateRangeSelector>> = {}) => {
+    process.env.TZ = zone;
+    const spy = vi.fn<(range: DateRange) => void>();
+    const Consumer = () => {
+      const [range, setRange] = useState(initial);
+      return (
+        <DateRangeSelector
+          precision="hour"
+          {...props}
+          value={range}
+          onChange={(next) => {
+            spy(next);
+            setRange(next);
+          }}
+        />
+      );
+    };
+    render(<Consumer />);
+    return () => spy.mock.lastCall?.[0] as DateRange;
+  };
+  const start = () => screen.getByLabelText(/^Start date/);
+  const end = () => screen.getByLabelText(/^End date/);
+  const type = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } });
+  const instant = (bound: string | undefined) => new Date(bound ?? "").getTime();
+  const noError = () => expect(screen.queryByText(/after|valid date range/)).not.toBeInTheDocument();
+
+  it("shows the five fields of the viewer's own zone as stored", () => {
+    open("Europe/Paris", paris);
+
+    expect(start()).toHaveValue(paris.startDate);
+    expect(end()).toHaveValue(paris.endDate);
+  });
+
+  it.each([
+    ["all five fields", paris],
+    ["from and to alone", { ...paris, startDate: "", endDate: "" }],
+    ["no preset", { ...paris, preset: undefined }],
+  ])("shows the instants of %s in another zone", (_name, stored) => {
+    open("America/New_York", stored);
+
+    expect(start()).toHaveValue("2026-12-21T02:00");
+    expect(end()).toHaveValue("2026-12-22T12:00");
+    noError();
+  });
+
+  it("does not move the start when the end is edited in another zone, nor the end when the start is", () => {
+    const last = open("America/New_York", paris);
+
+    type(end(), "2026-12-22T15:00");
+    expect(instant(last().from)).toBe(instant(paris.from));
+    expect(last().to).toBe("2026-12-22T15:00:00-05:00");
+    expect(start()).toHaveValue("2026-12-21T02:00");
+
+    type(start(), "2026-12-21T04:00");
+    expect(last().from).toBe("2026-12-21T04:00:00-05:00");
+    expect(last().to).toBe("2026-12-22T15:00:00-05:00");
+    expect(start()).toHaveValue("2026-12-21T04:00");
+    expect(end()).toHaveValue("2026-12-22T15:00");
+  });
+
+  it("keeps the minutes of the bound left untouched, through ten edits", () => {
+    const from = "2026-12-21T08:37:12+01:00";
+    const last = open("Europe/Paris", { ...paris, startDate: "", endDate: "", from });
+
+    for (let hour = 10; hour < 20; hour++) {
+      type(end(), `2026-12-22T${hour}:00`);
+      expect(last().from).toBe(from);
+      expect(last().to).toBe(`2026-12-22T${hour}:00:00+01:00`);
+    }
+    expect(start()).toHaveValue("2026-12-21T08:00");
+  });
+
+  it("applies the hour left untouched when the edited bound is typed within it", () => {
+    const last = open("Europe/Paris", { ...paris, from: "2026-12-21T08:37:00+01:00" });
+
+    type(end(), "2026-12-21T09:00");
+    expect(last()).toMatchObject({ from: "2026-12-21T08:37:00+01:00", to: "2026-12-21T09:00:00+01:00" });
+    noError();
+  });
+
+  it("emits no bounds and shows the error for an end typed before the start, then recovers", () => {
+    const last = open("America/New_York", paris);
+
+    type(end(), "2026-12-21T01:00");
+    expect(last()).toEqual({ startDate: "2026-12-21T02:00", endDate: "2026-12-21T01:00", preset: "custom" });
+    expect(screen.getByText("Start date cannot be after end date")).toBeInTheDocument();
+
+    type(end(), "2026-12-21T05:00");
+    expect(last()).toMatchObject({ from: "2026-12-21T02:00:00-05:00", to: "2026-12-21T05:00:00-05:00" });
+  });
+
+  it("leaves a year of five digits in the input, without bounds", () => {
+    const last = open("Europe/Paris", paris, { precision: "day" });
+
+    type(end(), "20265-12-22");
+    expect(end()).toHaveValue("20265-12-22");
+    expect(last()).toEqual({ startDate: "2026-12-21", endDate: "20265-12-22", preset: "custom" });
+  });
+
+  it.each([
+    ["start", start, "from"],
+    ["end", end, "to"],
+  ] as const)("shows the other bound's instant once the %s is emptied", (_name, input, emptied) => {
+    const last = open("America/New_York", paris);
+
+    type(input(), "");
+    const kept = emptied === "from" ? "to" : "from";
+    expect(last()[emptied]).toBeUndefined();
+    expect(instant(last()[kept])).toBe(instant(paris[kept]));
+    expect(input()).toHaveValue("");
+  });
+
+  it.each([
+    // The night Paris leaves summer time, stored there: 02:30 happens twice.
+    ["America/New_York", "2026-10-25T02:30:00+02:00", "2026-10-25T02:30:00+01:00"],
+    // The night New York leaves summer time, stored there: 01:30 happens twice.
+    ["Europe/Paris", "2026-11-01T01:30:00-04:00", "2026-11-01T01:30:00-05:00"],
+    // The nights each zone enters summer time, seen from the other one.
+    ["America/New_York", "2026-03-29T01:30:00+01:00", "2026-03-29T03:30:00+02:00"],
+    ["Europe/Paris", "2026-03-08T01:30:00-05:00", "2026-03-08T03:30:00-04:00"],
+    // And seen from the zone that is changing.
+    ["Europe/Paris", "2026-10-25T02:30:00+02:00", "2026-10-25T02:30:00+01:00"],
+    ["America/New_York", "2026-11-01T01:30:00-04:00", "2026-11-01T01:30:00-05:00"],
+  ])("in %s, keeps the instant of the untouched bound of a daylight saving night, %s to %s", (zone, from, to) => {
+    const stored = custom("", "", from, to);
+    const later = localToday(new Date(instant(to) + 3 * 86_400_000));
+    const earlier = localToday(new Date(instant(from) - 3 * 86_400_000));
+    const last = open(zone, stored);
+    noError();
+
+    type(end(), `${later}T12:00`);
+    expect(instant(last().from)).toBe(instant(from));
+
+    type(start(), `${earlier}T12:00`);
+    expect(instant(last().to)).toBeGreaterThan(instant(to));
+    expect(end()).toHaveValue(`${later}T12:00`);
+  });
+
+  it.each([
+    ["with", { presets: ["24h" as const] }],
+    ["without", {}],
+  ])("shows the days that apply of a day range stored in another zone, %s presets", (_name, extra) => {
+    const stored = custom("2026-03-01", "2026-03-05", "2026-03-01T00:00:00+01:00", "2026-03-06T00:00:00+01:00");
+    const last = open("America/New_York", stored, { precision: "day", ...extra });
+
+    expect(start()).toHaveValue("2026-02-28");
+    expect(end()).toHaveValue("2026-03-05");
+
+    type(end(), "2026-03-08");
+    expect(instant(last().from)).toBe(instant(stored.from));
+    expect(last()).toMatchObject({ startDate: "2026-02-28", to: "2026-03-09T00:00:00-04:00" });
+  });
+
+  describe("a year typed key by key", () => {
+    // What an input reports as 2025 is typed over 2026.
+    const years = ["0002", "0020", "0202", "2025"];
+    const ranges = {
+      day: custom("2026-12-21", "2026-12-22", "2026-12-21T00:00:00+01:00", "2026-12-23T00:00:00+01:00"),
+      hour: custom("2026-12-21T09:00", "2026-12-22T17:00", "2026-12-21T09:00:00+01:00", "2026-12-22T17:00:00+01:00"),
+    };
+    const consumers: Record<string, (range: DateRange) => DateRange> = {
+      "every field": (range) => range,
+      // As "Keeping the time filter" does in `TransactionsListPage.mdx`.
+      "the bounds, else the dates": ({ from, to, ...dates }) =>
+        from && to ? ({ preset: "custom", from, to } as DateRange) : dates,
+      "the dates alone": ({ startDate, endDate }) => ({ startDate, endDate }),
+    };
+    const invalid = "Enter a valid date range";
+    const reversed = "Start date cannot be after end date";
+    const cases = (["day", "hour"] as const).flatMap((precision) =>
+      Object.keys(consumers).flatMap((consumer) => [
+        { precision, consumer, field: "startDate" as const, errors: [invalid, invalid, "", ""] },
+        { precision, consumer, field: "endDate" as const, errors: [reversed, reversed, reversed, reversed] },
+      ]),
+    );
+    const transactions = ["2025-12-22T12:00:00+01:00", "2026-12-21T12:00:00+01:00", "2027-01-01T12:00:00+01:00"].map(
+      (timestamp) => ({ id: timestamp.slice(0, 4), timestamp }) as Transaction,
+    );
+
+    it.each(cases)("$field at $precision precision, stored as $consumer", ({ precision, consumer, field, errors }) => {
+      process.env.TZ = "Europe/Paris";
+      // An unusable range is reported there.
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const stored = ranges[precision];
+      const store = consumers[consumer];
+      let emitted = stored;
+      const Consumer = () => {
+        const [range, setRange] = useState(store(stored));
+        const handleChange = (next: DateRange) => {
+          emitted = next;
+          setRange(store(next));
+        };
+        return <DateRangeSelector precision={precision} presets={["24h"]} value={range} onChange={handleChange} />;
+      };
+      render(<Consumer />);
+
+      for (const [index, year] of years.entries()) {
+        const typed = { ...stored, [field]: stored[field].replace("2026", year) };
+        type(field === "startDate" ? start() : end(), typed[field]);
+
+        expect(start()).toHaveValue(typed.startDate);
+        expect(end()).toHaveValue(typed.endDate);
+        expect(screen.queryByText(/after|valid date range/)?.textContent ?? "").toBe(errors[index]);
+        const complete = year === "2025" && field === "startDate";
+        const { startDate, endDate, preset } = typed;
+        expect(emitted).toEqual(
+          complete ? { ...typed, from: stored.from?.replace("2026", year) } : { startDate, endDate, preset }, // half typed, or an end before the start
+        );
+        const matched = filterTransactions(transactions, { filters: { time: { ...store(emitted) } } });
+        expect(matched.map(({ id }) => id)).toEqual(complete ? ["2025", "2026"] : []);
+      }
+    });
+
+    it.each(["day", "hour"] as const)(
+      "emits no bounds while the other input holds a half-typed year, %s",
+      (precision) => {
+        const stored = ranges[precision];
+        const last = open("Europe/Paris", stored, { precision });
+        const halfTyped = (date: string) => date.replace("2026", "0202");
+
+        type(start(), halfTyped(stored.startDate));
+        type(end(), stored.endDate.replace("-22", "-25"));
+        expect(last()).toEqual({
+          startDate: halfTyped(stored.startDate),
+          endDate: stored.endDate.replace("-22", "-25"),
+          preset: "custom",
+        });
+
+        type(end(), halfTyped(stored.endDate));
+        type(start(), "");
+        expect(last()).toEqual({ startDate: "", endDate: halfTyped(stored.endDate), preset: "custom" });
+      },
+    );
+  });
+
+  it.each(["2026-12-05T10:00", ""])("shows the typed dates, %j first, beside a preset key", (startDate) => {
+    open("Europe/Paris", { ...paris, startDate, endDate: "2026-12-05T12:00", preset: "24h" }, { presets: [] });
+
+    expect(start()).toHaveValue(startDate);
+    expect(end()).toHaveValue("2026-12-05T12:00");
+  });
+
+  describe("a range stored at the other precision", () => {
+    const days = { startDate: "2026-03-01", endDate: "2026-03-05" };
+    const hours = { startDate: "2026-03-01T14:00", endDate: "2026-03-05T09:00" };
+
+    it.each([
+      ["as typed", { ...days }, undefined],
+      ["as a custom range", { ...days, preset: "custom" as const }, undefined],
+      ["without presets", { ...days }, [] as DatePresetKey[]],
+    ])("shows stored days at hour precision, %s, and an edit gives a range", (_name, stored, presets) => {
+      const last = open("Europe/Paris", stored, presets ? { presets } : {});
+
+      expect(start()).toHaveValue("2026-03-01T00:00");
+      expect(end()).toHaveValue("2026-03-06T00:00");
+
+      type(end(), "2026-03-04T12:00");
+      expect(last()).toEqual({
+        startDate: "2026-03-01T00:00",
+        endDate: "2026-03-04T12:00",
+        preset: "custom",
+        from: "2026-03-01T00:00:00+01:00",
+        to: "2026-03-04T12:00:00+01:00",
+      });
+    });
+
+    it("shows stored hours as days at day precision, and an edit gives a day range", () => {
+      const last = open("Europe/Paris", hours, { precision: "day" });
+
+      expect(start()).toHaveValue("2026-03-01");
+      expect(end()).toHaveValue("2026-03-05");
+
+      type(end(), "2026-03-08");
+      expect(last()).toEqual({ startDate: "2026-03-01", endDate: "2026-03-08" });
+    });
+
+    it("ends a day range on the day before a midnight end", () => {
+      open("Europe/Paris", { startDate: "2026-03-01T00:00", endDate: "2026-03-05T00:00" }, { precision: "day" });
+
+      expect(end()).toHaveValue("2026-03-04");
+    });
+
+    it("keeps the error of a reversed range", () => {
+      open("Europe/Paris", { startDate: "2026-03-05", endDate: "2026-03-01" });
+
+      expect(screen.getByText("Start date cannot be after end date")).toBeInTheDocument();
+    });
+
+    it("converts a single stored bound", () => {
+      open("Europe/Paris", { startDate: "", endDate: "2026-03-05" });
+
+      expect(start()).toHaveValue("");
+      expect(end()).toHaveValue("2026-03-06T00:00");
     });
   });
 });

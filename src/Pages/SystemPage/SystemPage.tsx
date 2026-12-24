@@ -21,8 +21,8 @@ export interface SystemPageProps extends ComponentProps<"div"> {
   onCircuitBreakerChange?: NetworkMapProps["onCircuitBreakerChange"];
   /** Settings tree. The settings tab is not rendered without it. */
   settings?: Record<string, unknown>;
-  /** Storage backend and its counts. The storage tab is not rendered without it. */
-  storage?: Pick<SystemStorageProps, "backend" | "url" | "counts">;
+  /** Storage backend, its counts and when they were taken. The storage tab is not rendered without it. */
+  storage?: Pick<SystemStorageProps, "backend" | "url" | "counts" | "sampledAt">;
   /** Installed packages. The dependencies tab is not rendered without it. */
   dependencies?: SystemDependency[];
   /** Selected tab; the page selects by itself when omitted. A tab that is not rendered selects the first one. */

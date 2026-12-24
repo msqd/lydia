@@ -157,7 +157,7 @@ export const HourPrecision: StoryObj<typeof ControlledHourSelector> = {
     docs: {
       description: {
         story:
-          "Opt-in hour precision: presets as pressed-state chips, and a `datetime-local` pair under Custom. `from` and `to` are ISO 8601 with the local offset, `[from, to)`.",
+          "Opt-in hour precision: presets as one bar of pressed-state toggles, and a `datetime-local` pair under Custom. `from` and `to` are ISO 8601 with the local offset, `[from, to)`.",
       },
     },
   },
@@ -352,7 +352,8 @@ type Measure = [height: number, labelLines: number, errorLines: number];
 
 /**
  * Each case's measure per container width (16px padding each side), recorded in Chromium, in Lato, from the 0.10
- * component, whose label and error shared a flex row.
+ * component, whose label and error shared a flex row. The hour precision heights are those of the one line presets
+ * bar and the labelled inputs.
  */
 const layoutCases: { name: string; dir?: "rtl"; props: DateRangeSelectorProps; before: Record<Width, Measure> }[] = [
   {
@@ -384,12 +385,12 @@ const layoutCases: { name: string; dir?: "rtl"; props: DateRangeSelectorProps; b
   {
     name: "hour precision, error",
     props: { label: "Time range", precision: "hour", value: INVALID_HOURS },
-    before: { 240: [170, 2, 2], 390: [110, 1, 1], 1280: [110, 1, 1] },
+    before: { 240: [248, 2, 2], 390: [224, 1, 1], 1280: [146, 1, 1] },
   },
   {
     name: "longest error, short label",
     props: { label: "Time range", precision: "hour", value: EMPTY_HOURS },
-    before: { 240: [170, 2, 2], 390: [110, 1, 1], 1280: [110, 1, 1] },
+    before: { 240: [248, 2, 2], 390: [224, 1, 1], 1280: [146, 1, 1] },
   },
   {
     name: "right-to-left, long label, error",
@@ -468,5 +469,56 @@ export const LabelAndErrorRow: StoryObj = {
         }
       }
     }
+  },
+};
+
+const barWidths = [208, 320, 480] as const;
+
+/**
+ * The presets are one bar on one line at every width, and the custom inputs stack by the width of the component: two
+ * columns need 13rem each. jsdom does no layout, hence a story.
+ */
+export const BarAndInputsByWidth: StoryObj = {
+  render: () => (
+    <div className="flex flex-col gap-6 p-4">
+      {barWidths.map((width) => (
+        <div key={width} data-width={width} style={{ width }}>
+          <DateRangeSelector
+            label="Date range applied to the transactions listed below"
+            precision="hour"
+            value={{ preset: "custom", startDate: "2026-12-21T08:00", endDate: "2026-12-22T18:00" }}
+          />
+        </div>
+      ))}
+    </div>
+  ),
+  parameters: { layout: "fullscreen" },
+  play: async ({ canvasElement }) => {
+    await document.fonts.load('600 14px "Lato"');
+    for (const width of barWidths) {
+      const cell = within(canvasElement.querySelector(`[data-width="${width}"]`) as HTMLElement);
+      const segments = cell.getAllByRole("button");
+      const top = segments[0]?.getBoundingClientRect().top;
+      for (const segment of segments) {
+        await expect(segment.getBoundingClientRect().top, `${width}px: one line`).toBe(top);
+        await expect(segment.scrollWidth, `${width}px: nothing cut`).toBeLessThanOrEqual(segment.clientWidth);
+      }
+      const last = segments.at(-1)?.getBoundingClientRect();
+      const frame = segments[0]?.parentElement?.getBoundingClientRect();
+      await expect(last?.right, `${width}px: the bar fills`).toBeCloseTo(frame?.right ?? 0, 0);
+      await expect(frame?.width, `${width}px: the bar fits`).toBeCloseTo(width, 0);
+
+      const start = cell.getByLabelText("Start date and time").getBoundingClientRect();
+      const end = cell.getByLabelText("End date and time").getBoundingClientRect();
+      if (width >= 424) await expect(end.left, `${width}px: side by side`).toBeGreaterThan(start.right);
+      else await expect(end.top, `${width}px: stacked`).toBeGreaterThan(start.bottom);
+    }
+
+    // The focus ring of a segment is drawn over both neighbours.
+    const [, second] = within(canvasElement.querySelector('[data-width="208"]') as HTMLElement).getAllByRole("button");
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(second).toHaveFocus();
+    await expect(getComputedStyle(second as Element).zIndex).toBe("20");
   },
 };

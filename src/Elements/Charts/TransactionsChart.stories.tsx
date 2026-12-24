@@ -1,5 +1,7 @@
 import type { OverviewTransaction } from "@msqd/lydia/Models";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import * as echarts from "echarts/core";
+import { expect, waitFor, within } from "storybook/test";
 import { TransactionsChart } from "./TransactionsChart";
 
 const meta: Meta<typeof TransactionsChart> = {
@@ -226,5 +228,140 @@ export const ResponsiveComparison: Story = {
 export const NoData: Story = {
   args: {
     data: [],
+  },
+};
+
+const dropped = { transactions: 1240, messages: 2480 };
+const nothing = { count: 0, errors: 0, cached: 0 };
+
+/** Fixed figures, with the last bucket flagged so that its tooltip opens against the chart's right edge. */
+const incompleteData = (length: number, step: number, flags: Record<number, Partial<OverviewTransaction>>) =>
+  Array.from({ length }, (_, i): OverviewTransaction => {
+    const count = 40 + ((i * 37) % 160);
+    return {
+      datetime: new Date(Date.UTC(2026, 11, 17) + i * step).toISOString(),
+      count,
+      errors: Math.floor(count / 16),
+      cached: Math.floor(count / 5),
+      ...(i in flags ? { partial: true, dropped, ...flags[i] } : {}),
+    };
+  });
+
+const weekOfIncompleteData = incompleteData(7, 86_400_000, { 3: {}, 5: nothing, 6: {} });
+const hourOfIncompleteData = incompleteData(60, 60_000, { 20: {}, 21: {}, 41: nothing, 59: {} });
+
+const viewport = (width: number) => ({
+  parameters: {
+    viewport: { options: { [width]: { name: `${width}px`, styles: { width: `${width}px`, height: "844px" } } } },
+  },
+  globals: { viewport: { value: `${width}` } },
+});
+
+/** Opens the tooltip of a bucket as a pointer would, and returns it once it is inside the chart. */
+const openTooltip = async (canvasElement: HTMLElement, dataIndex: number, text: string) => {
+  const element = await waitFor(() => {
+    const found = canvasElement.querySelector<HTMLElement>("[_echarts_instance_]");
+    if (!found?.querySelector("canvas")) throw new Error("The chart is not drawn yet");
+    return found;
+  });
+
+  return waitFor(async () => {
+    echarts.getInstanceByDom(element)?.dispatchAction({ type: "showTip", seriesIndex: 0, dataIndex });
+    const tooltip = within(element).getByText(text).closest<HTMLElement>("div[style*='position']");
+    if (!tooltip) throw new Error("No tooltip");
+    const chart = element.getBoundingClientRect();
+    const box = tooltip.getBoundingClientRect();
+    await expect(box.left).toBeGreaterThanOrEqual(chart.left);
+    await expect(box.right).toBeLessThanOrEqual(chart.right);
+    await expect(box.top).toBeGreaterThanOrEqual(chart.top);
+    await expect(box.bottom).toBeLessThanOrEqual(chart.bottom);
+    return tooltip;
+  });
+};
+
+const sentence = "Incomplete data: some traffic is missing.";
+
+export const IncompleteWideBars: Story = {
+  args: { data: weekOfIncompleteData, timeRange: "7d" },
+  ...viewport(1280),
+  play: async ({ canvasElement }) => {
+    const last = weekOfIncompleteData.length - 1;
+    const tooltip = await openTooltip(canvasElement, last, sentence);
+    // The counts of the bucket itself: the hatch is not among the series the tooltip reads.
+    await expect(tooltip).toHaveTextContent("Transactions: 102Cached: 20 (19.6%)Errors: 6 (5.9%)");
+    await expect(tooltip).toHaveTextContent("Dropped transactions: 1,240Dropped messages: 2,480");
+
+    const empty = await openTooltip(canvasElement, 5, "No transactions recorded");
+    await expect(empty).toHaveTextContent(sentence);
+  },
+};
+
+const thinPlay: Story["play"] = async ({ canvasElement }) => {
+  const tooltip = await openTooltip(canvasElement, hourOfIncompleteData.length - 1, sentence);
+  await expect(tooltip).toHaveTextContent("Transactions: 143Cached: 28 (19.6%)Errors: 8 (5.6%)");
+
+  const empty = await openTooltip(canvasElement, 41, "No transactions recorded");
+  await expect(empty).toHaveTextContent(sentence);
+};
+
+export const IncompleteThinBars: Story = {
+  args: { data: hourOfIncompleteData, timeRange: "1h" },
+  ...viewport(1280),
+  play: thinPlay,
+};
+
+export const IncompleteThinBarsNarrow: Story = {
+  args: { data: hourOfIncompleteData, timeRange: "1h" },
+  ...viewport(390),
+  play: thinPlay,
+};
+
+/** A kind name as long as a consumer may send it ends with an ellipsis, on one line, its count whole. */
+export const IncompleteLongKind: Story = {
+  args: {
+    data: incompleteData(24, 3_600_000, {
+      23: { dropped: { [`transactions_${"over_the_quota_".repeat(8)}`]: 1240, messages: 2480 } },
+    }),
+    timeRange: "24h",
+  },
+  ...viewport(390),
+  play: async ({ canvasElement }) => {
+    const tooltip = await openTooltip(canvasElement, 23, sentence);
+    const line = within(tooltip).getByText(/^transactions_/);
+    const count = within(tooltip).getByText(": 1,240");
+    const short = within(tooltip).getByText("messages").parentElement;
+    const wrapper = line.parentElement;
+    if (!short || !wrapper) throw new Error("No drop line");
+
+    // The long line is as high as a short one, and its count stays in the box.
+    await expect(wrapper.getBoundingClientRect().height).toBe(short.getBoundingClientRect().height);
+    await expect(count.getBoundingClientRect().right).toBeLessThanOrEqual(tooltip.getBoundingClientRect().right);
+    // The name is cut, and says so.
+    await expect(line.scrollWidth).toBeGreaterThan(line.clientWidth);
+    await expect(getComputedStyle(line).textOverflow).toBe("ellipsis");
+  },
+};
+
+/**
+ * More kinds than the tooltip holds, among them a name too long for a line and a count past the safe integers: the
+ * largest stay, above `and N more`, and the tooltip stays inside the chart.
+ */
+export const IncompleteManyKinds: Story = {
+  args: {
+    data: incompleteData(24, 3_600_000, {
+      23: {
+        dropped: {
+          ...Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`kind_${i}`, i])),
+          [`transactions_${"over_the_quota_".repeat(200)}`]: 1240,
+          messages: 1e308,
+        },
+      },
+    }),
+    timeRange: "24h",
+  },
+  ...viewport(390),
+  play: async ({ canvasElement }) => {
+    const tooltip = await openTooltip(canvasElement, 23, sentence);
+    await expect(tooltip).toHaveTextContent("Dropped messages: 1E308and 997 more");
   },
 };

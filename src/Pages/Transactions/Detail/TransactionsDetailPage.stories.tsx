@@ -1,9 +1,11 @@
+import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import {
   LYDIAN_JPEG_DATA_URL,
   LYDIAN_PNG_DATA_URL,
 } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.images.samples";
 import { sampleDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
+import { HOSTILE_MARKUP, HOSTILE_REQUEST_TARGETS } from "@msqd/lydia/hostileInputs.test-utils";
 import type { ContentType, DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -665,5 +667,119 @@ export const RequestHeadersChangedByProxy: Story = {
     const request = within(within(canvasElement).getByRole("group", { name: "Request headers" }));
     await expect(request.getAllByRole("img", { name: "removed" })).toHaveLength(2);
     await expect(request.getAllByRole("img", { name: "added" })).toHaveLength(2);
+  },
+};
+
+/** Fails on an element a captured value could have created: the page itself draws none of these. */
+const expectNothingInjected = async (canvasElement: HTMLElement) => {
+  const injected = Array.from(canvasElement.querySelectorAll("*")).filter(
+    (element) =>
+      element.matches("script, img, iframe, object, embed") ||
+      element.getAttributeNames().some((name) => name.startsWith("on")),
+  );
+  await expect(injected.map((element) => element.outerHTML.slice(0, 200))).toEqual([]);
+};
+
+/** What every hostile story ends on: nothing injected, and both sections, open, still fold and unfold. */
+const expectInertAndFoldable = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement);
+  await expectNothingInjected(canvasElement);
+
+  for (const title of ["Request", "Response"]) {
+    const toggle = canvas.getByRole("button", { name: title });
+    const content = () => canvas.queryByRole("group", { name: `${title} headers` });
+    await expect(content()).toBeVisible();
+    await userEvent.click(toggle);
+    await waitFor(() => expect(content()).toBeNull());
+    await userEvent.click(toggle);
+    await waitFor(() => expect(content()).toBeVisible());
+  }
+
+  await expectNothingInjected(canvasElement);
+};
+
+const UNPARSEABLE_URL = `${HOSTILE_REQUEST_TARGETS[0]}?q=${HOSTILE_MARKUP[0]}`;
+
+export const UnparseableUrl: Story = {
+  args: {
+    transaction: createTransactionWithContent("tx-hostile-url", "text", null, "Bad request", {
+      url: UNPARSEABLE_URL,
+    }),
+  },
+  parameters: bodyStateParameters(
+    "A request target that does not parse as a URL and carries markup: path and query are shown as received.",
+  ),
+  play: async ({ canvasElement }) => {
+    await expectInertAndFoldable(canvasElement);
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(HOSTILE_REQUEST_TARGETS[0])).toBeVisible();
+    await expect(canvas.getByText(`?q=${HOSTILE_MARKUP[0]}`)).toBeInTheDocument();
+    // The metadata section starts closed, and draws the whole URL once open.
+    await userEvent.click(canvas.getByRole("button", { name: /^GET/ }));
+    await canvas.findByRole("button", { name: "Copy" });
+    await expectNothingInjected(canvasElement);
+    await expect(canvas.getByText(UNPARSEABLE_URL)).toBeVisible();
+  },
+};
+
+export const MarkupInHeaderValue: Story = {
+  args: {
+    transaction: createTransactionWithContent("tx-hostile-header", "text", null, "OK", {
+      request: { headers: [{ name: "X-Comment", value: HOSTILE_MARKUP[0] }] },
+    }),
+  },
+  parameters: bodyStateParameters("A header value carrying an `onerror` handler: shown as text."),
+  play: async ({ canvasElement }) => {
+    await expectInertAndFoldable(canvasElement);
+    const headers = within(within(canvasElement).getByRole("group", { name: "Request headers" }));
+    await expect(headers.getByText(HOSTILE_MARKUP[0])).toBeVisible();
+  },
+};
+
+// One line, just over the size above which a body is previewed: built here, not written.
+const oversizedHtml = HOSTILE_MARKUP[2].repeat(Math.floor(FORMAT_CAP / HOSTILE_MARKUP[2].length) + 1);
+
+export const HtmlBodyOverTwoMegabytes: Story = {
+  args: { transaction: withHtmlBody("tx-hostile-oversized", oversizedHtml) },
+  parameters: bodyStateParameters(
+    "A one-line HTML body just over 2 MB, made of markup that would run: the Response section starts collapsed, and opens on a preview in plain text.",
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const response = await canvas.findByRole("button", { name: "Response" });
+    await expect(response).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(response);
+    await canvas.findByRole("region", { name: "Body preview" });
+    await expectInertAndFoldable(canvasElement);
+    await expect(canvas.getByRole("region", { name: "Body preview" })).toHaveTextContent(HOSTILE_MARKUP[2]);
+    // The whole body is drawn on request only, by another renderer than the preview.
+    await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
+    const body = await canvas.findByRole("group", { name: "Code" });
+    await expectNothingInjected(canvasElement);
+    await expect(body).toHaveTextContent(HOSTILE_MARKUP[2]);
+  },
+};
+
+const markupAsPdf = HOSTILE_MARKUP.join(" ");
+
+export const MarkupLabelledAsPdf: Story = {
+  args: {
+    transaction: createTransactionWithContent("tx-hostile-pdf", "binary", null, markupAsPdf, {
+      response: {
+        headers: [{ name: "Content-Type", value: "application/pdf" }],
+        body: markupAsPdf,
+        mediaType: "application/pdf",
+      },
+    }),
+  },
+  parameters: bodyStateParameters(
+    "Markup sent as text and labelled `application/pdf`: a file card with a download, never a frame.",
+  ),
+  play: async ({ canvasElement }) => {
+    await expectInertAndFoldable(canvasElement);
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(markupAsPdf)).toBeVisible();
+    await expect(canvas.getByText("Filename: file.pdf")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Download" })).toBeVisible();
   },
 };

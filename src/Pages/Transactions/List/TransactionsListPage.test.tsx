@@ -35,6 +35,13 @@ const driven = {
 };
 
 describe("TransactionsListPage", () => {
+  it("passes the columns per width to its list", () => {
+    render(<TransactionsListPage transactions={sampleTransactions} columnsFrom={{ date: 640 }} />);
+
+    const headers = screen.getAllByRole("columnheader");
+    expect(headers.at(-1)).toHaveClass("@max-[640px]/transactions:hidden");
+  });
+
   describe("filters sidebar open state", () => {
     const hide = () => screen.getByRole("button", { name: "Hide filters sidebar" });
     const show = () => screen.getByRole("button", { name: "Show filters sidebar" });
@@ -618,5 +625,41 @@ describe("TransactionsListPage with a hostile request target", () => {
       .map((element) => element.textContent)
       .join("");
     expect(shown).toBe(url);
+  });
+});
+
+describe("TransactionsListPage filters card props", () => {
+  it("passes the facet choice and the time options to the sidebar", () => {
+    render(
+      <TransactionsListPage
+        {...driven}
+        transactions={sampleTransactions}
+        filtersOpen
+        onFiltersOpenChange={() => undefined}
+        visibleFacets={["time"]}
+        timePrecision="hour"
+        timePresets={["30d"]}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "30 d" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "24 h" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /GET/ })).not.toBeInTheDocument();
+  });
+
+  it("passes the time precision to the sidebar", () => {
+    render(
+      <TransactionsListPage
+        {...driven}
+        transactions={sampleTransactions}
+        filtersOpen
+        onFiltersOpenChange={() => undefined}
+        visibleFacets={["time"]}
+        timePrecision="hour"
+      />,
+    );
+
+    // Hour precision offers the presets by default; day precision offers none.
+    expect(screen.getByRole("button", { name: "24 h" })).toBeInTheDocument();
   });
 });
