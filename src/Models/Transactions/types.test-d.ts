@@ -23,6 +23,11 @@ transaction.responseTime satisfies number | null | undefined;
 transaction.statusCode satisfies number;
 // @ts-expect-error a response time may be absent
 transaction.responseTime satisfies number;
+detailed.ttfb satisfies number | null | undefined;
+// @ts-expect-error a time to first byte may be absent
+detailed.ttfb satisfies number;
+// @ts-expect-error the time to first byte belongs to the detail
+transaction.ttfb;
 "Abandoned" satisfies Transaction["status"];
 ({ id: "1", url: "/", method: "GET", status: "Abandoned", timestamp: "", client: "" }) satisfies Transaction;
 
