@@ -636,6 +636,7 @@ describe("TransactionsListPage filters card props", () => {
     );
 
     expect(screen.getByRole("button", { name: "30 d" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "24 h" })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /GET/ })).not.toBeInTheDocument();
   });
 });
