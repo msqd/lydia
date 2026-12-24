@@ -214,6 +214,10 @@ export const ColumnsOnAPhone: Story = {
     const status = canvas.getByTestId("status-badge-200");
     await expect(path.getBoundingClientRect().top).toBeGreaterThanOrEqual(method!.getBoundingClientRect().bottom);
     await expect(status.getBoundingClientRect().top).toBeGreaterThanOrEqual(path.getBoundingClientRect().bottom);
+    // The duration shares the status's line.
+    const duration = canvas.getByText("15 ms").getBoundingClientRect();
+    await expect(duration.top).toBeLessThan(status.getBoundingClientRect().bottom);
+    await expect(duration.left).toBeGreaterThan(status.getBoundingClientRect().right);
 
     // Two lines at most for the path, and the rest is cut.
     const long = canvas.getByText(/^\/v2\/organizations/).parentElement as HTMLElement;
@@ -221,6 +225,7 @@ export const ColumnsOnAPhone: Story = {
     await expect(long.scrollHeight).toBeGreaterThan(long.clientHeight);
 
     const favourite = canvas.getByRole("button", { name: "Favourite GET /api/users/123/profile" });
+    await expect(favourite.getBoundingClientRect().right).toBeLessThanOrEqual(method!.getBoundingClientRect().left);
     await userEvent.click(favourite);
     await expect(args.onFavoriteChange).toHaveBeenLastCalledWith("profile", true);
     await expect(args.onTransactionSelect).not.toHaveBeenCalled();
@@ -330,7 +335,9 @@ export const ColumnsNarrowestRows: Story = {
     await expectGrid(canvasElement, columnNames);
     await expectNoHorizontalScroll(canvasElement);
     const long = canvas.getByText(/^\/x+$/).parentElement as HTMLElement;
-    await expect(long.clientHeight).toBeLessThanOrEqual(2 * Number.parseFloat(getComputedStyle(long).lineHeight));
+    // It wraps where it has to: two lines, none of them running past the cell.
+    await expect(long.clientHeight).toBe(2 * Number.parseFloat(getComputedStyle(long).lineHeight));
+    await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
     await expect(canvas.getByRole("img", { name: "No status code" })).toBeVisible();
     await expect(canvas.getByRole("img", { name: "No duration" })).toBeVisible();
     await expect(canvas.getByText("Abandoned")).toBeVisible();
