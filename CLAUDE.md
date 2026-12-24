@@ -12,6 +12,12 @@ the background, never use commands to start it, just ensures it builds.
 
 Always prefer scoped test runs/updates so that it does not conflict with other changes. Do not ignore "act(...)" warnings.
 
+Story tests run one at a time on a machine, scoped runs included. Every run of the `storybook` project waits for its turn:
+`flock -w 1800 /tmp/lydia-heavy.lock timeout 20m pnpm test:storybook <path>`.
+
+A script that walks deployed stories fails on an error page or when the element it checks is missing, and each capture it
+takes is looked at before its result is reported.
+
 When giving feedback to the user after a task is completed, always stay short and succint. A few lines bullet points is
 enough.
 
@@ -35,9 +41,18 @@ descriptions, code comments or documentation.
 
 ## Experiments
 
-Both started with 0.12.
+They go into every engineer and reviewer brief, and each acceptance record says how they were applied.
+
+Since 0.12:
 
 - A ruling on a PR's visual departure from its target quotes measured boxes (the affected elements' heights and
   widths at 1200 px and 320 px, before and after), never a description or a capture read by eye.
 - A change that replaces a library mechanism lists in its PR body what that mechanism covers, from the library's
   source or docs; each item gets a test run against the library and the replacement, or a drop the PO rules on.
+
+Since 0.13:
+
+- A change request that dictates a fix or a sentence names what it rests on (upstream doc, code, a run at the head).
+  Without one, it states the problem only.
+- The simplify pass runs once per version, on the whole diff. After a round of fixes, only the audit and the
+  comprehensive review run again.
