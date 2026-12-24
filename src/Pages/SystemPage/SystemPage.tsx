@@ -2,6 +2,7 @@ import { getTabPanelProps, Tabs } from "@msqd/lydia/Components/Tabs";
 import { H2, HeadingLevel, P, Section } from "@msqd/lydia/Components/Typography";
 import {
   NetworkMap,
+  type NetworkMapProps,
   type NetworkTopology,
   SystemDependencies,
   type SystemDependency,
@@ -16,6 +17,8 @@ export type SystemTab = "topology" | "settings" | "storage" | "dependencies";
 export interface SystemPageProps extends ComponentProps<"div"> {
   /** Network topology to render in the architecture map. */
   topology: NetworkTopology;
+  /** Called when a circuit breaker state is picked on the map, read-only without it: see `NetworkMap`. */
+  onCircuitBreakerChange?: NetworkMapProps["onCircuitBreakerChange"];
   /** Settings tree. The settings tab is not rendered without it. */
   settings?: Record<string, unknown>;
   /** Storage backend and its counts. The storage tab is not rendered without it. */
@@ -49,6 +52,7 @@ export function SystemPage({
   dependencies,
   selectedTab,
   onSelectTab,
+  onCircuitBreakerChange,
   className = "",
   ...props
 }: SystemPageProps) {
@@ -65,7 +69,7 @@ export function SystemPage({
             Network topology showing traffic flow from ingresses through proxies to endpoints.
           </P>
           <HeadingLevel level={2}>
-            <NetworkMap topology={topology} />
+            <NetworkMap topology={topology} onCircuitBreakerChange={onCircuitBreakerChange} />
           </HeadingLevel>
         </>
       ),
