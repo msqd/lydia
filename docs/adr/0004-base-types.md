@@ -27,17 +27,18 @@ The contract is five types: `Transaction`, `DetailedTransaction`, `HttpMessage`,
 Today's names stay. The [table at the end](#field-by-field) gives the OpenTelemetry attribute each field takes its
 meaning from.
 
-A new common field takes the **whole** attribute name in camelCase. `http.request.` and `http.response.` are dropped,
-since `HttpMessage` already says which side it is. If the result is taken, nothing is dropped.
+A new common field, for an attribute that is not in that table, takes the **whole** attribute name in camelCase.
+`http.request.` and `http.response.` are dropped, since `HttpMessage` already says which side it is. If the result is
+already a Lydia field, the name is chosen when the new field is added, the same for the request and the response. One
+case today: `http.request.size` and `http.response.size` count the headers, and `size` is already the size of the body.
 
 | Attribute | Field |
 | --- | --- |
-| `server.address`, `client.address`, `network.peer.address` | `serverAddress`, `clientAddress`, `networkPeerAddress` |
+| `server.address`, `client.address` | `serverAddress`, `clientAddress` |
 | `server.port`, `client.port`, `network.peer.port` | `serverPort`, `clientPort`, `networkPeerPort` |
 | `network.protocol.name`, `network.protocol.version` | `networkProtocolName`, `networkProtocolVersion` |
 | `error.type` | `errorType` |
 | `http.request.resend_count` | `resendCount` |
-| `http.request.size` (headers included) | `httpRequestSize`: `size` is already the size of the body |
 
 Two meanings to know:
 
@@ -167,7 +168,7 @@ Reference for decision 1, against the [HTTP conventions
 | `client`, `apiName` | `client.service.name`, `server.service.name` (in development) | Renamed to names that can still change |
 | `remoteAddress` | `network.peer.address` | Renamed |
 | `userAgent` | `user_agent.original` | Renamed |
-| `headers` | `http.request.header.<key>`, a list of values per lowercase name | The order and the spelling received are lost |
-| `body`, `size` | `http.request.body.content`, `http.request.body.size` (in development) | A parsed JSON body is refused |
+| `headers` | `http.request.header.<key>`, `http.response.header.<key>`, a list of values per lowercase name | The order and the spelling received are lost |
+| `body`, `size` | `http.request.body.content`, `http.request.body.size`, and both under `http.response.` (in development) | A parsed JSON body is refused |
 | `ttfb`, `cacheStatus`, `cached`, `tpdex`, `tags`, `baselineHeaders`, `mediaType`, `contentType`, `source` | none | No name to take |
 | all of `OverviewTransaction` | none: these are metrics, not records | No name to take |
