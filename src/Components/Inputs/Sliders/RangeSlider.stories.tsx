@@ -386,3 +386,39 @@ export const KeyboardFocusOverlapping: FocusStory = {
     expect(hasFocusRing(max)).toBe(true);
   },
 };
+
+/**
+ * With `allowSameValue` the thumbs can meet, to select one value. A pointer then takes the minimum thumb, except at
+ * the left end of the track, where it takes the maximum one: either way the taken thumb has somewhere to go.
+ */
+export const AllowSameValue: FocusStory = {
+  args: { thumbSize: "16px", value: { min: 50, max: 50 } },
+  render: (args) => {
+    const [value, setValue] = useState<{ min?: number; max?: number }>(args.value);
+    return (
+      <div className="w-96 p-4">
+        <RangeSlider label="Price" min={0} max={100} step={10} allowSameValue value={value} onChange={setValue} />
+        <div className="flex gap-2 mt-6">
+          {[0, 50, 100].map((at) => (
+            <Button key={at} onClick={() => setValue({ min: at, max: at })}>{`Both on ${at}`}</Button>
+          ))}
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const min = canvas.getByRole("slider", { name: "Price, minimum" });
+    const max = canvas.getByRole("slider", { name: "Price, maximum" });
+    // What a pointer finds on the thumbs, the native one of each input being invisible.
+    const takenAt = (ratio: number) => {
+      const { left, top, width, height } = min.getBoundingClientRect();
+      return document.elementFromPoint(left + 8 + ratio * (width - 16), top + height / 2);
+    };
+
+    await expect(takenAt(0.5)).toBe(min);
+    await userEvent.click(canvas.getByRole("button", { name: "Both on 100" }));
+    await expect(takenAt(1)).toBe(min);
+    await userEvent.click(canvas.getByRole("button", { name: "Both on 0" }));
+    await expect(takenAt(0)).toBe(max);
+  },
+};
