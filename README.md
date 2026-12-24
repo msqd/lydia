@@ -32,6 +32,15 @@ pnpm add react@^19.1.0 react-dom@^19.1.0 @headlessui/react echarts
 Everything else Lydia needs at runtime, including `tailwind-merge`, comes with the package. You do
 not need to install it yourself.
 
+## 🌐 Browser support
+
+Lydia supports Chrome and Edge 111, Safari 16.4 and Firefox 128, and later versions. This is the floor of
+[Tailwind CSS 4](https://tailwindcss.com/docs/compatibility), which its styles are built with.
+
+The published ES modules keep their syntax within this floor, and Lydia ships no polyfills. Your build decides what
+your users download: to support older browsers, it has to transform Lydia along with your code and add the missing APIs,
+and the styles still need the versions above.
+
 ## 🔧 Usage
 
 Using Lydia in an application? Start with the [integration guide](docs/integration.md).

@@ -3,6 +3,8 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "ES2022",
     "useDefineForClassFields": true,
+    /* ES2022 is within the browser floor (README, "Browser support"): a newer ECMAScript API fails the type check,
+       as nothing polyfills it. DOM APIs are not guarded: review checks them. */
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
