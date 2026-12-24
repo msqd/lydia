@@ -134,4 +134,12 @@ describe("ResponseStatusBadge", () => {
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveClass("bg-purple-50", "text-purple-700", "ring-purple-600/20");
   });
+
+  it.each([undefined, null])("shows a dash announced as no status code for %s, with or without the reason", (code) => {
+    const { rerender } = render(<ResponseStatusBadge statusCode={code} />);
+    expect(screen.getByRole("img", { name: "No status code" })).toHaveTextContent("—");
+
+    rerender(<ResponseStatusBadge statusCode={code} showReason={false} />);
+    expect(screen.getByRole("img", { name: "No status code" })).toHaveTextContent("—");
+  });
 });

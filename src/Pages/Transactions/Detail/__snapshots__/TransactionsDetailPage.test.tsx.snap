@@ -33,33 +33,38 @@ exports[`TransactionsDetailPage > renders the transaction details correctly 1`] 
                   class="grow truncate font-semibold"
                 >
                   <div
-                    class="flex gap-x-1 items-center"
+                    class="flex gap-x-1 items-center max-sm:flex-wrap max-sm:gap-y-2"
                   >
                     <span
-                      class="font-normal"
+                      class="contents max-sm:block max-sm:w-full max-sm:truncate"
                     >
                       <span
-                        class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-green-50 text-green-700 ring-green-600/20 px-2 py-1 text-xs"
-                        data-testid="method-badge-GET"
+                        class="font-normal"
                       >
-                        GET
-                      </span>
-                      <span
-                        class="inline-flex items-center bg-gray-50 px-1 ml-2 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-600/20"
-                      >
-                        users-api
-                      </span>
-                      <span
-                        class="text-gray-500 font-mono text-xs ml-1"
-                        title="/api/users/123/profile"
-                      >
-                        /api/users/123/profile
+                        <span
+                          class="inline-flex items-center font-medium rounded-md ring-1 ring-inset bg-green-50 text-green-700 ring-green-600/20 px-2 py-1 text-xs"
+                          data-testid="method-badge-GET"
+                        >
+                          GET
+                        </span>
+                        <span
+                          class="inline-flex items-center bg-gray-50 px-1 ml-2 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-600/20"
+                        >
+                          users-api
+                        </span>
+                        <span
+                          class="text-gray-500 font-mono text-xs ml-1"
+                          title="/api/users/123/profile"
+                        >
+                          /api/users/123/profile
+                        </span>
                       </span>
                     </span>
                     <svg
                       aria-hidden="true"
-                      class="h-4 w-4 text-gray-400 mx-1"
+                      class="h-4 w-4 text-gray-400 mx-1 max-sm:hidden"
                       data-slot="icon"
+                      data-testid="status-arrow"
                       fill="none"
                       stroke="currentColor"
                       stroke-width="1.5"
@@ -85,7 +90,7 @@ exports[`TransactionsDetailPage > renders the transaction details correctly 1`] 
                       </span>
                     </span>
                     <div
-                      class="flex-1"
+                      class="flex-1 max-sm:hidden"
                     />
                     <div
                       class="flex gap-x-1 items-center font-normal"

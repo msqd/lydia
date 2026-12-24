@@ -20,7 +20,8 @@ const _getReasonPhrase = (statusCode: number): string => {
 };
 
 export interface ResponseStatusBadgeProps {
-  statusCode: number;
+  /** Absent or `null`, the badge is replaced by a dash announced as "No status code". */
+  statusCode?: number | null;
   /**
    * Whether to spell the reason phrase out beside the code.
    *
@@ -38,6 +39,14 @@ export interface ResponseStatusBadgeProps {
 }
 
 export const ResponseStatusBadge: FC<ResponseStatusBadgeProps> = ({ statusCode, showReason = true }) => {
+  if (statusCode == null) {
+    return (
+      <span className="text-sm text-gray-900" role="img" aria-label="No status code">
+        —
+      </span>
+    );
+  }
+
   const color = _getStatusColorFromStatusCode(statusCode);
 
   return (

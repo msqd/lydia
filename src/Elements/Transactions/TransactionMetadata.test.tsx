@@ -3,7 +3,7 @@ import { HOSTILE_REQUEST_TARGETS } from "@msqd/lydia/hostileInputs.test-utils";
 import { formatDuration } from "@msqd/lydia/Models/Formatting";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
@@ -346,5 +346,67 @@ describe("TransactionMetadata with a hostile request target", () => {
       .map((element) => element.textContent)
       .join("");
     expect(shown).toBe(url);
+  });
+});
+
+describe("TransactionMetadata, a transaction with nothing recorded", () => {
+  const reason = "No end was recorded for this transaction.";
+  const show = (overrides: Partial<DetailedTransaction>) =>
+    customRender(
+      <ToastProvider>
+        <TransactionMetadata transaction={{ ...mockTransaction, ...overrides }} defaultOpen />
+      </ToastProvider>,
+    );
+  const title = () => screen.getByRole("button", { name: /\/api\/users\/123/ });
+  const field = (name: string) =>
+    screen.getByText(name, { selector: "div.text-gray-500" }).parentElement as HTMLElement;
+
+  it("shows the abandoned badge in the top line and in the duration field, which says why", () => {
+    show({ status: "Abandoned", responseTime: undefined });
+
+    expect(within(title()).getByText("Abandoned")).toBeInTheDocument();
+    expect(within(field("Duration")).getByText("Abandoned")).toBeInTheDocument();
+    expect(within(field("Duration")).getByText(reason)).toBeInTheDocument();
+    expect(screen.queryByText("TPDEX")).not.toBeInTheDocument();
+  });
+
+  it("shows the badge even with a duration, and no estimated grade", () => {
+    show({ status: "Abandoned" });
+
+    expect(within(field("Duration")).getByText("Abandoned")).toBeInTheDocument();
+    expect(screen.queryByText(shown(120))).not.toBeInTheDocument();
+    expect(screen.queryByText("TPDEX")).not.toBeInTheDocument();
+  });
+
+  it.each([undefined, null])("leaves the TPDEX field out with neither a score nor a duration (%s)", (responseTime) => {
+    show({ responseTime });
+
+    expect(within(field("Duration")).getByRole("img", { name: "No duration" })).toHaveTextContent("—");
+    expect(screen.queryByText("TPDEX")).not.toBeInTheDocument();
+    expect(screen.queryByText(reason)).not.toBeInTheDocument();
+  });
+
+  it("keeps the TPDEX field for a measured score", () => {
+    show({ responseTime: null, tpdex: 90 });
+
+    expect(within(field("TPDEX")).getByRole("img", { name: "TPDEX B, 90 out of 100" })).toBeInTheDocument();
+  });
+
+  it.each([undefined, null])("leaves a status code of %s out of the top line, with its arrow", (statusCode) => {
+    show({ statusCode });
+
+    expect(within(title()).queryByRole("img", { name: "No status code" })).not.toBeInTheDocument();
+    expect(within(title()).queryByTestId(/status-badge/)).not.toBeInTheDocument();
+    expect(within(title()).queryByTestId("status-arrow")).not.toBeInTheDocument();
+    expect(within(field("Status")).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
+  });
+
+  it("keeps the status and its arrow in the top line of a finished transaction", () => {
+    show({ responseTime: 0 });
+
+    expect(within(title()).getByTestId("status-badge-200")).toBeInTheDocument();
+    expect(within(title()).queryByTestId("status-arrow")).toBeInTheDocument();
+    expect(within(field("Duration")).getByText(shown(0))).toBeInTheDocument();
+    expect(within(field("TPDEX")).getByRole("img", { name: /^Estimated TPDEX A\+\+/ })).toBeInTheDocument();
   });
 });
