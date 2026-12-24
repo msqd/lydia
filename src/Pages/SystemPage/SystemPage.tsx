@@ -55,7 +55,7 @@ export function SystemPage({
   const idPrefix = useId();
   const [internalTab, setInternalTab] = useState<SystemTab>("topology");
 
-  const views: TabView[] = [
+  const views: [TabView, ...TabView[]] = [
     {
       value: "topology",
       name: "Topology",
@@ -82,16 +82,14 @@ export function SystemPage({
   }
 
   const requested = selectedTab ?? internalTab;
-  const selectedIndex = Math.max(
-    0,
-    views.findIndex((view) => view.value === requested),
-  );
-  const selectedView = views[selectedIndex];
+  const selectedView = views.find((view) => view.value === requested) ?? views[0];
+  const selectedIndex = views.indexOf(selectedView);
 
   const select = (index: number) => {
-    const { value } = views[index];
-    setInternalTab(value);
-    onSelectTab?.(value);
+    const view = views[index];
+    if (!view) return;
+    setInternalTab(view.value);
+    onSelectTab?.(view.value);
   };
 
   // Headless UI reports no change when the tab shown as fallback is activated: report it here,

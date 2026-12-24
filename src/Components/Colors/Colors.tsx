@@ -19,6 +19,7 @@ const canvasToHex = (color: string): string | undefined => {
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 1, 1);
   const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  if (r === undefined || g === undefined || b === undefined) return undefined;
   return rgbToHex(r, g, b);
 };
 

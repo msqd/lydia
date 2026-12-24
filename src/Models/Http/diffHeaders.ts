@@ -45,21 +45,20 @@ export function diffHeaders(headers: HttpHeader[], baseline: HttpHeader[]): Head
       .filter((_, position) => !group?.paired.has(position))
       .map((header) => ({ ...header, status: "removed" }));
 
-  const keys = headers.map((header) => headerKey(header.name));
-  const current = headers.map((header, index): HeaderDiffRow => {
-    const group = groups.get(keys[index]);
+  const current = headers.map((header): { key: string; row: HeaderDiffRow } => {
+    const key = headerKey(header.name);
+    const group = groups.get(key);
     const queue = group?.unpaired.get(header.value);
     const position = queue?.positions[queue.next];
-    if (!group || !queue || position === undefined) return { ...header, status: "added" };
+    if (!group || !queue || position === undefined) return { key, row: { ...header, status: "added" } };
     queue.next++;
     group.paired.add(position);
-    return { ...header, status: "unchanged" };
+    return { key, row: { ...header, status: "unchanged" } };
   });
 
   const rows: HeaderDiffRow[] = [];
   const placed = new Set<string>();
-  for (const [index, row] of current.entries()) {
-    const key = keys[index];
+  for (const { key, row } of current) {
     if (!placed.has(key)) {
       placed.add(key);
       for (const removed of removedOf(groups.get(key))) rows.push(removed);
