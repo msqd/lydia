@@ -3,6 +3,7 @@ import { HeadersDisplay } from "@msqd/lydia/Components/Formatter";
 import { Subheading } from "@msqd/lydia/Components/Typography/HeadingLevel";
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
+import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
@@ -18,6 +19,44 @@ export interface TransactionMessageProps extends ComponentProps<"div"> {
   defaultOpen?: boolean;
   /** Maximum height for content display. */
   maxContentHeight?: number;
+}
+
+/** Makes `JSON.stringify` throw where it would drop or merge something, such as a function, `NaN` or a `Map`. */
+function faithfulJson(_key: string, value: unknown) {
+  const kind = typeof value;
+  const faithful =
+    kind === "object"
+      ? value === null || Array.isArray(value) || [Object.prototype, null].includes(Object.getPrototypeOf(value))
+      : kind === "string" || kind === "boolean" || Number.isFinite(value);
+  if (!faithful) throw new TypeError("no faithful JSON");
+  return value;
+}
+
+/** The text a diff compares and shows. `unreadable` differs between the two sides, so that it never pairs. */
+function headerText(value: unknown, unreadable: string): string {
+  if (typeof value === "string") return value;
+  try {
+    if (["number", "bigint", "boolean", "undefined"].includes(typeof value)) return String(value);
+    return JSON.stringify(value, faithfulJson);
+  } catch {
+    return unreadable;
+  }
+}
+
+/** The entries a diff can read: those with a string name, their value as text. */
+function diffableHeaders(headers: HttpHeader[], unreadable: string): HttpHeader[] {
+  return headers.flatMap((header) =>
+    typeof header?.name === "string" ? [{ name: header.name, value: headerText(header.value, unreadable) }] : [],
+  );
+}
+
+/** What `HeadersDisplay` shows: a diff when the message carries a baseline, its headers as given otherwise. */
+function headersDisplayProps({ headers, baselineHeaders }: HttpMessage) {
+  if (!Array.isArray(headers) || !Array.isArray(baselineHeaders)) return { headers };
+  return {
+    headers: diffableHeaders(headers, "[unreadable value]"),
+    baseline: diffableHeaders(baselineHeaders, "[unreadable baseline value]"),
+  };
 }
 
 /**
@@ -56,7 +95,7 @@ export function TransactionMessage({
               // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable-region-focusable (axe) needs the tab stop
               tabIndex={0}
             >
-              <HeadersDisplay headers={message.headers} />
+              <HeadersDisplay {...headersDisplayProps(message)} />
             </div>
           </div>
 

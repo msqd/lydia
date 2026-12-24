@@ -17,4 +17,19 @@ describe("TransactionDetail", () => {
     expect(screen.getByText("Response")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   });
+
+  it.each(["request", "response"] as const)("shows what changed in the %s headers from their baseline", (side) => {
+    const message = {
+      headers: [{ name: "Via", value: "1.1 harp" }],
+      baselineHeaders: [{ name: "Proxy-Connection", value: "keep-alive" }],
+    };
+    render(
+      <ToastProvider>
+        <TransactionDetail transaction={{ ...sampleDetailedTransaction, [side]: message }} />
+      </ToastProvider>,
+    );
+
+    expect(screen.getByRole("img", { name: "added" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "removed" })).toBeInTheDocument();
+  });
 });
