@@ -1,5 +1,6 @@
 import { ResponseStatusBadge } from "@msqd/lydia/Elements/Http/ResponseStatusBadge";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 
 const meta = {
   title: "Elements/Http/ResponseStatus",
@@ -32,6 +33,14 @@ export const Default: Story = {
 export const Unknown: Story = {
   args: {
     statusCode: 999, // A non-standard status code for testing the unknown case
+  },
+};
+
+/** No status code was recorded: a dash, announced "No status code". */
+export const NoStatusCode: Story = {
+  args: { statusCode: null },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
   },
 };
 

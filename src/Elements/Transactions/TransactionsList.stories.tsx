@@ -39,6 +39,32 @@ export const Embedded: Story = {
   },
 };
 
+const [finished] = sampleTransactions;
+const abandoned = {
+  ...finished,
+  status: "Abandoned",
+  responseTime: undefined,
+  tpdex: undefined,
+  cached: undefined,
+  cacheStatus: undefined,
+} as const;
+
+/** Transactions that never finished recording, one with a status code and one without. */
+export const Abandoned: Story = {
+  args: {
+    transactions: [
+      finished,
+      { ...abandoned, id: "abandoned", method: "POST", url: "/v1/chat/completions" },
+      { ...abandoned, id: "abandoned-without-code", url: "/api/reports/2026-12", statusCode: undefined },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText("Abandoned")).toHaveLength(2);
+    await expect(canvas.getByRole("img", { name: "No status code" })).toBeVisible();
+  },
+};
+
 export const Empty: Story = {
   args: { transactions: [] },
 };
