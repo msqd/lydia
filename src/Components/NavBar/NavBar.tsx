@@ -21,7 +21,7 @@ export const DefaultBrand = ({ text = "lydia" }: DefaultBrandProps) => (
 
 export interface User {
   name: string;
-  /** Shown under the name in the mobile panel. Missing, `null` or blank, the name shows alone. */
+  /** Shown under the name in the mobile panel. Missing, `null`, blank or not a string, the name shows alone. */
   email?: string | null;
   avatar?: React.ReactNode;
 }
