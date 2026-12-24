@@ -2,6 +2,10 @@ import { RequestMethodBadge } from "@msqd/lydia/Elements/Http";
 import { splitRequestTarget } from "@msqd/lydia/Models/Http/requestTarget";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 
+const pathClasses = "text-gray-500 font-mono text-xs ml-1";
+const apiNameClasses =
+  "inline-flex items-center bg-gray-50 px-1 ml-2 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-600/20";
+
 /**
  * A transaction's request on one line: method, API name, path and query. Shared by the list and
  * the detail. `stackable` is for a list whose rows stack under 1024 px of `@container/transactions`:
@@ -13,11 +17,7 @@ export function RequestSummary({ transaction, stackable }: { transaction: Transa
   const target = (
     <>
       <span
-        className={
-          stackable
-            ? "text-gray-500 font-mono text-xs ml-1 @max-[1024px]/transactions:ml-0"
-            : "text-gray-500 font-mono text-xs ml-1"
-        }
+        className={stackable ? `${pathClasses} @max-[1024px]/transactions:ml-0` : pathClasses}
         title={transaction.url}
       >
         {path}
@@ -34,13 +34,7 @@ export function RequestSummary({ transaction, stackable }: { transaction: Transa
     <span className="font-normal">
       <RequestMethodBadge method={transaction.method} />
       {transaction.apiName && (
-        <span
-          className={
-            stackable
-              ? "inline-flex items-center bg-gray-50 px-1 ml-2 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-600/20 @max-[1024px]/transactions:break-all"
-              : "inline-flex items-center bg-gray-50 px-1 ml-2 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-600/20"
-          }
-        >
+        <span className={stackable ? `${apiNameClasses} @max-[1024px]/transactions:break-all` : apiNameClasses}>
           {transaction.apiName}
         </span>
       )}

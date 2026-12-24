@@ -92,9 +92,9 @@ export interface TransactionsListProps extends ComponentProps<"div"> {
   /**
    * The width from which each column shows: `{ date: 640 }` leaves the date out of a list narrower than 640 px. Given
    * it, even `{}`, a list narrower than 1024 px also stacks each row on three lines (method and API name; the path, on
-   * two lines at most; status, duration and date) and no longer draws the column titles. Widths are those of the list
-   * itself, beside its filters, not the window's, so the list needs a width from its parent: it takes none from its
-   * content. Left out or `null`, the list is the same table at every width.
+   * two lines at most; status, duration and date), a fourth when a shown date does not fit, and no longer draws the
+   * column titles. Widths are those of the list itself, beside its filters, not the window's, so the list needs a width
+   * from its parent: it takes none from its content. Left out or `null`, the list is the same table at every width.
    */
   columnsFrom?: TransactionsListColumnsFrom | null;
 }

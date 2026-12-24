@@ -170,6 +170,15 @@ describe("TransactionsList, columns chosen per width", () => {
     }
   });
 
+  it("adds the stacked form's classes to the API name and the path", () => {
+    render(<TransactionsList transactions={sampleTransactions.slice(0, 1)} columnsFrom={{}} />);
+
+    expect(screen.getByText("users-api").getAttribute("class")).toContain("@max-[1024px]/transactions:break-all");
+    expect(screen.getByTitle(sampleTransactions[0]?.url ?? "").getAttribute("class")).toContain(
+      "@max-[1024px]/transactions:ml-0",
+    );
+  });
+
   it("keeps a table's roles when its rows are given explicit ones", () => {
     render(<TransactionsList transactions={sampleTransactions} columnsFrom={{}} />);
 
