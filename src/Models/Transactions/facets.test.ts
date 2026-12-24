@@ -53,7 +53,7 @@ describe("deriveTransactionFacets", () => {
         transaction({ url: "/api/busy" }),
       ];
 
-      expect(deriveTransactionFacets(transactions).endpoint?.[0].name).toBe("/api/busy");
+      expect(deriveTransactionFacets(transactions).endpoint?.[0]?.name).toBe("/api/busy");
     });
   });
 
@@ -230,7 +230,7 @@ describe("deriveTransactionFacets", () => {
     // describes the dataset, so it is only right when derived from all of it.
     const transactions = Array.from({ length: 30 }, () => transaction({ url: "/api/users" }));
 
-    expect(deriveTransactionFacets(transactions).endpoint?.[0].count).toBe(30);
+    expect(deriveTransactionFacets(transactions).endpoint?.[0]?.count).toBe(30);
   });
 });
 

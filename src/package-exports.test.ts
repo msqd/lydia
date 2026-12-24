@@ -52,7 +52,7 @@ function collectSources(): string[] {
 /** `@scope/name/deep/path` and `name/deep/path` both resolve to their package. */
 function packageOf(specifier: string): string {
   const segments = specifier.split("/");
-  return specifier.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0];
+  return specifier.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0]!;
 }
 
 /** Strings are matched first and kept, so the `//` of a URL is not read as a comment. */
@@ -180,9 +180,9 @@ describe("Source layout", () => {
       const notShipped = NOT_SHIPPED.test(file);
       return [
         // The rule for shipped source covers src/ only.
-        overrideApplies(shippedSource.includes, file) !== (file.startsWith("src/") && !notShipped) &&
+        overrideApplies(shippedSource!.includes, file) !== (file.startsWith("src/") && !notShipped) &&
           `shipped source: ${file}`,
-        overrideApplies(testFiles.includes, file) !== notShipped && `test files: ${file}`,
+        overrideApplies(testFiles!.includes, file) !== notShipped && `test files: ${file}`,
       ].filter(Boolean);
     });
 
@@ -196,7 +196,7 @@ describe("Source layout", () => {
 
     for (const doc of docs) {
       for (const [, path] of readFileSync(doc, "utf-8").matchAll(/from ["']@msqd\/lydia\/([^"']+)["']/g)) {
-        if (!published.has(path)) broken.push(`${relative(resolve(__dirname, ".."), doc)}: @msqd/lydia/${path}`);
+        if (!published.has(path!)) broken.push(`${relative(resolve(__dirname, ".."), doc)}: @msqd/lydia/${path}`);
       }
     }
 
@@ -235,7 +235,7 @@ function importedPackages(includeTestsAndStories = false): Map<string, string[]>
   )) {
     const source = stripComments(readFileSync(file, "utf-8"));
     for (const match of source.matchAll(IMPORT)) {
-      const specifier = match[1] ?? match[2];
+      const specifier = (match[1] ?? match[2])!;
       if (specifier.startsWith(".") || specifier.startsWith("@msqd/lydia/") || specifier === "@msqd/lydia") continue;
 
       const pkg = packageOf(specifier);

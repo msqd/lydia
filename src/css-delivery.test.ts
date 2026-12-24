@@ -34,7 +34,7 @@ describe("importable styles", () => {
     expect(urls).toHaveLength(4);
     for (const url of urls) {
       expect(url).toMatch(/^\.\//);
-      expect(existsSync(join(srcRoot, url)), url).toBe(true);
+      expect(existsSync(join(srcRoot, url!)), url).toBe(true);
     }
   });
 
@@ -51,7 +51,7 @@ describe("importable styles", () => {
 
     it("selects only Lydia's own inputs, never an element of the host application", () => {
       const selectors = [...css.matchAll(/([^{}]+)\{/g)]
-        .map(([, selector]) => selector.trim())
+        .map(([, selector]) => selector!.trim())
         .filter((selector) => !selector.startsWith("@layer"))
         .flatMap((selector) => selector.split(","));
 

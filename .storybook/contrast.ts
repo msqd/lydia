@@ -6,12 +6,14 @@
  * computes no colours: this is for play functions only.
  */
 
-function painted(colour: string): number[] {
+function painted(colour: string): [number, number, number] {
   const context = document.createElement("canvas").getContext("2d");
   if (!context) throw new Error("no 2d canvas to measure a colour with");
   context.fillStyle = colour;
   context.fillRect(0, 0, 1, 1);
-  return [...context.getImageData(0, 0, 1, 1).data];
+  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+  if (red === undefined || green === undefined || blue === undefined) throw new Error("no pixel to read a colour from");
+  return [red, green, blue];
 }
 
 function luminance(colour: string): number {
@@ -25,6 +27,7 @@ function luminance(colour: string): number {
 
 /** The contrast ratio between two CSS colours, from 1 to 21. */
 export function contrast(one: string, other: string): number {
-  const [light, dark] = [luminance(one), luminance(other)].sort((a, b) => b - a);
-  return (light + 0.05) / (dark + 0.05);
+  const first = luminance(one);
+  const second = luminance(other);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }

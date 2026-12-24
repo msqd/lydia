@@ -84,7 +84,7 @@ function readUIntBase128(buffer: Buffer, start: number): [number, number] {
   let value = 0;
   let position = start;
   for (let i = 0; i < 5; i++) {
-    const byte = buffer[position++];
+    const byte = buffer[position++]!;
     value = (value << 7) | (byte & 0x7f);
     if ((byte & 0x80) === 0) return [value >>> 0, position];
   }
@@ -110,7 +110,7 @@ function readFace(path: string): Face {
   let position = 48;
   const directory: { tag: string; length: number }[] = [];
   for (let i = 0; i < numTables; i++) {
-    const flags = file[position++];
+    const flags = file[position++]!;
     const tagIndex = flags & 0x3f;
     const transformVersion = (flags >> 6) & 0x03;
 
@@ -119,7 +119,7 @@ function readFace(path: string): Face {
       tag = file.toString("latin1", position, position + 4);
       position += 4;
     } else {
-      tag = KNOWN_TAGS[tagIndex];
+      tag = KNOWN_TAGS[tagIndex]!;
     }
 
     let length: number;

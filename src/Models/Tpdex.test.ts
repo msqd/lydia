@@ -233,12 +233,12 @@ describe("tpdexCalculator", () => {
       const thresholds = tpdexScale.filter((r) => r.threshold !== undefined).map((r) => r.threshold!);
 
       for (let i = 1; i < thresholds.length; i++) {
-        expect(thresholds[i]).toBeLessThan(thresholds[i - 1]);
+        expect(thresholds[i]).toBeLessThan(thresholds[i - 1]!);
       }
     });
 
     it("last rating has no threshold", () => {
-      expect(tpdexScale[tpdexScale.length - 1].threshold).toBeUndefined();
+      expect(tpdexScale[tpdexScale.length - 1]!.threshold).toBeUndefined();
     });
 
     describe("colour token", () => {
