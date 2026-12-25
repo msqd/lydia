@@ -49,7 +49,7 @@ export const Selected: Story = { args: { value: "half-open" } };
 export const WithIcons: Story = { args: { value: "half-open", options: iconOptions } };
 
 export const SomeIconsMissing: Story = {
-  args: { value: "open", options: [iconOptions[0], { value: "half-open", label: "Half-Open" }, iconOptions[2]] },
+  args: { value: "open", options: [iconOptions[0]!, { value: "half-open", label: "Half-Open" }, iconOptions[2]!] },
 };
 
 export const InvalidValue: Story = { args: { value: "unknown" } };
@@ -296,8 +296,8 @@ export const NoJumpOnOpeningAtTheLeftEdge: Story = {
     const painted = await frames;
     await expect(painted.length).toBeGreaterThanOrEqual(2);
     for (const frame of painted) {
-      await expect(Math.abs(frame.left - painted[0].left)).toBeLessThanOrEqual(1);
-      await expect(Math.abs(frame.right - painted[0].right)).toBeLessThanOrEqual(1);
+      await expect(Math.abs(frame.left - painted[0]!.left)).toBeLessThanOrEqual(1);
+      await expect(Math.abs(frame.right - painted[0]!.right)).toBeLessThanOrEqual(1);
     }
     const list = screen.getByRole("listbox");
     await expectListAtTrigger(list, trigger);

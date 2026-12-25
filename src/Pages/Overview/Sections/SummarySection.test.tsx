@@ -23,7 +23,7 @@ describe("SummarySection", () => {
     expect(container.querySelector("[class*='ring-danger-']")).toHaveClass("ring-danger-200");
     const colours = vi
       .mocked(ReactEChartsCore)
-      .mock.calls.map(([props]) => (props.option as { series: Array<{ color?: string }> }).series[0].color);
+      .mock.calls.map(([props]) => (props.option as { series: Array<{ color?: string }> }).series[0]!.color);
     expect(colours).toContain("#aa0000");
   });
 
@@ -34,7 +34,7 @@ describe("SummarySection", () => {
 
     const colours = vi
       .mocked(ReactEChartsCore)
-      .mock.calls.map(([props]) => (props.option as { series: Array<{ color?: string }> }).series[0].color);
+      .mock.calls.map(([props]) => (props.option as { series: Array<{ color?: string }> }).series[0]!.color);
     expect(colours).toContain("#00aa00");
   });
 });

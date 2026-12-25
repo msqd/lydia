@@ -88,10 +88,12 @@ describe("ToastContext", () => {
     });
 
     expect(result.current.toasts).toHaveLength(1);
-    expect(result.current.toasts[0].type).toBe("success");
-    expect(result.current.toasts[0].title).toBe("Success toast");
-    expect(result.current.toasts[0].message).toBe("This is a success message");
-    expect(result.current.toasts[0].show).toBe(true);
+    expect(result.current.toasts[0]).toMatchObject({
+      type: "success",
+      title: "Success toast",
+      message: "This is a success message",
+      show: true,
+    });
   });
 
   it("updates a toast with updateToast", async () => {
@@ -115,9 +117,11 @@ describe("ToastContext", () => {
       });
     });
 
-    expect(result.current.toasts[0].title).toBe("Updated title");
-    expect(result.current.toasts[0].message).toBe("New message added");
-    expect(result.current.toasts[0].type).toBe("success"); // Type should remain unchanged
+    expect(result.current.toasts[0]).toMatchObject({
+      title: "Updated title",
+      message: "New message added",
+      type: "success", // Type should remain unchanged
+    });
   });
 
   it("removes a toast with removeToast", async () => {
@@ -213,8 +217,8 @@ describe("ToastContext", () => {
 
     // Since maxToasts is 2, only Toast 2 and Toast 3 should remain
     expect(result.current.toasts).toHaveLength(2);
-    expect(result.current.toasts[0].title).toBe("Toast 2");
-    expect(result.current.toasts[1].title).toBe("Toast 3");
+    expect(result.current.toasts[0]?.title).toBe("Toast 2");
+    expect(result.current.toasts[1]?.title).toBe("Toast 3");
   });
 
   it("never drops a persistent toast past the maxToasts limit", async () => {
@@ -281,7 +285,7 @@ describe("ToastContext", () => {
       });
     });
 
-    expect(result.current.toasts[0].duration).toBe(10000);
+    expect(result.current.toasts[0]?.duration).toBe(10000);
   });
 
   it("allows overriding default duration with toast-specific duration", async () => {
@@ -299,7 +303,7 @@ describe("ToastContext", () => {
       });
     });
 
-    expect(result.current.toasts[0].duration).toBe(3000);
+    expect(result.current.toasts[0]?.duration).toBe(3000);
   });
 
   describe.each([
@@ -529,7 +533,7 @@ describe("ToastContext", () => {
       const { result } = renderToasts({ defaultDuration: 8000 });
       add(result, value);
 
-      expect(result.current.toasts[0].duration).toBe(8000);
+      expect(result.current.toasts[0]?.duration).toBe(8000);
       await expectClosedAfter(result, 8000);
     });
 
@@ -537,7 +541,7 @@ describe("ToastContext", () => {
       const { result } = renderToasts({ defaultDuration: value });
       add(result, undefined);
 
-      expect(result.current.toasts[0].duration).toBe(5000);
+      expect(result.current.toasts[0]?.duration).toBe(5000);
       await expectClosedAfter(result, 5000);
     });
 
@@ -557,7 +561,7 @@ describe("ToastContext", () => {
       const { result } = renderToasts();
       add(result, 2147483647);
 
-      expect(result.current.toasts[0].duration).toBe(2147483647);
+      expect(result.current.toasts[0]?.duration).toBe(2147483647);
       await expectClosedAfter(result, 2147483647);
     });
 
@@ -567,7 +571,7 @@ describe("ToastContext", () => {
 
       update(result, id, value);
 
-      expect(result.current.toasts[0].duration).toBe(8000);
+      expect(result.current.toasts[0]?.duration).toBe(8000);
       await expectClosedAfter(result, 8000);
     });
 
@@ -598,7 +602,7 @@ describe("ToastContext", () => {
       act(() => result.current.updateToast(id, { title: "Updated" }));
 
       await advance(1000);
-      expect(result.current.toasts[0].duration).toBe(0);
+      expect(result.current.toasts[0]?.duration).toBe(0);
     });
 
     it.each([undefined, null])("ignores an update of %s", async (change) => {
@@ -771,9 +775,11 @@ describe("ToastContext", () => {
       });
 
       expect(result.current.getToasts).toHaveLength(1);
-      expect(result.current.getToasts[0].type).toBe("success");
-      expect(result.current.getToasts[0].title).toBe("Success");
-      expect(result.current.getToasts[0].message).toBe("Success message");
+      expect(result.current.getToasts[0]).toMatchObject({
+        type: "success",
+        title: "Success",
+        message: "Success message",
+      });
     });
 
     it("useErrorToast creates an error toast", async () => {
@@ -791,7 +797,7 @@ describe("ToastContext", () => {
         result.current.addErrorToast("Error", "Error message");
       });
 
-      expect(result.current.getToasts[0].type).toBe("error");
+      expect(result.current.getToasts[0]?.type).toBe("error");
     });
 
     it("useWarningToast creates a warning toast", async () => {
@@ -809,7 +815,7 @@ describe("ToastContext", () => {
         result.current.addWarningToast("Warning", "Warning message");
       });
 
-      expect(result.current.getToasts[0].type).toBe("warning");
+      expect(result.current.getToasts[0]?.type).toBe("warning");
     });
 
     it("useInfoToast creates an info toast", async () => {
@@ -827,7 +833,7 @@ describe("ToastContext", () => {
         result.current.addInfoToast("Info", "Info message");
       });
 
-      expect(result.current.getToasts[0].type).toBe("info");
+      expect(result.current.getToasts[0]?.type).toBe("info");
     });
   });
 });

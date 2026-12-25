@@ -237,7 +237,7 @@ describe("AlertsPage", () => {
 
   describe("server-backed data", () => {
     const [alert] = sampleAlerts;
-    const transactions = sampleAlertTransactions[alert.id];
+    const transactions = sampleAlertTransactions[alert.id]!;
 
     it("lists the transactions given as given: it neither slices nor filters them", async () => {
       render(<AlertsPage alerts={sampleAlerts} selectedAlertId={alert.id} transactions={transactions} />);
@@ -307,7 +307,7 @@ describe("AlertsPage", () => {
     await user.click(screen.getByRole("button", { name: "Show filters sidebar" }));
     const unfiltered = count();
 
-    await user.click(screen.getAllByRole("checkbox")[0]);
+    await user.click(screen.getAllByRole("checkbox")[0]!);
     expect(count()).not.toBe(unfiltered);
 
     await user.click(screen.getByText(sampleAlerts[1].name));

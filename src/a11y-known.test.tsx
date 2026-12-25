@@ -46,8 +46,9 @@ describe("the known axe violations", () => {
  * entry names: the list itself can be empty.
  */
 describe("the check of the known axe violations", () => {
-  const [[title, byName]] = Object.entries(fixtureViolations);
-  const [[name, [rule]]] = Object.entries(byName);
+  const [title, byName] = Object.entries(fixtureViolations)[0]!;
+  const [name, rules] = Object.entries(byName)[0]!;
+  const rule = rules[0]!;
   const story = `${title} > ${name}`;
 
   type Context = Parameters<typeof a11yCheck.afterEach>[0];

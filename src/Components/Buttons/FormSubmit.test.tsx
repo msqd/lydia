@@ -27,8 +27,8 @@ describe("buttons inside a form", () => {
   it("AlertsPage row buttons", async () => {
     const onSelectAlert = vi.fn();
     const onSubmit = inForm(<AlertsPage alerts={sampleAlerts} onSelectAlert={onSelectAlert} />);
-    await userEvent.click(screen.getByRole("button", { name: sampleAlerts[0].name }));
-    expect(onSelectAlert).toHaveBeenCalledWith(sampleAlerts[0].id);
+    await userEvent.click(screen.getByRole("button", { name: sampleAlerts[0]!.name }));
+    expect(onSelectAlert).toHaveBeenCalledWith(sampleAlerts[0]!.id);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

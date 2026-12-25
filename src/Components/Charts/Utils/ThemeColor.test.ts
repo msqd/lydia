@@ -8,9 +8,9 @@ const channels = (color: string): number[] => (color.match(/[\d.]+/g) ?? []).map
 const expectRgb = (color: string | undefined, expected: [number, number, number]) => {
   const [r, g, b] = channels(color ?? "");
   // Rounding differs by one step between implementations; a visible shift is far above that.
-  expect(Math.abs(r - expected[0])).toBeLessThanOrEqual(1);
-  expect(Math.abs(g - expected[1])).toBeLessThanOrEqual(1);
-  expect(Math.abs(b - expected[2])).toBeLessThanOrEqual(1);
+  expect(Math.abs(r! - expected[0])).toBeLessThanOrEqual(1);
+  expect(Math.abs(g! - expected[1])).toBeLessThanOrEqual(1);
+  expect(Math.abs(b! - expected[2])).toBeLessThanOrEqual(1);
 };
 
 describe("toEchartsColor", () => {

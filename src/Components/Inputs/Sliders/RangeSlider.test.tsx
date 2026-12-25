@@ -7,8 +7,8 @@ import { RangeSlider } from "./RangeSlider";
 const getInputs = () => {
   const inputs = screen.getAllByRole("slider");
   return {
-    minInput: inputs[0],
-    maxInput: inputs[1],
+    minInput: inputs[0]!,
+    maxInput: inputs[1]!,
   };
 };
 
@@ -189,7 +189,7 @@ describe("RangeSlider", () => {
 
     it("keeps a dragged value across an unrelated parent re-render", () => {
       const { container } = render(<Host />);
-      const [minInput] = Array.from(container.querySelectorAll('input[type="range"]')) as HTMLInputElement[];
+      const minInput = container.querySelector<HTMLInputElement>('input[type="range"]')!;
 
       fireEvent.change(minInput, { target: { value: "40" } });
       expect(minInput.value).toBe("40");
@@ -201,7 +201,7 @@ describe("RangeSlider", () => {
 
     it("ignores a later change to defaultValue, as an uncontrolled input does", () => {
       const { container, rerender } = render(<RangeSlider min={0} max={100} defaultValue={{ min: 10, max: 90 }} />);
-      const [minInput] = Array.from(container.querySelectorAll('input[type="range"]')) as HTMLInputElement[];
+      const minInput = container.querySelector<HTMLInputElement>('input[type="range"]')!;
 
       fireEvent.change(minInput, { target: { value: "40" } });
       rerender(<RangeSlider min={0} max={100} defaultValue={{ min: 25, max: 75 }} />);
@@ -213,7 +213,7 @@ describe("RangeSlider", () => {
   describe("controlled mode", () => {
     it("follows the value prop", () => {
       const { container, rerender } = render(<RangeSlider min={0} max={100} value={{ min: 20, max: 80 }} />);
-      const [minInput] = Array.from(container.querySelectorAll('input[type="range"]')) as HTMLInputElement[];
+      const minInput = container.querySelector<HTMLInputElement>('input[type="range"]')!;
       expect(minInput.value).toBe("20");
 
       rerender(<RangeSlider min={0} max={100} value={{ min: 35, max: 80 }} />);
@@ -223,7 +223,7 @@ describe("RangeSlider", () => {
 
     it("does not move on its own when the parent re-renders", () => {
       const { container } = render(<RangeSlider min={0} max={100} value={{ min: 20, max: 80 }} />);
-      const [minInput] = Array.from(container.querySelectorAll('input[type="range"]')) as HTMLInputElement[];
+      const minInput = container.querySelector<HTMLInputElement>('input[type="range"]')!;
 
       fireEvent.change(minInput, { target: { value: "40" } });
 
@@ -237,8 +237,8 @@ describe("RangeSlider", () => {
 
     rerender(<RangeSlider min={30} max={60} defaultValue={{ min: 10, max: 90 }} />);
 
-    expect(Number(minInput.value)).toBeGreaterThanOrEqual(30);
-    expect(Number(maxInput.value)).toBeLessThanOrEqual(60);
+    expect(Number(minInput?.value)).toBeGreaterThanOrEqual(30);
+    expect(Number(maxInput?.value)).toBeLessThanOrEqual(60);
   });
 
   describe("allowSameValue", () => {

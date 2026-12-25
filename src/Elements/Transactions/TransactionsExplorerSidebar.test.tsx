@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { growthRatio, LINEAR_GROWTH_LIMIT } from "@/linearTime.test-utils";
 import { buildApiTree, TransactionsExplorerSidebar } from "./TransactionsExplorerSidebar";
 
-const mockTransactions: Transaction[] = [
+const mockTransactions: [Transaction, ...Transaction[]] = [
   {
     id: "tx001",
     url: "/api/users",
@@ -307,16 +307,16 @@ describe("buildApiTree", () => {
 
   it("carries the selection each node reports", () => {
     const [products] = buildApiTree(mockEndpoints);
-    expect(products.apiName).toBe("products-api");
-    expect(products.children?.[0].segments).toEqual(["api"]);
+    expect(products?.apiName).toBe("products-api");
+    expect(products?.children?.[0]?.segments).toEqual(["api"]);
   });
 
   it("builds correct tree structure", () => {
     const tree = buildApiTree(mockEndpoints);
 
     expect(tree).toHaveLength(2); // users-api and products-api
-    expect(tree[0].name).toBe("products-api"); // sorted alphabetically
-    expect(tree[1].name).toBe("users-api");
+    expect(tree[0]?.name).toBe("products-api"); // sorted alphabetically
+    expect(tree[1]?.name).toBe("users-api");
 
     // Check transaction counts
     expect(tree.find((node) => node.name === "users-api")?.transactionCount).toBe(2);
@@ -440,8 +440,8 @@ describe("buildApiTree", () => {
 
     const tree = buildApiTree(endpointsOf(nestedTransactions));
     expect(tree).toHaveLength(1);
-    expect(tree[0].children).toBeDefined();
-    expect(tree[0].children!.length).toBeGreaterThan(0);
+    expect(tree[0]?.children).toBeDefined();
+    expect(tree[0]!.children!.length).toBeGreaterThan(0);
   });
 });
 
@@ -472,13 +472,14 @@ describe("very deep request paths", () => {
     const head = "/a".repeat(64);
     const transactions = [deep("d1", `${head}/x/y`), deep("d2", `${head}/x/y`), deep("d3", `${head}/x`)];
     const [api] = buildApiTree(endpointsOf(transactions));
-    let node = api;
-    for (let i = 0; i < 64; i++) node = node.children![0];
+    let node = api!;
+    for (let i = 0; i < 64; i++) node = node.children![0]!;
     expect(node.children?.map((c) => [c.name, c.type, c.transactionCount])).toEqual([
       ["x/y", "endpoint", 2],
       ["x", "endpoint", 1],
     ]);
-    const [folded, single] = node.children!;
+    const folded = node.children![0]!;
+    const single = node.children![1]!;
     const selection = { type: folded.type, apiName: folded.apiName, segments: folded.segments };
     expect(transactions.filter((t) => isUnder(t, selection)).map((t) => t.id)).toEqual(["d1", "d2"]);
     const own = { type: single.type, apiName: single.apiName, segments: single.segments };
@@ -487,10 +488,10 @@ describe("very deep request paths", () => {
 
   it("builds a 5000-segment path in a single leaf", () => {
     const [api] = buildApiTree(endpointsOf([deep("d1", "/a".repeat(5000))]));
-    let node = api;
+    let node = api!;
     let depth = 0;
     while (node.children) {
-      node = node.children[0];
+      node = node.children[0]!;
       depth++;
     }
     expect(depth).toBe(65);

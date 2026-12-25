@@ -55,10 +55,10 @@ describe("WideBarChart", () => {
       });
 
       expect(series).toHaveLength(4);
-      expect(series[0].name).toBe("transactions");
-      expect(series[1].name).toBe("errors");
-      expect(series[2].name).toBe("cached");
-      expect(series[3].name).toBe("rest");
+      expect(series[0]?.name).toBe("transactions");
+      expect(series[1]?.name).toBe("errors");
+      expect(series[2]?.name).toBe("cached");
+      expect(series[3]?.name).toBe("rest");
     });
 
     it("should use correct bar widths for main and detail bars", () => {
@@ -71,8 +71,8 @@ describe("WideBarChart", () => {
       const transactionsSeries = series[0];
       const detailSeries = series.slice(1);
 
-      expect(transactionsSeries.barWidth).toBe("30px");
-      expect(transactionsSeries.barGap).toBe("4px");
+      expect(transactionsSeries?.barWidth).toBe("30px");
+      expect(transactionsSeries?.barGap).toBe("4px");
 
       detailSeries.forEach((seriesItem) => {
         expect(seriesItem.barWidth).toBe("8px");
@@ -94,7 +94,7 @@ describe("WideBarChart", () => {
       });
 
       // Main transactions bar should not have a stack
-      expect(series[0].stack).toBeUndefined();
+      expect(series[0]!.stack).toBeUndefined();
     });
 
     it("should show labels on main bar when configured", () => {
@@ -105,7 +105,7 @@ describe("WideBarChart", () => {
       });
 
       const transactionsSeries = series[0];
-      expect(transactionsSeries.label).toEqual(labelOption);
+      expect(transactionsSeries?.label).toEqual(labelOption);
     });
 
     it("should not show labels when showLabels is false", () => {
@@ -118,7 +118,7 @@ describe("WideBarChart", () => {
       });
 
       const transactionsSeries = series[0];
-      expect(transactionsSeries.label).toEqual({ show: false });
+      expect(transactionsSeries?.label).toEqual({ show: false });
     });
 
     it("should not show labels when labelOption is not provided", () => {
@@ -128,7 +128,7 @@ describe("WideBarChart", () => {
       });
 
       const transactionsSeries = series[0];
-      expect(transactionsSeries.label).toEqual({ show: false });
+      expect(transactionsSeries?.label).toEqual({ show: false });
     });
 
     it("should map transaction count data correctly", () => {
@@ -199,10 +199,10 @@ describe("WideBarChart", () => {
         labelOption,
       });
 
-      expect(series[0].data).toEqual([0, 50]); // transactions
-      expect(series[1].data).toEqual([0, 0]); // errors
-      expect(series[2].data).toEqual([0, 0]); // cached
-      expect(series[3].data).toEqual([0, 50]); // rest
+      expect(series[0]?.data).toEqual([0, 50]); // transactions
+      expect(series[1]?.data).toEqual([0, 0]); // errors
+      expect(series[2]?.data).toEqual([0, 0]); // cached
+      expect(series[3]?.data).toEqual([0, 50]); // rest
     });
 
     it("should handle edge case where errors + cached > count", () => {
@@ -283,10 +283,10 @@ describe("WideBarChart", () => {
         labelOption,
       });
 
-      expect(series[0].data).toEqual([1000000]); // transactions
-      expect(series[1].data).toEqual([50000]); // errors
-      expect(series[2].data).toEqual([300000]); // cached
-      expect(series[3].data).toEqual([650000]); // rest (1000000 - 50000 - 300000)
+      expect(series[0]?.data).toEqual([1000000]); // transactions
+      expect(series[1]?.data).toEqual([50000]); // errors
+      expect(series[2]?.data).toEqual([300000]); // cached
+      expect(series[3]?.data).toEqual([650000]); // rest (1000000 - 50000 - 300000)
     });
 
     it("should preserve data order", () => {
@@ -302,10 +302,10 @@ describe("WideBarChart", () => {
         labelOption,
       });
 
-      expect(series[0].data).toEqual([10, 20, 30]); // transactions in order
-      expect(series[1].data).toEqual([1, 3, 5]); // errors in order
-      expect(series[2].data).toEqual([2, 4, 6]); // cached in order
-      expect(series[3].data).toEqual([7, 13, 19]); // rest in order
+      expect(series[0]?.data).toEqual([10, 20, 30]); // transactions in order
+      expect(series[1]?.data).toEqual([1, 3, 5]); // errors in order
+      expect(series[2]?.data).toEqual([2, 4, 6]); // cached in order
+      expect(series[3]?.data).toEqual([7, 13, 19]); // rest in order
     });
 
     it("should handle partial label configuration", () => {
@@ -325,7 +325,7 @@ describe("WideBarChart", () => {
       });
 
       const transactionsSeries = series[0];
-      expect(transactionsSeries.label).toEqual(partialLabelOption);
+      expect(transactionsSeries?.label).toEqual(partialLabelOption);
     });
 
     it("should work with single data point", () => {
@@ -339,10 +339,10 @@ describe("WideBarChart", () => {
         labelOption,
       });
 
-      expect(series[0].data).toEqual([100]); // transactions
-      expect(series[1].data).toEqual([10]); // errors
-      expect(series[2].data).toEqual([30]); // cached
-      expect(series[3].data).toEqual([60]); // rest (100 - 10 - 30)
+      expect(series[0]?.data).toEqual([100]); // transactions
+      expect(series[1]?.data).toEqual([10]); // errors
+      expect(series[2]?.data).toEqual([30]); // cached
+      expect(series[3]?.data).toEqual([60]); // rest (100 - 10 - 30)
     });
   });
 });

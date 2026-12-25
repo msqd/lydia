@@ -450,7 +450,7 @@ export const LabelAndErrorRow: StoryObj = {
         await expect(lines(error), `${where}: error lines`).toBe(errorLines);
 
         const frame = box(fieldset);
-        const edge = (part: DOMRect, side: "start" | "end") =>
+        const edge = (part: DOMRect, side: "start" | "end"): [number, number] =>
           (side === "start") === (dir !== "rtl") ? [part.left, frame.left] : [part.right, frame.right];
         if (label) {
           const [at, frameAt] = edge(box(label), "start");

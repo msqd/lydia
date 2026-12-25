@@ -65,7 +65,7 @@ describe("HistorySection with utcDays", () => {
   it.each(["1h", "24h"])("keeps the %s buckets in the viewer's time zone", (range) => {
     render(section(range, true));
 
-    expect(axisLabels().map((label) => label.replace(/\u202f/g, " "))).toEqual(["07:00 PM", "07:00 PM"]);
+    expect(axisLabels().map((label) => label?.replace(/\u202f/g, " "))).toEqual(["07:00 PM", "07:00 PM"]);
   });
 
   it.each([undefined, "90d"])("labels as before when the data's time range is %o", (range) => {

@@ -143,7 +143,7 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
   // Generate multiple transactions per base transaction
   for (let i = 0; i < (alert.transactionCount || 20); i++) {
     const baseIndex = i % baseTransactions.length;
-    const base = baseTransactions[baseIndex];
+    const base = baseTransactions[baseIndex]!;
 
     // Create timestamp going backwards in time
     const timestamp = new Date(baseTime.getTime() - i * 30 * 1000); // 30 seconds apart
@@ -207,7 +207,7 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
   return transactions;
 };
 
-export const sampleAlerts: Alert[] = [
+export const sampleAlerts: [Alert, Alert, ...Alert[]] = [
   {
     id: "1",
     name: "Transaction Failure Rate High",

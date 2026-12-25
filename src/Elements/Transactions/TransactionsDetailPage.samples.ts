@@ -52,4 +52,4 @@ export const sampleDetailedTransactions: DetailedTransaction[] = sampleTransacti
 
 /** A single sample detailed transaction (the first sample). */
 export const sampleDetailedTransaction: DetailedTransaction =
-  sampleDetailedTransactions.find((t) => t.id === "tx001") ?? sampleDetailedTransactions[0];
+  sampleDetailedTransactions.find((t) => t.id === "tx001") ?? sampleDetailedTransactions[0]!;

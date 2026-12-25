@@ -26,7 +26,10 @@ const htmlEntities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "
 
 /** Storybook renders the brand title as HTML: the ref and the commit come from the build and are escaped. */
 export function sidebarTitle(build: DocumentedBuild): string {
-  return `Lydia · ${build.ref} · ${shortCommit(build)}`.replace(/[&<>"']/g, (character) => htmlEntities[character]);
+  return `Lydia · ${build.ref} · ${shortCommit(build)}`.replace(
+    /[&<>"']/g,
+    (character) => htmlEntities[character] ?? character,
+  );
 }
 
 export function sidebarUrl(build: DocumentedBuild): string {

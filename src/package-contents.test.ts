@@ -122,8 +122,8 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
       for (const [, specifier] of readFileSync(file, "utf-8").matchAll(
         /from ["']((?:@msqd\/)?lydia(?:\/[^"']*)?)["']/g,
       )) {
-        const subpath = specifier.replace(/^@msqd\/lydia/, "") || "";
-        if (!specifier.startsWith("@msqd/lydia") || !keys.has(subpath ? `.${subpath}` : ".")) {
+        const subpath = specifier!.replace(/^@msqd\/lydia/, "") || "";
+        if (!specifier!.startsWith("@msqd/lydia") || !keys.has(subpath ? `.${subpath}` : ".")) {
           unresolved.push(`${file.slice(distPath.length + 1)}: ${specifier}`);
         }
       }
@@ -153,7 +153,7 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
             ),
           ].map(([, from, bare, dynamic]) => ({
             file: file.slice(distPath.length + 1),
-            specifier: from ?? bare ?? dynamic,
+            specifier: (from ?? bare ?? dynamic)!,
           })),
         );
     const declared = new Set([
@@ -174,7 +174,7 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
       const undeclared = specifiers.filter(({ specifier }) => {
         if (specifier.startsWith(".") || specifier.startsWith("node:")) return false;
         const [scope, name] = specifier.split("/");
-        return !declared.has(scope.startsWith("@") ? `${scope}/${name}` : scope);
+        return !declared.has(scope!.startsWith("@") ? `${scope}/${name}` : scope!);
       });
 
       expect(undeclared).toEqual([]);
@@ -184,8 +184,8 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
       const specifiers = importSpecifiers();
       const extensionless = specifiers.filter(({ specifier }) => {
         const [scope, name, ...rest] = specifier.split("/");
-        const dependency = scope.startsWith("@") ? `${scope}/${name}` : scope;
-        const subpath = scope.startsWith("@") ? rest : [name, ...rest].filter(Boolean);
+        const dependency = scope!.startsWith("@") ? `${scope}/${name}` : scope!;
+        const subpath = scope!.startsWith("@") ? rest : [name, ...rest].filter(Boolean);
         if (!declared.has(dependency) || subpath.length === 0) return false;
         const manifest = JSON.parse(readFileSync(join(root, "node_modules", dependency, "package.json"), "utf-8"));
         return !manifest.exports && !/\.[cm]?js(on)?$/.test(specifier);
@@ -252,7 +252,7 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
       expect(urls).toHaveLength(4);
       for (const url of urls) {
         expect(url, url).toMatch(/^\.\.?\//);
-        expect(existsSync(join(distPath, "css", url)), url).toBe(true);
+        expect(existsSync(join(distPath, "css", url!)), url).toBe(true);
       }
       expect(existsSync(join(distPath, "css", "fonts", "OFL.txt"))).toBe(true);
     });

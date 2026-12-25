@@ -44,7 +44,7 @@ const DEFAULT_NOW = new Date("2025-06-01T12:00:00Z");
 export function manyTransactions(count: number, options: ManyTransactionsOptions = {}): Transaction[] {
   const { seed = 1, now = DEFAULT_NOW } = options;
   const random = randomFrom(seed);
-  const pick = <T>(values: readonly T[]): T => values[Math.floor(random() * values.length)];
+  const pick = <T>(values: readonly T[]): T => values[Math.floor(random() * values.length)]!;
 
   return Array.from({ length: count }, (_, index): Transaction => {
     const api = pick(APIS);

@@ -158,7 +158,7 @@ export const ClickAnywhereOnTheRow: Story = {
       [right - 1, middle],
       [right - 1, top + 1],
       [left + 1, bottom - 1],
-    ]) {
+    ] satisfies [number, number][]) {
       const hit = document.elementFromPoint(x, y);
       await expect(hit?.closest("label")?.htmlFor).toBe(box.id);
     }

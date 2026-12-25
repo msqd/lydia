@@ -47,7 +47,7 @@ describe("DateRangeSelector", () => {
     render(<DateRangeSelector onChange={handleChange} />);
 
     const dateInputs = screen.getAllByLabelText(/date/i);
-    const startDateInput = dateInputs[0];
+    const startDateInput = dateInputs[0]!;
 
     fireEvent.change(startDateInput, { target: { value: "2025-05-01" } });
 
@@ -62,7 +62,7 @@ describe("DateRangeSelector", () => {
     render(<DateRangeSelector onChange={handleChange} />);
 
     const dateInputs = screen.getAllByLabelText(/date/i);
-    const endDateInput = dateInputs[1];
+    const endDateInput = dateInputs[1]!;
 
     fireEvent.change(endDateInput, { target: { value: "2025-05-10" } });
 
@@ -82,7 +82,7 @@ describe("DateRangeSelector", () => {
     render(<DateRangeSelector value={initialValue} onChange={handleChange} />);
 
     const dateInputs = screen.getAllByLabelText(/date/i);
-    const endDateInput = dateInputs[1];
+    const endDateInput = dateInputs[1]!;
 
     fireEvent.change(endDateInput, { target: { value: "2025-05-15" } });
 
@@ -290,7 +290,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
       fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2025-05-01" } });
 
-      expect(handleChange.mock.calls[0][0]).toStrictEqual({ startDate: "2025-05-01", endDate: "" });
+      expect(handleChange.mock.calls[0]?.[0]).toStrictEqual({ startDate: "2025-05-01", endDate: "" });
     });
   });
 
@@ -359,7 +359,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
       fireEvent.click(screen.getByRole("button", { name: DATE_PRESET_LABELS[preset] }));
 
-      expect(handleChange.mock.calls[0][0]).toMatchObject({ preset, from, to: "2026-12-05T14:00:00+01:00" });
+      expect(handleChange.mock.calls[0]?.[0]).toMatchObject({ preset, from, to: "2026-12-05T14:00:00+01:00" });
     });
 
     describe("across a DST change in Europe/Paris", () => {
@@ -370,7 +370,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "24 h" }));
 
-        expect(handleChange.mock.calls[0][0]).toMatchObject({
+        expect(handleChange.mock.calls[0]?.[0]).toMatchObject({
           from: "2026-03-28T11:00:00+01:00",
           to: "2026-03-29T12:00:00+02:00",
         });
@@ -383,7 +383,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "1 h" }));
 
-        expect(handleChange.mock.calls[0][0]).toMatchObject({
+        expect(handleChange.mock.calls[0]?.[0]).toMatchObject({
           from: "2026-03-29T01:30:00+01:00",
           to: "2026-03-29T03:30:00+02:00",
         });
@@ -396,7 +396,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "24 h" }));
 
-        expect(handleChange.mock.calls[0][0]).toMatchObject({
+        expect(handleChange.mock.calls[0]?.[0]).toMatchObject({
           from: "2026-10-24T13:00:00+02:00",
           to: "2026-10-25T12:00:00+01:00",
         });
@@ -409,7 +409,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "7 d" }));
 
-        expect(handleChange.mock.calls[0][0]).toMatchObject({
+        expect(handleChange.mock.calls[0]?.[0]).toMatchObject({
           from: "2026-03-26T12:00:00+01:00",
           to: "2026-04-02T12:00:00+02:00",
         });
@@ -470,7 +470,7 @@ describe("DateRangeSelector presets and hour precision", () => {
       fireEvent.click(screen.getByRole("button", { name: "Custom" }));
 
       expect(handleChange).toHaveBeenLastCalledWith({
-        startDate: handleChange.mock.calls[0][0].startDate,
+        startDate: handleChange.mock.calls[0]![0].startDate,
         endDate: "2026-12-05T14:00",
         preset: "custom",
         from,
@@ -919,7 +919,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
       fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: startDate } });
 
-      expect(handleChange.mock.calls[0][0]).toStrictEqual({
+      expect(handleChange.mock.calls[0]?.[0]).toStrictEqual({
         startDate: `${startDate.slice(0, 13)}:00`,
         endDate,
         preset: "custom",
@@ -969,7 +969,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
       fireEvent.change(screen.getByLabelText("End date and time"), { target: { value: "2026-07-05T12:59" } });
 
-      expect(handleChange.mock.calls[0][0]).toMatchObject({
+      expect(handleChange.mock.calls[0]?.[0]).toMatchObject({
         from: "2026-07-05T10:00:00+02:00",
         to: "2026-07-05T12:00:00+02:00",
       });
@@ -993,7 +993,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
       fireEvent.change(screen.getByLabelText("End date and time"), { target: { value: "" } });
 
-      expect(handleChange.mock.calls[0][0]).toStrictEqual({
+      expect(handleChange.mock.calls[0]?.[0]).toStrictEqual({
         startDate: "2026-12-05T10:00",
         endDate: "",
         preset: "custom",
@@ -1237,7 +1237,7 @@ describe("DateRangeSelector presets and hour precision", () => {
 
     it("drops an own __proto__ key and leaves the prototype alone", () => {
       const emitted = changeFrom(JSON.parse('{"startDate":"","endDate":"","__proto__":{"polluted":true},"extra":1}'))
-        .mock.calls[0][0];
+        .mock.calls[0]?.[0];
 
       expect(Object.hasOwn(emitted, "__proto__")).toBe(false);
       expect(Object.getPrototypeOf(emitted)).toBe(Object.prototype);
@@ -1574,7 +1574,7 @@ describe("DateRangeSelector shows the range that applies", () => {
       // An unusable range is reported there.
       vi.spyOn(console, "error").mockImplementation(() => {});
       const stored = ranges[precision];
-      const store = consumers[consumer];
+      const store = consumers[consumer]!;
       let emitted = stored;
       const Consumer = () => {
         const [range, setRange] = useState(store(stored));

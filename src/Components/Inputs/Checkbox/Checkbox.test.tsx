@@ -206,10 +206,10 @@ describe("Checkbox ids and refs", () => {
     );
 
     const [one, two] = screen.getAllByRole("checkbox");
-    expect(one.id).not.toBe("");
-    expect(one.id).not.toBe(two.id);
-    expect(screen.getByText("One")).toHaveAttribute("for", one.id);
-    expect(screen.getByText("Two")).toHaveAttribute("for", two.id);
+    expect(one!.id).not.toBe("");
+    expect(one!.id).not.toBe(two!.id);
+    expect(screen.getByText("One")).toHaveAttribute("for", one!.id);
+    expect(screen.getByText("Two")).toHaveAttribute("for", two!.id);
   });
 
   it("survives id being passed then cleared", () => {

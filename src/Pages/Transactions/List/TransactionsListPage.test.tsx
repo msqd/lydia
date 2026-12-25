@@ -63,7 +63,7 @@ describe("TransactionsListPage", () => {
         </>,
       );
 
-      await user.click(screen.getAllByRole("button", { name: "Show filters sidebar" })[0]);
+      await user.click(screen.getAllByRole("button", { name: "Show filters sidebar" })[0]!);
       expect(screen.getAllByRole("button", { name: "Hide filters sidebar" })).toHaveLength(1);
       expect(screen.getAllByRole("button", { name: "Show filters sidebar" })).toHaveLength(1);
     });
@@ -128,16 +128,16 @@ describe("TransactionsListPage", () => {
   it("shows a transaction's request, response, duration and date in its row", () => {
     render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
 
-    const firstRow = screen.getAllByRole("row")[1];
+    const firstRow = screen.getAllByRole("row")[1]!;
     const [request, response, duration, date] = within(firstRow).getAllByRole("cell");
 
-    expect(within(request).getByText("GET")).toBeInTheDocument();
-    expect(within(request).getByText("users-api")).toBeInTheDocument();
-    expect(within(request).getByText("/api/users/123/profile")).toBeInTheDocument();
-    expect(within(response).getByText("200 OK")).toBeInTheDocument();
-    expect(within(duration).getByRole("img", { name: "TPDEX A++, 98 out of 100" })).toBeInTheDocument();
-    expect(within(duration).getByText("15 ms")).toBeInTheDocument();
-    expect(within(date).getByTitle("May 20, 2025, 10:30:00 AM")).toHaveTextContent("May 20, 2025, 10:30:00 AM");
+    expect(within(request!).getByText("GET")).toBeInTheDocument();
+    expect(within(request!).getByText("users-api")).toBeInTheDocument();
+    expect(within(request!).getByText("/api/users/123/profile")).toBeInTheDocument();
+    expect(within(response!).getByText("200 OK")).toBeInTheDocument();
+    expect(within(duration!).getByRole("img", { name: "TPDEX A++, 98 out of 100" })).toBeInTheDocument();
+    expect(within(duration!).getByText("15 ms")).toBeInTheDocument();
+    expect(within(date!).getByTitle("May 20, 2025, 10:30:00 AM")).toHaveTextContent("May 20, 2025, 10:30:00 AM");
   });
 
   it("lays out a transaction row", () => {
@@ -231,7 +231,7 @@ describe("TransactionsListPage", () => {
         />,
       );
 
-      fireEvent.click(screen.getAllByText("Next")[0]);
+      fireEvent.click(screen.getAllByText("Next")[0]!);
 
       expect(onPageChange).toHaveBeenCalledWith(2);
       expect(screen.getAllByRole("row")).toHaveLength(sampleTransactions.length + 1);
@@ -432,7 +432,7 @@ describe("TransactionsListPage", () => {
       />,
     );
 
-    fireEvent.click(container.querySelectorAll("tbody tr")[0]);
+    fireEvent.click(container.querySelectorAll("tbody tr")[0]!);
 
     expect(onRowClick).toHaveBeenCalledWith(sampleTransactions[0].id);
     expect(onTransactionSelect).toHaveBeenCalledWith(sampleTransactions[0]);
@@ -444,7 +444,7 @@ describe("TransactionsListPage", () => {
     it("highlights the row a click selects, on its own when uncontrolled", () => {
       const { container } = render(<TransactionsListPage {...driven} transactions={sampleTransactions} />);
 
-      fireEvent.click(container.querySelectorAll("tbody tr")[1]);
+      fireEvent.click(container.querySelectorAll("tbody tr")[1]!);
 
       expect(selectedRows(container)).toHaveLength(1);
       expect(container.querySelectorAll("tbody tr")[1]).toHaveAttribute("aria-selected", "true");
@@ -452,7 +452,7 @@ describe("TransactionsListPage", () => {
 
     it("highlights the row of the selectedId it is given, and nothing for null", () => {
       const { container, rerender } = render(
-        <TransactionsListPage {...driven} transactions={sampleTransactions} selectedId={sampleTransactions[2].id} />,
+        <TransactionsListPage {...driven} transactions={sampleTransactions} selectedId={sampleTransactions[2]!.id} />,
       );
       expect(container.querySelectorAll("tbody tr")[2]).toHaveAttribute("aria-selected", "true");
 
@@ -471,7 +471,7 @@ describe("TransactionsListPage", () => {
         />,
       );
 
-      fireEvent.click(container.querySelectorAll("tbody tr")[0]);
+      fireEvent.click(container.querySelectorAll("tbody tr")[0]!);
 
       expect(onTransactionSelect).toHaveBeenCalledWith(sampleTransactions[0]);
       expect(selectedRows(container)).toHaveLength(0);
@@ -488,7 +488,7 @@ describe("TransactionsListPage", () => {
           onTransactionSelect={onTransactionSelect}
         />,
       );
-      fireEvent.click(container.querySelectorAll("tbody tr")[0]);
+      fireEvent.click(container.querySelectorAll("tbody tr")[0]!);
 
       fireEvent.mouseDown(document.body);
 

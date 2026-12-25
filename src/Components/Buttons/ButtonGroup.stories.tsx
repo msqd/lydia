@@ -38,7 +38,7 @@ const meta = {
   },
   args: {
     buttonProps: defaultButtons,
-    current: defaultButtons[0].key,
+    current: defaultButtons[0]!.key,
     label: "Section",
     setCurrent: fn(), // Default mock for setCurrent action
   },
@@ -85,7 +85,7 @@ export const Default: Story = {
 
 export const AnotherSelected: Story = {
   args: {
-    current: defaultButtons[1].key, // Override the current selection
+    current: defaultButtons[1]!.key, // Override the current selection
   },
   render: InteractiveButtonGroup,
 };

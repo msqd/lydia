@@ -123,7 +123,7 @@ export const Phone: Story = {
     // The path does not fit: its line is the one that is cut.
     // The path carries the whole URL as its title; around it, the summary, then the line that holds it.
     const [path] = within(header).getAllByTitle(/organizations/);
-    const request = path.parentElement?.parentElement as HTMLElement;
+    const request = path!.parentElement?.parentElement as HTMLElement;
     await expect(getComputedStyle(request).textOverflow).toBe("ellipsis");
     await expect(request.scrollWidth).toBeGreaterThan(request.clientWidth);
     await expect(line.scrollWidth).toBe(line.clientWidth);

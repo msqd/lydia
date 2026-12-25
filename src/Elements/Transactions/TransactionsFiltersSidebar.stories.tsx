@@ -130,7 +130,7 @@ export const InteractiveExample: Story = {
 
     // Test "only" button functionality
     const firstOnlyButton = canvas.getAllByText("only")[0];
-    await userEvent.click(firstOnlyButton);
+    await userEvent.click(firstOnlyButton!);
 
     // Verify we can find the filter sections
     await waitFor(() => {

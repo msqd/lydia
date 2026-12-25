@@ -177,14 +177,14 @@ describe("DataTable", () => {
     const tableRows = container.querySelectorAll("tbody tr");
     expect(tableRows.length).toBe(4);
 
-    expect(tableRows[1].classList).toContain("bg-slate-50");
-    expect(tableRows[1].classList).not.toContain("bg-slate-100");
+    expect(tableRows[1]).toHaveClass("bg-slate-50");
+    expect(tableRows[1]).not.toHaveClass("bg-slate-100");
     // Hovered rows keep the same tint: the bar alone tells selected from hovered.
     for (const index of [0, 2, 3]) {
-      expect(tableRows[index].classList).not.toContain("bg-slate-50");
-      expect(tableRows[index].classList).toContain("hover:bg-slate-50");
+      expect(tableRows[index]).not.toHaveClass("bg-slate-50");
+      expect(tableRows[index]).toHaveClass("hover:bg-slate-50");
     }
-    expect(tableRows[1].classList).toContain("hover:bg-slate-50");
+    expect(tableRows[1]).toHaveClass("hover:bg-slate-50");
   });
 
   it("marks the selected row with a 4px primary bar on it and on its first cell, and no other cell or row", () => {
@@ -194,13 +194,13 @@ describe("DataTable", () => {
 
     const bar = "shadow-[inset_4px_0_0_var(--color-primary-600)]";
     const tableRows = container.querySelectorAll("tbody tr");
-    const cells = tableRows[1].querySelectorAll("th, td");
-    expect(tableRows[1].classList).toContain(bar);
-    expect(cells[0].classList).toContain(bar);
+    const cells = tableRows[1]!.querySelectorAll("th, td");
+    expect(tableRows[1]).toHaveClass(bar);
+    expect(cells[0]).toHaveClass(bar);
     for (const cell of Array.from(cells).slice(1)) expect(cell.classList).not.toContain(bar);
     for (const index of [0, 2, 3]) {
-      expect(tableRows[index].classList).not.toContain(bar);
-      expect(tableRows[index].querySelector("th, td")?.classList).not.toContain(bar);
+      expect(tableRows[index]).not.toHaveClass(bar);
+      expect(tableRows[index]!.querySelector("th, td")?.classList).not.toContain(bar);
     }
   });
 
@@ -256,10 +256,10 @@ describe("DataTable", () => {
     const tableRows = container.querySelectorAll("tbody tr");
 
     // Only the second row (with id=2) should be selected
-    expect(tableRows[1].classList).toContain("bg-slate-50");
-    expect(tableRows[0].classList).not.toContain("bg-slate-50");
-    expect(tableRows[2].classList).not.toContain("bg-slate-50");
-    expect(tableRows[3].classList).not.toContain("bg-slate-50");
+    expect(tableRows[1]).toHaveClass("bg-slate-50");
+    expect(tableRows[0]).not.toHaveClass("bg-slate-50");
+    expect(tableRows[2]).not.toHaveClass("bg-slate-50");
+    expect(tableRows[3]).not.toHaveClass("bg-slate-50");
   });
 
   it("keeps each column's cells when the columns are reordered", () => {
@@ -357,7 +357,7 @@ describe("DataTable", () => {
 
     it("moves a stateful cell with its row when the rows change", () => {
       const { rerender } = render(<DataTable types={starred} columns={["name", "star"]} rows={page("a", "b")} />);
-      fireEvent.click(screen.getAllByRole("button")[0]);
+      fireEvent.click(screen.getAllByRole("button")[0]!);
 
       rerender(<DataTable types={starred} columns={["name", "star"]} rows={page("c", "a")} />);
 
@@ -371,7 +371,7 @@ describe("DataTable", () => {
       const { rerender } = render(
         <DataTable types={starred} columns={["name", "star"]} rows={keyed("a", "b")} rowKey="slug" />,
       );
-      fireEvent.click(screen.getAllByRole("button")[0]);
+      fireEvent.click(screen.getAllByRole("button")[0]!);
 
       rerender(<DataTable types={starred} columns={["name", "star"]} rows={keyed("b", "a")} rowKey="slug" />);
 
@@ -381,7 +381,7 @@ describe("DataTable", () => {
     it("falls back to the position for rows without the key", () => {
       const anonymous = (...names: string[]) => names.map((name) => ({ name }));
       const { rerender } = render(<DataTable types={starred} columns={["name", "star"]} rows={anonymous("a", "b")} />);
-      fireEvent.click(screen.getAllByRole("button")[0]);
+      fireEvent.click(screen.getAllByRole("button")[0]!);
 
       rerender(<DataTable types={starred} columns={["name", "star"]} rows={anonymous("c", "d")} />);
 
@@ -390,7 +390,7 @@ describe("DataTable", () => {
   });
 
   describe("keyboard", () => {
-    const body = () => within(screen.getAllByRole("rowgroup")[1]);
+    const body = () => within(screen.getAllByRole("rowgroup")[1]!);
     const bodyRows = () => body().getAllByRole("row");
 
     it("leaves a table nobody can click as a plain table", () => {
@@ -623,7 +623,7 @@ describe("DataTable", () => {
     it("still answers the row's own keys and clicks", async () => {
       const { onRowClick } = setup();
 
-      screen.getAllByRole("row")[1].focus();
+      screen.getAllByRole("row")[1]!.focus();
       await userEvent.keyboard("{Enter}");
       await userEvent.keyboard("{ }");
       await userEvent.click(screen.getByText("Coltrane"));
@@ -708,7 +708,7 @@ describe("DataTable", () => {
           } as Column<Row, unknown>,
         };
         render(<DataTable types={withElement} columns={["firstName"]} rows={rows} onRowClick={onRowClick} />);
-        return { onRowClick, target: screen.getAllByTestId("target")[0] };
+        return { onRowClick, target: screen.getAllByTestId("target")[0]! };
       };
 
       it.each(controls)("leaves Enter, Space and a click on %s to the control", async (_name, element) => {
@@ -743,7 +743,7 @@ describe("DataTable", () => {
         );
 
         await userEvent.click(screen.getByText("Coltrane"));
-        screen.getAllByRole("row")[1].focus();
+        screen.getAllByRole("row")[1]!.focus();
         await userEvent.keyboard("{Enter}");
 
         expect(onRowClick).toHaveBeenCalledTimes(2);
@@ -822,7 +822,7 @@ describe("DataTable", () => {
       const onRowClick = renderCell(() => (
         <>{createPortal(<div data-testid="outside" tabIndex={-1} />, document.body)}</>
       ));
-      const outside = screen.getAllByTestId("outside")[0];
+      const outside = screen.getAllByTestId("outside")[0]!;
       outside.focus();
 
       const notPrevented = fireEvent.keyDown(outside, { key });
@@ -835,7 +835,7 @@ describe("DataTable", () => {
     it("leaves a click on a portalled element alone", () => {
       const onRowClick = renderCell(() => <>{createPortal(<div data-testid="outside">Outside</div>, document.body)}</>);
 
-      const notPrevented = fireEvent.click(screen.getAllByTestId("outside")[0]);
+      const notPrevented = fireEvent.click(screen.getAllByTestId("outside")[0]!);
 
       expect(notPrevented).toBe(true);
       expect(onRowClick).not.toHaveBeenCalled();
@@ -878,7 +878,7 @@ describe("DataTable", () => {
 
     it("leaves alone a portalled element that its own click removes", () => {
       const onRowClick = renderCell(() => <Vanishing portal />);
-      const target = screen.getAllByTestId("vanishing")[0];
+      const target = screen.getAllByTestId("vanishing")[0]!;
 
       fireEvent.click(target);
 
@@ -888,7 +888,7 @@ describe("DataTable", () => {
 
     it("still opens the row from a descendant of its own that its click removes", () => {
       const onRowClick = renderCell(() => <Vanishing />);
-      const target = screen.getAllByTestId("vanishing")[0];
+      const target = screen.getAllByTestId("vanishing")[0]!;
 
       fireEvent.click(target);
 
@@ -908,7 +908,7 @@ describe("DataTable", () => {
       const cell = screen.getByRole("grid").querySelector("tbody td") as Element;
 
       fireEvent.click(cell.firstChild as Text);
-      fireEvent.click(screen.getAllByTestId("path")[0]);
+      fireEvent.click(screen.getAllByTestId("path")[0]!);
 
       expect(onRowClick).toHaveBeenCalledTimes(2);
     });
@@ -916,7 +916,7 @@ describe("DataTable", () => {
     it("does not stop a press on the row's text, so it can be selected", () => {
       const onRowClick = renderCell(() => <>Name</>);
 
-      expect(fireEvent.mouseDown(screen.getAllByText("Name")[0])).toBe(true);
+      expect(fireEvent.mouseDown(screen.getAllByText("Name")[0]!)).toBe(true);
       expect(onRowClick).not.toHaveBeenCalled();
     });
 
@@ -933,7 +933,7 @@ describe("DataTable", () => {
           onChange={onChange}
         />
       ));
-      const trigger = screen.getAllByRole("button", { name: /State/ })[0];
+      const trigger = screen.getAllByRole("button", { name: /State/ })[0]!;
 
       await userEvent.click(trigger);
       await userEvent.click(await screen.findByRole("option", { name: "Closed" }));
@@ -1017,7 +1017,7 @@ describe("DataTable", () => {
       ...types,
       lastName: { label: "Last name", rowHeader: true },
     };
-    const body = () => within(screen.getAllByRole("rowgroup")[1]);
+    const body = () => within(screen.getAllByRole("rowgroup")[1]!);
 
     it("draws the column it is asked to as the header of each row", () => {
       render(<DataTable types={withHeader} columns={columns} rows={rows} />);
@@ -1136,7 +1136,7 @@ describe("DataTable", () => {
       expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
       expect(screen.queryByText("No data")).not.toBeInTheDocument();
       expect(body(container).querySelectorAll("tr").length).toBeGreaterThan(0);
-      expect(body(container).querySelectorAll("tr")[0].querySelectorAll("td")).toHaveLength(columns.length);
+      expect(body(container).querySelectorAll("tr")[0]?.querySelectorAll("td")).toHaveLength(columns.length);
     });
 
     it("replaces the rows with as many placeholders while loading", () => {
@@ -1155,7 +1155,7 @@ describe("DataTable", () => {
     it("gives the empty body the height of the loading placeholders", () => {
       const loading = render(<DataTable rows={[]} types={types} columns={columns} isLoading />);
       const placeholderRows = body(loading.container).querySelectorAll("tr");
-      const rowHeight = placeholderRows[0].className.match(/\bh-(\d+)\b/);
+      const rowHeight = placeholderRows[0]!.className.match(/\bh-(\d+)\b/);
       loading.unmount();
       const empty = render(<DataTable rows={[]} types={types} columns={columns} />);
 
@@ -1409,9 +1409,9 @@ describe("DataTable", () => {
       rerender(<DataTable types={types} columns={["firstName", "ghost"]} rows={rows} />);
 
       expect(screen.getAllByRole("columnheader")).toHaveLength(1);
-      expect(screen.getAllByRole("row")[1].querySelectorAll("td")).toHaveLength(1);
+      expect(screen.getAllByRole("row")[1]?.querySelectorAll("td")).toHaveLength(1);
       expect(error).toHaveBeenCalledTimes(1);
-      expect(error.mock.calls[0][0]).toContain("ghost");
+      expect(error.mock.calls[0]?.[0]).toContain("ghost");
       error.mockRestore();
     });
   });

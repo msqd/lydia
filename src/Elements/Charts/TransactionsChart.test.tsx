@@ -30,11 +30,11 @@ describe("TransactionsChart", () => {
     { datetime: "2024-01-01T01:00:00Z", count: 200, errors: 20, cached: 50 },
   ];
   // Too many points for separate bars: the two above, alternating.
-  const manyPoints = Array.from({ length: 200 }, (_, i) => ({ ...twoPoints[i % 2] }));
+  const manyPoints = Array.from({ length: 200 }, (_, i) => ({ ...twoPoints[i % 2]! }));
 
   const lastOption = () => {
     const calls = vi.mocked(ReactEChartsCore).mock.calls;
-    return calls[calls.length - 1][0].option as {
+    return calls[calls.length - 1]![0].option as {
       series: Array<{ name: string; data: number[]; color?: string; label?: { color?: string } }>;
     };
   };
@@ -143,7 +143,7 @@ describe("TransactionsChart", () => {
 
       const { series } = lastOption();
       for (const serie of series) expect(serie.color).toBe("rgb(255, 255, 255)");
-      expect(series[0].label?.color).toBe("rgb(255, 255, 255)");
+      expect(series[0]?.label?.color).toBe("rgb(255, 255, 255)");
     });
 
     it("follows a theme change on screen", async () => {
@@ -188,7 +188,7 @@ describe("TransactionsChart", () => {
   describe("Tooltip", () => {
     const tooltipFormatter = () => {
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
-      const { tooltip } = calls[calls.length - 1][0].option as {
+      const { tooltip } = calls[calls.length - 1]![0].option as {
         tooltip: { formatter: (params: unknown) => string };
       };
       return tooltip.formatter;
