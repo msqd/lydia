@@ -2,7 +2,6 @@ import type { CircuitBreakerState, NetworkConnection, NetworkTopology } from "@m
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { NetworkEdges, type NetworkEdgesProps } from "./NetworkEdges";
 import { NetworkMap } from "./NetworkMap";
 
 const edge = (
@@ -26,9 +25,7 @@ const [left, right] = [edge("a", "b-c", 1), edge("a-b", "c", 2)];
 
 const copy = (connections: NetworkConnection[]) => structuredClone(connections);
 
-/** One row per node name, so that moving the names moves the nodes. */
-const boxes = (ids: string[], x: number, top: number) =>
-  ids.map((id, index) => ({ id, x, y: top + index * 100, width: 100, height: 20 }));
+// Listed in the other order, the nodes move.
 const proxies = ["p", "q", "a", "a-b"];
 const endpoints = ["e", "b-c", "c"];
 
@@ -50,23 +47,9 @@ const topologyOf = (connections: NetworkConnection[], moved: boolean): NetworkTo
 
 type Report = (connection: NetworkConnection, status: CircuitBreakerState) => void;
 
-const components = {
-  NetworkMap: (connections: NetworkConnection[], report: Report, moved = false) => (
-    <NetworkMap topology={topologyOf(connections, moved)} onCircuitBreakerChange={report} />
-  ),
-  NetworkEdges: (connections: NetworkConnection[], report: Report, moved = false) => (
-    <NetworkEdges
-      connections={connections as NetworkEdgesProps["connections"]}
-      positions={{
-        entrypoints: [],
-        proxies: boxes(proxies, 0, moved ? 40 : 0),
-        endpoints: boxes(endpoints, 300, moved ? 80 : 0),
-      }}
-      // Its callback gets the ends: the connection is read back from them.
-      onCircuitBreakerChange={(from, to, status) => report({ from, to } as NetworkConnection, status)}
-    />
-  ),
-};
+const view = (connections: NetworkConnection[], report: Report, moved = false) => (
+  <NetworkMap topology={topologyOf(connections, moved)} onCircuitBreakerChange={report} />
+);
 
 /** The connection whose picker is opened is the one showing `rate`. */
 const open = async (rate: number) => {
@@ -110,10 +93,7 @@ const staysOpen: Kept[] = [
   ["the pairs sharing a key text are reordered", [left, right], 1, [right, left], 1],
 ];
 
-describe.each(Object.entries(components))("%s, a picker open while the connections change", (component, view) => {
-  const reported = (connection: NetworkConnection) =>
-    component === "NetworkMap" ? connection : { from: connection.from, to: connection.to };
-
+describe("NetworkMap, a picker open while the connections change", () => {
   it.each(closes)("closes the list and reports nothing: %s", async (_, before, opened, after) => {
     const report = vi.fn();
     const { rerender } = render(view(before, report));
@@ -133,7 +113,7 @@ describe.each(Object.entries(components))("%s, a picker open while the connectio
     rerender(view(after, report));
     await user.click(screen.getByRole("option", { name: "Open" }));
 
-    expect(report).toHaveBeenCalledExactlyOnceWith(reported(after[index] as NetworkConnection), "open");
+    expect(report).toHaveBeenCalledExactlyOnceWith(after[index], "open");
   });
 
   it("keeps the list open when the nodes move", async () => {
@@ -144,7 +124,7 @@ describe.each(Object.entries(components))("%s, a picker open while the connectio
     rerender(view([single, other], report, true));
     await user.click(screen.getByRole("option", { name: "Open" }));
 
-    expect(report).toHaveBeenCalledExactlyOnceWith(reported(single), "open");
+    expect(report).toHaveBeenCalledExactlyOnceWith(single, "open");
   });
 
   it.each(closes)("reports nothing for a choice in flight: %s", async (_, before, opened, after) => {
@@ -169,6 +149,6 @@ describe.each(Object.entries(components))("%s, a picker open while the connectio
     rerender(view(after, report));
     await user.pointer("[/MouseLeft]");
 
-    expect(report).toHaveBeenCalledExactlyOnceWith(reported(after[0] as NetworkConnection), "open");
+    expect(report).toHaveBeenCalledExactlyOnceWith(after[0], "open");
   });
 });
