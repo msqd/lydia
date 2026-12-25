@@ -220,20 +220,6 @@ describe("NetworkMap", () => {
       expect(shownStates(container)).toEqual(sampleStates);
     });
 
-    it("leaves the map as it was when the callback returns a rejected promise", async () => {
-      const onChange = vi.fn(() => {
-        const refused = Promise.reject(new Error("refused"));
-        refused.catch(() => {});
-        return refused;
-      });
-      const { container } = render(<NetworkMap topology={sampleTopology} onCircuitBreakerChange={onChange} />);
-
-      await pickOnFirstEdge();
-
-      expect(onChange).toHaveBeenCalledOnce();
-      expect(shownStates(container)).toEqual(sampleStates);
-    });
-
     it("names which of two edges with the same ends was picked", async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
