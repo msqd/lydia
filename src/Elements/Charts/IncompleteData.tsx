@@ -33,9 +33,9 @@ const lineSafe = (kind: string): string => kind.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu
 /** One line whatever the kind and the font: a name that does not fit ends with an ellipsis, and the count stays whole. */
 function formatDropLine([kind, count]: [string, number]): string {
   return (
-    '<br/><span style="display:inline-flex;max-width:100%"><span style="white-space:pre">Dropped </span>' +
-    `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeTooltipHtml(lineSafe(cutKind(kind)))}</span>` +
-    `<span style="white-space:pre">: ${escapeTooltipHtml(formatDropCount(count))}</span></span>`
+    '<br/><span class="inline-flex max-w-full"><span class="whitespace-pre">Dropped </span>' +
+    `<span class="truncate">${escapeTooltipHtml(lineSafe(cutKind(kind)))}</span>` +
+    `<span class="whitespace-pre">: ${escapeTooltipHtml(formatDropCount(count))}</span></span>`
   );
 }
 
@@ -69,11 +69,12 @@ export function formatIncompleteTooltip(name: string, bucket: OverviewTransactio
       ? `<strong>${escapeTooltipHtml(name)}</strong><br/><small>No transactions recorded</small>`
       : tooltip;
 
-  // The text wraps instead of widening the tooltip past the chart. `max-content` keeps the width the same
-  // wherever ECharts places the tooltip.
+  // The text wraps instead of widening the tooltip past the chart. `w-max` keeps the width the same wherever
+  // ECharts places the tooltip. Classes only: ECharts sets this with `innerHTML`, and `style-src 'self'` blocks
+  // the `style` attributes in it.
   return (
-    `${body}<hr style="margin:4px 0;border:0;border-top:1px solid #e5e7eb"/>` +
-    '<div style="width:max-content;max-width:15rem;white-space:normal;overflow-wrap:anywhere">' +
+    `${body}<hr class="my-[4px] border-t border-gray-200"/>` +
+    '<div class="w-max max-w-[15rem] whitespace-normal wrap-anywhere">' +
     `<small><strong>Incomplete data: some traffic is missing.</strong>${formatDropped(bucket.dropped)}</small></div>`
   );
 }

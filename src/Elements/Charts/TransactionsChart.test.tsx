@@ -445,7 +445,7 @@ describe("TransactionsChart", () => {
     it("lays out every drop line the same, however short the name", () => {
       const html = hover(withDropped({ a: 1 }), 1);
 
-      expect(html).toContain('<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">a</span>');
+      expect(html).toContain('<span class="truncate">a</span>');
     });
 
     it("turns what would break the line of a kind's name into a space", () => {

@@ -73,4 +73,13 @@ describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("CSS Export (needs `
     expect(cssContent).toContain(".border-gray-200");
     expect(cssContent).toContain(".hover\\:bg-gray-100");
   });
+
+  // The tooltip has no `style` attribute to fall back on: it is laid out by these alone.
+  it("should contain the utilities of the incomplete-data tooltip", () => {
+    const source = readFileSync(resolve(__dirname, "Elements/Charts/IncompleteData.tsx"), "utf-8");
+    const classes = [...source.matchAll(/ class="([^"]+)"/g)].flatMap(([, names]) => names?.split(" ") ?? []);
+
+    expect(classes).toContain("max-w-[15rem]");
+    for (const name of classes) expect(cssContent).toContain(`.${name.replace(/[^\w-]/g, "\\$&")}{`);
+  });
 });
