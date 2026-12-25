@@ -50,8 +50,9 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"fieldset">,
    */
   endDatePlaceholder?: string;
   /**
-   * Callback when date range changes. It gives the whole range: store it in place of the old one. Merged into the old
-   * one, a bound that was left out stays, and a year being typed is lost.
+   * Callback when date range changes. It gives the whole range: store it in place of the old one, copying over any
+   * key of your own, which it may not have. Merged into the old one, a bound that was left out stays, and a year being
+   * typed is lost.
    */
   onChange?: (range: DateRange) => void;
   /**
@@ -132,8 +133,8 @@ const READ_FIELDS: readonly string[] = ["startDate", "endDate", ...OPTIONAL_FIEL
 /**
  * A value as the component reads it. It may come from a parsed URL, so any JSON value is accepted: a field that
  * is not a string is read as empty, as `resolveDateRange` does, and a value that is not an object is read as `{}`.
- * Other keys are kept, except an own `__proto__`, so a consumer merging the emitted range cannot have its
- * prototype replaced.
+ * Other keys are kept, and the Custom button and a plain day edit emit them; an own `__proto__` is dropped, so a
+ * consumer merging that range cannot have its prototype replaced.
  */
 const normaliseValue = (raw: unknown): DateRange => {
   const record = isRecord(raw) ? raw : {};
