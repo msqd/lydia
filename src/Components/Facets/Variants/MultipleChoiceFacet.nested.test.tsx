@@ -448,7 +448,7 @@ describe("nested values: folding", () => {
     });
 
     it("unfolds a class that first arrives in a later update, not the ones already seen", () => {
-      const { rerender } = render(facet([options[0]], ["404", "2"]));
+      const { rerender } = render(facet([options[0]!], ["404", "2"]));
       fireEvent.click(chevron("2xx"));
 
       rerender(facet(options, ["404", "2"]));

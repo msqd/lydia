@@ -158,7 +158,7 @@ describe("SummaryRateChart", () => {
   describe("Pinned output", () => {
     const lastOption = () => {
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
-      return calls[calls.length - 1][0].option as {
+      return calls[calls.length - 1]![0].option as {
         series: Array<{ barWidth: string }>;
         xAxis: { data: string[] };
       };
@@ -172,7 +172,7 @@ describe("SummaryRateChart", () => {
     ])("sizes the bars of %i points at %s", (count, barWidth) => {
       render(<SummaryRateChart data={createMockData(count)} />);
 
-      expect(lastOption().series[0].barWidth).toBe(barWidth);
+      expect(lastOption().series[0]?.barWidth).toBe(barWidth);
     });
 
     it("labels the x axis with the time of each point", () => {
@@ -186,8 +186,8 @@ describe("SummaryRateChart", () => {
   describe("Colour", () => {
     const seriesColor = () => {
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
-      const option = calls[calls.length - 1][0].option as { series: Array<{ color?: string }> };
-      return option.series[0].color;
+      const option = calls[calls.length - 1]![0].option as { series: Array<{ color?: string }> };
+      return option.series[0]?.color;
     };
 
     afterEach(() => {
@@ -224,7 +224,7 @@ describe("SummaryRateChart", () => {
   describe("Tooltip", () => {
     const tooltipFormatter = () => {
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
-      const { tooltip } = calls[calls.length - 1][0].option as {
+      const { tooltip } = calls[calls.length - 1]![0].option as {
         tooltip: { formatter: (params: unknown) => string };
       };
       return tooltip.formatter;
@@ -256,7 +256,7 @@ describe("SummaryRateChart", () => {
     it.each(HOSTILE_MARKUP)("escapes the name and the value %j", (hostile) => {
       render(<SummaryRateChart data={createMockData(3)} />);
       const calls = vi.mocked(ReactEChartsCore).mock.calls;
-      const { tooltip } = calls[calls.length - 1][0].option as {
+      const { tooltip } = calls[calls.length - 1]![0].option as {
         tooltip: { formatter: (params: unknown[]) => string };
       };
       const html = tooltip.formatter([{ name: hostile, value: hostile }]);

@@ -94,7 +94,8 @@ const expectFiguresLaidOut: Story["play"] = async ({ canvasElement }) => {
   await expect(lists).toHaveLength(3);
   for (const list of lists) {
     const column = list.parentElement as HTMLElement;
-    const [duration, errors] = [...list.children].map((pair) => pair.getBoundingClientRect());
+    const duration = list.children[0]!.getBoundingClientRect();
+    const errors = list.children[1]!.getBoundingClientRect();
     // The pairs, not the list: a list stretched across its column would pass with the figures to one side.
     const box = new DOMRect(duration.left, duration.top, errors.right - duration.left, duration.height);
     const frame = column.getBoundingClientRect();
@@ -111,7 +112,8 @@ const expectFiguresLaidOut: Story["play"] = async ({ canvasElement }) => {
     await expect(duration.right).toBeLessThan(errors.left);
 
     for (const pair of list.children) {
-      const [label, value] = [...pair.children] as HTMLElement[];
+      const label = pair.children[0]!;
+      const value = pair.children[1]!;
       await expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(value.getBoundingClientRect().top + 0.5);
       for (const text of [label, value]) {
         const lineHeight = Number.parseFloat(getComputedStyle(text).lineHeight);

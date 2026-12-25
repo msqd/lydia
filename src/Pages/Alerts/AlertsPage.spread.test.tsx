@@ -5,7 +5,7 @@ import { AlertsPage } from "./AlertsPage";
 import { sampleAlerts, sampleAlertTransactions } from "./AlertsPage.samples";
 
 const alert = sampleAlerts[0];
-const transactions = sampleAlertTransactions[alert.id];
+const transactions = sampleAlertTransactions[alert.id]!;
 
 function SpreadAlertsPage() {
   return <AlertsPage {...useClientSideTransactions(transactions)} alerts={sampleAlerts} selectedAlertId={alert.id} />;

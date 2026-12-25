@@ -40,7 +40,7 @@ describe("toggling a code under an open class", () => {
   const client: NestedOption = { name: "4", under: [{ name: "404" }] };
 
   it("re-including an unlisted code never clears the class", () => {
-    const state = readSelection(["4", "-404", "-499"], [client])[0];
+    const state = readSelection(["4", "-404", "-499"], [client])[0]!;
     const next = toggleCode(state, client, "499");
 
     expect(next).toEqual({ kind: "minus", excluded: ["404"] });
@@ -48,7 +48,7 @@ describe("toggling a code under an open class", () => {
   });
 
   it("excluding the last kept listed code still clears the class", () => {
-    const state = readSelection(["4", "-499"], [client])[0];
+    const state = readSelection(["4", "-499"], [client])[0]!;
 
     expect(toggleCode(state, client, "404")).toEqual({ kind: "none" });
   });

@@ -24,7 +24,7 @@ describe("TransactionsList", () => {
       />,
     );
 
-    const table = screen.getAllByRole("row")[0];
+    const table = screen.getAllByRole("row")[0]!;
     const search = screen.getByTestId("search-slot");
     const filters = screen.getByTestId("filters-slot");
     expect(search.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -44,7 +44,7 @@ describe("TransactionsList", () => {
     const onTransactionSelect = vi.fn();
     render(<TransactionsList transactions={sampleTransactions} onTransactionSelect={onTransactionSelect} />);
 
-    const row = screen.getAllByRole("row")[1];
+    const row = screen.getAllByRole("row")[1]!;
     await user.click(row);
 
     expect(onTransactionSelect).toHaveBeenCalledWith(sampleTransactions[0]);
@@ -55,7 +55,7 @@ describe("TransactionsList", () => {
     const user = userEvent.setup();
     render(<TransactionsList transactions={sampleTransactions} selectedId={null} />);
 
-    await user.click(screen.getAllByRole("row")[1]);
+    await user.click(screen.getAllByRole("row")[1]!);
 
     expect(screen.getAllByRole("row")[1]).not.toHaveAttribute("aria-selected", "true");
   });
@@ -86,7 +86,7 @@ describe("TransactionsList, a transaction with nothing recorded", () => {
       />,
     );
 
-    const [, row] = screen.getAllByRole("row");
+    const row = screen.getAllByRole("row")[1]!;
     expect(within(row).getByText("Abandoned")).toBeInTheDocument();
     expect(within(row).queryByRole("img", { name: /TPDEX/ })).not.toBeInTheDocument();
   });
@@ -94,7 +94,7 @@ describe("TransactionsList, a transaction with nothing recorded", () => {
   it.each([undefined, null])("shows a status code of %s as a dash, announced as none", (statusCode) => {
     render(<TransactionsList transactions={[{ ...finished, statusCode }]} />);
 
-    const [, row] = screen.getAllByRole("row");
+    const row = screen.getAllByRole("row")[1]!;
     expect(within(row).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
     expect(within(row).queryByTestId(/status-badge/)).not.toBeInTheDocument();
   });

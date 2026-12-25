@@ -78,7 +78,7 @@ describe("Paginator", () => {
       const setPage = vi.fn();
       const { getAllByText } = render(<Paginator current={2} pages={5} setPage={setPage} />);
 
-      fireEvent.click(getAllByText("Previous")[0]); // Click the mobile view button
+      fireEvent.click(getAllByText("Previous")[0]!); // Click the mobile view button
       expect(setPage).toHaveBeenCalledWith(1);
     });
   });
@@ -88,7 +88,7 @@ describe("Paginator", () => {
       const setPage = vi.fn();
       const { getAllByText } = render(<Paginator current={2} pages={5} setPage={setPage} />);
 
-      fireEvent.click(getAllByText("Next")[0]); // Click the mobile view button
+      fireEvent.click(getAllByText("Next")[0]!); // Click the mobile view button
       expect(setPage).toHaveBeenCalledWith(3);
     });
   });

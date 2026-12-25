@@ -46,7 +46,7 @@ describe("useClientSideTransactions", () => {
     const { result } = renderHook(() => useClientSideTransactions(transactions));
 
     expect(result.current.facets.status?.map((option) => option.name)).toEqual(["2", "4"]);
-    expect(result.current.facets.status?.[1].under?.map((code) => code.name)).toEqual(["404", "422"]);
+    expect(result.current.facets.status?.[1]?.under?.map((code) => code.name)).toEqual(["404", "422"]);
 
     act(() => result.current.onFiltersChange("status", ["4", "-404"]));
 

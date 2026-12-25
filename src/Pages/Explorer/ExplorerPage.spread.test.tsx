@@ -7,7 +7,7 @@ import { ExplorerPage } from "./ExplorerPage";
 
 const rows = manyTransactions(5);
 const endpoints = endpointsOf(rows);
-const selectedPath: Selection = { type: "api", apiName: rows[0].apiName ?? "unknown-api", segments: [] };
+const selectedPath: Selection = { type: "api", apiName: rows[0]!.apiName ?? "unknown-api", segments: [] };
 
 function SpreadExplorerPage() {
   return (

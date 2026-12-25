@@ -202,7 +202,7 @@ describe("JsonTreeView depth cap", () => {
     let count = 0;
     while (buttons().length > count) {
       count = buttons().length;
-      fireEvent.click(buttons()[count - 1]);
+      fireEvent.click(buttons()[count - 1]!);
     }
     expect(buttons()).toHaveLength(64);
     const marker = screen.getByTitle(/64/);
@@ -271,7 +271,7 @@ describe("JsonTreeView batches", { timeout: 30_000 }, () => {
 
   it("batches each node on its own", () => {
     render(<JsonTreeView data={[numbers(600), numbers(700)]} initiallyExpanded />);
-    fireEvent.click(screen.getAllByRole("button", { name: /show/i })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /show/i })[0]!);
     expect(screen.getByText("600 of 600 shown")).toBeInTheDocument();
     expect(screen.getByText("500 of 700 shown")).toBeInTheDocument();
   });
@@ -406,7 +406,7 @@ describe("JsonTreeView row budget", { timeout: 30_000 }, () => {
   const toggle = (key: string) => row(key).querySelector("button") as HTMLElement;
   // The node of the root's nth child, where an index alone names rows at every level
   const child = (container: HTMLElement, index: number) =>
-    container.querySelector(".node > div:nth-child(2)")?.children[index].firstElementChild as HTMLElement;
+    container.querySelector(".node > div:nth-child(2)")!.children[index]!.firstElementChild as HTMLElement;
 
   it("opens nodes level by level in document order until one does not fit", () => {
     const { container } = render(<JsonTreeView data={grid(600, 100)} expandedDepth={2} />);

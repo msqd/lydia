@@ -126,8 +126,8 @@ describe("Tabs", () => {
     expect(tabs[3]).toHaveAttribute("aria-disabled", "true");
 
     // Check that disabled tab has the correct CSS classes
-    expect(tabs[3].className).toContain("cursor-not-allowed");
-    expect(tabs[3].className).toContain("opacity-50");
+    expect(tabs[3]?.className).toContain("cursor-not-allowed");
+    expect(tabs[3]?.className).toContain("opacity-50");
   });
 
   it("works in controlled mode with selectedIndex", () => {
@@ -233,7 +233,7 @@ describe("Tabs link component", () => {
   it("keeps a plain link without linkComponent", () => {
     renderTabsComponent();
 
-    const tab = tabsOf()[1];
+    const tab = tabsOf()[1]!;
     expect(tab.tagName).toBe("A");
     expect(tab).toHaveAttribute("href", "#company");
     expect(tab).not.toHaveAttribute("data-routed");
@@ -255,7 +255,7 @@ describe("Tabs link component", () => {
     renderTabsComponent({ tabs: tabsWithoutHref, onChange });
     const length = window.history.length;
 
-    fireEvent.click(tabsOf()[2]);
+    fireEvent.click(tabsOf()[2]!);
 
     expect(window.history.length).toBe(length);
     expect(window.location.hash).toBe("");
@@ -279,7 +279,7 @@ describe("Tabs link component", () => {
     );
     renderTabsComponent({ linkComponent: Intercepting, onChange });
 
-    fireEvent.click(tabsOf()[1]);
+    fireEvent.click(tabsOf()[1]!);
 
     expect(onNavigate).toHaveBeenCalledWith("#company");
     expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
@@ -290,7 +290,7 @@ describe("Tabs link component", () => {
     const onChange = vi.fn();
     renderTabsComponent({ onChange, selectedIndex: 0, linkComponent: RoutedLink });
 
-    act(() => tabsOf()[0].focus());
+    act(() => tabsOf()[0]!.focus());
     await user.keyboard("{ArrowRight}");
 
     expect(tabsOf()[1]).toHaveFocus();
@@ -321,7 +321,7 @@ describe("Tabs link component", () => {
     it("navigates once through the link on a click", async () => {
       const { user, onChange, navigate } = setup();
 
-      await user.click(tabsOf()[1]);
+      await user.click(tabsOf()[1]!);
 
       expect(navigate).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith("#company");
@@ -334,7 +334,7 @@ describe("Tabs link component", () => {
     ])("navigates once through the link on %s", async (_name, key) => {
       const { user, onChange, navigate } = setup();
 
-      act(() => tabsOf()[0].focus());
+      act(() => tabsOf()[0]!.focus());
       await user.keyboard("{ArrowRight}");
       expect(navigate).not.toHaveBeenCalled();
       await user.keyboard(key);
@@ -366,7 +366,7 @@ describe("Tabs link component", () => {
       );
       renderTabsComponent({ linkComponent: Spy, selectedIndex: 0 });
 
-      act(() => tabsOf()[1].focus());
+      act(() => tabsOf()[1]!.focus());
       await user.keyboard("{Control>}{Enter}{/Control}");
       await user.keyboard("{Meta>}{Enter}{/Meta}");
       await user.keyboard("{Shift>}{Enter}{/Shift}");
@@ -387,7 +387,7 @@ describe("Tabs link component", () => {
       ["Space", " "],
     ])("navigates once when %s is held down", (_name, key) => {
       const { navigate, onChange } = setup();
-      const tab = tabsOf()[1];
+      const tab = tabsOf()[1]!;
       act(() => tab.focus());
 
       fireEvent.keyDown(tab, { key });
@@ -401,7 +401,7 @@ describe("Tabs link component", () => {
     it("tells onChange the change comes from a tab", async () => {
       const { user, onChange } = setup();
 
-      await user.click(tabsOf()[1]);
+      await user.click(tabsOf()[1]!);
 
       expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
     });
@@ -418,7 +418,7 @@ describe("Tabs link component", () => {
     it("lets arrow keys select without navigating with manual={false}", async () => {
       const { user, navigate, onChange } = setup({ manual: false });
 
-      act(() => tabsOf()[0].focus());
+      act(() => tabsOf()[0]!.focus());
       await user.keyboard("{ArrowRight}");
 
       expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
@@ -429,7 +429,7 @@ describe("Tabs link component", () => {
     it("does not navigate on Enter when the tab is disabled", async () => {
       const { user, navigate } = setup();
 
-      act(() => tabsOf()[3].focus());
+      act(() => tabsOf()[3]!.focus());
       await user.keyboard("{Enter}");
 
       expect(navigate).not.toHaveBeenCalled();
@@ -441,7 +441,7 @@ describe("Tabs link component", () => {
     const onChange = vi.fn();
     renderTabsComponent({ onChange });
 
-    act(() => tabsOf()[0].focus());
+    act(() => tabsOf()[0]!.focus());
     await user.keyboard("{ArrowRight}");
 
     expect(onChange).toHaveBeenCalledWith(1, { via: "tab" });
@@ -452,7 +452,7 @@ describe("Tabs link component", () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
     renderTabsComponent();
-    const tab = tabsOf()[0];
+    const tab = tabsOf()[0]!;
     tab.addEventListener("click", onClick);
 
     act(() => tab.focus());
@@ -465,7 +465,7 @@ describe("Tabs link component", () => {
     const user = userEvent.setup();
     renderTabsComponent({ tabs: mockTabs.slice(0, 3), selectedIndex: 0 });
 
-    act(() => tabsOf()[1].focus());
+    act(() => tabsOf()[1]!.focus());
     await user.keyboard("{End}");
     expect(tabsOf()[2]).toHaveFocus();
     await user.keyboard("{Home}");
@@ -477,7 +477,7 @@ describe("Tabs link component", () => {
     const onChange = vi.fn();
     renderTabsComponent({ tabs: tabsWithoutHref, onChange });
 
-    act(() => tabsOf()[0].focus());
+    act(() => tabsOf()[0]!.focus());
     await user.keyboard("{ArrowRight}");
 
     expect(tabsOf()[1]).toHaveFocus();
@@ -490,7 +490,7 @@ describe("Tabs link component", () => {
     const onChange = vi.fn();
     renderTabsComponent({ tabs: tabsWithoutHref.slice(0, 3), onChange });
 
-    act(() => tabsOf()[1].focus());
+    act(() => tabsOf()[1]!.focus());
     await user.keyboard("{End}");
     expect(tabsOf()[2]).toHaveFocus();
     expect(onChange).toHaveBeenLastCalledWith(2, { via: "tab" });

@@ -34,14 +34,14 @@ function declaredTitles(): string[] {
   for (const file of mdxFiles) {
     const match = readFileSync(file, "utf8").match(/<Meta\s+title=["']([^"']+)["']/);
     if (match) {
-      titles.push(match[1]);
+      titles.push(match[1]!);
     }
   }
 
   for (const file of storyFiles) {
     const match = readFileSync(file, "utf8").match(/^\s*title:\s*["']([^"']+)["']/m);
     if (match) {
-      titles.push(match[1]);
+      titles.push(match[1]!);
     }
   }
 
@@ -56,7 +56,7 @@ function documentationLinks(): Array<{ file: string; target: string }> {
     const content = readFileSync(file, "utf8");
     return [...content.matchAll(/\]\(\/docs\/([^)\s]+)\)/g)].map((match) => ({
       file: relative(srcRoot, file),
-      target: match[1],
+      target: match[1]!,
     }));
   });
 }
@@ -93,12 +93,12 @@ function relativeLinks(): Array<{ file: string; target: string; path: string }> 
   return markdownFiles().flatMap((file) => {
     const content = readFileSync(file, "utf8").replace(/```[\s\S]*?```/g, "");
     return [...content.matchAll(/\]\(([^)\s]+)\)/g)]
-      .map((match) => match[1])
+      .map((match) => match[1]!)
       .filter((target) => !/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(target))
       .map((target) => ({
         file: relative(repoRoot, file),
         target,
-        path: resolve(dirname(file), decodeURIComponent(target.split("#")[0])),
+        path: resolve(dirname(file), decodeURIComponent(target.split("#")[0]!)),
       }));
   });
 }

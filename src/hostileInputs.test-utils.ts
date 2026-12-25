@@ -1,7 +1,7 @@
 /** Attacker-chosen values the tests share: add a new attack string here, and every component tested for it gets it. */
 
 /** Markup that must reach the page as text, never as elements. */
-export const HOSTILE_MARKUP = [
+export const HOSTILE_MARKUP: [string, string, string, ...string[]] = [
   "<img src=x onerror=alert(1)>",
   "<script>alert(1)</script>",
   '<img src=x onerror="alert(1)"><script>alert(2)</script>',
@@ -9,7 +9,7 @@ export const HOSTILE_MARKUP = [
 ];
 
 /** Request targets that do not parse, or do not mean what they look like: shown as received. */
-export const HOSTILE_REQUEST_TARGETS = [
+export const HOSTILE_REQUEST_TARGETS: [string, ...string[]] = [
   "//[x",
   "http://[::1",
   "//a b/",

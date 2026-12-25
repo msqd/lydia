@@ -268,11 +268,11 @@ describe("NavBar", () => {
 
       const [desktop] = screen.getAllByRole("link", { name: "Overview" });
       expect(desktop).toHaveAttribute("data-routed");
-      fireEvent.click(desktop);
+      fireEvent.click(desktop!);
       expect(onClick).toHaveBeenCalledTimes(1);
 
       openMobileMenu();
-      const mobile = screen.getAllByRole("link", { name: "Overview" })[1];
+      const mobile = screen.getAllByRole("link", { name: "Overview" })[1]!;
       expect(mobile).toHaveAttribute("data-routed");
       fireEvent.click(mobile);
       expect(onClick).toHaveBeenCalledTimes(2);

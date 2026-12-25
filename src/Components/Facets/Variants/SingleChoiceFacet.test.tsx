@@ -75,7 +75,7 @@ describe("SingleChoiceFacet", () => {
   it("calls onFiltersChange when option is selected", () => {
     render(<SingleChoiceFacet {...defaultProps} />);
 
-    const firstRadio = screen.getAllByRole("radio")[0];
+    const firstRadio = screen.getAllByRole("radio")[0]!;
     fireEvent.click(firstRadio);
 
     expect(defaultProps.onFiltersChange).toHaveBeenCalledWith("testFilter", "option1");
@@ -91,7 +91,7 @@ describe("SingleChoiceFacet", () => {
 
     render(<SingleChoiceFacet {...propsWithSelection} />);
 
-    const thirdRadio = screen.getAllByRole("radio")[2];
+    const thirdRadio = screen.getAllByRole("radio")[2]!;
     fireEvent.click(thirdRadio);
 
     expect(defaultProps.onFiltersChange).toHaveBeenCalledWith("testFilter", "option3");
