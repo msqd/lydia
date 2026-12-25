@@ -1,6 +1,6 @@
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import { sampleDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TransactionDetail } from "./TransactionDetail";
 
@@ -31,5 +31,27 @@ describe("TransactionDetail", () => {
 
     expect(screen.getByRole("img", { name: "added" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "removed" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["absent", undefined, []],
+    ["null", null, []],
+    ["empty", {}, []],
+    ["one tag", { env: "prod" }, ["env=prod"]],
+    ["a string", "ab", []],
+    ["an array", ["env=prod"], []],
+  ])("shows the tags, %s", (_label, tags, shown) => {
+    const transaction = { ...sampleDetailedTransaction, tags: tags as Record<string, string> };
+    render(
+      <ToastProvider>
+        <TransactionDetail transaction={transaction} />
+      </ToastProvider>,
+    );
+    // The metadata is closed at first; its toggle is the first button of the detail.
+    fireEvent.click(screen.getAllByRole("button")[0] as HTMLElement);
+
+    expect(screen.getByText("Client")).toBeInTheDocument();
+    expect(screen.queryByText("Tags") !== null).toBe(shown.length > 0);
+    expect(screen.queryAllByText(/^[^=\s]+=[^=\s]+$/).map((tag) => tag.textContent)).toEqual(shown);
   });
 });

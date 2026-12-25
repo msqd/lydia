@@ -50,7 +50,8 @@ export interface DateRangeSelectorProps extends Omit<ComponentProps<"fieldset">,
    */
   endDatePlaceholder?: string;
   /**
-   * Callback when date range changes
+   * Callback when date range changes. It gives the whole range: store it in place of the old one. Merged into the old
+   * one, a bound that was left out stays, and a year being typed is lost.
    */
   onChange?: (range: DateRange) => void;
   /**

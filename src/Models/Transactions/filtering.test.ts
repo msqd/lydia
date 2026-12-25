@@ -510,6 +510,22 @@ describe("filterTransactions", () => {
     it("excludes a transaction with no tags at all", () => {
       expect(ids(filterTransactions(transactions, { filters: { tags: ["domain=user"] } }))).not.toContain("untagged");
     });
+
+    // `matches` is what the pair a naive reading of the value would make selects: none, for a value that is no object.
+    it.each([
+      ["absent", undefined, "env=prod", []],
+      ["null", null, "env=prod", []],
+      ["empty", {}, "env=prod", []],
+      ["one tag", { env: "prod" }, "env=prod", ["tx-1"]],
+      ["a string", "ab", "0=a", []],
+      ["an array", ["env=prod"], "0=env=prod", []],
+    ])("reads the tags, %s, in the filter and the search", (_label, tags, pair, matches) => {
+      const tagged = [transaction({ tags: tags as Record<string, string> })];
+
+      expect(ids(filterTransactions(tagged, { filters: { tags: [pair] } }))).toEqual(matches);
+      expect(ids(filterTransactions(tagged, { search: "users" }))).toEqual(["tx-1"]);
+      expect(filterTransactions(tagged, { search: "prod" })).toEqual([]);
+    });
   });
 
   describe("facets this cannot answer client-side", () => {
