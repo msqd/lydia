@@ -15,6 +15,20 @@ describe("TransactionsList", () => {
     expect(screen.queryByRole("button", { name: "Show filters sidebar" })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["absent", undefined],
+    ["null", null],
+    ["empty", {}],
+    ["one tag", { env: "prod" }],
+    ["a string", "ab"],
+    ["an array", ["env=prod"]],
+  ])("renders a row whatever its tags hold, %s", (_label, tags) => {
+    const transaction = { ...sampleTransactions[0]!, tags: tags as Record<string, string> };
+    render(<TransactionsList transactions={[transaction]} />);
+
+    expect(screen.getByText(transaction.method)).toBeInTheDocument();
+  });
+
   it("renders its slots around the table: the search slot above it, the filters slot before it", () => {
     render(
       <TransactionsList
