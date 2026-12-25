@@ -329,7 +329,7 @@ A browser ignores the `download` attribute on a cross-origin link, so the name i
 
 ### Content-Security-Policy
 
-Checked in 0.6 ([#86](https://github.com/msqd/lydia/pull/86)) in headless Chromium against a built consumer, with `securitypolicyviolation` events collected: the `data:` image preview, a chart tooltip hover and the fonts of each stylesheet entry. Neither the PDF preview (`frame-src data:`) nor the `img-src` row for `source.url` and `blob:` was checked in a browser. Starting from `default-src 'self'`, Lydia needs:
+Checked in 0.6 ([#86](https://github.com/msqd/lydia/pull/86)) in headless Chromium against a built consumer, with `securitypolicyviolation` events collected: the `data:` image preview, a chart tooltip hover and the fonts of each stylesheet entry. Checked again in 0.13 ([#575](https://github.com/msqd/lydia/issues/575)) in Chromium, Firefox and WebKit, with each stylesheet entry: the tooltip of every chart, an incomplete bucket's included. Neither the PDF preview (`frame-src data:`) nor the `img-src` row for `source.url` and `blob:` was checked in a browser. Starting from `default-src 'self'`, Lydia needs:
 
 | Directive | Value | For | Entry |
 | --- | --- | --- | --- |
@@ -338,7 +338,7 @@ Checked in 0.6 ([#86](https://github.com/msqd/lydia/pull/86)) in headless Chromi
 | `frame-src` | `data:` | PDF body preview (not checked in a browser) | Both |
 | `font-src` | `data:` | Lato, embedded as `data:` URIs | `@msqd/lydia/styles` only |
 
-With `theme.css` and `components.css`, your bundler emits the fonts as files served from your own origin, so `font-src 'self'` is enough. Chart tooltips and inline `style` attributes work under `style-src 'self'`: no `'unsafe-inline'` is needed.
+With `theme.css` and `components.css`, your bundler emits the fonts as files served from your own origin, so `font-src 'self'` is enough. Chart tooltips, and the inline styles React sets in the browser, work under `style-src 'self'`: no `'unsafe-inline'` is needed. That policy blocks the `style` attributes of server-rendered HTML.
 
 ```
 Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-src data:

@@ -223,6 +223,7 @@ try {
     "utf-8",
   );
   assert.match(css, /\.bg-success-50/, "lydia's classes are scanned from its dist, with no @source in the app");
+  assert.match(css, /\.max-w-\\\[15rem\\\]/, "so are the classes in the HTML strings of a chart tooltip");
   assert.doesNotMatch(readFileSync(join(app, "src", "index.css"), "utf-8"), /@source/, "the app writes no @source");
   const urls = [...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)]
     .map(([, url]) => url)
