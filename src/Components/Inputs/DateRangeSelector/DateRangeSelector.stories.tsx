@@ -351,52 +351,52 @@ type Width = (typeof layoutWidths)[number];
 type Measure = [height: number, labelLines: number, errorLines: number];
 
 /**
- * Each case's measure per container width (16px padding each side), recorded in Chromium, in Lato, from the 0.10
- * component, whose label and error shared a flex row. The hour precision heights are those of the one line presets
- * bar and the labelled inputs.
+ * Each case's expected measure per container width (16px padding each side), recorded in Chromium, in Lato. At day
+ * precision it is that of the 0.10 component, whose label and error shared a flex row; the hour precision heights
+ * are those of the one line presets bar and the labelled inputs.
  */
-const layoutCases: { name: string; dir?: "rtl"; props: DateRangeSelectorProps; before: Record<Width, Measure> }[] = [
+const layoutCases: { name: string; dir?: "rtl"; props: DateRangeSelectorProps; expected: Record<Width, Measure> }[] = [
   {
     name: "short label, error",
     props: { label: "Date Range", value: INVALID_RANGE },
-    before: { 240: [98, 2, 2], 390: [74, 1, 1], 1280: [74, 1, 1] },
+    expected: { 240: [98, 2, 2], 390: [74, 1, 1], 1280: [74, 1, 1] },
   },
   {
     name: "long label, error",
     props: { label: LONG_LABEL, value: INVALID_RANGE },
-    before: { 240: [146, 4, 4], 390: [98, 2, 2], 1280: [74, 1, 1] },
+    expected: { 240: [146, 4, 4], 390: [98, 2, 2], 1280: [74, 1, 1] },
   },
   {
     name: "longer label, error",
     props: { label: LONGER_LABEL, value: INVALID_RANGE },
-    before: { 240: [194, 6, 7], 390: [122, 3, 4], 1280: [74, 1, 1] },
+    expected: { 240: [194, 6, 7], 390: [122, 3, 4], 1280: [74, 1, 1] },
   },
   {
     name: "long label, no error",
     props: { label: LONG_LABEL },
-    before: { 240: [122, 3, 0], 390: [98, 2, 0], 1280: [74, 1, 0] },
+    expected: { 240: [122, 3, 0], 390: [98, 2, 0], 1280: [74, 1, 0] },
   },
   {
     name: "no label, error",
     props: { value: INVALID_RANGE },
-    before: { 240: [66, 0, 1], 390: [66, 0, 1], 1280: [66, 0, 1] },
+    expected: { 240: [66, 0, 1], 390: [66, 0, 1], 1280: [66, 0, 1] },
   },
-  { name: "no label, no error", props: {}, before: { 240: [46, 0, 0], 390: [46, 0, 0], 1280: [46, 0, 0] } },
+  { name: "no label, no error", props: {}, expected: { 240: [46, 0, 0], 390: [46, 0, 0], 1280: [46, 0, 0] } },
   {
     name: "hour precision, error",
     props: { label: "Time range", precision: "hour", value: INVALID_HOURS },
-    before: { 240: [248, 2, 2], 390: [224, 1, 1], 1280: [146, 1, 1] },
+    expected: { 240: [248, 2, 2], 390: [224, 1, 1], 1280: [146, 1, 1] },
   },
   {
     name: "longest error, short label",
     props: { label: "Time range", precision: "hour", value: EMPTY_HOURS },
-    before: { 240: [248, 2, 2], 390: [224, 1, 1], 1280: [146, 1, 1] },
+    expected: { 240: [248, 2, 2], 390: [224, 1, 1], 1280: [146, 1, 1] },
   },
   {
     name: "right-to-left, long label, error",
     dir: "rtl",
     props: { label: LONG_LABEL, value: INVALID_RANGE },
-    before: { 240: [146, 4, 4], 390: [98, 2, 2], 1280: [74, 1, 1] },
+    expected: { 240: [146, 4, 4], 390: [98, 2, 2], 1280: [74, 1, 1] },
   },
 ];
 
@@ -429,7 +429,7 @@ export const LabelAndErrorRow: StoryObj = {
     // Lines depend on the glyph widths: measure in Lato, not in the fallback font.
     await Promise.all([document.fonts.load('500 14px "Lato"'), document.fonts.load('400 12px "Lato"')]);
     for (const width of layoutWidths) {
-      for (const { name, dir, props, before } of layoutCases) {
+      for (const { name, dir, props, expected } of layoutCases) {
         const where = `${name} at ${width}px`;
         const cell = canvasElement.querySelector(`[data-width="${width}"] [data-case="${name}"]`) as HTMLElement;
         const fieldset = within(cell).getByRole("group", props.label ? { name: props.label } : {});
@@ -444,7 +444,7 @@ export const LabelAndErrorRow: StoryObj = {
         const errorId = fieldset.querySelector("input")?.getAttribute("aria-describedby");
         const error = errorId ? document.getElementById(errorId) : null;
 
-        const [height, labelLines, errorLines] = before[width];
+        const [height, labelLines, errorLines] = expected[width];
         await expect(box(fieldset).height, `${where}: block height`).toBeCloseTo(height, 0);
         await expect(lines(label), `${where}: label lines`).toBe(labelLines);
         await expect(lines(error), `${where}: error lines`).toBe(errorLines);
