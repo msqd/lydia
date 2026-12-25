@@ -15,7 +15,7 @@ import {
 } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
 import { RequestSummary } from "@msqd/lydia/Elements/Transactions/RequestSummary";
 import { formatDateTime, formatDuration, isValidAmount } from "@msqd/lydia/Models/Formatting";
-import { effectiveCacheStatus } from "@msqd/lydia/Models/Transactions/encoding";
+import { effectiveCacheStatus, tagEntriesOf } from "@msqd/lydia/Models/Transactions/encoding";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
@@ -67,7 +67,7 @@ export interface TransactionMetadataProps extends ComponentProps<"div"> {
  */
 export function TransactionMetadata({
   transaction,
-  tags = {},
+  tags,
   defaultOpen = false,
   className,
   ...props
@@ -75,6 +75,7 @@ export function TransactionMetadata({
   const copy = useCopyToClipboard(copyMessages);
   const formattedDate = formatDateTime(transaction.timestamp);
   const reading = tpdexReading(transaction);
+  const tagEntries = tagEntriesOf(tags);
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>
@@ -177,11 +178,11 @@ export function TransactionMetadata({
           )}
 
           {/* Tags */}
-          {Object.keys(tags).length > 0 && (
+          {tagEntries.length > 0 && (
             <div>
               <div className="text-sm font-medium text-gray-500 mb-2">Tags</div>
               <div className="flex flex-wrap gap-2">
-                {Object.entries(tags).map(([tag, value]) => (
+                {tagEntries.map(([tag, value]) => (
                   <Badge key={tag} color="blue">
                     {tag}={value}
                   </Badge>

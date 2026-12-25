@@ -217,6 +217,19 @@ describe("deriveTransactionFacets", () => {
     });
   });
 
+  describe("tags of an unexpected shape", () => {
+    it.each([
+      ["absent", undefined, []],
+      ["null", null, []],
+      ["empty", {}, []],
+      ["one tag", { env: "prod" }, [{ name: "env=prod", label: "env=prod", count: 1 }]],
+      ["a string", "ab", []],
+      ["an array", ["env=prod"], []],
+    ])("offers the tags, %s", (_label, tags, offered) => {
+      expect(deriveTransactionFacets([transaction({ tags: tags as Record<string, string> })]).tags).toEqual(offered);
+    });
+  });
+
   describe("flags", () => {
     it("offers no flags at all, because a transaction cannot answer them", () => {
       // Flags are per-user state in their own table, keyed by (user, transaction, flag). Deriving

@@ -100,9 +100,16 @@ export const effectiveCacheStatus = (
   return transaction.cached ? "hit" : "miss";
 };
 
+/**
+ * The tags a transaction carries, as entries. Consumer data: anything but an object, `null` and an array included,
+ * reads as no tags rather than as keys made up from its indexes.
+ */
+export const tagEntriesOf = (tags: Transaction["tags"] | null): [string, string][] =>
+  typeof tags === "object" && tags !== null && !Array.isArray(tags) ? Object.entries(tags) : [];
+
 /** Tags as `key=value` pairs: the key carries the meaning, so a bare value would conflate keys. */
 export const tagPairsOf = (transaction: Transaction): string[] =>
-  Object.entries(transaction.tags ?? {}).map(([key, value]) => `${key}=${value}`);
+  tagEntriesOf(transaction.tags).map(([key, value]) => `${key}=${value}`);
 
 /** Status classes a facet may offer, in reading order. Anything outside this is not offered. */
 export const statusClassOrder = ["1", "2", "3", "4", "5"];
