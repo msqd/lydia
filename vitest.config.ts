@@ -14,8 +14,7 @@ export default defineConfig({
       // Self-referencing: @msqd/lydia/* resolves to src/* so tests run against source without a
       // prior `pnpm build` (mirrors the alias in vite.config.ts).
       "@msqd/lydia": resolve(import.meta.dirname, "./src"),
-      // Use ESM versions for browser compatibility
-      "echarts-for-react/lib/core": "echarts-for-react/esm/core",
+      // Use the ESM version for browser compatibility
       "fast-deep-equal": "fast-deep-equal/es6",
     },
   },

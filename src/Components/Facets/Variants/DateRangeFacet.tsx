@@ -1,12 +1,12 @@
 import { DateRangeSelector } from "@msqd/lydia/Components/Inputs";
 import type { DateRange, DateRangeSelectorProps } from "@msqd/lydia/Components/Inputs/DateRangeSelector";
-import { readPrecision, readPresets } from "@msqd/lydia/Components/Inputs/DateRangeSelector/presets";
+import { hasPresetsOrHours } from "@msqd/lydia/Components/Inputs/DateRangeSelector/presets";
 import { Foldable } from "@msqd/lydia/Components/Utilities/Foldable";
 import { readDates } from "@msqd/lydia/Models/Filters";
+import { DATE_RANGE_FIELDS } from "@msqd/lydia/Models/Filters/dateRange";
 import { emitOrClear, type FacetBaseProps, facetResetAction } from "./facetBase";
 
 const DAY_FIELDS = ["startDate", "endDate"] as const;
-const ALL_FIELDS = [...DAY_FIELDS, "preset", "from", "to"] as const;
 
 export interface DateRangeFacetProps extends FacetBaseProps {
   /** `"day"` (default) or `"hour"`, as on `DateRangeSelector`. */
@@ -52,8 +52,7 @@ export function DateRangeFacet({
   className,
   ...props
 }: DateRangeFacetProps) {
-  const withPresets = readPrecision(precision) === "hour" || readPresets(presets, "day").length > 0;
-  const fields = withPresets ? ALL_FIELDS : DAY_FIELDS;
+  const fields = hasPresetsOrHours(precision, presets) ? DATE_RANGE_FIELDS : DAY_FIELDS;
 
   // Handle date range changes
   const handleDateRangeChange = (range: DateRange) => {
@@ -72,7 +71,7 @@ export function DateRangeFacet({
   const dateRange = { startDate: "", endDate: "", ...stored } as DateRange;
 
   // A preset alone filters too
-  const hasActiveFilters = ALL_FIELDS.some((field) => Boolean(stored[field]));
+  const hasActiveFilters = DATE_RANGE_FIELDS.some((field) => Boolean(stored[field]));
 
   const titleAction = facetResetAction({ name, title, onFiltersChange }, hasActiveFilters);
 

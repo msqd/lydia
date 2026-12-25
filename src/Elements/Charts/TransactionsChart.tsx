@@ -117,10 +117,6 @@ export const TransactionsChart = ({ data, timeRange, utcDays }: TransactionsChar
     };
   }, [data, timeRange, utcDays, dimensions.chartAreaWidth, dimensions.containerWidth, colors, hatchColor]);
 
-  // WebKit keeps the overflow of the tooltip's first position, the chart's centre, after `confine` has moved it,
-  // and the page widens on a phone. Layout containment keeps it from the page, and clips nothing.
-  const chartStyle = data.some(isIncomplete) ? { contain: "layout" } : undefined;
-
   return (
     <div ref={containerRef} style={{ width: "100%" }}>
       <ReactEChartsCore
@@ -129,7 +125,9 @@ export const TransactionsChart = ({ data, timeRange, utcDays }: TransactionsChar
         notMerge={true}
         lazyUpdate={true}
         opts={{ height: 300, width: "auto" }}
-        {...(chartStyle && { style: chartStyle })}
+        // WebKit keeps the overflow of the tooltip's first position, the chart's centre, after `confine` has moved it,
+        // and the page widens on a phone. Layout containment keeps it from the page, and clips nothing.
+        {...(data.some(isIncomplete) && { style: { contain: "layout" } })}
       />
       <IncompleteLegend labels={incompleteLabels(data, timeRange, utcDays)} />
     </div>

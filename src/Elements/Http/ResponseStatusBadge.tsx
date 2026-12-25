@@ -1,4 +1,5 @@
 import { Badge, type BadgeColor } from "@msqd/lydia/Components/Badges/Badge";
+import { NoValue } from "@msqd/lydia/Elements/NoValue";
 import { getReasonPhrase } from "http-status-codes";
 import type { FC } from "react";
 
@@ -40,11 +41,7 @@ export interface ResponseStatusBadgeProps {
 
 export const ResponseStatusBadge: FC<ResponseStatusBadgeProps> = ({ statusCode, showReason = true }) => {
   if (statusCode == null) {
-    return (
-      <span className="text-sm text-gray-900" role="img" aria-label="No status code">
-        —
-      </span>
-    );
+    return <NoValue label="No status code" className="text-gray-900" />;
   }
 
   const color = _getStatusColorFromStatusCode(statusCode);

@@ -1,3 +1,4 @@
+import { DATE_RANGE_FIELDS } from "./dateRange";
 import type { DateRangeFilter, Filters, MinMaxFilter } from "./types";
 
 /**
@@ -35,13 +36,7 @@ export function readRange(filters: Filters | undefined, name: string): MinMaxFil
 export function readDates(filters: Filters | undefined, name: string): DateRangeFilter {
   const value = raw(filters, name);
   return isRecord(value)
-    ? defined({
-        startDate: asString(value.startDate),
-        endDate: asString(value.endDate),
-        preset: asString(value.preset),
-        from: asString(value.from),
-        to: asString(value.to),
-      })
+    ? defined(Object.fromEntries(DATE_RANGE_FIELDS.map((field) => [field, asString(value[field])])) as DateRangeFilter)
     : {};
 }
 

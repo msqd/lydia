@@ -40,11 +40,10 @@ const config: StorybookConfig = {
     const { default: tailwindcss } = await import("@tailwindcss/vite");
     config.plugins = config.plugins || [];
     config.plugins.push(tailwindcss());
-    // Use ESM versions for browser compatibility
+    // Use the ESM version for browser compatibility
     config.resolve = config.resolve || {};
     config.resolve.alias = {
       ...config.resolve.alias,
-      "echarts-for-react/lib/core": "echarts-for-react/esm/core",
       "fast-deep-equal": "fast-deep-equal/es6",
     };
     return config;
