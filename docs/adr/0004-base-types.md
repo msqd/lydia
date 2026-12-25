@@ -35,9 +35,10 @@ The old names are not accepted beside the new ones.
 
 **The rule**, for a new common field too: if a stable attribute says exactly what the field holds, unit
 and format included, the field takes its whole name in camelCase. `client.address` gives `clientAddress`, `error.type`
-gives `errorType`. On `HttpMessage`, the `http.request.` or `http.response.` prefix is dropped, since the object already
-says the side. Without such an attribute, Lydia chooses the name. The [table at the end](#fields-that-keep-their-name)
-says why each other field keeps its own; it still does if its attribute becomes stable later.
+gives `errorType`. One exception: a field of `HttpMessage` drops the `http.request.` or `http.response.` prefix, since
+that type serves both sides. An attribute that exists on one side only goes on `Transaction`, under its whole name.
+Without such an attribute, Lydia chooses the name. The [table at the end](#fields-that-keep-their-name) says why each
+other field keeps its own; it still does if its attribute becomes stable later.
 
 Three meanings to know:
 
@@ -130,8 +131,8 @@ Beaten: **plain assignability** (`T extends Base`). A missing optional field is 
 - Code that builds a transaction renames its fields. The compiler reports a missing `httpRequestMethod`, but can miss an
   optional field left under its old name: `Conforms` catches it.
 - Code that reads `status`, `client`, `response` or any optional field handles absence and `null`.
-- 0.13 renames nothing: it only makes `statusCode` and `responseTime` optional and nullable
-  ([#478](https://github.com/msqd/lydia/issues/478)).
+- 0.13 renames nothing: it makes `statusCode` and `responseTime` optional and nullable, and adds `"Abandoned"` to
+  `status` ([#478](https://github.com/msqd/lydia/issues/478)).
 - A new optional field in Lydia fails each consumer's `Conforms` line on upgrade, until the consumer gives the field or
   lists it as absent. The changelog names it.
 - A consumer's own field can meet a common field added later under the same name. If the types differ, it fails to
@@ -143,7 +144,7 @@ Follow-ups of #386, in order; #550 and 1 to 3 are the breaking version:
 | --- | --- | --- | --- |
 | - | [#550](https://github.com/msqd/lydia/issues/550), already filed: `response` optional and nullable, its look chosen first | S (2) | - |
 | 1 | The other fields of decision 2. To choose first: the look of an absent `client`, an empty "Client" field today | S (2) | #550 |
-| 2 | The renaming, in code, samples, stories and docs, with the meanings of decision 1. `TransactionsDetailPage.samples.ts` gives `remoteAddress` as the original client (`X-Forwarded-For`): to correct | S (2) | 1 |
+| 2 | The renaming, in code, samples, stories and docs, with the meanings of decision 1. `TransactionsDetailPage.samples.ts` gives `remoteAddress` as the original client (`X-Forwarded-For`): to correct. To choose first: whether the label "Remote Address" stays | S (2) | 1 |
 | 3 | `Conforms`, with its type tests | XS (1) | 2 |
 | 4 | Transactions list: generic, columns the consumer adds. With it `useClientSideTransactions` and `filterTransactions`, generic too: they feed the list | M (3) | 2 |
 | 5 | Transaction detail: generic, a slot for the consumer's fields | S (2) | 2 |
