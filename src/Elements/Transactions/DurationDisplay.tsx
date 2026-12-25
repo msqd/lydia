@@ -1,6 +1,7 @@
 import { NoSymbolIcon } from "@heroicons/react/20/solid";
 import { Badge } from "@msqd/lydia/Components/Badges";
 import { CacheIndicator } from "@msqd/lydia/Elements/Http";
+import { NoValue } from "@msqd/lydia/Elements/NoValue";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import { formatDuration, isValidAmount } from "@msqd/lydia/Models/Formatting";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
@@ -42,11 +43,7 @@ export function DurationValue({ transaction }: { transaction: Transaction }) {
   const duration = recordedDuration(transaction);
 
   if (duration === undefined) {
-    return (
-      <span className="text-sm" role="img" aria-label="No duration">
-        —
-      </span>
-    );
+    return <NoValue label="No duration" />;
   }
 
   return <span className="text-sm">{formatDuration(duration)}</span>;
