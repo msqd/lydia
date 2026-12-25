@@ -1,7 +1,5 @@
+import { DATE_RANGE_FIELDS } from "./dateRange";
 import type { Filters } from "./types";
-
-/** The fields of a `DateRangeFilter`: an object with one of them is a time range. */
-const DATE_RANGE_FIELDS = ["startDate", "endDate", "preset", "from", "to"];
 
 const isSet = (value: unknown) => value !== undefined && value !== null && value !== "";
 

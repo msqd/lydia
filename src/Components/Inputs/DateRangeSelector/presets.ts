@@ -24,3 +24,9 @@ export const readPresets = (presets: unknown, precision: DatePrecision): DatePre
   }
   return [...new Set(presets.filter((preset): preset is DatePresetKey => isPresetKey(asString(preset))))];
 };
+
+/** With presets or at hour precision, the inputs are labelled and a range keeps `preset`, `from` and `to`. */
+export const hasPresetsOrHours = (precision: unknown, presets: unknown): boolean => {
+  const read = readPrecision(precision);
+  return read === "hour" || readPresets(presets, read).length > 0;
+};

@@ -9,6 +9,15 @@ export const DATE_PRESET_KEYS = ["1h", "24h", "7d", "30d"] as const;
 /** The relative ranges a date range can be picked with, each ending now. */
 export type DatePresetKey = (typeof DATE_PRESET_KEYS)[number];
 
+/** The fields of a date range. A filter value holding one of them is a time range. Not part of the public surface. */
+export const DATE_RANGE_FIELDS = [
+  "startDate",
+  "endDate",
+  "preset",
+  "from",
+  "to",
+] as const satisfies readonly (keyof DateRange)[];
+
 /** `"day"` picks whole days, inclusive; `"hour"` picks a date and time on the hour. */
 export type DatePrecision = "day" | "hour";
 

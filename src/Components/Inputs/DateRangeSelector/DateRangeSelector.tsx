@@ -8,7 +8,7 @@ import {
   parseLocalDay,
   resolveDateRange,
 } from "@msqd/lydia/Models/Filters";
-import { isPresetKey } from "@msqd/lydia/Models/Filters/dateRange";
+import { DATE_RANGE_FIELDS, isPresetKey } from "@msqd/lydia/Models/Filters/dateRange";
 import { nextHour, startOfHour } from "@msqd/lydia/Models/Filters/hours";
 import { asString, isRecord } from "@msqd/lydia/Models/Filters/read";
 import { type ComponentProps, useId } from "react";
@@ -16,7 +16,7 @@ import { twMerge } from "tailwind-merge";
 import { Button } from "../../Buttons/Button";
 import { DatePickerIcon } from "../Input/DatePickerIcon";
 import { Input } from "../Input/Input";
-import { DATE_PRESET_LABELS, readPrecision, readPresets } from "./presets";
+import { DATE_PRESET_LABELS, hasPresetsOrHours, readPrecision, readPresets } from "./presets";
 
 export type { DatePrecision, DatePresetKey, DateRange } from "@msqd/lydia/Models/Filters";
 
@@ -126,7 +126,6 @@ const floorInputToHour = (value: string): string => {
 };
 
 const OPTIONAL_FIELDS = ["preset", "from", "to"] as const;
-const READ_FIELDS: readonly string[] = ["startDate", "endDate", ...OPTIONAL_FIELDS];
 
 /**
  * A value as the component reads it. It may come from a parsed URL, so any JSON value is accepted: a field that
@@ -137,7 +136,9 @@ const READ_FIELDS: readonly string[] = ["startDate", "endDate", ...OPTIONAL_FIEL
 const normaliseValue = (raw: unknown): DateRange => {
   const record = isRecord(raw) ? raw : {};
   // The five fields are left out here: each is read once below.
-  const others = Object.keys(record).filter((key) => key !== "__proto__" && !READ_FIELDS.includes(key));
+  const others = Object.keys(record).filter(
+    (key) => key !== "__proto__" && !(DATE_RANGE_FIELDS as readonly string[]).includes(key),
+  );
   const value: Record<string, unknown> = {
     ...Object.fromEntries(others.map((key) => [key, record[key]])),
     startDate: asString(record.startDate) ?? "",
@@ -215,7 +216,7 @@ export function DateRangeSelector({
   const errorId = useId();
   const presetKeys = readPresets(presets, precision);
   const hasPresets = presetKeys.length > 0;
-  const labelled = precision === "hour" || hasPresets;
+  const labelled = hasPresetsOrHours(precision, presets);
   const isCustom = value.preset === "custom" || (!value.preset && Boolean(value.startDate || value.endDate));
   const showInputs = !hasPresets || isCustom;
   // Derived during render rather than mirrored into state. An effect would leave the first paint
@@ -273,7 +274,7 @@ export function DateRangeSelector({
     // Day precision without presets emits as before `preset`, `from` and `to` existed, unless the value carries one
     // of them: the edit would leave it stale.
     const { preset, from, to } = value;
-    if (precision === "day" && !hasPresets && preset === undefined && from === undefined && to === undefined) {
+    if (!labelled && preset === undefined && from === undefined && to === undefined) {
       onChange?.({ ...shown, [field]: typed });
       return;
     }
