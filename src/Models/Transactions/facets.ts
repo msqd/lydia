@@ -85,7 +85,7 @@ const statusOptions = (transactions: Transaction[]): FacetOption[] => {
 export function deriveTransactionFacets(transactions: Transaction[]): TransactionFacets {
   return {
     endpoint: byCountDescending(tally(transactions.map((transaction) => transaction.url))),
-    method: byCountDescending(tally(transactions.map((transaction) => transaction.method))),
+    method: byCountDescending(tally(transactions.map((transaction) => transaction.httpRequestMethod))),
     status: statusOptions(transactions),
     cacheStatus: inGivenOrder(tally(transactions.map(effectiveCacheStatus)), cacheStatusOrder, cacheStatusLabels),
     tags: byCountDescending(tally(transactions.flatMap(tagPairsOf))),

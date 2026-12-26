@@ -78,10 +78,10 @@ export function TransactionMetadata({
   const formattedDate = formatDateTime(transaction.timestamp);
   const reading = tpdexReading(transaction);
   const tagEntries = tagEntriesOf(tags);
-  const statusCode = statusCodeOf(transaction.statusCode);
+  const statusCode = statusCodeOf(transaction.httpResponseStatusCode);
   const client = nonBlank(transaction.client);
-  const userAgent = nonBlank(transaction.userAgent);
-  const remoteAddress = nonBlank(transaction.remoteAddress);
+  const userAgent = nonBlank(transaction.userAgentOriginal);
+  const peerAddress = nonBlank(transaction.networkPeerAddress);
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>
@@ -110,13 +110,13 @@ export function TransactionMetadata({
           {/* URL and Copy Button */}
           <div className="flex items-center justify-between p-4 bg-gray-50 rounded-md">
             <div className="flex items-center space-x-3">
-              <RequestMethodBadge method={transaction.method} />
+              <RequestMethodBadge method={transaction.httpRequestMethod} />
               <span className="font-mono text-sm text-gray-900 break-all">{transaction.url}</span>
             </div>
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => copy(`${transaction.method} ${transaction.url}`)}
+              onClick={() => copy(`${transaction.httpRequestMethod} ${transaction.url}`)}
               className="flex items-center space-x-1 flex-shrink-0"
             >
               <ClipboardDocumentIcon className="h-4 w-4" />
@@ -129,7 +129,7 @@ export function TransactionMetadata({
             <div>
               <div className="text-sm font-medium text-gray-500">Status</div>
               <div className="mt-1">
-                <ResponseStatusBadge statusCode={transaction.statusCode} />
+                <ResponseStatusBadge statusCode={transaction.httpResponseStatusCode} />
               </div>
             </div>
             <div>
@@ -178,10 +178,10 @@ export function TransactionMetadata({
             )}
           </div>
 
-          {remoteAddress && (
+          {peerAddress && (
             <div>
-              <div className="text-sm font-medium text-gray-500">Remote Address</div>
-              <div className="mt-1 text-sm text-gray-900 font-mono">{remoteAddress}</div>
+              <div className="text-sm font-medium text-gray-500">Peer Address</div>
+              <div className="mt-1 text-sm text-gray-900 font-mono">{peerAddress}</div>
             </div>
           )}
 

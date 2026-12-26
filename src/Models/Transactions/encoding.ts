@@ -19,8 +19,8 @@ export const statusClassOf = (statusCode: number): string => String(Math.floor(s
  * `failure`, which is the transaction's own status and not a code. Without a status code it has no
  * class and no code.
  */
-export const statusGroupsOf = ({ statusCode, status }: Transaction): string[] => {
-  const code = statusCodeOf(statusCode);
+export const statusGroupsOf = ({ httpResponseStatusCode, status }: Transaction): string[] => {
+  const code = statusCodeOf(httpResponseStatusCode);
   const tokens = code === undefined ? [] : [statusClassOf(code), String(code)];
 
   if (status === "Failed") {

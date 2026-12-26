@@ -6,17 +6,17 @@ import { TransactionMetadata } from "./TransactionMetadata";
 
 const streamed = {
   ...sampleDetailedTransaction,
-  method: "POST",
+  httpRequestMethod: "POST",
   url: "/v1/chat/completions",
   apiName: "llm-api",
-  statusCode: 200,
+  httpResponseStatusCode: 200,
   status: "Successful",
   responseTime: 4000,
   ttfb: 120,
   tpdex: 91,
   client: "harp-proxy",
-  userAgent: "openai-python/1.58.1",
-  remoteAddress: undefined,
+  userAgentOriginal: "openai-python/1.58.1",
+  networkPeerAddress: undefined,
   tags: undefined,
   cacheStatus: undefined,
   cached: undefined,
@@ -128,11 +128,11 @@ export const WithoutClient: Story = {
 
 export const EveryField: Story = {
   args: {
-    transaction: { ...streamed, cacheStatus: "hit", remoteAddress: "192.168.1.100" },
+    transaction: { ...streamed, cacheStatus: "hit", networkPeerAddress: "192.168.1.100" },
     tags: { env: "production" },
   },
   play: async ({ canvasElement }) => {
-    for (const field of ["Cache Status", "Client", "User Agent", "Remote Address", "Tags"]) {
+    for (const field of ["Cache Status", "Client", "User Agent", "Peer Address", "Tags"]) {
       await expect(within(canvasElement).getByText(field)).toBeVisible();
     }
   },

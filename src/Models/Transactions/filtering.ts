@@ -28,8 +28,8 @@ export interface TransactionCriteria {
  */
 const searchableValues = (transaction: Transaction) => [
   transaction.url,
-  transaction.method,
-  String(statusCodeOf(transaction.statusCode) ?? ""),
+  transaction.httpRequestMethod,
+  String(statusCodeOf(transaction.httpResponseStatusCode) ?? ""),
   readApiName(transaction.apiName) ?? "",
 ];
 
@@ -44,9 +44,9 @@ const statusMatcher = (selected: string[]): ((transaction: Transaction) => boole
     return () => true;
   }
 
-  return ({ status, statusCode }) => {
+  return ({ status, httpResponseStatusCode }) => {
     if (failure && status === "Failed") return true;
-    const read = statusCodeOf(statusCode);
+    const read = statusCodeOf(httpResponseStatusCode);
     if (read === undefined) return false;
 
     const code = String(read);
@@ -189,7 +189,7 @@ export function filterTransactions(transactions: Transaction[], criteria: Transa
       return false;
     }
 
-    if (methods.length > 0 && !methods.includes(transaction.method)) {
+    if (methods.length > 0 && !methods.includes(transaction.httpRequestMethod)) {
       return false;
     }
 

@@ -6,9 +6,9 @@ import { useClientSideTransactions } from "./useClientSideTransactions";
 const transaction = (id: string, overrides: Partial<Transaction> = {}): Transaction => ({
   id,
   url: "/api/users",
-  method: "GET",
+  httpRequestMethod: "GET",
   status: "Successful",
-  statusCode: 200,
+  httpResponseStatusCode: 200,
   timestamp: "2025-05-20T10:30:00",
   responseTime: 120,
   client: "Website",
@@ -40,8 +40,8 @@ describe("useClientSideTransactions", () => {
   it("offers status classes with their codes, and narrows on a class minus a code", () => {
     const transactions = [
       transaction("ok"),
-      transaction("missing", { statusCode: 404 }),
-      transaction("invalid", { statusCode: 422 }),
+      transaction("missing", { httpResponseStatusCode: 404 }),
+      transaction("invalid", { httpResponseStatusCode: 422 }),
     ];
     const { result } = renderHook(() => useClientSideTransactions(transactions));
 
@@ -54,7 +54,10 @@ describe("useClientSideTransactions", () => {
   });
 
   it("narrows on a facet selection and returns to the first page", () => {
-    const transactions = [transaction("a", { method: "GET" }), transaction("b", { method: "POST" })];
+    const transactions = [
+      transaction("a", { httpRequestMethod: "GET" }),
+      transaction("b", { httpRequestMethod: "POST" }),
+    ];
     const { result } = renderHook(() => useClientSideTransactions(transactions, { itemsPerPage: 1 }));
 
     act(() => result.current.onPageChange(2));
@@ -147,7 +150,10 @@ describe("useClientSideTransactions", () => {
   });
 
   it("starts from the filters it is given, so a consumer can restore a view", () => {
-    const transactions = [transaction("a", { method: "GET" }), transaction("b", { method: "POST" })];
+    const transactions = [
+      transaction("a", { httpRequestMethod: "GET" }),
+      transaction("b", { httpRequestMethod: "POST" }),
+    ];
     const { result } = renderHook(() =>
       useClientSideTransactions(transactions, { initialFilters: { method: ["POST"] }, initialSearch: "" }),
     );

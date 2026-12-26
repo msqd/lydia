@@ -75,11 +75,11 @@ describe("parseStatusSelection", () => {
 });
 
 describe("statusGroupsOf, a transaction with no status code", () => {
-  const transaction = { id: "a", url: "/", method: "GET", timestamp: "", client: "" };
+  const transaction = { id: "a", url: "/", httpRequestMethod: "GET", timestamp: "", client: "" };
 
-  it.each([undefined, null])("answers to no class and no code for %s", (statusCode) => {
-    expect(statusGroupsOf({ ...transaction, status: "Successful", statusCode })).toEqual([]);
-    expect(statusGroupsOf({ ...transaction, status: "Failed", statusCode })).toEqual(["failure"]);
+  it.each([undefined, null])("answers to no class and no code for %s", (httpResponseStatusCode) => {
+    expect(statusGroupsOf({ ...transaction, status: "Successful", httpResponseStatusCode })).toEqual([]);
+    expect(statusGroupsOf({ ...transaction, status: "Failed", httpResponseStatusCode })).toEqual(["failure"]);
   });
 });
 
@@ -92,7 +92,7 @@ describe("odd fields", () => {
     expect(read()).toBe("unknown");
   });
 
-  it.each(NOT_NUMBERS)("gives no class nor code for a status code of %s", (_label, statusCode) => {
-    expect(statusGroupsOf({ statusCode, status: "Failed" } as Transaction)).toEqual(["failure"]);
+  it.each(NOT_NUMBERS)("gives no class nor code for a status code of %s", (_label, httpResponseStatusCode) => {
+    expect(statusGroupsOf({ httpResponseStatusCode, status: "Failed" } as Transaction)).toEqual(["failure"]);
   });
 });

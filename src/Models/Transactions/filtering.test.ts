@@ -8,9 +8,9 @@ import type { Transaction } from "./types";
 const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
   id: "tx-1",
   url: "/api/users",
-  method: "GET",
+  httpRequestMethod: "GET",
   status: "Successful",
-  statusCode: 200,
+  httpResponseStatusCode: 200,
   timestamp: "2025-05-20T10:30:00",
   responseTime: 120,
   client: "Website",
@@ -32,7 +32,7 @@ describe("filterTransactions", () => {
       ["a list for a range", { tpdex: ["a"], time: ["b"] }],
       ["a number for a date range", { time: 3 }],
     ])("%s", (_name, filters) => {
-      const transactions = [transaction({ id: "a", tpdex: 90 }), transaction({ id: "b", method: "POST" })];
+      const transactions = [transaction({ id: "a", tpdex: 90 }), transaction({ id: "b", httpRequestMethod: "POST" })];
 
       expect(ids(filterTransactions(transactions, { filters: filters as unknown as Filters }))).toEqual(["a", "b"]);
     });
@@ -40,7 +40,10 @@ describe("filterTransactions", () => {
 
   describe("an inactive facet does not filter", () => {
     it("keeps everything when a choice facet has no selection", () => {
-      const transactions = [transaction({ id: "a", method: "GET" }), transaction({ id: "b", method: "POST" })];
+      const transactions = [
+        transaction({ id: "a", httpRequestMethod: "GET" }),
+        transaction({ id: "b", httpRequestMethod: "POST" }),
+      ];
 
       expect(ids(filterTransactions(transactions, { filters: { method: [] } }))).toEqual(["a", "b"]);
     });
@@ -69,9 +72,9 @@ describe("filterTransactions", () => {
 
     it("keeps any of the selected methods", () => {
       const transactions = [
-        transaction({ id: "a", method: "GET" }),
-        transaction({ id: "b", method: "POST" }),
-        transaction({ id: "c", method: "DELETE" }),
+        transaction({ id: "a", httpRequestMethod: "GET" }),
+        transaction({ id: "b", httpRequestMethod: "POST" }),
+        transaction({ id: "c", httpRequestMethod: "DELETE" }),
       ];
 
       expect(ids(filterTransactions(transactions, { filters: { method: ["GET", "DELETE"] } }))).toEqual(["a", "c"]);
@@ -80,13 +83,13 @@ describe("filterTransactions", () => {
 
   describe("status", () => {
     const transactions = [
-      transaction({ id: "ok", statusCode: 200 }),
-      transaction({ id: "moved", statusCode: 301 }),
-      transaction({ id: "denied", statusCode: 403 }),
-      transaction({ id: "missing", statusCode: 404 }),
-      transaction({ id: "invalid", statusCode: 422 }),
-      transaction({ id: "boom", statusCode: 500 }),
-      transaction({ id: "failed", statusCode: 0, status: "Failed" }),
+      transaction({ id: "ok", httpResponseStatusCode: 200 }),
+      transaction({ id: "moved", httpResponseStatusCode: 301 }),
+      transaction({ id: "denied", httpResponseStatusCode: 403 }),
+      transaction({ id: "missing", httpResponseStatusCode: 404 }),
+      transaction({ id: "invalid", httpResponseStatusCode: 422 }),
+      transaction({ id: "boom", httpResponseStatusCode: 500 }),
+      transaction({ id: "failed", httpResponseStatusCode: 0, status: "Failed" }),
     ];
     const matching = (status: string[]) => ids(filterTransactions(transactions, { filters: { status } }));
 
@@ -437,8 +440,20 @@ describe("filterTransactions", () => {
 
   describe("search", () => {
     const transactions = [
-      transaction({ id: "users", url: "/api/users", method: "GET", statusCode: 200, apiName: "users-api" }),
-      transaction({ id: "orders", url: "/api/orders", method: "POST", statusCode: 404, apiName: "orders-api" }),
+      transaction({
+        id: "users",
+        url: "/api/users",
+        httpRequestMethod: "GET",
+        httpResponseStatusCode: 200,
+        apiName: "users-api",
+      }),
+      transaction({
+        id: "orders",
+        url: "/api/orders",
+        httpRequestMethod: "POST",
+        httpResponseStatusCode: 404,
+        apiName: "orders-api",
+      }),
     ];
 
     it("matches the endpoint, the method, the status code and the api name", () => {
@@ -466,9 +481,9 @@ describe("filterTransactions", () => {
   describe("facets combined", () => {
     it("requires every active facet to match", () => {
       const transactions = [
-        transaction({ id: "a", method: "GET", statusCode: 200 }),
-        transaction({ id: "b", method: "GET", statusCode: 500 }),
-        transaction({ id: "c", method: "POST", statusCode: 200 }),
+        transaction({ id: "a", httpRequestMethod: "GET", httpResponseStatusCode: 200 }),
+        transaction({ id: "b", httpRequestMethod: "GET", httpResponseStatusCode: 500 }),
+        transaction({ id: "c", httpRequestMethod: "POST", httpResponseStatusCode: 200 }),
       ];
 
       const filters = { method: ["GET"], status: ["2"] };
@@ -477,8 +492,8 @@ describe("filterTransactions", () => {
 
     it("applies the search on top of the facets", () => {
       const transactions = [
-        transaction({ id: "a", url: "/api/users", method: "GET" }),
-        transaction({ id: "b", url: "/api/orders", method: "GET" }),
+        transaction({ id: "a", url: "/api/users", httpRequestMethod: "GET" }),
+        transaction({ id: "b", url: "/api/orders", httpRequestMethod: "GET" }),
       ];
 
       expect(ids(filterTransactions(transactions, { filters: { method: ["GET"] }, search: "orders" }))).toEqual(["b"]);
@@ -546,8 +561,8 @@ describe("filterTransactions", () => {
 
 describe("filterTransactions, a transaction with nothing recorded", () => {
   const without = [
-    transaction({ id: "missing", statusCode: undefined, responseTime: undefined }),
-    transaction({ id: "null", statusCode: null, responseTime: null }),
+    transaction({ id: "missing", httpResponseStatusCode: undefined, responseTime: undefined }),
+    transaction({ id: "null", httpResponseStatusCode: null, responseTime: null }),
   ];
 
   it.each(["4", "200", "4xx"])("matches no status selection: %s", (value) => {
@@ -559,7 +574,7 @@ describe("filterTransactions, a transaction with nothing recorded", () => {
   });
 
   it("still matches failure, which is its own status and not a code", () => {
-    const failed = transaction({ id: "failed", status: "Failed", statusCode: null });
+    const failed = transaction({ id: "failed", status: "Failed", httpResponseStatusCode: null });
 
     expect(ids(filterTransactions([failed], { filters: { status: ["failure"] } }))).toEqual(["failed"]);
   });
@@ -580,8 +595,8 @@ describe("filterTransactions over odd optional fields", () => {
   const found = (subject: Transaction, criteria: Parameters<typeof filterTransactions>[1]) =>
     filterTransactions([subject], criteria).length;
 
-  it.each(NOT_NUMBERS)("neither searches nor filters a status code of %s", (_label, statusCode) => {
-    const subject = odd({ statusCode });
+  it.each(NOT_NUMBERS)("neither searches nor filters a status code of %s", (_label, httpResponseStatusCode) => {
+    const subject = odd({ httpResponseStatusCode });
 
     for (const search of ["200", "true", "object", "nan", "infinity"]) expect(found(subject, { search })).toBe(0);
     expect(found(subject, { filters: { status: ["2"] } })).toBe(0);

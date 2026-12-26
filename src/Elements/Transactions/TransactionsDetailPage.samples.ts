@@ -14,10 +14,11 @@ export const toDetailedTransaction = (transaction: Transaction): DetailedTransac
     headers: [
       { name: "Content-Type", value: "application/json" },
       { name: "Authorization", value: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." },
-      { name: "User-Agent", value: transaction.userAgent || "Unknown" },
+      { name: "User-Agent", value: transaction.userAgentOriginal || "Unknown" },
       { name: "X-Request-ID", value: `req-${transaction.id}` },
       { name: "Accept", value: "application/json" },
-      { name: "X-Forwarded-For", value: transaction.remoteAddress || "unknown" },
+      // The original client: the peer address is the machine in front of the proxy.
+      { name: "X-Forwarded-For", value: "198.51.100.23" },
     ],
     body: {
       request: "sample request body",
@@ -38,7 +39,7 @@ export const toDetailedTransaction = (transaction: Transaction): DetailedTransac
     body: {
       id: transaction.id,
       status: transaction.status,
-      method: transaction.method,
+      method: transaction.httpRequestMethod,
       url: transaction.url,
       timestamp: transaction.timestamp,
     },

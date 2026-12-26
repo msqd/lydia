@@ -56,7 +56,7 @@ export interface SimpleColumn<TRow, K extends keyof TRow> extends Column<TRow, T
  * const types: Record<string, Column<Transaction, unknown>> = {
  *   status: column({
  *     label: "Status",
- *     get: (row) => row.statusCode,          // row is Transaction
+ *     get: (row) => row.httpResponseStatusCode,  // row is Transaction
  *     format: (status) => <StatusBadge code={status} />,  // status is number
  *   }),
  * };

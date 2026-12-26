@@ -18,7 +18,7 @@ const meta = {
     },
   },
   args: {
-    transaction: { ...sampleTransactions[0], method: "GET", apiName: undefined, url: "/api/users" },
+    transaction: { ...sampleTransactions[0], httpRequestMethod: "GET", apiName: undefined, url: "/api/users" },
   },
 } satisfies Meta<typeof RequestSummary>;
 
@@ -32,12 +32,19 @@ export const Default: Story = {
 };
 
 export const WithApiName: Story = {
-  args: { transaction: { ...sampleTransactions[0], method: "POST", apiName: "billing-api", url: "/v1/invoices" } },
+  args: {
+    transaction: { ...sampleTransactions[0], httpRequestMethod: "POST", apiName: "billing-api", url: "/v1/invoices" },
+  },
 };
 
 export const WithQuery: Story = {
   args: {
-    transaction: { ...sampleTransactions[0], method: "GET", apiName: "orders-api", url: "/orders?status=open&page=2" },
+    transaction: {
+      ...sampleTransactions[0],
+      httpRequestMethod: "GET",
+      apiName: "orders-api",
+      url: "/orders?status=open&page=2",
+    },
   },
 };
 

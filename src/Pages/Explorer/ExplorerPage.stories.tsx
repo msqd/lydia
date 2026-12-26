@@ -148,37 +148,38 @@ const generateExplorerTransactions = (): DetailedTransaction[] => {
         // Vary response times and success rates by API type
         let responseTime: number;
         let status: "Successful" | "Failed";
-        let statusCode: number;
+        let httpResponseStatusCode: number;
 
         if (api.name === "analytics-api" && endpoint.includes("reports")) {
           // Analytics reports are slower
           responseTime = Math.floor(Math.random() * 2000) + 1000;
           status = Math.random() > 0.95 ? "Failed" : "Successful";
-          statusCode = status === "Failed" ? 504 : 200;
+          httpResponseStatusCode = status === "Failed" ? 504 : 200;
         } else if (endpoint.includes("search")) {
           // Search endpoints have medium latency
           responseTime = Math.floor(Math.random() * 500) + 200;
           status = Math.random() > 0.98 ? "Failed" : "Successful";
-          statusCode = status === "Failed" ? 500 : 200;
+          httpResponseStatusCode = status === "Failed" ? 500 : 200;
         } else {
           // Most endpoints are fast
           responseTime = Math.floor(Math.random() * 200) + 50;
           status = Math.random() > 0.97 ? "Failed" : "Successful";
-          statusCode = status === "Failed" ? (Math.random() > 0.5 ? 404 : 500) : method === "POST" ? 201 : 200;
+          httpResponseStatusCode =
+            status === "Failed" ? (Math.random() > 0.5 ? 404 : 500) : method === "POST" ? 201 : 200;
         }
 
         transactions.push({
           id: `tx${String(id).padStart(4, "0")}`,
           url: endpoint,
-          method,
+          httpRequestMethod: method,
           status,
-          statusCode,
+          httpResponseStatusCode,
           timestamp: timestamp.toISOString(),
           responseTime,
           client: ["Mobile App", "Website", "Admin Dashboard", "External API"][Math.floor(Math.random() * 4)]!,
           apiName: api.name,
-          userAgent: "ExplorerDemo/1.0",
-          remoteAddress: `192.168.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
+          userAgentOriginal: "ExplorerDemo/1.0",
+          networkPeerAddress: `192.168.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
         });
 
         id++;
@@ -210,41 +211,41 @@ export const WithSimpleStructure: Story = {
         {
           id: "tx001",
           url: "/api/users",
-          method: "GET",
+          httpRequestMethod: "GET",
           status: "Successful",
-          statusCode: 200,
+          httpResponseStatusCode: 200,
           timestamp: new Date().toISOString(),
           responseTime: 87,
           client: "Mobile App",
           apiName: "users-api",
-          userAgent: "MyApp/1.0",
-          remoteAddress: "192.168.1.1",
+          userAgentOriginal: "MyApp/1.0",
+          networkPeerAddress: "192.168.1.1",
         },
         {
           id: "tx002",
           url: "/api/users/123",
-          method: "GET",
+          httpRequestMethod: "GET",
           status: "Successful",
-          statusCode: 200,
+          httpResponseStatusCode: 200,
           timestamp: new Date(Date.now() - 60000).toISOString(),
           responseTime: 92,
           client: "Website",
           apiName: "users-api",
-          userAgent: "Chrome/120",
-          remoteAddress: "192.168.1.2",
+          userAgentOriginal: "Chrome/120",
+          networkPeerAddress: "192.168.1.2",
         },
         {
           id: "tx003",
           url: "/api/products",
-          method: "GET",
+          httpRequestMethod: "GET",
           status: "Successful",
-          statusCode: 200,
+          httpResponseStatusCode: 200,
           timestamp: new Date(Date.now() - 120000).toISOString(),
           responseTime: 156,
           client: "Admin Dashboard",
           apiName: "products-api",
-          userAgent: "AdminPanel/2.0",
-          remoteAddress: "192.168.1.3",
+          userAgentOriginal: "AdminPanel/2.0",
+          networkPeerAddress: "192.168.1.3",
         },
       ] satisfies Transaction[]
     ).map(toDetailedTransaction),
@@ -376,15 +377,15 @@ export const WithDeepNesting: Story = {
           transactions.push({
             id: `tx${String(index * 5 + i + 1).padStart(3, "0")}`,
             url: path,
-            method: ["GET", "POST", "PUT"][Math.floor(Math.random() * 3)]!,
+            httpRequestMethod: ["GET", "POST", "PUT"][Math.floor(Math.random() * 3)]!,
             status: Math.random() > 0.9 ? "Failed" : "Successful",
-            statusCode: Math.random() > 0.9 ? 500 : 200,
+            httpResponseStatusCode: Math.random() > 0.9 ? 500 : 200,
             timestamp: new Date(Date.now() - (index * 5 + i) * 60000).toISOString(),
             responseTime: Math.floor(Math.random() * 300) + 50,
             client: "Deep Nesting Demo",
             apiName: path.includes("v1") ? "api-v1" : path.includes("v2") ? "api-v2" : "api-v3",
-            userAgent: "TestClient/1.0",
-            remoteAddress: `10.0.0.${index + 1}`,
+            userAgentOriginal: "TestClient/1.0",
+            networkPeerAddress: `10.0.0.${index + 1}`,
           });
         }
       });
@@ -421,15 +422,15 @@ export const WithFailedTransactions: Story = {
           transactions.push({
             id: `tx${String(index * 6 + i + 1).padStart(3, "0")}`,
             url: scenario.url,
-            method: "GET",
+            httpRequestMethod: "GET",
             status: "Successful",
-            statusCode: 200,
+            httpResponseStatusCode: 200,
             timestamp: new Date(Date.now() - (index * 6 + i) * 30000).toISOString(),
             responseTime: Math.floor(Math.random() * 200) + 50,
             client: "Error Demo",
             apiName: scenario.api,
-            userAgent: "TestClient/1.0",
-            remoteAddress: `192.168.${index + 1}.${i + 1}`,
+            userAgentOriginal: "TestClient/1.0",
+            networkPeerAddress: `192.168.${index + 1}.${i + 1}`,
           });
         }
 
@@ -438,15 +439,15 @@ export const WithFailedTransactions: Story = {
           transactions.push({
             id: `tx${String(index * 6 + i + 4).padStart(3, "0")}`,
             url: scenario.url,
-            method: ["POST", "PUT", "DELETE"][i % 3]!,
+            httpRequestMethod: ["POST", "PUT", "DELETE"][i % 3]!,
             status: "Failed",
-            statusCode: scenario.code,
+            httpResponseStatusCode: scenario.code,
             timestamp: new Date(Date.now() - (index * 6 + i + 3) * 30000).toISOString(),
             responseTime: scenario.code === 504 ? 30000 : Math.floor(Math.random() * 500) + 100,
             client: "Error Demo",
             apiName: scenario.api,
-            userAgent: "TestClient/1.0",
-            remoteAddress: `192.168.${index + 1}.${i + 4}`,
+            userAgentOriginal: "TestClient/1.0",
+            networkPeerAddress: `192.168.${index + 1}.${i + 4}`,
           });
         }
       });
