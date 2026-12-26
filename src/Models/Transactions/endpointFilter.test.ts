@@ -90,11 +90,11 @@ describe("tickedEndpoints", () => {
     expect(tickedEndpoints(["/nowhere?x=1", "/a?x=1"], optionsFor("/a"))).toEqual(["/nowhere?x=1", "/a"]);
   });
 
-  it("leaves the values as saved when the options are raw URLs", () => {
+  it("ticks a saved value offered as written, else its path", () => {
     const raw = optionsFor("/a?x=1", "/a?x=2", "/b");
 
     expect(tickedEndpoints(["/a?x=1"], raw)).toEqual(["/a?x=1"]);
-    expect(tickedEndpoints(["/b?y=1"], raw)).toEqual(["/b?y=1"]);
-    expect(tickedEndpoints(["/a?x=3"], optionsFor("/a", "/a?x=1"))).toEqual(["/a?x=3"]);
+    expect(tickedEndpoints(["/b?y=1"], raw)).toEqual(["/b"]);
+    expect(tickedEndpoints(["/a?x=3"], optionsFor("/a", "/a?x=1"))).toEqual(["/a"]);
   });
 });

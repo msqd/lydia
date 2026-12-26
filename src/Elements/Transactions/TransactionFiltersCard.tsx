@@ -94,14 +94,10 @@ export function TransactionFiltersCard({
   const statusFilters = Array.isArray(filters.status)
     ? { ...filters, status: filters.status.map(canonicalStatusToken) }
     : filters;
-  // A saved value holding a query ticks its path.
-  const endpointFilters = {
-    ...filters,
-    endpoint: tickedEndpoints(readArray(filters, "endpoint"), facets.endpoint ?? []),
-  };
-  const facetFilters: Partial<Record<TransactionFilterName, Filters>> = {
-    endpoint: endpointFilters,
-    status: statusFilters,
+  // Called for a drawn facet only: the options of one that is not shown are never read.
+  const facetFilters: Partial<Record<TransactionFilterName, () => Filters>> = {
+    endpoint: () => ({ ...filters, endpoint: tickedEndpoints(readArray(filters, "endpoint"), facets.endpoint ?? []) }),
+    status: () => statusFilters,
   };
 
   return (
@@ -130,7 +126,7 @@ export function TransactionFiltersCard({
           key={name}
           name={name}
           title={title}
-          filters={facetFilters[name] ?? filters}
+          filters={facetFilters[name]?.() ?? filters}
           onFiltersChange={onFiltersChange}
           options={facets[name]}
           defaultOpen={true}

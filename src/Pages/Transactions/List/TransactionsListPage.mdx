@@ -179,8 +179,11 @@ value the moment you select one, leaving no way to undo the selection.
 An endpoint is the path of a `url`: scheme and host are kept and the query is dropped, so `/a?x=1`, `/a?x=2` and
 `/a` are one option, and an empty path is offered as `/`. A saved `endpoint` value is read the same way: one that
 holds a query matches, and ticks, the whole path. A fragment without a query, a trailing slash and percent-encoding
-are kept as written. A `url` that is not a string is not offered and matches no endpoint filter. Endpoint options
-of your own that hold a query are ticked as written.
+are kept as written. A `url` that is not a string is not offered and matches no endpoint filter.
+
+With endpoint options of your own, the facet ticks a saved value you offer as written, else its path if you offer
+that, and sends what it ticks. A server that matches raw URLs is therefore told `/a` for a saved `/a?x=1` when it
+offers `/a` alone: keep the saved values among the options you send, and each is ticked and sent as written.
 
 It is built on `filterTransactions(transactions, { filters, search })` and
 `deriveTransactionFacets(transactions)`, both exported from `@msqd/lydia/Models/Transactions` if you want

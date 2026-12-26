@@ -10,14 +10,13 @@ export function endpointOf(value: unknown): string | undefined {
 }
 
 /**
- * The saved endpoint values as the facet ticks them: each one by the path offered for it, once. Options that are not
- * all paths are a consumer's own list, matched as written.
+ * The saved endpoint values as the facet ticks them, each once: a value offered as written is ticked as written; else
+ * its path is, if that is offered; else it stays as saved.
  */
 export function tickedEndpoints(saved: string[], options: FilterMeta[]): string[] {
-  if (options.some(({ name }) => endpointOf(name) !== name)) return saved;
-
   const offered = new Set(options.map(({ name }) => name));
   const ticked = saved.map((value) => {
+    if (offered.has(value)) return value;
     const path = endpointOf(value);
     return path !== undefined && offered.has(path) ? path : value;
   });
