@@ -207,4 +207,32 @@ describe("useChartDimensions", () => {
 
     vi.useRealTimers();
   });
+
+  it("drops a pending measure when unmounted, even if its container stays", () => {
+    vi.useFakeTimers();
+    const measure = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(600);
+    let notify = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const container = document.createElement("div");
+    const { unmount } = renderHook(() => {
+      useChartDimensions({ debounceMs: 100 }).containerRef.current = container;
+    });
+
+    notify();
+    measure.mockClear();
+    unmount();
+    vi.advanceTimersByTime(500);
+    expect(measure).not.toHaveBeenCalled();
+
+    vi.useRealTimers();
+  });
 });

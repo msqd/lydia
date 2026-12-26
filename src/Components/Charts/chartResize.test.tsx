@@ -1,6 +1,9 @@
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { SummaryPerformancesChart } from "@msqd/lydia/Elements/Charts/SummaryPerformancesChart";
 import { TransactionsChart } from "@msqd/lydia/Elements/Charts/TransactionsChart";
-import { act, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
+import { type ReactElement, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SummaryRateChart } from "./SummaryRateChart";
 
@@ -17,7 +20,10 @@ const engine = vi.hoisted(() => {
     init: (dom: HTMLElement) => {
       let width = dom.clientWidth;
       const chart = {
-        on: (_event: string, finished: () => void) => finished(),
+        // As in ECharts, the first render ends later, and never does once the chart is disposed.
+        on: (_event: string, finished: () => void) => {
+          setTimeout(() => charts.get(dom) === chart && finished(), 20);
+        },
         off: () => {},
         setOption: () => {},
         showLoading: () => {},
@@ -28,6 +34,7 @@ const engine = vi.hoisted(() => {
           width = dom.clientWidth;
           resize(options);
         },
+        dispose: () => charts.delete(dom),
       };
       charts.set(dom, chart);
       return chart;
@@ -68,11 +75,13 @@ const resizeTo = (width: number) =>
 const points = [{ value: 10, datetime: "2025-06-04T10:00:00Z" }];
 const buckets = [{ datetime: "2025-06-04T10:00:00Z", count: 4, errors: 1, cached: 1 }];
 
-describe.each([
+const charts: [string, () => ReactElement][] = [
   ["SummaryRateChart", () => <SummaryRateChart data={points} />],
   ["SummaryPerformancesChart", () => <SummaryPerformancesChart data={points} />],
   ["TransactionsChart", () => <TransactionsChart data={buckets} />],
-])("%s, on a container resize", (_name, chart) => {
+];
+
+describe.each(charts)("%s, on a container resize", (_name, chart) => {
   beforeEach(() => {
     vi.useFakeTimers();
     containerWidth = 400;
@@ -153,5 +162,65 @@ describe.each([
     await resizeTo(600);
     await wait(500);
     expect(engine.resize).toHaveBeenCalledOnce();
+  });
+});
+
+setFlagsFromString("--expose-gc");
+const collectGarbage: () => void = runInNewContext("gc");
+
+/** The chart elements still in memory, among those given, after a forced collection. */
+const alive = async (elements: WeakRef<Element>[]) => {
+  // The getters' spies keep each element they were called on, Testing Library the last root.
+  cleanup();
+  vi.clearAllMocks();
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve));
+    collectGarbage();
+  }
+  return elements.filter((element) => element.deref()).length;
+};
+
+describe.each(charts)("%s, once unmounted", (_name, chart) => {
+  beforeEach(() => {
+    containerWidth = 400;
+    observers.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => containerWidth);
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(() => containerWidth);
+  });
+
+  it.each([
+    ["after its first render", false, () => wait(500)],
+    ["before its first render ends", false, async () => {}],
+    ["in StrictMode", true, () => wait(500)],
+    [
+      "during the debounce of a resize",
+      false,
+      async () => {
+        await wait(500);
+        await resizeTo(600);
+        await wait(30);
+      },
+    ],
+  ])("leaves nothing in memory and logs nothing, %s", async (_when, strict, until) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const elements: WeakRef<Element>[] = [];
+
+    vi.useFakeTimers();
+    for (let i = 0; i < 12; i++) {
+      containerWidth = 400;
+      const { container, unmount } = render(chart(), { wrapper: strict ? StrictMode : undefined });
+      elements.push(new WeakRef(container.querySelector(".echarts-for-react") as Element));
+      await until();
+      unmount();
+      await wait(500);
+    }
+    vi.useRealTimers();
+
+    expect(elements).toHaveLength(12);
+    expect.soft(warn.mock.calls).toEqual([]);
+    expect.soft(error.mock.calls).toEqual([]);
+    expect(await alive(elements)).toBe(0);
   });
 });
