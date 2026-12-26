@@ -476,6 +476,14 @@ describe("MultipleChoiceFacet, more options than the cap", () => {
     expect(more() === null).toBe(rows === 40);
   });
 
+  it("floors a decimal at every batch", () => {
+    render(<Harness options={many(40)} maxOptions={5.9} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show 5 more (35 remaining) in Endpoint" }));
+    expect(names()).toHaveLength(10);
+    fireEvent.click(screen.getByRole("button", { name: "Show 5 more (30 remaining) in Endpoint" }));
+    expect(names()).toHaveLength(15);
+  });
+
   it("orders and pages by maxOptions", () => {
     render(<Harness options={many(12)} ticked={["v9"]} maxOptions={5} />);
     expect(names()).toEqual(["v9", ...range(1, 5)]);
