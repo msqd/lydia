@@ -8,8 +8,11 @@ import { readWorkflow } from "./workflows.test-utils";
  * workflow or action file; a cache input of another name, or one an action restores by itself; a name written with YAML
  * escapes, a `?` key or over several lines; a `run:` that sets `USE_CACHE` or calls the cache service.
  *
- * On a red test. An ungated line: gate it like the others. A sound new spelling, after reading it: add it to `known`, or
- * for a `uses:` line widen the `action` pattern. A cache added or removed on purpose: update the count of its file.
+ * On a red test, read the line shown and its step. Not gated: gate it on its file's condition (`USE_CACHE` in
+ * `run-tests.yml`, a push on `main` in the deploy). Gated on it and still red: the spelling is new. Add to `known`, under
+ * the file, the whole line as indented: the `cache:` or `USE_CACHE` line shown or, for a `uses:` line, its step's `if:`.
+ * A `uses:` line still red is new itself: widen `action`; if a case below then fails, that spelling is refused on
+ * purpose, so undo and write the line as the others. A cache added or removed on purpose: update the count of its file.
  */
 const gate = "        if: env.USE_CACHE == 'true'";
 const input = (condition: string) => `          cache: \${{ ${condition} && 'pnpm' || '' }}`;
@@ -34,7 +37,7 @@ function caches(source: string, file: keyof typeof known) {
     const starts = lines.flatMap((other, at) => (/^\s*-(\s|$)/.test(other) ? [at] : []));
     const end = starts.find((at) => at > index) ?? lines.length;
     const start = starts.filter((at) => at <= index).pop() ?? 0;
-    const gatedStep = lines.slice(start, end).some((_, at) => is(gate, start + at));
+    const gatedStep = lines.slice(start, end).some((other, at) => /^ {8}if:/.test(other) && is(other, start + at));
     const action = /^ {8}uses: actions\/cache(\/(restore|save))?@[\w.]+( +#.*)?$/.test(line);
     return [{ line: `${index + 1}: ${line.trim()}`, gated: action ? gatedStep : is(line, index) }];
   });
@@ -83,6 +86,7 @@ describe("the caches of the workflows", () => {
     ["a space before the colon", steps("with:\n  cache : pnpm")],
     ["a step opened by a `-` alone", `${steps(`${gated}\nrun: make`)}      -\n        ${cache}\n`],
     ["a cache input that goes on", steps(`with:\n${input("env.USE_CACHE == 'true'").slice(8)}\n    || 'npm'`)],
+    ["a known line that is no condition", steps(`${cache}\nwith:\n${input("env.USE_CACHE == 'true'").slice(8)}`)],
     ["another value of USE_CACHE", steps("env:\n  USE_CACHE: true")],
     ["the run-tests condition in the deploy", steps(`${gated}\n${cache}`), "deploy-storybook.yml"],
   ] as const)("finds %s", (_case, source, file?: keyof typeof known) => {
