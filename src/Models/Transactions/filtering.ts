@@ -9,6 +9,7 @@ import {
 } from "@msqd/lydia/Models/Filters";
 import { DATE_PRESET_KEYS, isPresetKey } from "@msqd/lydia/Models/Filters/dateRange";
 import { effectiveCacheStatus, parseStatusSelection, statusClassOf, tagPairsOf } from "./encoding";
+import { endpointOf } from "./endpointFilter";
 import { readApiName, statusCodeOf, tpdexOf } from "./fields";
 import type { Transaction } from "./types";
 
@@ -171,7 +172,7 @@ export function filterTransactions(transactions: Transaction[], criteria: Transa
   const { filters = {}, search = "", now } = criteria;
   const term = search.trim().toLowerCase();
 
-  const endpoints = readArray(filters, "endpoint");
+  const endpoints = new Set(readArray(filters, "endpoint").map(endpointOf));
   const methods = readArray(filters, "method");
   const matchesStatus = statusMatcher(readArray(filters, "status"));
   const cacheStatuses = readArray(filters, "cacheStatus");
@@ -185,7 +186,7 @@ export function filterTransactions(transactions: Transaction[], criteria: Transa
       return false;
     }
 
-    if (endpoints.length > 0 && !endpoints.includes(transaction.url)) {
+    if (endpoints.size > 0 && !endpoints.has(endpointOf(transaction.url))) {
       return false;
     }
 
