@@ -10,6 +10,7 @@ import { useThemeColor } from "./Hooks/useThemeColors";
 import { ChartBarCalculator } from "./Utils/ChartBarCalculator";
 import { escapeTooltipHtml } from "./Utils/escapeTooltipHtml";
 import { ReactEChartsCore } from "./Utils/ReactEChartsCore";
+import { summaryChartSize } from "./Utils/summaryChartSize";
 import { TimeFormatter } from "./Utils/TimeFormatter";
 
 // Register the required components
@@ -19,6 +20,8 @@ export interface SummaryRateChartProps {
   data: { value: number; datetime: string }[];
   /** A CSS colour, or a theme token such as `--color-danger-200`, which follows theme changes. */
   color?: string;
+  /** A 160px chart instead of 240px, for a narrow screen. */
+  compact?: boolean;
 }
 
 // An axis tooltip receives one entry per series.
@@ -31,9 +34,9 @@ const tooltipFormatter = (params: DefaultLabelFormatterCallbackParams[]) => {
 };
 
 const chartPadding = { left: 20, right: 20 };
-const chartHeight = 240;
 
-export const SummaryRateChart = ({ data, color }: SummaryRateChartProps) => {
+export const SummaryRateChart = ({ data, color, compact = false }: SummaryRateChartProps) => {
+  const { height, top } = summaryChartSize(compact);
   const seriesColor = useThemeColor(color);
   const { containerRef, chartRef, dimensions } = useResizedChart({ defaultWidth: 300, padding: chartPadding });
 
@@ -53,7 +56,7 @@ export const SummaryRateChart = ({ data, color }: SummaryRateChartProps) => {
         ...defaultEchartOptions.grid,
         left: 8,
         right: 8,
-        top: 64,
+        top,
         bottom: 24,
       },
       xAxis: {
@@ -84,7 +87,7 @@ export const SummaryRateChart = ({ data, color }: SummaryRateChartProps) => {
         },
       ],
     }),
-    [data, seriesColor, barWidth],
+    [data, seriesColor, barWidth, top],
   );
 
   return (
@@ -96,7 +99,7 @@ export const SummaryRateChart = ({ data, color }: SummaryRateChartProps) => {
         option={echartOptions}
         notMerge={true}
         lazyUpdate={true}
-        opts={{ height: chartHeight, width: "auto" }}
+        opts={{ height, width: "auto" }}
       />
     </div>
   );

@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LinkComponentType } from "../../../Components/NavBar";
 import { stubThemeTokens } from "../../../Components/Utilities/Testing";
 import { SummarySection } from "./SummarySection";
@@ -83,5 +83,69 @@ describe("SummarySection links and window label", () => {
     expect(screen.getByRole("heading", { name: "Transactions (7d)" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Errors (7d)" })).toBeInTheDocument();
     expect(screen.getAllByText("7d average")).toHaveLength(3);
+  });
+});
+
+describe("SummarySection under 768px", () => {
+  const props = { performance: { mean: 90, data: [] }, transactions: rate, errors: rate };
+
+  /** jsdom has no `matchMedia`: a viewport whose width the test moves across 768px. */
+  const stubViewport = (narrow: boolean) => {
+    const listeners = new Set<() => void>();
+    const viewport = {
+      narrow,
+      listeners,
+      resize(next: boolean) {
+        viewport.narrow = next;
+        act(() => {
+          for (const listener of listeners) listener();
+        });
+      },
+    };
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      get matches() {
+        return query === "(width < 48rem)" && viewport.narrow;
+      },
+      addEventListener: (_: string, listener: () => void) => query === "(width < 48rem)" && listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    }));
+    return viewport;
+  };
+
+  /** The height of each of the three charts, as last drawn. */
+  const heights = () =>
+    vi
+      .mocked(ReactEChartsCore)
+      .mock.calls.slice(-3)
+      .map(([chart]) => (chart.opts as { height: number }).height);
+
+  beforeEach(() => vi.mocked(ReactEChartsCore).mockClear());
+
+  it.each([
+    [true, 160],
+    [false, 240],
+  ])("draws the three charts for the viewport from the first render (narrow: %s)", (narrow, height) => {
+    stubViewport(narrow);
+
+    render(<SummarySection {...props} />);
+
+    // Every draw, the first included: another height would draw the chart twice.
+    const drawn = vi.mocked(ReactEChartsCore).mock.calls.map(([chart]) => (chart.opts as { height: number }).height);
+    expect(drawn.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(drawn)).toEqual(new Set([height]));
+  });
+
+  it("follows the viewport across 768px, and stops listening once unmounted", () => {
+    const viewport = stubViewport(false);
+    const { unmount } = render(<SummarySection {...props} />);
+
+    viewport.resize(true);
+    expect(heights()).toEqual([160, 160, 160]);
+
+    viewport.resize(false);
+    expect(heights()).toEqual([240, 240, 240]);
+
+    unmount();
+    expect(viewport.listeners.size).toBe(0);
   });
 });

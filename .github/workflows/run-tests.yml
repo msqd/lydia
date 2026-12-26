@@ -13,6 +13,10 @@ on:
         description: Upload the packed tarball as the `package` artifact, for the publish workflow
         type: boolean
         default: false
+      consumer-latest:
+        description: Also check the consumer fixture against the newest versions its ranges allow, for the weekly run
+        type: boolean
+        default: false
     outputs:
       tarball:
         description: File name of the packed tarball
@@ -145,10 +149,10 @@ jobs:
           path: ${{ runner.temp }}/pack/${{ steps.pack.outputs.tarball }}
           if-no-files-found: error
 
-  # Weekly only, never part of the release gates: the fixture against the newest versions its ranges allow
+  # Weekly run only, never part of the release gates: the fixture against the newest versions its ranges allow
   consumer-latest:
     name: Consumer check on the newest ranges
-    if: github.event_name == 'schedule'
+    if: inputs.consumer-latest
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
