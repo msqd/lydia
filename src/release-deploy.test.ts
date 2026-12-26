@@ -35,6 +35,26 @@ function permissions(block: string): string[] {
   return lines.map((line) => line.trim()).filter((line) => line && !line.startsWith("#"));
 }
 
+/**
+ * Whether a job of the deploy starts in a release's run: the gates skipped, the other jobs before it successful. To an
+ * `if` that calls no status function, GitHub adds `success()`, false after a skipped job.
+ */
+function startsOnRelease(id: string): boolean {
+  const condition = /^ {4}if: \$\{\{ (.+) \}\}$/m.exec(job(deploy, id))?.[1];
+  if (!condition || !/\b(always|cancelled)\(\)/.test(condition)) return false;
+  const evaluate = new Function("always", "cancelled", "needs", "inputs", "github", `return ${condition};`);
+  const needs = { gates: { result: "skipped" }, build: { result: "success" }, deploy: { result: "success" } };
+  return Boolean(
+    evaluate(
+      () => true,
+      () => false,
+      needs,
+      { release: "v0.14.0" },
+      { ref: "refs/heads/main" },
+    ),
+  );
+}
+
 let dir: string;
 
 /** A command that logs its arguments, then plays the next line of `answers` each time (the last one from then on). */
@@ -156,6 +176,11 @@ describe("the deploy of the site", () => {
     expect(holders).toHaveLength(1);
     expect(permissions(block)).toEqual(["pages: write", "id-token: write"]);
     expect(block).not.toMatch(/actions\/checkout|^ +(- )?run:/m);
+  });
+
+  // Skipped, a job fails nothing: the release would be green with nothing built, deployed or checked
+  it.each(["build", "deploy", "root"])("starts the %s job on a release, which skips the gates", (id) => {
+    expect(startsOnRelease(id)).toBe(true);
   });
 
   it("runs on main only, a release included", () => {
