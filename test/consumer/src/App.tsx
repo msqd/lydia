@@ -7,8 +7,10 @@ const invalid: BadgeColor = "not-a-color";
 
 export function App() {
   return (
-    <Badge color="success" data-invalid={invalid}>
-      Healthy
-    </Badge>
+    <div className="flex">
+      <Badge color="success" data-invalid={invalid}>
+        Healthy
+      </Badge>
+    </div>
   );
 }
