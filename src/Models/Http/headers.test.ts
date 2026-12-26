@@ -77,3 +77,15 @@ describe("header modelling", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("findHeader with a value that cannot be read", () => {
+  it("reads a header whose value getter throws as absent", () => {
+    const entry = {
+      name: "Content-Type",
+      get value(): string {
+        throw new Error("value");
+      },
+    };
+    expect(findHeader([entry], "content-type")).toBeUndefined();
+  });
+});

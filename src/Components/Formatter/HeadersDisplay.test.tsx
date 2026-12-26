@@ -1,7 +1,8 @@
 import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { HeadersDisplay } from "./HeadersDisplay";
+import { HeadersDisplay, type HttpHeader } from "./HeadersDisplay";
+import { NOT_HEADERS, NOT_LISTS, SHOWN_VALUES, throwingEntry, UNREADABLE_VALUES } from "./headerValues.test-utils";
 
 describe("HeadersDisplay", () => {
   it("renders headers as key-value pairs", () => {
@@ -182,5 +183,57 @@ describe("HeadersDisplay diff mode", () => {
       <HeadersDisplay headers={[h("a", "same"), h("b", "new")]} baseline={[h("a", "same"), h("b", "old")]} />,
     );
     expect(container.firstChild).toMatchSnapshot();
+  });
+});
+
+describe("HeadersDisplay with raw data", () => {
+  const header = (value: unknown) => ({ name: "X-F", value }) as HttpHeader;
+  const list = (value: unknown) => value as HttpHeader[];
+  const rowsOf = (headers: unknown, baseline?: unknown) => {
+    const props = baseline === undefined ? {} : { baseline: list(baseline) };
+    const { container, unmount } = render(<HeadersDisplay headers={list(headers)} {...props} />);
+    const rows = Array.from(container.querySelectorAll(".font-mono > div"), (row) => row.textContent);
+    const empty = screen.queryByText("No headers") !== null;
+    unmount();
+    return empty ? "No headers" : rows;
+  };
+
+  it.each(SHOWN_VALUES)("shows %s as text, with and without a baseline", (_, value, shown) => {
+    expect(rowsOf([header(value)])).toEqual([`X-F:${shown}`]);
+    expect(rowsOf([header(value)], [header(value)])).toEqual([`X-F:${shown}`]);
+  });
+
+  it.each(UNREADABLE_VALUES)("shows %s as the marker, with and without a baseline", (_, value) => {
+    expect(rowsOf([header(value)])).toEqual(["X-F:[unreadable value]"]);
+    expect(rowsOf([header(value)], [header(value)])).toEqual([
+      "-X-F:[unreadable baseline value]",
+      "+X-F:[unreadable value]",
+    ]);
+  });
+
+  it("shows the marker for a value whose getter throws, with and without a baseline", () => {
+    expect(rowsOf([throwingEntry("X-F")])).toEqual(["X-F:[unreadable value]"]);
+    expect(rowsOf([throwingEntry("X-F")], [throwingEntry("X-F")])).toEqual([
+      "-X-F:[unreadable baseline value]",
+      "+X-F:[unreadable value]",
+    ]);
+  });
+
+  it("skips what is no header, with and without a baseline", () => {
+    const headers = [...NOT_HEADERS, header("1")];
+    expect(rowsOf(headers)).toEqual(["X-F:1"]);
+    expect(rowsOf(headers, headers)).toEqual(["X-F:1"]);
+    expect(rowsOf(NOT_HEADERS)).toEqual("No headers");
+  });
+
+  it.each(NOT_LISTS)("reads headers %j as no headers, with and without a baseline", (value) => {
+    expect(rowsOf(value)).toEqual("No headers");
+    expect(rowsOf(value, [header("1")])).toEqual("No headers");
+  });
+
+  it.each(NOT_LISTS.slice(1))("reads baseline %j as no baseline", (value) => {
+    const { container } = render(<HeadersDisplay headers={[header("1")]} baseline={list(value)} />);
+    expect(container.firstElementChild?.textContent).toBe("X-F:1");
+    expect(container.querySelectorAll("span")).toHaveLength(2);
   });
 });

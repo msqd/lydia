@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { HeadersDisplay } from "./HeadersDisplay";
+import { HeadersDisplay, type HttpHeader } from "./HeadersDisplay";
 
 const meta = {
   title: "Components/Formatter/HeadersDisplay",
@@ -155,5 +155,18 @@ export const LongValues: Story = {
       },
       { name: "Accept", value: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8" },
     ],
+  },
+};
+
+/** Raw data whose values are not text: each shows as its text, an object or an array as its JSON. */
+export const ValuesThatAreNotText: Story = {
+  args: {
+    headers: [
+      { name: "Content-Length", value: 1024 },
+      { name: "X-Cached", value: false },
+      { name: "X-Upstream", value: null },
+      { name: "X-Forwarded-For", value: ["203.0.113.7", "198.51.100.2"] },
+      { name: "X-Rate-Limit", value: { limit: 100, remaining: 42 } },
+    ] as unknown as HttpHeader[],
   },
 };

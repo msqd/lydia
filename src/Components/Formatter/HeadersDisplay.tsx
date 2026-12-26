@@ -1,5 +1,6 @@
 import { diffHeaders, type HeaderDiffStatus } from "@msqd/lydia/Models/Http/diffHeaders";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
+import { readHeaders } from "@msqd/lydia/Models/Http/readHeaders";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -9,11 +10,16 @@ export interface HeadersDisplayProps extends ComponentProps<"div"> {
   /**
    * Rendered in the order given, one row per occurrence. Never sorted, grouped or deduplicated; in
    * diff mode (`baseline`), removed rows are interleaved among them.
+   *
+   * Raw data may carry anything. A value that is not a string shows as text: a number, a bigint, a boolean, `null` or
+   * `undefined` as `String` writes it, anything else as JSON, and `[unreadable value]` when JSON cannot write it in
+   * full. An entry that is not an object with a string `name` is skipped. Anything but an array reads as no headers.
    */
   headers: HttpHeader[];
   /**
    * Switches to diff mode: `headers` are compared to this list, name by name (case-insensitive), and
-   * each row is marked unchanged, removed (`-`) or added (`+`). Omit it for the plain list.
+   * each row is marked unchanged, removed (`-`) or added (`+`). Omit it for the plain list; anything but an array
+   * counts as omitted. Its values read as those of `headers`, and an unreadable one never reads as unchanged.
    */
   baseline?: HttpHeader[];
   className?: string;
@@ -25,9 +31,10 @@ const MARKERS: Record<Exclude<HeaderDiffStatus, "unchanged">, { symbol: string; 
 };
 
 export function HeadersDisplay({ headers, baseline, className, ...props }: HeadersDisplayProps) {
-  const rows = baseline
+  const isDiff = Array.isArray(baseline);
+  const rows = isDiff
     ? diffHeaders(headers, baseline)
-    : headers.map((header) => ({ ...header, status: "unchanged" as const }));
+    : readHeaders(headers, "[unreadable value]").map((header) => ({ ...header, status: "unchanged" as const }));
 
   if (rows.length === 0) {
     return (
@@ -44,7 +51,7 @@ export function HeadersDisplay({ headers, baseline, className, ...props }: Heade
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: position is the only stable identity, the same name may legitimately appear many times
           <div key={`${index}-${name}`} className={twMerge("flex", marker?.row)}>
-            {baseline &&
+            {isDiff &&
               (marker ? (
                 <span role="img" aria-label={marker.label} className="w-4 shrink-0 text-center">
                   {marker.symbol}

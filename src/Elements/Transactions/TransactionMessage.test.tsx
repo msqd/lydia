@@ -446,6 +446,14 @@ describe("TransactionMessage baseline headers", () => {
     expect(compare(value, value)).toEqual(changed("[unreadable baseline value]", "[unreadable value]"));
   });
 
+  it("never reads the text of a marker as an unreadable value", () => {
+    const value = Symbol("a");
+    expect(compare("[unreadable value]", value)).toEqual(changed("[unreadable value]", "[unreadable value]"));
+    expect(compare(value, "[unreadable baseline value]")).toEqual(
+      changed("[unreadable baseline value]", "[unreadable baseline value]"),
+    );
+  });
+
   it("reads each value of a long list once", () => {
     const toJSON = vi.fn(() => "v");
     const list = Array.from({ length: 2000 }, (_, index) => ({ name: `X-${index}`, value: { toJSON } }));
@@ -457,6 +465,35 @@ describe("TransactionMessage baseline headers", () => {
     const raw = { headers: value, baselineHeaders } as unknown as HttpMessage;
     render(<TransactionMessage title="Request" message={raw} defaultOpen={false} />);
     expect(screen.getByRole("button", { name: /Request/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it.each<[string, unknown, string]>([
+    ["an object", { a: 1 }, '{"a":1}'],
+    ["an array", ["a", "b"], '["a","b"]'],
+    ["null", null, "null"],
+  ])("shows %s as text without a baseline", (_, value, shown) => {
+    expect(rows({ headers: [{ name: "Content-Type", value }] })).toEqual([`- Content-Type: ${shown}`]);
+  });
+
+  it.each(["Content-Type", "Content-Length", "Content-Disposition"])(
+    "renders a %s header whose value getter throws",
+    (name) => {
+      const entry = {
+        name,
+        get value(): string {
+          throw new Error("value");
+        },
+      };
+      expect(rows({ headers: [entry], body: "{}" })).toEqual([`- ${name}: [unreadable value]`]);
+    },
+  );
+
+  it.each([undefined, null, {}, "Content-Type", 42])("reads headers %j as no headers", (value) => {
+    for (const raw of [{ headers: value }, { headers: value, baselineHeaders }]) {
+      const view = render(<TransactionMessage title="Request" message={raw as unknown as HttpMessage} />);
+      expect(screen.getByText("No headers")).toBeInTheDocument();
+      view.unmount();
+    }
   });
 
   it("takes nothing but the header rows from the baseline", () => {

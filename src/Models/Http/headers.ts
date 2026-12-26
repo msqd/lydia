@@ -19,10 +19,15 @@ export interface HttpHeader {
  * because a recording of what crossed the wire should show the spelling that was used.
  *
  * Raw data may carry anything: an entry with no string `name` is skipped, and `headers` that is
- * not an array is read as empty.
+ * not an array is read as empty. A value that cannot be read is absent.
  */
 export function findHeader(headers: HttpHeader[] | undefined, name: string): string | undefined {
   const wanted = headerKey(name);
   if (!Array.isArray(headers)) return undefined;
-  return headers.find((header) => typeof header?.name === "string" && headerKey(header.name) === wanted)?.value;
+  const found = headers.find((header) => typeof header?.name === "string" && headerKey(header.name) === wanted);
+  try {
+    return found?.value;
+  } catch {
+    return undefined;
+  }
 }

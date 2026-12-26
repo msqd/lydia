@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
+import {
+  NOT_HEADERS,
+  NOT_LISTS,
+  SHOWN_VALUES,
+  throwingEntry,
+  UNREADABLE_VALUES,
+} from "../../Components/Formatter/headerValues.test-utils";
 import { growthRatio, LINEAR_GROWTH_LIMIT } from "../../linearTime.test-utils";
 import { diffHeaders } from "./diffHeaders";
+import type { HttpHeader } from "./headers";
 
 const h = (name: string, value: string) => ({ name, value });
 const flat = (rows: ReturnType<typeof diffHeaders>) =>
@@ -77,5 +85,50 @@ describe("diffHeaders", () => {
       LINEAR_GROWTH_LIMIT,
     );
     expect(diffHeaders(many(20_000), reversed(20_000))).toHaveLength(20_000);
+  });
+});
+
+describe("diffHeaders with raw data", () => {
+  const header = (value: unknown) => ({ name: "a", value }) as HttpHeader;
+  const list = (value: unknown) => value as HttpHeader[];
+  const unreadable = ["removed a=[unreadable baseline value]", "added a=[unreadable value]"];
+
+  it.each(SHOWN_VALUES)("compares %s as its text", (_, value, shown) => {
+    expect(flat(diffHeaders([header(value)], [header(shown)]))).toEqual([`unchanged a=${shown}`]);
+  });
+
+  it.each(UNREADABLE_VALUES)("never pairs %s, even with itself", (_, value) => {
+    expect(flat(diffHeaders([header(value)], [header(value)]))).toEqual(unreadable);
+  });
+
+  it("never pairs a value whose getter throws", () => {
+    expect(flat(diffHeaders([throwingEntry("a")], [throwingEntry("a")]))).toEqual(unreadable);
+  });
+
+  it.each(["[unreadable value]", "[unreadable baseline value]"])(
+    "never reads the text %s as an unreadable value",
+    (text) => {
+      expect(flat(diffHeaders([header(text)], [header(Symbol())]))).toEqual([
+        "removed a=[unreadable baseline value]",
+        `added a=${text}`,
+      ]);
+      expect(flat(diffHeaders([header(Symbol())], [header(text)]))).toEqual([
+        `removed a=${text}`,
+        "added a=[unreadable value]",
+      ]);
+    },
+  );
+
+  it("skips what is no header, on both sides", () => {
+    const headers = list([...NOT_HEADERS, header("1")]);
+    expect(flat(diffHeaders(headers, headers))).toEqual(["unchanged a=1"]);
+  });
+
+  it.each(NOT_LISTS)("reads headers %j as no headers", (value) => {
+    expect(diffHeaders(list(value), [header("1")])).toEqual([]);
+  });
+
+  it.each(NOT_LISTS)("reads baseline %j as no baseline", (value) => {
+    expect(flat(diffHeaders([header("1")], list(value)))).toEqual(["unchanged a=1"]);
   });
 });
