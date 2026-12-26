@@ -15,13 +15,18 @@ export interface OverviewPageProps {
   summary: SummarySectionProps;
   /** History section: selected time range, its change handler, and the data for that range. */
   history: HistorySectionProps;
+  /**
+   * Mounts every chart at once. Without it, a history chart mounts when it comes within one screen of the visible
+   * part, and stays. Set it for a page that is printed or captured whole: a chart that never mounted prints blank.
+   */
+  eagerCharts?: boolean;
 }
 
-export const OverviewPage = ({ summary, history }: OverviewPageProps) => {
+export const OverviewPage = ({ summary, history, eagerCharts }: OverviewPageProps) => {
   return (
     <div className="space-y-8">
       <SummarySection {...summary} />
-      <HistorySection {...history} />
+      <HistorySection {...history} eagerCharts={eagerCharts === true || history.eagerCharts === true} />
     </div>
   );
 };

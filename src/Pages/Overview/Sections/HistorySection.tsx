@@ -1,8 +1,9 @@
 import { ButtonGroup } from "@msqd/lydia/Components/Buttons/ButtonGroup";
 import { Card } from "@msqd/lydia/Components/Cards";
 import { H2 } from "@msqd/lydia/Components/Typography/Titles";
-import { TransactionsHistoryView } from "@msqd/lydia/Elements/Charts";
+import { TransactionsHistoryFrame } from "@msqd/lydia/Elements/Charts/TransactionsHistoryView";
 import type { OverviewData } from "@msqd/lydia/Models";
+import { DeferredTransactionsChart } from "./DeferredTransactionsChart";
 
 const buttonProps = [
   { key: "1h", title: "1 hour" },
@@ -32,7 +33,30 @@ export interface HistorySectionProps {
    * a `datetime` with a time needs `Z` or an offset.
    */
   utcDays?: boolean;
+  /**
+   * Mounts every chart at once. Without it, a chart mounts when it comes within one screen of the visible part, and
+   * stays. Set it for a page that is printed or captured whole: a chart that never mounted prints blank.
+   */
+  eagerCharts?: boolean;
 }
+
+interface HistoryViewProps {
+  title: string;
+  data: OverviewData;
+  utcDays: boolean | undefined;
+  eager: boolean;
+}
+
+/** A card's view, its chart mounted when near unless `eager`. */
+const HistoryView = ({ title, data, utcDays, eager }: HistoryViewProps) => (
+  <TransactionsHistoryFrame
+    title={title}
+    data={data}
+    chart={
+      <DeferredTransactionsChart data={data.transactions} timeRange={data.timeRange} utcDays={utcDays} eager={eager} />
+    }
+  />
+);
 
 export const HistorySection = ({
   timeRange,
@@ -40,7 +64,10 @@ export const HistorySection = ({
   transactions,
   endpoints,
   utcDays,
+  eagerCharts,
 }: HistorySectionProps) => {
+  const eager = eagerCharts === true;
+
   return (
     <>
       <div className="flex justify-end my-2">
@@ -49,13 +76,13 @@ export const HistorySection = ({
       </div>
 
       <Card className="mb-4">
-        <TransactionsHistoryView title="Transactions" data={transactions} utcDays={utcDays} />
+        <HistoryView title="Transactions" data={transactions} utcDays={utcDays} eager={eager} />
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {endpoints.map((endpoint) => (
           <Card key={endpoint.name}>
-            <TransactionsHistoryView title={endpoint.name} data={endpoint.data} utcDays={utcDays} />
+            <HistoryView title={endpoint.name} data={endpoint.data} utcDays={utcDays} eager={eager} />
           </Card>
         ))}
       </div>
