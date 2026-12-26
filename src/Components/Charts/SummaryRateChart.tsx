@@ -5,7 +5,7 @@ import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useMemo } from "react";
 import { defaultEchartOptions } from "../../Settings";
-import { useChartDimensions } from "./Hooks/useChartDimensions";
+import { useResizedChart } from "./Hooks/useResizedChart";
 import { useThemeColor } from "./Hooks/useThemeColors";
 import { ChartBarCalculator } from "./Utils/ChartBarCalculator";
 import { escapeTooltipHtml } from "./Utils/escapeTooltipHtml";
@@ -31,10 +31,11 @@ const tooltipFormatter = (params: DefaultLabelFormatterCallbackParams[]) => {
 };
 
 const chartPadding = { left: 20, right: 20 };
+const chartHeight = 240;
 
 export const SummaryRateChart = ({ data, color }: SummaryRateChartProps) => {
   const seriesColor = useThemeColor(color);
-  const { containerRef, dimensions } = useChartDimensions({ defaultWidth: 300, padding: chartPadding });
+  const { containerRef, chartRef, dimensions } = useResizedChart({ defaultWidth: 300, padding: chartPadding });
 
   // Summary charts use 2px gaps, like thin bars.
   const { barWidth } = ChartBarCalculator.calculateBarSizing({
@@ -89,11 +90,13 @@ export const SummaryRateChart = ({ data, color }: SummaryRateChartProps) => {
   return (
     <div ref={containerRef} style={{ width: "100%" }}>
       <ReactEChartsCore
+        ref={chartRef}
+        autoResize={false}
         echarts={echarts}
         option={echartOptions}
         notMerge={true}
         lazyUpdate={true}
-        opts={{ height: 240, width: "auto" }}
+        opts={{ height: chartHeight, width: "auto" }}
       />
     </div>
   );

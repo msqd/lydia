@@ -4,7 +4,7 @@ import {
   sampleEndpointsByHealth,
 } from "@msqd/lydia/Elements/Charts/TransactionsHistoryView.samples";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { HistorySection } from "./HistorySection";
 
 const meta = {
@@ -170,5 +170,44 @@ export const UtcDayBuckets: Story = {
     transactions: utcDayData,
     endpoints: [{ ...utcDayEndpoint, data: utcDayData }],
     utcDays: true,
+  },
+};
+
+/** The section narrows, as with a window or a side panel, and every chart narrows with its card. */
+export const ResizedSection: Story = {
+  args: EndpointHealth.args,
+  parameters: {
+    viewport: { options: { desktop: { name: "1280px", styles: { width: "1280px", height: "844px" } } } },
+  },
+  globals: { viewport: { value: "desktop" } },
+  tags: ["!autodocs"],
+  decorators: [
+    (Story) => (
+      <div data-testid="section" style={{ width: 1200 }}>
+        {Story()}
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const section = canvas.getByTestId("section");
+    // Per chart, how far its canvas is from filling the box its card leaves it.
+    const gaps = () =>
+      [...section.querySelectorAll(".echarts-for-react")].map((chart) => {
+        const box = chart.closest(".grow") as HTMLElement;
+        const row = box.parentElement as HTMLElement;
+        const canvasRight = chart.querySelector("canvas")?.getBoundingClientRect().right ?? 0;
+        return Math.round(Math.abs(row.getBoundingClientRect().right - canvasRight));
+      });
+    const filled = async () => {
+      await waitFor(() => {
+        expect(gaps()).not.toHaveLength(0);
+        expect(Math.max(...gaps())).toBeLessThanOrEqual(1);
+      });
+    };
+
+    for (const width of [1200, 1000, 800]) {
+      section.style.width = `${width}px`;
+      await filled();
+    }
   },
 };
