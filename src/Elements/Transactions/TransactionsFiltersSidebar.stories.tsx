@@ -190,9 +190,9 @@ export const WithNoOptions: Story = {
 const withCacheReporting = (id: string, url: string, reporting: Partial<Transaction>): Transaction => ({
   id,
   url,
-  method: "GET",
+  httpRequestMethod: "GET",
   status: "Successful",
-  statusCode: 200,
+  httpResponseStatusCode: 200,
   timestamp: "2025-05-20T10:30:00",
   responseTime: 42,
   tpdex: 96,

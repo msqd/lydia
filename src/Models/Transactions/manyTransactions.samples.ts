@@ -56,7 +56,7 @@ export function manyTransactions(count: number, options: ManyTransactionsOptions
     const query = random() < 0.6 ? `?${pick(QUERY_KEYS)}=${Math.floor(random() * 1000)}` : "";
 
     const failed = random() < 0.1;
-    const statusCode = failed ? pick([400, 404, 500, 503]) : pick([200, 200, 200, 201, 204, 301]);
+    const httpResponseStatusCode = failed ? pick([400, 404, 500, 503]) : pick([200, 200, 200, 201, 204, 301]);
     const tags: Record<string, string> = {};
     for (const key of TAG_KEYS) {
       if (random() < 0.5) tags[key] = pick(TAG_VALUES);
@@ -65,15 +65,15 @@ export function manyTransactions(count: number, options: ManyTransactionsOptions
     return {
       id: `tx-${index}`,
       url: `/${segments.join("/")}${query}`,
-      method: pick(METHODS),
+      httpRequestMethod: pick(METHODS),
       status: failed ? "Failed" : "Successful",
-      statusCode,
+      httpResponseStatusCode,
       timestamp: new Date(now.getTime() - Math.floor(random() * SPAN_MS)).toISOString(),
       responseTime: Math.floor(random() * 1500) + 5,
       client: pick(CLIENTS),
       apiName: api.name,
-      userAgent: "Generated/1.0",
-      remoteAddress: `10.0.${Math.floor(random() * 256)}.${Math.floor(random() * 256)}`,
+      userAgentOriginal: "Generated/1.0",
+      networkPeerAddress: `10.0.${Math.floor(random() * 256)}.${Math.floor(random() * 256)}`,
       cacheStatus: pick(CACHE_STATUSES),
       ...(Object.keys(tags).length > 0 ? { tags } : {}),
     };

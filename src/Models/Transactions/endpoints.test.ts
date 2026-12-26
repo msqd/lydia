@@ -7,9 +7,9 @@ import type { Transaction } from "./types";
 const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
   id: "tx-1",
   url: "/api/users",
-  method: "GET",
+  httpRequestMethod: "GET",
   status: "Successful",
-  statusCode: 200,
+  httpResponseStatusCode: 200,
   timestamp: "2025-05-20T10:30:00",
   responseTime: 120,
   client: "Website",

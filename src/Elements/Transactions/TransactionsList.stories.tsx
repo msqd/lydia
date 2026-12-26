@@ -55,8 +55,8 @@ export const Abandoned: Story = {
   args: {
     transactions: [
       finished,
-      { ...abandoned, id: "abandoned", method: "POST", url: "/v1/chat/completions" },
-      { ...abandoned, id: "abandoned-without-code", url: "/api/reports/2026-12", statusCode: undefined },
+      { ...abandoned, id: "abandoned", httpRequestMethod: "POST", url: "/v1/chat/completions" },
+      { ...abandoned, id: "abandoned-without-code", url: "/api/reports/2026-12", httpResponseStatusCode: undefined },
     ],
   },
   play: async ({ canvasElement }) => {
@@ -123,35 +123,35 @@ const longPath =
 
 const stackedRows: Transaction[] = [
   row("profile", {
-    method: "GET",
+    httpRequestMethod: "GET",
     apiName: "users-api",
     url: "/api/users/123/profile",
-    statusCode: 200,
+    httpResponseStatusCode: 200,
     responseTime: 15,
     cacheStatus: "hit",
     timestamp: "2026-12-23T10:30:00Z",
   }),
   row("invoices", {
-    method: "POST",
+    httpRequestMethod: "POST",
     apiName: "billing-api",
     url: longPath,
-    statusCode: 500,
+    httpResponseStatusCode: 500,
     responseTime: 1800,
     timestamp: "2026-12-23T10:28:41Z",
   }),
   row("session", {
-    method: "DELETE",
+    httpRequestMethod: "DELETE",
     apiName: "users-api",
     url: "/api/sessions/current",
-    statusCode: 204,
+    httpResponseStatusCode: 204,
     responseTime: 0,
     timestamp: "2026-12-23T10:27:03Z",
   }),
   row("missing-user", {
-    method: "GET",
+    httpRequestMethod: "GET",
     apiName: "users-api",
     url: "/api/users/999",
-    statusCode: 404,
+    httpResponseStatusCode: 404,
     responseTime: 42,
     timestamp: "2026-12-23T10:25:19Z",
   }),
@@ -324,9 +324,19 @@ export const ColumnsNarrowestRows: Story = {
     ...phoneArgs,
     columnsFrom: {},
     transactions: [
-      row("unbroken", { method: "OPTIONS", apiName: "a".repeat(60), url: `/${"x".repeat(400)}`, statusCode: 511 }),
-      row("no-code", { url: "/api/reports/2026-12", statusCode: undefined, responseTime: undefined }),
-      row("abandoned", { method: "POST", url: "/v1/chat/completions", status: "Abandoned", responseTime: undefined }),
+      row("unbroken", {
+        httpRequestMethod: "OPTIONS",
+        apiName: "a".repeat(60),
+        url: `/${"x".repeat(400)}`,
+        httpResponseStatusCode: 511,
+      }),
+      row("no-code", { url: "/api/reports/2026-12", httpResponseStatusCode: undefined, responseTime: undefined }),
+      row("abandoned", {
+        httpRequestMethod: "POST",
+        url: "/v1/chat/completions",
+        status: "Abandoned",
+        responseTime: undefined,
+      }),
     ],
   },
   decorators: frame(320),

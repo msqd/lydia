@@ -93,15 +93,15 @@ const createTransactionWithContent = (
 ): DetailedTransaction => ({
   id,
   url: `/api/content/${contentType}`,
-  method: "GET",
+  httpRequestMethod: "GET",
   status: "Successful",
-  statusCode: 200,
+  httpResponseStatusCode: 200,
   timestamp: new Date().toISOString(),
   responseTime: Math.floor(Math.random() * 200) + 50,
   client: "Test Client",
   apiName: "content-api",
-  userAgent: "TestClient/1.0",
-  remoteAddress: "127.0.0.1",
+  userAgentOriginal: "TestClient/1.0",
+  networkPeerAddress: "127.0.0.1",
   request: {
     headers: [
       { name: "Accept", value: "*/*" },
@@ -185,7 +185,7 @@ export const XmlResponse: Story = {
     <description>A former architect battles corporate zombies.</description>
   </book>
 </catalog>`,
-      { method: "GET", url: "/api/catalog/books.xml" },
+      { httpRequestMethod: "GET", url: "/api/catalog/books.xml" },
     ),
   },
   parameters: {
@@ -412,7 +412,7 @@ export const BinaryResponse: Story = {
   args: {
     transaction: createTransactionWithContent("tx-binary", "binary", null, BINARY_DATA_URL, {
       url: "/api/files/data.bin",
-      method: "GET",
+      httpRequestMethod: "GET",
       response: {
         headers: [
           { name: "Content-Type", value: "application/octet-stream" },
@@ -443,7 +443,7 @@ export const BinaryResponseExtendedFilename: Story = {
   args: {
     transaction: createTransactionWithContent("tx-binary-extended", "binary", null, "data:text/plain,a,b", {
       url: "/api/files/rates",
-      method: "GET",
+      httpRequestMethod: "GET",
       response: {
         headers: [
           { name: "Content-Type", value: "text/plain" },
@@ -542,9 +542,9 @@ export const ErrorJsonResponse: Story = {
       },
       {
         status: "Failed",
-        statusCode: 401,
+        httpResponseStatusCode: 401,
         url: "/api/auth/login",
-        method: "POST",
+        httpRequestMethod: "POST",
       },
     ),
   },
@@ -573,7 +573,7 @@ export const FormDataResponse: Story = {
       },
       {
         url: "/api/contact/submit",
-        method: "POST",
+        httpRequestMethod: "POST",
         request: {
           headers: [
             { name: "Content-Type", value: "application/x-www-form-urlencoded" },

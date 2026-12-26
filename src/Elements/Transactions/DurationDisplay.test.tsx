@@ -18,9 +18,9 @@ vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
 const transaction: Transaction = {
   id: "tx001",
   url: "/api/users",
-  method: "GET",
+  httpRequestMethod: "GET",
   status: "Successful",
-  statusCode: 200,
+  httpResponseStatusCode: 200,
   timestamp: "2024-03-20T10:30:00Z",
   responseTime: 120,
   client: "Test Client",

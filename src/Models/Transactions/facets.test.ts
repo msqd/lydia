@@ -7,9 +7,9 @@ import type { Transaction } from "./types";
 const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
   id: "tx-1",
   url: "/api/users",
-  method: "GET",
+  httpRequestMethod: "GET",
   status: "Successful",
-  statusCode: 200,
+  httpResponseStatusCode: 200,
   timestamp: "2025-05-20T10:30:00",
   responseTime: 120,
   client: "Website",
@@ -60,7 +60,7 @@ describe("deriveTransactionFacets", () => {
 
   describe("methods", () => {
     it("offers only the methods present", () => {
-      const transactions = [transaction({ method: "GET" }), transaction({ method: "POST" })];
+      const transactions = [transaction({ httpRequestMethod: "GET" }), transaction({ httpRequestMethod: "POST" })];
 
       expect(deriveTransactionFacets(transactions).method).toEqual([
         { name: "GET", label: "GET", count: 1 },
@@ -72,10 +72,10 @@ describe("deriveTransactionFacets", () => {
   describe("status", () => {
     it("offers each class by its digit, labelled 4xx, with the codes seen nested under it", () => {
       const transactions = [
-        transaction({ statusCode: 204 }),
-        transaction({ statusCode: 200 }),
-        transaction({ statusCode: 200 }),
-        transaction({ statusCode: 404 }),
+        transaction({ httpResponseStatusCode: 204 }),
+        transaction({ httpResponseStatusCode: 200 }),
+        transaction({ httpResponseStatusCode: 200 }),
+        transaction({ httpResponseStatusCode: 404 }),
       ];
 
       expect(deriveTransactionFacets(transactions).status).toEqual([
@@ -100,7 +100,9 @@ describe("deriveTransactionFacets", () => {
     });
 
     it("describes each class in words, and its codes not at all", () => {
-      const transactions = [100, 200, 300, 404, 500].map((statusCode) => transaction({ statusCode }));
+      const transactions = [100, 200, 300, 404, 500].map((httpResponseStatusCode) =>
+        transaction({ httpResponseStatusCode }),
+      );
       const status = deriveTransactionFacets(transactions).status ?? [];
 
       expect(status.map((option) => option.description)).toEqual([
@@ -119,16 +121,16 @@ describe("deriveTransactionFacets", () => {
       const succeeded = deriveTransactionFacets([transaction()]).status;
       expect(succeeded?.map((option) => option.name)).not.toContain("failure");
 
-      const failed = deriveTransactionFacets([transaction({ status: "Failed", statusCode: 0 })]).status;
+      const failed = deriveTransactionFacets([transaction({ status: "Failed", httpResponseStatusCode: 0 })]).status;
       expect(failed).toContainEqual({ name: "failure", label: "Failure", count: 1 });
       expect(failed?.find((option) => option.name === "failure")).not.toHaveProperty("under");
     });
 
     it("keeps the groups in code order rather than by count", () => {
       const transactions = [
-        transaction({ statusCode: 500 }),
-        transaction({ statusCode: 500 }),
-        transaction({ statusCode: 200 }),
+        transaction({ httpResponseStatusCode: 500 }),
+        transaction({ httpResponseStatusCode: 500 }),
+        transaction({ httpResponseStatusCode: 200 }),
       ];
 
       expect(deriveTransactionFacets(transactions).status?.map((option) => option.name)).toEqual(["2", "5"]);
@@ -262,17 +264,35 @@ describe("the vocabulary and the filter agree", () => {
   // its legacy `cached` fallback. If those ever drift, a facet offers a value the filter cannot
   // match, or accepts one the facet never offers, and nothing throws. This is the guard.
   const varied: Transaction[] = [
-    transaction({ id: "a", url: "/api/users", method: "GET", statusCode: 200, cacheStatus: "hit" }),
-    transaction({ id: "b", url: "/api/orders", method: "POST", statusCode: 201, cached: true }),
-    transaction({ id: "c", url: "/api/orders", method: "DELETE", statusCode: 404 }),
-    transaction({ id: "d", url: "/api/pay", method: "PROPFIND", statusCode: 503, cacheStatus: "bypass" }),
-    transaction({ id: "e", url: "/api/pay", method: "GET", statusCode: 0, status: "Failed" }),
-    transaction({ id: "f", url: "/api/tagged", method: "PATCH", statusCode: 302, tags: { domain: "user" } }),
+    transaction({
+      id: "a",
+      url: "/api/users",
+      httpRequestMethod: "GET",
+      httpResponseStatusCode: 200,
+      cacheStatus: "hit",
+    }),
+    transaction({ id: "b", url: "/api/orders", httpRequestMethod: "POST", httpResponseStatusCode: 201, cached: true }),
+    transaction({ id: "c", url: "/api/orders", httpRequestMethod: "DELETE", httpResponseStatusCode: 404 }),
+    transaction({
+      id: "d",
+      url: "/api/pay",
+      httpRequestMethod: "PROPFIND",
+      httpResponseStatusCode: 503,
+      cacheStatus: "bypass",
+    }),
+    transaction({ id: "e", url: "/api/pay", httpRequestMethod: "GET", httpResponseStatusCode: 0, status: "Failed" }),
+    transaction({
+      id: "f",
+      url: "/api/tagged",
+      httpRequestMethod: "PATCH",
+      httpResponseStatusCode: 302,
+      tags: { domain: "user" },
+    }),
     transaction({
       id: "g",
       url: "/api/tagged",
-      method: "GET",
-      statusCode: 204,
+      httpRequestMethod: "GET",
+      httpResponseStatusCode: 204,
       tags: { domain: "user", tier: "free" },
     }),
   ];
@@ -332,7 +352,7 @@ describe("the vocabulary and the filter agree", () => {
 
   it("counts a failed transaction under its code group as well as under failure", () => {
     // A 503 that failed is both a 5xx response and a failure, and both facet values must find it.
-    const failed503 = [transaction({ id: "x", statusCode: 503, status: "Failed" })];
+    const failed503 = [transaction({ id: "x", httpResponseStatusCode: 503, status: "Failed" })];
 
     expect(filterTransactions(failed503, { filters: { status: ["5"] } })).toHaveLength(1);
     expect(filterTransactions(failed503, { filters: { status: ["503"] } })).toHaveLength(1);
@@ -351,12 +371,12 @@ describe("the vocabulary and the filter agree", () => {
 });
 
 describe("deriveTransactionFacets, a transaction with no status code", () => {
-  it.each([undefined, null])("offers no status class or code for %s", (statusCode) => {
-    expect(deriveTransactionFacets([transaction({ statusCode })]).status).toEqual([]);
+  it.each([undefined, null])("offers no status class or code for %s", (httpResponseStatusCode) => {
+    expect(deriveTransactionFacets([transaction({ httpResponseStatusCode })]).status).toEqual([]);
   });
 
   it("still counts it as a failure", () => {
-    const failed = transaction({ statusCode: null, status: "Failed" });
+    const failed = transaction({ httpResponseStatusCode: null, status: "Failed" });
 
     expect(deriveTransactionFacets([failed]).status).toEqual([{ name: "failure", label: "Failure", count: 1 }]);
   });
@@ -366,11 +386,11 @@ describe("deriveTransactionFacets over odd optional fields", () => {
   const facetsOf = (overrides: Record<string, unknown>) =>
     deriveTransactionFacets([transaction(overrides as Partial<Transaction>)]);
 
-  it.each(NOT_NUMBERS)("offers no class nor code for a status code of %s", (_label, statusCode) => {
-    expect(facetsOf({ statusCode }).status).toEqual([]);
+  it.each(NOT_NUMBERS)("offers no class nor code for a status code of %s", (_label, httpResponseStatusCode) => {
+    expect(facetsOf({ httpResponseStatusCode }).status).toEqual([]);
   });
 
   it.each(NOT_TEXTS)("offers no Failure for a status of %s", (_label, status) => {
-    expect(facetsOf({ status, statusCode: null }).status).toEqual([]);
+    expect(facetsOf({ status, httpResponseStatusCode: null }).status).toEqual([]);
   });
 });
