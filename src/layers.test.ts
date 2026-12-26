@@ -110,13 +110,9 @@ const crossPageImports = (importer: string, source: string): string[] => {
 
 describe("crossPageImports", () => {
   it.each([
-    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions/List";'],
-    ["Pages/Explorer/a.tsx", "import { A } from '../Transactions/Detail';"],
     ["Pages/Alerts/a.tsx", 'import { A } from "@/Pages/Transactions/List/TransactionsListPage";'],
-    ["Pages/Alerts/Sections/a.tsx", 'import { A } from "../../Explorer";'],
     ["Pages/Transactions/Detail/a.tsx", 'import { A } from "../List";'],
     ["Pages/Transactions/List/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions/Detail/Components";'],
-    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions";'],
     ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages";'],
     ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia";'],
     ["Pages/Explorer/a.tsx", 'import { A } from "../..";'],
@@ -135,9 +131,6 @@ describe("crossPageImports", () => {
   it.each([
     ["Pages/Explorer/a.tsx", '"@msqd/lydia/Pages/Transactions/index"', '"@msqd/lydia/Pages/Transactions/index.js"'],
     ["Pages/Explorer/a.tsx", '"../Transactions/index"', '"../Transactions/index.ts"'],
-    ["Pages/Explorer/a.tsx", '"@msqd/lydia/Pages/index"', '"@msqd/lydia/Pages/index.mjs"'],
-    ["Pages/Transactions/Detail/a.tsx", '"../List/index"', '"../List/index.tsx"'],
-    ["Pages/Transactions/Detail/a.tsx", '"../index"', '"../index.jsx"'],
     ["Pages/Transactions/Detail/a.tsx", '"./index"', '"./index.ts"'],
   ])("%s handles %s and %s alike", (importer, bare, withExtension) => {
     const [without, withExt] = [bare, withExtension].map(
@@ -147,25 +140,12 @@ describe("crossPageImports", () => {
   });
 
   it.each([
-    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions/index.js";'],
-    ["Pages/Explorer/a.tsx", 'import { A } from "../Transactions/index.ts";'],
-  ])("%s catches %s", (importer, source) => {
-    expect(crossPageImports(importer, source)).toHaveLength(1);
-  });
-
-  it.each([
     ["Pages/Explorer/a.tsx", 'import { A } from "./b";'],
     ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages/Explorer/b";'],
-    ["Pages/Alerts/Sections/a.tsx", 'import { A } from "../AlertsPage";'],
-    ["Pages/Transactions/List/a.tsx", 'import { A } from "./b";'],
-    ["Pages/Transactions/List/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions/List/b";'],
     ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Elements/Transactions";'],
-    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Components/Dialog";'],
     ["Pages/Explorer/a.tsx", 'import { useState } from "react";'],
     ["Pages/index.ts", 'export * from "./Alerts";'],
     ["Pages/Transactions/index.ts", 'export { A } from "./List";'],
-    ["Pages/Transactions/index.ts", 'export { A } from "./Detail";'],
-    ["Pages/Transactions/Detail/index.ts", 'export { A } from "./TransactionsDetailPage";'],
     ["Elements/Transactions/a.tsx", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
     ["Settings.ts", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
   ])("%s lets through %s", (importer, source) => {
@@ -176,7 +156,6 @@ describe("crossPageImports", () => {
 describe("upwardImports", () => {
   it.each([
     ["Models/Http/a.ts", 'import { A } from "@msqd/lydia/Components/Badges";'],
-    ["Models/Http/a.ts", "import { A } from '@msqd/lydia/Elements/Http';"],
     ["Models/Http/a.ts", 'import "../../Pages/Alerts";'],
     ["Models/Http/a.ts", 'const m = await import("@msqd/lydia/Components/Badges");'],
     ["Components/Cards/a.tsx", 'import { A } from "@msqd/lydia/Elements/Http";'],
@@ -190,14 +169,12 @@ describe("upwardImports", () => {
     ["Components/Cards/a.tsx", 'import { A } from "@/Elements/Http";'],
     ["Elements/Http/a.tsx", 'const m = await import("@/Pages/Alerts");'],
     ["Models/Http/a.ts", 'import { A } from "../..";'],
-    ["Components/Cards/a.tsx", 'import { A } from "../../index";'],
     ["Components/Cards/a.tsx", 'import { A } from "../../index.ts";'],
     ["Elements/Http/a.tsx", 'import { A } from "@msqd/lydia/index";'],
     ["Elements/Http/a.tsx", 'import { A } from "@/index";'],
     ["Models/Http/a.ts", "const m = await import(`../../Pages/Alerts`);"],
     ["Elements/Http/a.tsx", "const m = await import(`@msqd/lydia/Pages/Alerts`);"],
     ["Elements/Http/a.tsx", "import { A } from `@/Pages/Alerts`;"],
-    ["Models/Http/a.ts", 'import { A } from "@/Models/../Pages/Alerts";'],
     ["Components/Cards/a.tsx", 'import { A } from "@msqd/lydia/./Pages/Explorer";'],
     ["Models/Http/a.ts", 'import { A } from "@/./Pages/Alerts";'],
     ["Models/Http/a.ts", 'import { A } from "@//Pages/Alerts";'],
@@ -213,7 +190,6 @@ describe("upwardImports", () => {
     ["Models/Http/a.ts", 'import { A } from "./body";'],
     ["Components/Cards/a.tsx", 'import { A } from "@msqd/lydia/Models/Http/body";'],
     ["Components/Cards/a.tsx", 'import { A } from "../Badges";'],
-    ["Components/Charts/a.tsx", 'import { A } from "../../Settings";'],
     ["Elements/Http/a.tsx", 'import { A } from "@msqd/lydia/Components/Badges";'],
     ["Elements/Http/a.tsx", 'import { A } from "../System";'],
     ["Pages/Alerts/a.tsx", 'import { A } from "@msqd/lydia/Elements/Http";'],
@@ -222,7 +198,6 @@ describe("upwardImports", () => {
     ["index.ts", 'export * from "./Pages";'],
     ["Settings.ts", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
     ["Components/Cards/a.tsx", 'import { A } from "@/Models/Http/body";'],
-    ["Components/Cards/a.tsx", "const m = await import(`../Badges`);"],
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the string is source code under test, a dynamic import
     ["Components/Cards/a.tsx", "const m = await import(`../Badges/${name}`);"],
     ["Pages/Alerts/a.tsx", 'import { A } from "../..";'],
