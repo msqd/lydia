@@ -33,6 +33,33 @@ describe("tagPairsOf", () => {
   it.fails("tells a key holding `=` from a value holding `=`", () => {
     expect(pairsOf({ "a=b": "c" })).not.toEqual(pairsOf({ a: "b=c" }));
   });
+
+  it.each([
+    ["a string", "prod", ["a=prod"]],
+    ["a blank string", "", ["a="]],
+    ["whitespace", " ", ["a= "]],
+    ["zero", 0, ["a=0"]],
+    ["a number", -1.5, ["a=-1.5"]],
+    ["true", true, ["a=true"]],
+    ["false", false, ["a=false"]],
+  ])("reads %s as its text", (_label, value, pairs) => {
+    expect(pairsOf({ a: value } as unknown as Record<string, string>)).toEqual(pairs);
+  });
+
+  it.each([
+    ["null", null],
+    ["undefined", undefined],
+    ["an object", { b: "c" }],
+    ["an object with no text form", { toString: null, valueOf: null }],
+    ["an array", ["prod"]],
+    ["an empty array", []],
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["-Infinity", Number.NEGATIVE_INFINITY],
+    ["a bigint", 1n],
+  ])("leaves out the tag whose value is %s", (_label, value) => {
+    expect(pairsOf({ a: value } as unknown as Record<string, string>)).toEqual([]);
+  });
 });
 
 describe("parseStatusSelection", () => {

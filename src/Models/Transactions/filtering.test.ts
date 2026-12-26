@@ -519,6 +519,10 @@ describe("filterTransactions", () => {
       ["one tag", { env: "prod" }, "env=prod", ["tx-1"]],
       ["a string", "ab", "0=a", []],
       ["an array", ["env=prod"], "0=env=prod", []],
+      ["a blank value", { env: "" }, "env=", ["tx-1"]],
+      ["a number value", { env: 2 }, "env=2", ["tx-1"]],
+      ["a null value", { env: null }, "env=null", []],
+      ["an object value", { a: {} }, "a=[object Object]", []],
     ])("reads the tags, %s, in the filter and the search", (_label, tags, pair, matches) => {
       const tagged = [transaction({ tags: tags as Record<string, string> })];
 
