@@ -224,3 +224,4 @@ data is never told its filters are at fault.
   for one; `failure`, which is the transaction's own status, still matches it.
 - **`tags`** are matched as `key=value` pairs, and offered the same way. `domain=user` is
   unambiguous where a bare `user` would conflate two keys that happen to share a value.
+  A tag whose value is not a string, a finite number or a boolean is neither offered nor matched.

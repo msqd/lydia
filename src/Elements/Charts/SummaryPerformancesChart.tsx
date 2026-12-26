@@ -1,3 +1,4 @@
+import { useResizedChart } from "@msqd/lydia/Components/Charts/Hooks/useResizedChart";
 import { useThemeColor, useThemeColors } from "@msqd/lydia/Components/Charts/Hooks/useThemeColors";
 import { escapeTooltipHtml } from "@msqd/lydia/Components/Charts/Utils/escapeTooltipHtml";
 import { ReactEChartsCore } from "@msqd/lydia/Components/Charts/Utils/ReactEChartsCore";
@@ -16,6 +17,8 @@ echarts.use([LineChart, CanvasRenderer, GridComponent, TooltipComponent, VisualM
 
 const tpdexTokens = Object.fromEntries(tpdexScale.map(({ label, token }) => [label, token]));
 
+const chartHeight = 240;
+
 export interface SummaryPerformancesChartProps {
   data: { value: number; datetime: string }[];
 }
@@ -31,6 +34,7 @@ const tooltipFormatter = (params: DefaultLabelFormatterCallbackParams[]) => {
 };
 
 export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps) => {
+  const { containerRef, chartRef } = useResizedChart();
   const colors = useThemeColors(tpdexTokens);
   const outOfRangeColor = useThemeColor("--color-chart-out-of-range");
 
@@ -108,12 +112,16 @@ export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps
   );
 
   return (
-    <ReactEChartsCore
-      echarts={echarts}
-      option={echartOptions}
-      notMerge={true}
-      lazyUpdate={true}
-      opts={{ height: 240, width: "auto" }}
-    />
+    <div ref={containerRef} style={{ width: "100%" }}>
+      <ReactEChartsCore
+        ref={chartRef}
+        autoResize={false}
+        echarts={echarts}
+        option={echartOptions}
+        notMerge={true}
+        lazyUpdate={true}
+        opts={{ height: chartHeight, width: "auto" }}
+      />
+    </div>
   );
 };

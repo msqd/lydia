@@ -94,17 +94,12 @@ describe("useChartDimensions", () => {
     expect(disconnect).toHaveBeenCalled();
   });
 
-  it("should handle window resize events", () => {
+  it("does not listen to the window", () => {
     const addEventListenerSpy = vi.spyOn(window, "addEventListener");
-    const removeEventListenerSpy = vi.spyOn(window, "removeEventListener");
 
-    const { unmount } = renderHook(() => useChartDimensions());
+    renderHook(() => useChartDimensions());
 
-    expect(addEventListenerSpy).toHaveBeenCalledWith("resize", expect.any(Function));
-
-    unmount();
-
-    expect(removeEventListenerSpy).toHaveBeenCalledWith("resize", expect.any(Function));
+    expect(addEventListenerSpy).not.toHaveBeenCalledWith("resize", expect.anything());
   });
 
   it("should use custom debounce timing", () => {
@@ -157,41 +152,6 @@ describe("useChartDimensions", () => {
     expect(result.current.dimensions.chartAreaHeight).toBe(310); // 300 - (-2) - (-8) = 310
   });
 
-  it("should update dimensions when container size changes", () => {
-    const mockObserve = vi.fn();
-    const mockDisconnect = vi.fn();
-
-    mockResizeObserver.mockReturnValue({
-      observe: mockObserve,
-      disconnect: mockDisconnect,
-      unobserve: vi.fn(),
-    });
-
-    const { result } = renderHook(() => useChartDimensions());
-
-    // Mock container element with initial size
-    const mockElement = {
-      offsetWidth: 800,
-      offsetHeight: 400,
-    };
-
-    act(() => {
-      (result.current.containerRef as any).current = mockElement;
-    });
-
-    // Simulate resize
-    act(() => {
-      mockElement.offsetWidth = 1000;
-      mockElement.offsetHeight = 500;
-      // Trigger resize through window event instead
-      window.dispatchEvent(new Event("resize"));
-    });
-
-    // Dimensions should be calculated based on mock element
-    expect(result.current.dimensions.containerWidth).toBeDefined();
-    expect(result.current.dimensions.containerHeight).toBeDefined();
-  });
-
   it("should maintain aspect ratio calculations", () => {
     const { result } = renderHook(() =>
       useChartDimensions({
@@ -208,37 +168,70 @@ describe("useChartDimensions", () => {
     expect(chartAreaWidth / chartAreaHeight).toBeCloseTo(2, 1); // Maintain ~2:1 ratio
   });
 
-  it("should handle multiple rapid resize events with debouncing", () => {
+  it("measures the container once, debounceMs after the last of several resizes", () => {
     vi.useFakeTimers();
-
-    const { result } = renderHook(() =>
-      useChartDimensions({
-        debounceMs: 100,
-      }),
+    const size = { width: 600 };
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => size.width);
+    let notify = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
     );
-
-    const mockElement = {
-      offsetWidth: 600,
-      offsetHeight: 300,
+    const widths: number[] = [];
+    const Chart = () => {
+      const { containerRef, dimensions } = useChartDimensions({ debounceMs: 100 });
+      widths.push(dimensions.containerWidth);
+      return createElement("div", { ref: containerRef });
     };
+    render(createElement(Chart));
+
+    size.width = 800;
+    act(() => {
+      notify();
+      vi.advanceTimersByTime(50);
+      notify();
+      vi.advanceTimersByTime(99);
+    });
+    expect(widths.at(-1)).toBe(600);
 
     act(() => {
-      (result.current.containerRef as any).current = mockElement;
+      vi.advanceTimersByTime(1);
+    });
+    expect(widths.at(-1)).toBe(800);
+
+    vi.useRealTimers();
+  });
+
+  it("drops a pending measure when unmounted, even if its container stays", () => {
+    vi.useFakeTimers();
+    const measure = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(600);
+    let notify = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const container = document.createElement("div");
+    const { unmount } = renderHook(() => {
+      useChartDimensions({ debounceMs: 100 }).containerRef.current = container;
     });
 
-    // Simulate multiple rapid resize events
-    act(() => {
-      window.dispatchEvent(new Event("resize"));
-      window.dispatchEvent(new Event("resize"));
-      window.dispatchEvent(new Event("resize"));
-    });
-
-    // Fast forward past debounce time
-    act(() => {
-      vi.advanceTimersByTime(150);
-    });
-
-    expect(result.current.dimensions).toBeDefined();
+    notify();
+    measure.mockClear();
+    unmount();
+    vi.advanceTimersByTime(500);
+    expect(measure).not.toHaveBeenCalled();
 
     vi.useRealTimers();
   });

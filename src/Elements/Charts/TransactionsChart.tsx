@@ -1,4 +1,4 @@
-import { useChartDimensions } from "@msqd/lydia/Components/Charts/Hooks/useChartDimensions";
+import { useResizedChart } from "@msqd/lydia/Components/Charts/Hooks/useResizedChart";
 import { useThemeColor, useThemeColors } from "@msqd/lydia/Components/Charts/Hooks/useThemeColors";
 import { ChartBarCalculator } from "@msqd/lydia/Components/Charts/Utils/ChartBarCalculator";
 import { chartColorTokens } from "@msqd/lydia/Components/Charts/Utils/ChartColors";
@@ -49,7 +49,7 @@ const labelOption = {
 };
 
 export const TransactionsChart = ({ data, timeRange, utcDays }: TransactionsChartProps) => {
-  const { containerRef, dimensions } = useChartDimensions({
+  const { containerRef, chartRef, dimensions } = useResizedChart({
     defaultWidth: 600,
     defaultHeight: 300,
     padding: { left: 40, right: 40, top: 20, bottom: 40 },
@@ -120,6 +120,8 @@ export const TransactionsChart = ({ data, timeRange, utcDays }: TransactionsChar
   return (
     <div ref={containerRef} style={{ width: "100%" }}>
       <ReactEChartsCore
+        ref={chartRef}
+        autoResize={false}
         echarts={echarts}
         option={echartOptions}
         notMerge={true}

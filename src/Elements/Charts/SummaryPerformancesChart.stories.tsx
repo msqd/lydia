@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expectHeightKept, inSummaryCard } from "../../Components/Charts/summaryChartResize.test-utils";
 import { SummaryPerformancesChart } from "./SummaryPerformancesChart";
 
 const meta: Meta<typeof SummaryPerformancesChart> = {
@@ -147,4 +148,11 @@ export const NoData: Story = {
   args: {
     data: [],
   },
+};
+
+/** The card resizes and the chart follows its width, keeping its height. */
+export const ResizedCard: Story = {
+  args: Default.args,
+  decorators: [inSummaryCard],
+  play: expectHeightKept,
 };

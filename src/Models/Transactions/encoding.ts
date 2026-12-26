@@ -100,12 +100,20 @@ export const effectiveCacheStatus = (
   return transaction.cached ? "hit" : "miss";
 };
 
+const hasTagText = (value: unknown) =>
+  typeof value === "string" || typeof value === "boolean" || Number.isFinite(value);
+
 /**
  * The tags a transaction carries, as entries. Consumer data: anything but an object, `null` and an array included,
- * reads as no tags rather than as keys made up from its indexes.
+ * reads as no tags rather than as keys made up from its indexes. A tag whose value is not a string, a finite number
+ * or a boolean is left out.
  */
 export const tagEntriesOf = (tags: Transaction["tags"] | null): [string, string][] =>
-  typeof tags === "object" && tags !== null && !Array.isArray(tags) ? Object.entries(tags) : [];
+  typeof tags === "object" && tags !== null && !Array.isArray(tags)
+    ? Object.entries(tags).flatMap<[string, string]>(([key, value]) =>
+        hasTagText(value) ? [[key, String(value)]] : [],
+      )
+    : [];
 
 /** Tags as `key=value` pairs: the key carries the meaning, so a bare value would conflate keys. */
 export const tagPairsOf = (transaction: Transaction): string[] =>

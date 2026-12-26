@@ -158,6 +158,26 @@ describe("TransactionMetadata", () => {
     expect(screen.getByText("x-harp-team=payments")).toBeInTheDocument();
   });
 
+  it("renders any JSON value in a tag, and leaves out those with no text", () => {
+    const tags = JSON.parse(
+      '{"text":"prod","blank":"","count":0,"flag":false,"none":null,"object":{"toString":null},"nested":{"a":[{}]},"list":[{"b":1}],"empty":[]}',
+    );
+
+    customRender(
+      <ToastProvider>
+        <TransactionMetadata transaction={mockTransaction} tags={tags} defaultOpen={true} />
+      </ToastProvider>,
+    );
+
+    const badges = screen.getByText("Tags").nextElementSibling as HTMLElement;
+    expect([...badges.children].map((badge) => badge.textContent)).toEqual([
+      "text=prod",
+      "blank=",
+      "count=0",
+      "flag=false",
+    ]);
+  });
+
   it("shows API name when present", () => {
     customRender(
       <ToastProvider>
