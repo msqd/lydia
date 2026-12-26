@@ -71,16 +71,14 @@ export function useClientSideTransactions(
   const [search, setSearch] = useState(initialSearch);
   // The page is one node's: compared by the API and path, which name it, as `selectedPath` may be a new object.
   const node = selectedPath ? JSON.stringify([selectedPath.apiName, selectedPath.segments]) : null;
-  const [paging, setPaging] = useState({ node, page: 1 });
+  const [requested, setPage] = useState(1);
+  const [pageNode, setPageNode] = useState(node);
   // Reset while rendering, not in an effect: no render returns the previous node's page for the new one.
-  if (paging.node !== node) setPaging({ node, page: 1 });
-  const page = paging.node === node ? paging.page : 1;
-  // The same page keeps the state, so that setting it again does not render again.
-  const setPage = useCallback(
-    (next: number) =>
-      setPaging((previous) => (Object.is(previous.page, next) ? previous : { ...previous, page: next })),
-    [],
-  );
+  if (pageNode !== node) {
+    setPageNode(node);
+    setPage(1);
+  }
+  const page = pageNode === node ? requested : 1;
 
   const underPath = useMemo(
     () =>
@@ -104,27 +102,21 @@ export function useClientSideTransactions(
   const requestedPage = Number.isFinite(page) ? page : 1;
   const currentPage = Math.max(1, Math.min(requestedPage, pageCount));
 
-  const onFiltersChange = useCallback<FilterChangeHandler>(
-    (name, value) => {
-      setFilters((previous) => ({ ...previous, [name]: value }));
-      setPage(1);
-    },
-    [setPage],
-  );
+  const onFiltersChange = useCallback<FilterChangeHandler>((name, value) => {
+    setFilters((previous) => ({ ...previous, [name]: value }));
+    setPage(1);
+  }, []);
 
   const onResetFilters = useCallback(() => {
     setFilters({});
     setSearch("");
     setPage(1);
-  }, [setPage]);
+  }, []);
 
-  const onSearchChange = useCallback(
-    (term: string) => {
-      setSearch(term);
-      setPage(1);
-    },
-    [setPage],
-  );
+  const onSearchChange = useCallback((term: string) => {
+    setSearch(term);
+    setPage(1);
+  }, []);
 
   return {
     transactions: matching.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),

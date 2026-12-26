@@ -1,3 +1,4 @@
+import type { Filters } from "@msqd/lydia/Models/Filters";
 import { groupIds, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { act, renderHook } from "@testing-library/react";
@@ -300,36 +301,83 @@ describe("useClientSideTransactions on a change of node", () => {
   });
 });
 
-describe("useClientSideTransactions called from an effect that depends on its result", () => {
-  /** Calls a setter after every commit: the effect's dependency is new on each render. */
-  const calledOnEachRender = (call: (list: ReturnType<typeof useClientSideTransactions>) => void) =>
-    renderHook(() => {
+describe("useClientSideTransactions, its setters called alone and in pairs", () => {
+  type List = ReturnType<typeof useClientSideTransactions>;
+  const setters = {
+    page2: (list: List) => list.onPageChange(2),
+    page3: (list: List) => list.onPageChange(3),
+    pageNaN: (list: List) => list.onPageChange(Number.NaN),
+    users: (list: List) => list.onSearchChange("users"),
+    api: (list: List) => list.onSearchChange("api"),
+    filter: (list: List) => list.onFiltersChange("method", ["GET"]),
+    reset: (list: List) => list.onResetFilters(),
+  };
+  type Setter = keyof typeof setters;
+  const GET = { method: ["GET"] };
+
+  /** The hook, its number of renders, and `call` run after every commit when `inEffect`: its result is always new. */
+  const counted = (names: Setter[], inEffect: boolean) => {
+    let renders = 0;
+    const call = (list: List) => {
+      for (const name of names) setters[name](list);
+    };
+    const hook = renderHook(() => {
+      renders++;
       const list = useClientSideTransactions(manyTransactions, { itemsPerPage: 10 });
-      useLayoutEffect(() => call(list), [list]);
+      useLayoutEffect(() => {
+        if (inEffect) call(list);
+      }, [list]);
       return list;
     });
+    const state = () => {
+      const { page, search, filters } = hook.result.current;
+      return { page, search, filters, renders };
+    };
+    return { state, callInEvent: () => act(() => call(hook.result.current)) };
+  };
 
-  it.each([2, Number.NaN])("settles when onPageChange is given the page it has: %s", (page) => {
-    const { result } = calledOnEachRender((list) => list.onPageChange(page));
+  // A filter change or a reset builds new filters on each call, so an effect that makes one never settles.
+  const cases: [Setter[], page: number, search: string, filters: Filters, inEffect: "settles" | "loops"][] = [
+    [["page2"], 2, "", {}, "settles"],
+    [["pageNaN"], 1, "", {}, "settles"],
+    [["users"], 1, "users", {}, "settles"],
+    [["filter"], 1, "", GET, "loops"],
+    [["reset"], 1, "", {}, "loops"],
+    [["page2", "page2"], 2, "", {}, "settles"],
+    [["page2", "page3"], 3, "", {}, "settles"],
+    [["page2", "users"], 1, "users", {}, "settles"],
+    [["page2", "filter"], 1, "", GET, "loops"],
+    [["page2", "reset"], 1, "", {}, "loops"],
+    [["users", "page2"], 2, "users", {}, "settles"],
+    [["users", "users"], 1, "users", {}, "settles"],
+    [["users", "api"], 1, "api", {}, "settles"],
+    [["users", "filter"], 1, "users", GET, "loops"],
+    [["users", "reset"], 1, "", {}, "loops"],
+    [["filter", "page2"], 2, "", GET, "loops"],
+    [["filter", "users"], 1, "users", GET, "loops"],
+    [["filter", "filter"], 1, "", GET, "loops"],
+    [["filter", "reset"], 1, "", {}, "loops"],
+    [["reset", "page2"], 2, "", {}, "loops"],
+    [["reset", "users"], 1, "users", {}, "loops"],
+    [["reset", "filter"], 1, "", GET, "loops"],
+    [["reset", "reset"], 1, "", {}, "loops"],
+  ];
 
-    expect(result.current.page).toBe(Number.isNaN(page) ? 1 : page);
+  it.each(cases)("%j from an event", (names, page, search, filters) => {
+    const { state, callInEvent } = counted(names, false);
+
+    callInEvent();
+    expect(state()).toEqual({ page, search, filters, renders: 2 });
+
+    callInEvent();
+    expect(state()).toEqual({ page, search, filters, renders: 3 });
   });
 
-  it("settles when onSearchChange is given the search it has", () => {
-    const { result } = calledOnEachRender((list) => list.onSearchChange("users"));
-
-    expect(result.current.search).toBe("users");
-    expect(result.current.total).toBe(25);
+  it.each(cases)("%j from an effect that depends on the result", (names, page, search, filters, inEffect) => {
+    if (inEffect === "loops") {
+      expect(() => counted(names, true)).toThrow("Maximum update depth exceeded");
+      return;
+    }
+    expect(counted(names, true).state()).toEqual({ page, search, filters, renders: 3 });
   });
-
-  // Each call builds new filters, so these two never settle: that is how the hook has always behaved.
-  it.each([
-    ["onFiltersChange", (list) => list.onFiltersChange("method", ["GET"])],
-    ["onResetFilters", (list) => list.onResetFilters()],
-  ] satisfies [string, Parameters<typeof calledOnEachRender>[0]][])(
-    "renders again for every call of %s",
-    (_name, call) => {
-      expect(() => calledOnEachRender(call)).toThrow("Maximum update depth exceeded");
-    },
-  );
 });
