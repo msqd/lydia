@@ -1,6 +1,7 @@
 import { groupIds, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { act, renderHook } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { describe, expect, it } from "vitest";
 import { useClientSideTransactions } from "./useClientSideTransactions";
 
@@ -297,4 +298,38 @@ describe("useClientSideTransactions on a change of node", () => {
     expect(returned.length).toBeGreaterThan(0);
     for (const list of returned) expect(list).toEqual({ page: 1, ids: ["a-orders-0", "a-orders-1"] });
   });
+});
+
+describe("useClientSideTransactions called from an effect that depends on its result", () => {
+  /** Calls a setter after every commit: the effect's dependency is new on each render. */
+  const calledOnEachRender = (call: (list: ReturnType<typeof useClientSideTransactions>) => void) =>
+    renderHook(() => {
+      const list = useClientSideTransactions(manyTransactions, { itemsPerPage: 10 });
+      useLayoutEffect(() => call(list), [list]);
+      return list;
+    });
+
+  it.each([2, Number.NaN])("settles when onPageChange is given the page it has: %s", (page) => {
+    const { result } = calledOnEachRender((list) => list.onPageChange(page));
+
+    expect(result.current.page).toBe(Number.isNaN(page) ? 1 : page);
+  });
+
+  it("settles when onSearchChange is given the search it has", () => {
+    const { result } = calledOnEachRender((list) => list.onSearchChange("users"));
+
+    expect(result.current.search).toBe("users");
+    expect(result.current.total).toBe(25);
+  });
+
+  // Each call builds new filters, so these two never settle: that is how the hook has always behaved.
+  it.each([
+    ["onFiltersChange", (list) => list.onFiltersChange("method", ["GET"])],
+    ["onResetFilters", (list) => list.onResetFilters()],
+  ] satisfies [string, Parameters<typeof calledOnEachRender>[0]][])(
+    "renders again for every call of %s",
+    (_name, call) => {
+      expect(() => calledOnEachRender(call)).toThrow("Maximum update depth exceeded");
+    },
+  );
 });

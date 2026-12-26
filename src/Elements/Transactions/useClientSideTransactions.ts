@@ -75,7 +75,12 @@ export function useClientSideTransactions(
   // Reset while rendering, not in an effect: no render returns the previous node's page for the new one.
   if (paging.node !== node) setPaging({ node, page: 1 });
   const page = paging.node === node ? paging.page : 1;
-  const setPage = useCallback((next: number) => setPaging((previous) => ({ ...previous, page: next })), []);
+  // The same page keeps the state, so that setting it again does not render again.
+  const setPage = useCallback(
+    (next: number) =>
+      setPaging((previous) => (Object.is(previous.page, next) ? previous : { ...previous, page: next })),
+    [],
+  );
 
   const underPath = useMemo(
     () =>
