@@ -153,5 +153,12 @@ export type MutableHeaders = Conforms<HttpMessage, Headers, Rest>;
 // @ts-expect-error `headers` is a mutable array
 export type ReadonlyHeaders = Conforms<HttpMessage, { headers: readonly HttpHeader[] }, Rest>;
 
-// Limit: with an index signature, every name counts as given.
-export type IndexSignature = Conforms<Transaction, Minimal & { [key: string]: unknown }>;
+// Limit: with an index signature, a missing or misnamed optional field passes.
+type Open = { [key: string]: unknown };
+export type IndexSignature = Conforms<Transaction, Minimal & Open>;
+export type IndexSignatureOldName = Conforms<Transaction, Minimal & { statusCode: number } & Open>;
+// A required field and the type of a declared one are still checked.
+// @ts-expect-error `id` is missing
+export type IndexSignatureWithoutId = Conforms<Transaction, Omit<Minimal, "id"> & Open>;
+// @ts-expect-error `client` is a string
+export type IndexSignatureWrongType = Conforms<Transaction, Minimal & { client: number } & Open>;
