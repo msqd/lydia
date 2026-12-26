@@ -478,3 +478,75 @@ describe("CircuitBreakerStatus closed rendering", () => {
     });
   });
 });
+
+describe("CircuitBreakerStatus without a failure rate", () => {
+  const breaker = (rest: Record<string, unknown>, status = "half-open") =>
+    ({ status, ...rest }) as CircuitBreakerStatusProps["circuitBreaker"];
+
+  const noRates: Array<[string, Record<string, unknown>]> = [
+    ["missing", {}],
+    ["undefined", { failureRate: undefined }],
+    ["null", { failureRate: null }],
+    ["NaN", { failureRate: Number.NaN }],
+    ["Infinity", { failureRate: Number.POSITIVE_INFINITY }],
+    ["-Infinity", { failureRate: Number.NEGATIVE_INFINITY }],
+    ["an empty text", { failureRate: "" }],
+    ["a blank text", { failureRate: "  " }],
+    ["a numeric text", { failureRate: "12.5" }],
+    ["another text", { failureRate: "n/a" }],
+    ["true", { failureRate: true }],
+    ["false", { failureRate: false }],
+    ["an object", { failureRate: {} }],
+    ["an empty array", { failureRate: [] }],
+    ["an array of one number", { failureRate: [12.5] }],
+  ];
+
+  it.each(noRates)("names the state in the compact badge when the rate is %s", (_name, rest) => {
+    const { container } = render(<CircuitBreakerStatus circuitBreaker={breaker(rest)} compact />);
+
+    expect(container).toHaveTextContent(/^◐Half-Open$/);
+    expect(screen.getByText("Half-Open")).not.toHaveClass("truncate");
+  });
+
+  it.each(noRates)("names the state in the editable picker when the rate is %s", (_name, rest) => {
+    render(<CircuitBreakerStatus circuitBreaker={breaker(rest)} compact editable onChange={() => {}} />);
+
+    const trigger = screen.getByRole("button", { name: /Circuit breaker state/ });
+    expect(trigger).toHaveTextContent(/^◐Half-Open$/);
+  });
+
+  it.each(noRates)("has no failure rate line in the full badge when the rate is %s", (_name, rest) => {
+    render(<CircuitBreakerStatus circuitBreaker={breaker(rest)} />);
+
+    expect(screen.getByText("Testing recovery")).toBeInTheDocument();
+    expect(screen.queryByText(/Failure rate/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [0, "0.0%"],
+    [-0, "0.0%"],
+    [12.5, "12.5%"],
+    [100, "100.0%"],
+  ])("shows the rate %s as %s", (failureRate, shown) => {
+    const { unmount } = render(<CircuitBreakerStatus circuitBreaker={breaker({ failureRate })} compact />);
+    expect(screen.getByText(shown)).toBeInTheDocument();
+    expect(screen.queryByText("Half-Open")).not.toBeInTheDocument();
+    unmount();
+
+    render(<CircuitBreakerStatus circuitBreaker={breaker({ failureRate })} />);
+    expect(screen.getByText(`Failure rate: ${shown}`)).toBeInTheDocument();
+  });
+
+  it("shows an unknown state's text only, in the compact badge", () => {
+    const { container } = render(<CircuitBreakerStatus circuitBreaker={breaker({}, "on fire")} compact />);
+
+    expect(container).toHaveTextContent(/^\?on fire$/);
+    expect(screen.getByText("on fire")).toHaveClass("truncate");
+  });
+
+  it("shows an unknown state's text only, in the full badge", () => {
+    const { container } = render(<CircuitBreakerStatus circuitBreaker={breaker({}, "on fire")} />);
+
+    expect(container).toHaveTextContent(/^Circuit Breaker\?on fire$/);
+  });
+});

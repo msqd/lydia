@@ -2,12 +2,13 @@ import { Badge } from "@msqd/lydia/Components/Badges";
 import { Select, type SelectOption } from "@msqd/lydia/Components/Inputs/Select";
 import { formatPercent } from "@msqd/lydia/Models/Formatting";
 import { type CircuitBreakerState, circuitBreakerStatusMap, type StatusTone } from "@msqd/lydia/Models/System";
-import { lookupStatus } from "./lookupStatus";
+import { isFailureRate, lookupStatus } from "./lookupStatus";
 
 export interface CircuitBreakerStatusProps {
   circuitBreaker: {
     status: CircuitBreakerState;
-    failureRate: number;
+    /** In percent. Anything but a finite number: no rate, and the compact mode names the state in its place. */
+    failureRate?: number | null;
   };
   compact?: boolean;
   editable?: boolean;
@@ -31,13 +32,17 @@ const stateOptions: SelectOption[] = Object.entries(circuitBreakerStatusMap).map
 
 function CompactSummary({ circuitBreaker }: Pick<CircuitBreakerStatusProps, "circuitBreaker">) {
   const { config, text } = lookupStatus(circuitBreakerStatusMap, circuitBreaker.status);
+  const { failureRate } = circuitBreaker;
   return (
     <span className="flex items-center space-x-1">
       <Badge color={config?.color ?? "default"} className="text-xs px-1 py-0">
         {config ? config.icon : <span aria-hidden="true">?</span>}
       </Badge>
-      {config ? (
-        <span className="text-xs font-normal text-gray-600">{formatPercent(circuitBreaker.failureRate / 100)}</span>
+      {config && isFailureRate(failureRate) ? (
+        <span className="text-xs font-normal text-gray-600">{formatPercent(failureRate / 100)}</span>
+      ) : config ? (
+        // A name is never cut nor wrapped: with the longest, "Half-Open", the picker grows past the room the map gives it.
+        <span className="whitespace-nowrap text-xs font-normal text-gray-600">{config.label}</span>
       ) : (
         // The state's text in place of the rate, cut to the room the map gives a picker: "Unknown" just fits.
         <span className="max-w-13 truncate text-xs font-normal text-gray-600" title={text}>
@@ -99,7 +104,9 @@ export function CircuitBreakerStatus({
 
       <div className="text-xs text-gray-500">
         {config && <div>{config.description}</div>}
-        <div>Failure rate: {formatPercent(circuitBreaker.failureRate / 100)}</div>
+        {isFailureRate(circuitBreaker.failureRate) && (
+          <div>Failure rate: {formatPercent(circuitBreaker.failureRate / 100)}</div>
+        )}
       </div>
     </div>
   );

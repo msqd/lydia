@@ -26,7 +26,7 @@ export type NetworkConnection =
       from: string;
       to: string;
       type: "proxy-endpoint";
-      circuitBreaker: { status: CircuitBreakerState; failureRate: number };
+      circuitBreaker: { status: CircuitBreakerState; failureRate?: number | null };
     };
 
 /** Network topology: the nodes and connections rendered by the map. */

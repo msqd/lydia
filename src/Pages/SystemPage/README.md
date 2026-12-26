@@ -8,6 +8,8 @@ The SystemPage presents a network diagram showing traffic flow from ingresses th
 
 The map holds no circuit breaker state of its own. With `onCircuitBreakerChange(connection, status)`, each connection with a `circuitBreaker` has a picker, which reports a state other than the one shown; the map shows the change once you pass the new `topology`, and stays as it was if you refuse it or it fails. Without the callback, the states are read-only.
 
+A breaker's `failureRate` (in percent) is optional. Only a finite number shows a rate, `0` included. Missing, `null`, `NaN`, blank or any other type (`"12.5"` included) means no rate: the map names the state instead, and `CircuitBreakerStatus` in full mode has no "Failure rate" line. An absent rate is not a measure of zero.
+
 A `health` or breaker `status` the map does not know shows on a grey badge with the received text, or "Unknown" when the value is missing, blank or not a string. A `null` entry in a list of `topology` is skipped.
 
 ## Architecture
@@ -43,7 +45,7 @@ A directed acyclic graph (DAG) visualization that displays the system architectu
 
 **CircuitBreakerStatus** - Circuit breaker visualization with two modes:
 - **Full mode**: Status indicators, descriptions, failure rates
-- **Compact mode**: Icon and failure rate for edge display
+- **Compact mode**: Icon and failure rate for edge display, or the state's name when there is no rate
 
 **NetworkEdges** - SVG-based connection visualization:
 - Curved lines with arrow heads
@@ -52,7 +54,7 @@ A directed acyclic graph (DAG) visualization that displays the system architectu
 
 ## Features
 
-- **Circuit breaker status**: status and failure rate on each proxy-endpoint connection
+- **Circuit breaker status**: status and, when given, failure rate on each proxy-endpoint connection
 - **Service health**: visual health indicators for all endpoints
 - **Network topology**: clear visualization of traffic flow
 - **Responsive design**: adapts to different screen sizes
