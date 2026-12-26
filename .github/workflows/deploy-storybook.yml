@@ -6,26 +6,25 @@ on:
   push:
     branches:
       - main
-  # A release: publish.yml calls it once the version is on npm. The event and ref are then the tag push's
-  workflow_call:
+  # By hand, or by publish.yml once a release is on npm: Pages reports success for a deploy from the tag's own run, and
+  # keeps serving the old site (https://github.com/actions/deploy-pages/issues/383). Off `main`, the run builds both and
+  # deploys nothing.
+  workflow_dispatch:
     inputs:
       release:
         description: >-
-          Called for a release tag. The caller ran the gates on it and holds the `pages` concurrency group; `/next/` is
-          rebuilt from the last successful deploy of `main`
-        type: boolean
-        required: true
-  # Allow manual triggering. Off `main`, the run builds both and deploys nothing.
-  workflow_dispatch:
+          Set by publish.yml, leave empty by hand: the release tag the root must not be lower than. The gates do not run,
+          and `/next/` is rebuilt from the last successful deploy of `main`
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 # One run at a time, from the choice of the root to the deploy: two that overlap could put an older root back. Every
 # pending run is kept (`queue: max`), so a release does not cancel a queued deploy of `main`.
-# On a release the calling job holds `pages`: the same group here could wait on its own caller, so the run gets its own.
 concurrency:
-  group: ${{ inputs.release && format('pages-release-{0}', github.run_id) || 'pages' }}
+  group: pages
   cancel-in-progress: false
   queue: max
 
@@ -53,9 +52,10 @@ jobs:
       NEXT_REF: ${{ inputs.release && 'main' || github.ref_name }}
     outputs:
       artifact: github-pages-${{ github.run_attempt }}
+      root: ${{ steps.release.outputs.tag }}
     steps:
-      # The scripts that choose what to build come from the run's own commit, on `main` for whatever deploys: check-tag
-      # verified a release's. Never from the commit they choose. Full history for the tags and `origin/main`
+      # The scripts that choose what to build come from the run's own commit, on `main` for whatever deploys. Never
+      # from the commit they choose. Full history for the tags and `origin/main`
       - name: Checkout the commit of the run
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,7 +92,7 @@ jobs:
         working-directory: run
         env:
           NEXT_SHA: ${{ steps.main.outputs.sha || github.sha }}
-          OWN_TAG: ${{ inputs.release && github.ref_name || '' }}
+          OWN_TAG: ${{ inputs.release }}
         run: |
           tag=$(node scripts/latest-release.mjs "$OWN_TAG")
           echo "Root documents $tag, /next/ documents $NEXT_REF at $NEXT_SHA"
@@ -140,11 +140,16 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
           STORYBOOK_LYDIA_REF: ${{ env.NEXT_REF }}
 
+      # versions.json is what the `root` job reads back
       - name: Assemble the site
+        env:
+          ROOT_TAG: ${{ steps.release.outputs.tag }}
+          NEXT_SHA: ${{ steps.main.outputs.sha || github.sha }}
         run: |
           mkdir site
           cp -R release/storybook-static/. site/
           cp -R next/storybook-static site/next
+          jq -n --arg root "$ROOT_TAG" --arg next "$NEXT_SHA" '{$root, $next}' > site/versions.json
           find site -maxdepth 1 | sort
 
       # One name per attempt: upload-artifact fails on a name the run already has, deploy-pages on two of the same name
@@ -159,7 +164,7 @@ jobs:
     name: Deploy to GitHub Pages
     needs: build
     # `!cancelled()`: without it, the gates a release skips would skip this job too
-    if: ${{ !cancelled() && needs.build.result == 'success' && (inputs.release || github.ref == 'refs/heads/main') }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -168,6 +173,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page-url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Deploy to GitHub Pages
@@ -176,3 +183,31 @@ jobs:
         with:
           # Not this attempt's number: re-run alone, this job deploys what an earlier attempt uploaded
           artifact_name: ${{ needs.build.outputs.artifact }}
+
+  # A deploy can report success and leave the old site up. publish.yml waits for this run, so its own then fails too
+  root:
+    name: Check the root
+    needs: [build, deploy]
+    if: ${{ !cancelled() && inputs.release && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {}
+
+    steps:
+      # Pages lets caches keep a file for 10 minutes: poll for 15
+      - name: Check the root serves the version the build chose
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page-url }}
+          ROOT_TAG: ${{ needs.build.outputs.root }}
+          WAIT_SECONDS: 900
+        run: |
+          [ -n "$PAGE_URL" ] && [ -n "$ROOT_TAG" ] || { echo "::error::Nothing was deployed: the deploy job failed, or the run is not on main"; exit 1; }
+          start=$SECONDS
+          while :; do
+            served=$(curl -fsS --max-time 30 "${PAGE_URL%/}/versions.json" | jq -r '.root' || true)
+            [ "$served" = "$ROOT_TAG" ] && break
+            [ $((SECONDS - start)) -lt "$WAIT_SECONDS" ] || { echo "::error::The Storybook root serves ${served:-no version}, not $ROOT_TAG, after $((SECONDS - start)) s. See https://github.com/$GITHUB_REPOSITORY/blob/main/RELEASING.md#steps"; exit 1; }
+            echo "The root serves ${served:-no version}, not $ROOT_TAG yet ($((SECONDS - start)) s)"
+            sleep 15
+          done
+          echo "The root serves $ROOT_TAG after $((SECONDS - start)) s"
