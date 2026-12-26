@@ -2,6 +2,7 @@ import { useResizedChart } from "@msqd/lydia/Components/Charts/Hooks/useResizedC
 import { useThemeColor, useThemeColors } from "@msqd/lydia/Components/Charts/Hooks/useThemeColors";
 import { escapeTooltipHtml } from "@msqd/lydia/Components/Charts/Utils/escapeTooltipHtml";
 import { ReactEChartsCore } from "@msqd/lydia/Components/Charts/Utils/ReactEChartsCore";
+import { summaryChartSize } from "@msqd/lydia/Components/Charts/Utils/summaryChartSize";
 import { TimeFormatter } from "@msqd/lydia/Components/Charts/Utils/TimeFormatter";
 import { getTpdexRating, tpdexScale } from "@msqd/lydia/Models/Tpdex";
 import type { DefaultLabelFormatterCallbackParams } from "echarts";
@@ -17,10 +18,10 @@ echarts.use([LineChart, CanvasRenderer, GridComponent, TooltipComponent, VisualM
 
 const tpdexTokens = Object.fromEntries(tpdexScale.map(({ label, token }) => [label, token]));
 
-const chartHeight = 240;
-
 export interface SummaryPerformancesChartProps {
   data: { value: number; datetime: string }[];
+  /** A 160px chart without the legend of the ratings, for a narrow screen. The tooltip still names them. */
+  compact?: boolean;
 }
 
 // An axis tooltip receives one entry per series; ECharts types a value as any data item, this series holds numbers.
@@ -33,7 +34,8 @@ const tooltipFormatter = (params: DefaultLabelFormatterCallbackParams[]) => {
   return tooltipContent;
 };
 
-export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps) => {
+export const SummaryPerformancesChart = ({ data, compact = false }: SummaryPerformancesChartProps) => {
+  const { height, top } = summaryChartSize(compact);
   const { containerRef, chartRef } = useResizedChart();
   const colors = useThemeColors(tpdexTokens);
   const outOfRangeColor = useThemeColor("--color-chart-out-of-range");
@@ -44,8 +46,9 @@ export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps
       grid: {
         ...defaultEchartOptions.grid,
         left: 8,
-        right: 64,
-        top: 64,
+        // The room of the legend.
+        right: compact ? 8 : 64,
+        top,
         bottom: 24,
       },
       xAxis: {
@@ -74,6 +77,7 @@ export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps
         },
       ],
       visualMap: {
+        show: !compact,
         bottom: 4,
         right: 4,
         pieces: tpdexScale.map((scale, i) => {
@@ -108,7 +112,7 @@ export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps
         },
       },
     }),
-    [data, colors, outOfRangeColor],
+    [data, colors, outOfRangeColor, compact, top],
   );
 
   return (
@@ -120,7 +124,7 @@ export const SummaryPerformancesChart = ({ data }: SummaryPerformancesChartProps
         option={echartOptions}
         notMerge={true}
         lazyUpdate={true}
-        opts={{ height: chartHeight, width: "auto" }}
+        opts={{ height, width: "auto" }}
       />
     </div>
   );

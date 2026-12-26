@@ -88,3 +88,8 @@ export const ResizedCard: Story = {
   decorators: [inSummaryCard],
   play: expectHeightKept,
 };
+
+/** For a card under 768px wide screens: 160px high, with less room above the plot. */
+export const Compact: Story = {
+  args: { ...Default.args, compact: true },
+};
