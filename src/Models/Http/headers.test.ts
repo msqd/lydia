@@ -1,8 +1,8 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NOT_SHIPPED } from "../../../scripts/not-shipped";
 import { throwingEntry } from "../../headerValues.test-utils";
+import { shippedSources, srcRoot } from "../../sources.test-utils";
 import { findHeader, type HttpHeader } from "./headers";
 
 const headers: HttpHeader[] = [
@@ -50,14 +50,6 @@ describe("findHeader", () => {
   });
 });
 
-const srcPath = resolve(__dirname, "../..");
-
-function sourceFiles(dir: string): string[] {
-  return (readdirSync(dir, { recursive: true }) as string[])
-    .filter((file) => /\.tsx?$/.test(file) && !NOT_SHIPPED.test(file))
-    .map((file) => join(dir, file));
-}
-
 /** A `headers` property typed as a map: `Record<string, ...>` or a bare index signature. */
 const HEADERS_AS_MAP = /\bheaders\??\s*:\s*(Record<\s*string|\{\s*\[\s*\w+\s*:\s*string\s*\])/;
 
@@ -71,9 +63,9 @@ const HEADERS_AS_MAP = /\bheaders\??\s*:\s*(Record<\s*string|\{\s*\[\s*\w+\s*:\s
  */
 describe("header modelling", () => {
   it("models headers as a sequence everywhere, never as a map", () => {
-    const offenders = sourceFiles(srcPath)
-      .filter((file) => HEADERS_AS_MAP.test(readFileSync(file, "utf-8")))
-      .map((file) => relative(srcPath, file));
+    const offenders = shippedSources().filter((file) =>
+      HEADERS_AS_MAP.test(readFileSync(join(srcRoot, file), "utf-8")),
+    );
 
     expect(offenders).toEqual([]);
   });

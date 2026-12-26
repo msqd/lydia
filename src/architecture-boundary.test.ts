@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NOT_SHIPPED } from "../scripts/not-shipped";
+import { importsIn, shippedSources, srcRoot } from "./sources.test-utils";
 
 /**
  * Presentation boundary guard.
@@ -16,33 +16,49 @@ import { NOT_SHIPPED } from "../scripts/not-shipped";
  * guarded by `layers.test.ts`.
  */
 
-/** Import specifiers / calls that mark data or application logic, forbidden anywhere in the library. */
+const matches = (pattern: RegExp) => (code: string) => pattern.test(code);
+
+/** Imports / calls that mark data or application logic, forbidden anywhere in the library. */
 const FORBIDDEN = [
-  { pattern: /@tanstack\/react-query/, why: "data fetching (react-query) — pass data via props instead" },
-  { pattern: /from\s+["'][^"']*Services[/"']/, why: "imports a data layer (Services/*)" },
-  { pattern: /\bfetch\s*\(/, why: "performs an HTTP call — data must come from props" },
+  { found: matches(/@tanstack\/react-query/), why: "data fetching (react-query) — pass data via props instead" },
+  {
+    found: (code: string, file: string) => importsIn(code, file).some((specifier) => /Services(\/|$)/.test(specifier)),
+    why: "imports a data layer (Services/*)",
+  },
+  { found: matches(/\bfetch\s*\(/), why: "performs an HTTP call — data must come from props" },
 ];
 
-const srcRoot = resolve(__dirname);
+/** Why the source `code` of `file` breaks the boundary, one reason per rule broken. */
+const violationsIn = (code: string, file: string): string[] =>
+  FORBIDDEN.filter(({ found }) => found(code, file)).map(({ why }) => why);
 
-/** Only shipped source: skip tests (incl. this guard) and stories (dev-only artifacts). */
-function sourceFiles(dir: string): string[] {
-  return (readdirSync(dir, { recursive: true }) as string[])
-    .filter((file) => /\.[cm]?tsx?$/.test(file) && !NOT_SHIPPED.test(file))
-    .map((file) => join(dir, file));
-}
+describe("Services imports", () => {
+  it.each([
+    'import { a } from "../Services/a";',
+    'import type { A } from "@/Services";',
+    'export * from "../Services";',
+    'export * as services from "../Services";',
+    'import "../Services/register";',
+    'const m = await import("../Services/a");',
+  ])("catches %s", (code) => {
+    expect(violationsIn(code, "a.ts")).toEqual(["imports a data layer (Services/*)"]);
+  });
+
+  it.each([
+    '// import { a } from "../Services/a";',
+    '/** Moved from "../Services". */',
+    `const s = 'import a from "../Services/a"';`,
+    'import { a } from "../ServicesList";',
+  ])("lets through %s", (code) => {
+    expect(violationsIn(code, "a.ts")).toEqual([]);
+  });
+});
 
 describe("presentation boundary", () => {
   it("the library source holds no data or application logic", () => {
-    const violations: string[] = [];
-    for (const file of sourceFiles(srcRoot)) {
-      const code = readFileSync(file, "utf8");
-      for (const { pattern, why } of FORBIDDEN) {
-        if (pattern.test(code)) {
-          violations.push(`${file.slice(srcRoot.length + 1)}: ${why}`);
-        }
-      }
-    }
+    const violations = shippedSources().flatMap((file) =>
+      violationsIn(readFileSync(join(srcRoot, file), "utf8"), file).map((why) => `${file}: ${why}`),
+    );
     expect(violations, `presentation layer must stay logic-free:\n${violations.join("\n")}`).toEqual([]);
   });
 });

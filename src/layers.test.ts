@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NOT_SHIPPED } from "../scripts/not-shipped";
+import { importsIn, shippedSources, srcRoot } from "./sources.test-utils";
 
 /**
  * Layer direction guard.
@@ -24,51 +24,48 @@ import { NOT_SHIPPED } from "../scripts/not-shipped";
 const LAYERS = ["Models", "Components", "Elements", "Pages"];
 const PACKAGE = "@msqd/lydia";
 
-const srcRoot = resolve(__dirname);
-
 /**
  * Deprecated re-exports of modules that moved up a layer. Each file imports from a higher layer on
  * purpose and is removed at 1.0, with its entry here. Any other upward import still fails.
  */
 const DEPRECATED_REEXPORTS = ["Components/Charts/deprecated.ts", "Components/Facets/Variants/deprecated.ts"];
 
-const sources = (readdirSync(srcRoot, { recursive: true }) as string[]).filter(
-  (file) => /\.[cm]?tsx?$/.test(file) && !NOT_SHIPPED.test(file),
-);
-
 /** Rank of a path relative to `src/`, or undefined for a root file. */
 const rankOfRelative = (path: string): number | undefined => {
-  const rank = LAYERS.indexOf(path.split(sep).join("/").split("/")[0] ?? "");
+  const rank = LAYERS.indexOf(path.split("/")[0] ?? "");
   return rank === -1 ? undefined : rank;
 };
 
-/** Specifiers of static, side-effect, re-export and dynamic imports, in any quote style (backtick included). */
-const specifiersIn = (source: string): string[] =>
-  [...source.matchAll(/\b(?:from|import)\s*\(?\s*["'`]([^"'`]+)["'`]/g)].map((match) => match[1] as string);
-
-/** Rank of a path relative to `src/` an import lands on: the root and its `index` barrel pull in every layer. */
-const rankOfTarget = (target: string): number | undefined => {
-  const path = posix.normalize(target).replace(/^\/+/, "");
-  if (path === "" || path === "." || /^index(\.[cm]?[jt]sx?)?$/.test(path)) return LAYERS.length - 1;
-  return rankOfRelative(path);
+/**
+ * Where a specifier lands, from the file at `importer`, as a path relative to `src/` ("" for the root); undefined for a
+ * package. An alias target is resolved before it is read: `@/../src/Pages` is `Pages`.
+ */
+const srcTargetOf = (specifier: string, importer: string): string | undefined => {
+  const fromRoot = (target: string) => resolve(srcRoot, `./${target}`);
+  let path: string;
+  if (specifier === PACKAGE) path = srcRoot;
+  else if (specifier.startsWith(`${PACKAGE}/`)) path = fromRoot(specifier.slice(PACKAGE.length + 1));
+  else if (specifier.startsWith("@/")) path = fromRoot(specifier.slice(2));
+  else if (specifier.startsWith(".")) path = resolve(srcRoot, dirname(importer), specifier);
+  else return undefined;
+  return relative(srcRoot, path).split(sep).join("/");
 };
 
-/** Rank a specifier lands in, from the file at `importer` (relative to `src/`); undefined when unranked. */
+/** The src root or its `index` barrel. */
+const isRoot = (target: string) => target === "" || /^index(\.[cm]?[jt]sx?)?$/.test(target);
+
+/** Rank a specifier lands in; undefined when unranked. The root and its barrel pull in every layer. */
 const rankOfSpecifier = (specifier: string, importer: string): number | undefined => {
-  if (specifier === PACKAGE) return LAYERS.length - 1;
-  if (specifier.startsWith(`${PACKAGE}/`)) return rankOfTarget(specifier.slice(PACKAGE.length + 1));
-  if (specifier.startsWith("@/")) return rankOfTarget(specifier.slice(2));
-  if (specifier.startsWith(".")) {
-    return rankOfTarget(relative(srcRoot, resolve(srcRoot, dirname(importer), specifier)));
-  }
-  return undefined;
+  const target = srcTargetOf(specifier, importer);
+  if (target === undefined) return undefined;
+  return isRoot(target) ? LAYERS.length - 1 : rankOfRelative(target);
 };
 
 /** Specifiers `importer` (relative to `src/`) imports from a higher layer than its own. */
 const upwardImports = (importer: string, source: string): string[] => {
   const own = rankOfRelative(importer);
   if (own === undefined) return [];
-  return specifiersIn(source).filter((specifier) => {
+  return importsIn(source, importer).filter((specifier) => {
     const target = rankOfSpecifier(specifier, importer);
     return target !== undefined && target > own;
   });
@@ -96,30 +93,16 @@ const pageOf = (path: string): string | undefined => {
 
 /** Page folder an import specifier lands in, from the file at `importer` (relative to `src/`). */
 const pageOfSpecifier = (specifier: string, importer: string): string | undefined => {
-  const target = (path: string) =>
-    pageOf(
-      posix
-        .normalize(path)
-        .replace(/^\/+/, "")
-        .replace(/\.[cm]?[jt]sx?$/, ""),
-    );
-  if (specifier === PACKAGE) return "*";
-  if (specifier.startsWith(`${PACKAGE}/`)) return target(specifier.slice(PACKAGE.length + 1));
-  if (specifier.startsWith("@/")) return target(specifier.slice(2));
-  if (specifier.startsWith(".")) {
-    const path = relative(srcRoot, resolve(srcRoot, dirname(importer), specifier))
-      .split(sep)
-      .join("/");
-    return path === "" || path === "." || /^index(\.[cm]?[jt]sx?)?$/.test(path) ? "*" : target(path);
-  }
-  return undefined;
+  const target = srcTargetOf(specifier, importer);
+  if (target === undefined) return undefined;
+  return isRoot(target) ? "*" : pageOf(target.replace(/\.[cm]?[jt]sx?$/, ""));
 };
 
 /** Specifiers `importer` (relative to `src/`) imports from the folder of a page other than its own. */
 const crossPageImports = (importer: string, source: string): string[] => {
-  const own = pageOf(importer.split(sep).join("/"));
+  const own = pageOf(importer);
   if (own === undefined || own === "*") return [];
-  return specifiersIn(source).filter((specifier) => {
+  return importsIn(source, importer).filter((specifier) => {
     const target = pageOfSpecifier(specifier, importer);
     return target !== undefined && target !== own;
   });
@@ -140,6 +123,10 @@ describe("crossPageImports", () => {
     ["Pages/Explorer/a.tsx", 'const m = await import("../Alerts");'],
     ["Pages/Explorer/a.tsx", 'export * from "@/Pages/Alerts/AlertsPage";'],
     ["Pages/Transactions/Detail/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@/../src/Pages/Alerts";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@//Pages/Alerts";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/../src/Pages/Alerts";'],
+    ["Pages/Explorer/a.tsx", 'import { A } from "@/index";'],
   ])("%s catches %s", (importer, source) => {
     expect(crossPageImports(importer, source)).toHaveLength(1);
   });
@@ -215,6 +202,8 @@ describe("upwardImports", () => {
     ["Models/Http/a.ts", 'import { A } from "@/./Pages/Alerts";'],
     ["Models/Http/a.ts", 'import { A } from "@//Pages/Alerts";'],
     ["Models/Http/a.ts", 'import { A } from "@msqd/lydia//Pages/Alerts";'],
+    ["Models/Http/a.ts", 'import { A } from "@/../src/Pages/Alerts";'],
+    ["Models/Http/a.ts", 'import { A } from "@msqd/lydia/../src/Pages/Alerts";'],
   ])("%s catches %s", (importer, source) => {
     expect(upwardImports(importer, source)).toHaveLength(1);
   });
@@ -246,8 +235,8 @@ describe("upwardImports", () => {
 });
 
 describe("layer direction", () => {
-  it.each(sources)("%s imports nothing from a higher layer", (file) => {
-    if (DEPRECATED_REEXPORTS.includes(file.split(sep).join("/"))) return;
+  it.each(shippedSources())("%s imports nothing from a higher layer", (file) => {
+    if (DEPRECATED_REEXPORTS.includes(file)) return;
     expect(upwardImports(file, readFileSync(join(srcRoot, file), "utf8"))).toEqual([]);
   });
 
@@ -257,7 +246,7 @@ describe("layer direction", () => {
 });
 
 describe("page boundary", () => {
-  it.each(sources)("%s imports no other page's folder", (file) => {
+  it.each(shippedSources())("%s imports no other page's folder", (file) => {
     expect(crossPageImports(file, readFileSync(join(srcRoot, file), "utf8"))).toEqual([]);
   });
 });
