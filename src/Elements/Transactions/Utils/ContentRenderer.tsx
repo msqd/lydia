@@ -24,13 +24,13 @@ export interface ContentRendererProps {
    *
    * @deprecated Give a `mediaType` and a `source` (for a text body in memory, the URL of a `blob:` made from it). Kept for 0.x.
    */
-  content?: HttpBody | undefined;
+  content?: HttpBody | null | undefined;
   /**
    * Content type
    *
    * @deprecated Give a `mediaType`: it decides the content type. Kept for 0.x.
    */
-  contentType?: ContentType;
+  contentType?: ContentType | null;
   /**
    * Media type of the body, such as `application/json; charset=utf-8`; parameters are ignored.
    * It decides how the body is shown, ahead of `contentType` and of the `Content-Type` header. The header
@@ -38,18 +38,18 @@ export interface ContentRendererProps {
    * type of the PDF check, of a download and of the card of a `source` body (printed without its parameters)
    * is `mediaType`, else the header; for in-memory content the header decides nothing else.
    */
-  mediaType?: string;
+  mediaType?: string | null;
   /**
    * A body kept by the consumer, used when there is no `content` (absent or an empty string). An image is drawn from the URL and any
    * other body is a file card with a download by URL. Lydia fetches nothing: the browser does, on the
    * image or on the click.
    */
-  source?: ContentSource;
+  source?: ContentSource | null;
   /**
    * Size of the body in bytes, shown ahead of the `Content-Length` header; the `size` of a `source` body's
    * `source` comes first.
    */
-  size?: number;
+  size?: number | null;
   /**
    * Headers associated with the content, looked up by name rather than displayed.
    */

@@ -116,3 +116,23 @@ export const Phone: Story = {
     await expect(right).toBeLessThanOrEqual(canvasElement.getBoundingClientRect().right);
   },
 };
+
+/** No client was recorded: the field is left out. */
+export const WithoutClient: Story = {
+  args: { transaction: { ...streamed, client: null } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("Created")).toBeVisible();
+    await expect(within(canvasElement).queryByText("Client")).toBeNull();
+  },
+};
+
+export const EveryField: Story = {
+  args: {
+    transaction: { ...streamed, cacheStatus: "hit", remoteAddress: "192.168.1.100", tags: { env: "production" } },
+  },
+  play: async ({ canvasElement }) => {
+    for (const field of ["Cache Status", "Client", "User Agent", "Remote Address", "Tags"]) {
+      await expect(within(canvasElement).getByText(field)).toBeVisible();
+    }
+  },
+};

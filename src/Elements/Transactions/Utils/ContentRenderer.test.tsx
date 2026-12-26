@@ -575,3 +575,17 @@ describe("ContentRenderer", () => {
     });
   });
 });
+
+describe("ContentRenderer with null props", () => {
+  it("renders like one given none", () => {
+    customRender(<ContentRenderer content={null} contentType={null} mediaType={null} source={null} size={null} />);
+
+    expect(screen.getByText("Empty body")).toBeInTheDocument();
+  });
+
+  it.each(["", 42, [{}]])("reads a source of %j as none", (source) => {
+    customRender(<ContentRenderer source={source as never} />);
+
+    expect(screen.getByText("Empty body")).toBeInTheDocument();
+  });
+});

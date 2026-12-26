@@ -1,5 +1,6 @@
 import { runInNewContext } from "node:vm";
 import type { Filters } from "@msqd/lydia/Models/Filters";
+import { NOT_NUMBERS, NOT_TEXTS } from "@msqd/lydia/oddFields.test-utils";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { filterTransactions } from "./filtering";
 import type { Transaction } from "./types";
@@ -571,5 +572,37 @@ describe("filterTransactions, a transaction with nothing recorded", () => {
     const unscored = transaction({ id: "a", tpdex: null as unknown as undefined });
 
     expect(filterTransactions([unscored], { filters: { tpdex } })).toEqual([]);
+  });
+});
+
+describe("filterTransactions over odd optional fields", () => {
+  const odd = (overrides: Record<string, unknown>) => transaction(overrides as Partial<Transaction>);
+  const found = (subject: Transaction, criteria: Parameters<typeof filterTransactions>[1]) =>
+    filterTransactions([subject], criteria).length;
+
+  it.each(NOT_NUMBERS)("neither searches nor filters a status code of %s", (_label, statusCode) => {
+    const subject = odd({ statusCode });
+
+    for (const search of ["200", "true", "object", "nan", "infinity"]) expect(found(subject, { search })).toBe(0);
+    expect(found(subject, { filters: { status: ["2"] } })).toBe(0);
+    expect(found(subject, { search: "users" })).toBe(1);
+  });
+
+  it.each(NOT_TEXTS)("does not search an API name of %s", (_label, apiName) => {
+    const subject = odd({ apiName });
+
+    for (const search of ["42", "true", "object"]) expect(found(subject, { search })).toBe(0);
+    expect(found(subject, { search: "users" })).toBe(1);
+  });
+
+  it.each(NOT_NUMBERS)("matches no TPDEX range with a score of %s", (_label, tpdex) => {
+    const subject = odd({ tpdex });
+
+    expect(found(subject, { filters: { tpdex: { min: 0 } } })).toBe(0);
+    expect(found(subject, { filters: { tpdex: { max: 100 } } })).toBe(0);
+  });
+
+  it.each(NOT_TEXTS)("finds no failure in a status of %s", (_label, status) => {
+    expect(found(odd({ status }), { filters: { status: ["failure"] } })).toBe(0);
   });
 });

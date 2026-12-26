@@ -1,4 +1,5 @@
 import { splitRequestTarget } from "@msqd/lydia/Models/Http/requestTarget";
+import { readApiName } from "./fields";
 import { MAX_TREE_DEPTH } from "./treeDepth";
 import type { Transaction } from "./types";
 
@@ -24,10 +25,6 @@ export interface EndpointCount {
 
 const SCHEME_AND_HOST = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/i;
 
-// Whitespace as `\s` matches it and C0 controls, in any mix: one test, so no mix escapes both.
-// biome-ignore lint/suspicious/noControlCharactersInRegex: the range is the C0 control characters on purpose
-const NO_NAME = /^[\s\u0000-\u001f]*$/;
-
 /**
  * The API name a raw value stands for, kept verbatim, or the unknown API when it is no name: not a string, or
  * empty once whitespace (Unicode spaces, no-break included, and line terminators) and C0 controls (U+0000 to
@@ -35,7 +32,7 @@ const NO_NAME = /^[\s\u0000-\u001f]*$/;
  * The one rule of the tree and of the in-memory wiring.
  */
 export function apiNameOf(value: unknown): string {
-  return typeof value === "string" && !NO_NAME.test(value) ? value : UNKNOWN_API;
+  return readApiName(value) ?? UNKNOWN_API;
 }
 
 /** The API a transaction is listed under: its `apiName` through `apiNameOf`. */

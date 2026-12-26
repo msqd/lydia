@@ -1,5 +1,6 @@
 import { Badge, type BadgeColor } from "@msqd/lydia/Components/Badges/Badge";
 import { NoValue } from "@msqd/lydia/Elements/NoValue";
+import { statusCodeOf } from "@msqd/lydia/Models/Transactions/fields";
 import { getReasonPhrase } from "http-status-codes";
 import type { FC } from "react";
 
@@ -21,7 +22,10 @@ const _getReasonPhrase = (statusCode: number): string => {
 };
 
 export interface ResponseStatusBadgeProps {
-  /** Absent or `null`, the badge is replaced by a dash announced as "No status code". */
+  /**
+   * Absent or `null`, the badge is replaced by a dash announced as "No status code". So is anything but a finite
+   * number, text such as `"200"` included.
+   */
   statusCode?: number | null;
   /**
    * Whether to spell the reason phrase out beside the code.
@@ -39,8 +43,10 @@ export interface ResponseStatusBadgeProps {
   showReason?: boolean;
 }
 
-export const ResponseStatusBadge: FC<ResponseStatusBadgeProps> = ({ statusCode, showReason = true }) => {
-  if (statusCode == null) {
+export const ResponseStatusBadge: FC<ResponseStatusBadgeProps> = ({ statusCode: given, showReason = true }) => {
+  const statusCode = statusCodeOf(given);
+
+  if (statusCode === undefined) {
     return <NoValue label="No status code" className="text-gray-900" />;
   }
 
