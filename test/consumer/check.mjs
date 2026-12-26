@@ -260,7 +260,7 @@ try {
     [
       ["--font-sans", themeBlocks, /--font-sans:/g],
       ["tab-size", unminified, /(?<![\w-])tab-size:\s*4/g],
-      [".flex", unminified, /(?<=(?:^|[{}])\s*)\.flex\s*\{/g],
+      [".flex", unminified, /(?<=(?:^|[{};])\s*)\.flex\s*\{/g],
     ].map(([name, source, pattern]) => [name, source.match(pattern)?.length ?? 0]),
   );
   assert.ok(
