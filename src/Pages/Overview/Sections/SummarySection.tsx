@@ -105,7 +105,7 @@ const Pane = Object.assign(
   },
   {
     Title: ({ children }: { children: React.ReactNode }) => (
-      <div className="flex items-start relative z-10 max-md:col-span-2">{children}</div>
+      <div className="flex items-start relative z-10 max-md:col-span-2 max-md:[&>h3]:pb-0">{children}</div>
     ),
     Link: ({ to, linkComponent: Link, children }: PaneLinkProps & { children: React.ReactNode }) =>
       to === undefined ? null : (
@@ -118,7 +118,9 @@ const Pane = Object.assign(
         </Link>
       ),
     Badge: ({ children }: { children: React.ReactNode }) => (
-      <div className="inline-flex flex-col self-center relative z-10 items-start">{children}</div>
+      <div className="inline-flex flex-col self-center relative z-10 items-start max-md:mt-4 max-md:self-start">
+        {children}
+      </div>
     ),
     AbsoluteChart: ({ children }: { children: React.ReactNode }) => (
       <div className="absolute w-full h-full left-0 top-0 max-md:col-start-2">{children}</div>
@@ -160,7 +162,7 @@ function SummaryPerformancesPane({
       </Pane.Title>
 
       <Pane.Badge>
-        <div className="flex flex-col items-center gap-1">
+        <div className="flex flex-col items-center gap-1 max-md:pt-1">
           <TpdexBadge score={data.mean} className="ring-1 ring-white" />
           <AverageLabel windowLabel={windowLabel} className="text-xs font-normal text-right" />
         </div>

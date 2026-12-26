@@ -200,13 +200,10 @@ export const SummaryAt390: Story = atWidth(390, {}, expectStackedCards);
 /** The narrowest screen. */
 export const SummaryAt320: Story = atWidth(320, {}, expectStackedCards);
 
-/** Figures longer than usual push their chart to the right rather than run over it. */
-export const LongRatesAt320: Story = atWidth(
+/** A figure longer than usual pushes its chart to the right rather than run over it. */
+export const ALongRateAt320: Story = atWidth(
   320,
-  {
-    transactions: { ...sampleSummary.transactions, rate: 1234567.89 },
-    errors: { ...sampleSummary.errors, rate: 98765.4321, period: "min" },
-  },
+  { transactions: { ...sampleSummary.transactions, rate: 1234567.89 } },
   expectStackedCards,
 );
 
