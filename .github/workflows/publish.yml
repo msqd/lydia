@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 # Tags publish one after the other, and a queued run is not cancelled by a newer one (`queue: max`, up to 100). A run holds
-# the group until its Storybook deploy is done
+# the group until the Storybook deploy it starts is done
 concurrency:
   group: publish
   cancel-in-progress: false
@@ -275,17 +275,40 @@ jobs:
     needs: [build, verify]
     # `!cancelled()`: `verify` is skipped when the version was already on npm
     if: ${{ !cancelled() && github.event_name == 'push' && needs.build.result == 'success' && (needs.verify.result == 'success' || needs.build.outputs.published == 'true') }}
-    # The most the called jobs can ask for: each takes its own share, and the one with `id-token` runs no repository code
+    runs-on: ubuntu-latest
+    # The deploy queues behind those of `main`. Just under the 6 hours GitHub gives a job
+    timeout-minutes: 350
+    # To start the run and read its state. No checkout, no repository code
     permissions:
-      contents: read
-      actions: read
-      pages: write
-      id-token: write
-    # Shared with the deploys of main, in deploy-storybook.yml: one at a time, none cancelled
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-      queue: max
-    uses: ./.github/workflows/deploy-storybook.yml
-    with:
-      release: true
+      actions: write
+
+    steps:
+      # A run on `main`, not a call: Pages drops a deploy made by the tag's run, see deploy-storybook.yml. It takes the
+      # `pages` concurrency group itself, so this job must not hold it
+      - name: Deploy Storybook from main and wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          POLL_SECONDS: 20
+        run: |
+          id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-storybook.yml/dispatches" \
+            -f ref=main -f "inputs[release]=$GITHUB_REF_NAME" -F return_run_details=true --jq '.workflow_run_id // empty')
+          [ -n "$id" ] || { echo "::error::GitHub did not return the run it started"; exit 1; }
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
+          echo "Waiting for $url"
+          # A failed read is tried again, up to 15 in a row
+          failures=0
+          while :; do
+            if state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq '"\(.status) \(.conclusion)"'); then
+              failures=0
+            else
+              state=
+              failures=$((failures + 1))
+              [ "$failures" -lt 15 ] || { echo "::error::Could not read the state of the Storybook deploy: $url"; exit 1; }
+            fi
+            case "$state" in
+              "completed success") break ;;
+              "completed "*) echo "::error::The Storybook deploy ended with ${state#completed }: $url"; exit 1 ;;
+            esac
+            sleep "$POLL_SECONDS"
+          done
+          echo "Storybook deployed by $url"
