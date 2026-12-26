@@ -2,24 +2,17 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join, resolve } from "node:path";
+import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { job, readWorkflow } from "./workflows.test-utils";
 
 /**
  * How a release reaches the Storybook root: publish.yml starts deploy-storybook.yml on `main` and waits for it, and that
  * run checks what the site serves. The steps run as written in the workflows, against a `gh` and a `curl` that answer
  * from a script.
  */
-const read = (name: string) => readFileSync(resolve(__dirname, "../.github/workflows", name), "utf8");
-const publish = read("publish.yml");
-const deploy = read("deploy-storybook.yml");
-
-/** The text of a job, up to the next one. */
-function job(workflow: string, id: string): string {
-  const found = workflow.split(/^(?= {2}[\w-]+:$)/m).find((block) => block.startsWith(`  ${id}:\n`));
-  if (!found) throw new Error(`No job ${id}`);
-  return found;
-}
+const publish = readWorkflow("publish.yml");
+const deploy = readWorkflow("deploy-storybook.yml");
 
 /** The shell of a step. */
 function shell(workflow: string, step: string): string {
