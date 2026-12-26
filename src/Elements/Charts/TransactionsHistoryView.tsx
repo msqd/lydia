@@ -85,7 +85,7 @@ export const TransactionsHistoryView = ({ data, title, className, utcDays }: Tra
             ))}
           </dl>
         </div>
-        <div className="grow h-full">
+        <div className="grow h-full min-w-0">
           <TransactionsChart data={data.transactions} timeRange={data.timeRange} utcDays={utcDays} />
         </div>
       </div>
