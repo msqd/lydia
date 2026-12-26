@@ -17,40 +17,42 @@ export const sources = (): string[] =>
 /** The `sources` the package ships. */
 export const shippedSources = (): string[] => sources().filter((file) => !NOT_SHIPPED.test(file));
 
+/** The string or template an expression starts with: `"a/" + b`, `("a") as string`. */
+const firstText = (node: ts.Node | undefined): ts.StringLiteralLike | ts.TemplateExpression | undefined => {
+  if (!node || ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) return node;
+  return firstText(ts.forEachChild(node, (child) => child));
+};
+
+/** `import(…)` or `require(…)`. */
+const isImportCall = ({ expression }: ts.CallExpression) =>
+  expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(expression) && expression.text === "require");
+
 /**
- * What `ts.preProcessFile` skips: `export * as name from`, a dynamic import of a template with a substitution, and
- * whatever follows the text its scanner loses track on (a backtick in JSX text, a quote in a regular expression).
- * The syntax tree has them all.
+ * The specifiers `source` imports, in source order: static, side-effect, type, re-export, dynamic, `require` and module
+ * augmentation. Read from TypeScript's syntax tree: text in a comment, a string, JSX or a regular expression is none of
+ * them. A computed specifier is its first text. `fileName` tells TypeScript from TSX.
  */
-function specifierNodes(source: string, fileName: string): [number, string][] {
+export function importsIn(source: string, fileName = "source.tsx"): string[] {
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest);
-  const found: [number, string][] = [];
-  const add = (node: ts.Node | undefined) => {
-    if (node && (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node))) {
-      found.push([node.getStart(file), node.getText(file).slice(1, -1)]);
-    }
+  const specifierOf = (node: ts.Node): ts.Node | undefined => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return node.moduleSpecifier;
+    if (ts.isExternalModuleReference(node)) return node.expression;
+    if (ts.isCallExpression(node) && isImportCall(node)) return node.arguments[0];
+    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) return node.argument.literal;
+    // `declare module "x"` augments "x" in a module; in a script it declares it, which imports nothing.
+    if (ts.isModuleDeclaration(node) && ts.isExternalModule(file)) return node.name;
+    return undefined;
   };
+  const found: string[] = [];
   const visit = (node: ts.Node) => {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier);
-    else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) add(node.arguments[0]);
-    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) add(node.argument.literal);
+    const text = firstText(specifierOf(node));
+    if (text && ts.isStringLiteralLike(text)) found.push(text.text);
+    // A template keeps its substitutions as written. One that starts with a substitution names nothing.
+    else if (text?.head.text) found.push(text.getText(file).slice(1, -1));
     ts.forEachChild(node, visit);
   };
   visit(file);
   return found;
-}
-
-/**
- * The specifiers `source` imports, in source order: static, side-effect, type, re-export, dynamic and `require`. Text
- * in a comment or a string is none of them. `fileName` tells TypeScript from TSX.
- */
-export function importsIn(source: string, fileName = "source.tsx"): string[] {
-  // Keyed by the position of the specifier, so that what both readings find is listed once.
-  const found = new Map([
-    ...specifierNodes(source, fileName),
-    ...ts.preProcessFile(source, true, true).importedFiles.map(({ pos, fileName }) => [pos, fileName] as const),
-  ]);
-  return [...found].sort(([a], [b]) => a - b).map(([, specifier]) => specifier);
 }
 
 /** Whether `dist/` is on disk. */

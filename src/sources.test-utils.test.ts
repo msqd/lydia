@@ -31,6 +31,8 @@ describe("importsIn", () => {
     ["a dynamic import of a template", "const m = await import(`x`);"],
     ["an import type", 'type A = import("x").A;'],
     ["a require", 'const x = require("x");'],
+    ["an import of a require", 'import x = require("x");'],
+    ["an augmentation, in a module", 'export {};\ndeclare module "x" {}'],
   ])("reads %s", (_form, source) => {
     expect(importsIn(source)).toEqual(["x"]);
   });
@@ -40,10 +42,29 @@ describe("importsIn", () => {
     expect(importsIn("const m = await import(`../Badges/${name}`);")).toEqual(["../Badges/${name}"]);
   });
 
-  // Text that the scanner of `ts.preProcessFile` loses track on: what follows is still read.
+  // A dynamic import of a computed specifier: what it starts with tells where it lands.
+  // biome-ignore-start lint/suspicious/noTemplateCurlyInString: the strings are source code under test
+  it.each([
+    ['import("../a/" + name)', "../a/"],
+    ["import(`../a/${name}` + ext)", "../a/${name}"],
+    ["import(`../a/${name}.ts` as string)", "../a/${name}.ts"],
+    ['import(("../a/" + name) as string)', "../a/"],
+    ['import("../a/".concat(name))', "../a/"],
+  ])("reads the first text of %s", (source, specifier) => {
+    expect(importsIn(source)).toEqual([specifier]);
+  });
+
+  it.each([
+    ["a template that starts with a substitution", "import(`${base}/x.js`);"],
+    ["a variable", 'import(base + "/x.js");'],
+  ])("names nothing for a dynamic import of %s", (_form, source) => {
+    expect(importsIn(source)).toEqual([]);
+  });
+  // biome-ignore-end lint/suspicious/noTemplateCurlyInString: the strings are source code under test
+
+  // Text that a scan of tokens loses track on: what follows is still read.
   it.each([
     ["a backtick in JSX text", 'const a = <p>a ` b</p>;\nconst m = () => import("x");'],
-    ["a quote in a regular expression", 'const r = /["\'`]/g;\nconst m = () => import("x");'],
     ["a URL in JSX text", 'const a = <p>http://a.b {import("x")}</p>;'],
     ["a re-export after a backtick in JSX text", 'const a = <p>a ` b</p>;\nexport * from "x";'],
   ])("reads an import after %s", (_text, source) => {
@@ -55,6 +76,11 @@ describe("importsIn", () => {
     ["a block comment", '/* export * from "x"; import("x") */'],
     ["a string", `const s = 'import a from "x"';`],
     ["a template", 'const s = `\nimport "x";\n`;'],
+    ["an import statement in JSX text", 'const a = <p>import a from "x"</p>;'],
+    ["a dynamic import in JSX text", 'const a = <p>use import("x") here</p>;'],
+    ["a string after a quote in a regular expression", `const r = /"/; const s = "; import('x')";`],
+    ["the require of an object", 'loader.require("x");'],
+    ["a module declared by a script", 'declare module "x" {}'],
   ])("finds no import in %s", (_text, source) => {
     expect(importsIn(source)).toEqual([]);
   });
