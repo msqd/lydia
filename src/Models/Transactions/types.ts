@@ -15,7 +15,7 @@ export type CacheStatus = "hit" | "miss" | "stale" | "bypass";
  *
  * Required is what a proxy knows when the request arrives. Every optional field, here and in the types that hold a
  * transaction's data, takes `null`, read as absent; so is a blank string or a value of another type. A `body` is the
- * exception: any JSON value is data.
+ * exception: any JSON value is data, but for an empty string, which is no body.
  */
 export interface Transaction {
   id: string;

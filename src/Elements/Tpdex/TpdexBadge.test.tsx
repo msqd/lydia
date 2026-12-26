@@ -1,6 +1,8 @@
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { customRender, screen } from "@/Components/Utilities/Testing";
+import { NOT_NUMBERS } from "@/oddFields.test-utils";
 
 import { TpdexBadge } from "./TpdexBadge";
 
@@ -258,6 +260,18 @@ describe("TpdexBadge", () => {
   });
 
   describe("edge cases", () => {
+    it("renders nothing with neither a score nor a duration", () => {
+      const { container } = render(<TpdexBadge showScore={true} data-testid="tpdex-badge" />);
+
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it("estimates from a duration of 0", () => {
+      customRender(<TpdexBadge responseTime={0} />);
+
+      expect(screen.getByText("~A++")).toBeInTheDocument();
+    });
+
     it("handles score of 0", () => {
       customRender(<TpdexBadge score={0} />);
 
@@ -270,19 +284,45 @@ describe("TpdexBadge", () => {
       expect(screen.getByText("A++")).toBeInTheDocument();
     });
 
-    it("handles undefined responseTime and score", () => {
-      // Nothing measured and nothing to estimate from: defaults to responseTime 0, which gives
-      // score 100, and is marked as the estimate it is.
-      customRender(<TpdexBadge />);
-
-      expect(screen.getByText("~A++")).toBeInTheDocument();
-    });
-
     it("prioritizes score over responseTime when both are provided", () => {
       // score=50 should give D, responseTime=10 would give A++
       customRender(<TpdexBadge score={50} responseTime={10} />);
 
       expect(screen.getByText("D")).toBeInTheDocument();
+    });
+  });
+
+  describe("values that are no score and no duration", () => {
+    const ODD: [string, unknown][] = [...NOT_NUMBERS, ["a symbol", Symbol("x")], ["a BigInt", 90n]];
+    const ODD_DURATIONS: [string, unknown][] = [...ODD, ["a negative number", -5]];
+
+    const html = (score: unknown, responseTime: unknown) =>
+      render(<TpdexBadge score={score as number} responseTime={responseTime as number} />).container.innerHTML;
+
+    it.each(ODD)("estimates from the duration when the score is %s", (_, score) => {
+      const estimate = html(undefined, 50);
+
+      expect(estimate).toContain("~A+");
+      expect(html(score, 50)).toBe(estimate);
+    });
+
+    it.each(ODD)("renders nothing for a score that is %s, without a duration", (_, score) => {
+      expect(html(score, undefined)).toBe("");
+    });
+
+    it.each(ODD_DURATIONS)("keeps the measured score beside a duration that is %s", (_, responseTime) => {
+      const measured = html(90, undefined);
+
+      expect(measured).toContain("TPDEX B, 90 out of 100");
+      expect(html(90, responseTime)).toBe(measured);
+    });
+
+    it.each(ODD_DURATIONS)("renders nothing for a duration that is %s, without a score", (_, responseTime) => {
+      expect(html(undefined, responseTime)).toBe("");
+    });
+
+    it.each(ODD)("renders nothing when the score is %s and the duration is odd too", (_, score) => {
+      for (const [, responseTime] of ODD_DURATIONS) expect(html(score, responseTime)).toBe("");
     });
   });
 
