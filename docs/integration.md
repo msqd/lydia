@@ -352,9 +352,11 @@ Lydia shows headers and copies `method + url` as captured. `Authorization`, `Coo
 
 `baselineHeaders` holds the headers as received by the proxy. It can hold credentials that the proxy strips before forwarding, and they show in clear: mask them there too.
 
-The System page does the same: every value `SystemPage` and the System elements receive appears in the page, as given or formatted (the proxy implementation is upper-cased, failure rates are rounded, a breaker status is an icon, or its text when the status is unknown), and stays in the DOM even when it is cut visually. The likely carriers of a secret are an endpoint `url` (shown on the default Topology tab), an entrypoint `path`, a dependency `version` (a `git+https://<token>@…` line), `storage.url` (a `DATABASE_URL` password) and the `settings` tree; they appear in clear. Mask them before you pass them.
+The System page does the same: every value `SystemPage` and the System elements receive appears in the page, as given or formatted (the proxy implementation is upper-cased, failure rates are rounded, a breaker status is an icon, with its name when there is no rate, or its text when the status is unknown), and stays in the DOM even when it is cut visually. The likely carriers of a secret are an endpoint `url` (shown on the default Topology tab), an entrypoint `path`, a dependency `version` (a `git+https://<token>@…` line), `storage.url` (a `DATABASE_URL` password) and the `settings` tree; they appear in clear. Mask them before you pass them.
 
 `settings` are plain JSON values, and masking replaces the value itself (`"****"`). A wrapper object that redacts through `toJSON` or `toString` is not honoured: the tree walks the object's own keys and shows them once the node is expanded. The `****` in the samples is that masking, done by the consumer, not by Lydia.
+
+A circuit breaker's `failureRate` (in percent) is optional, and only a finite number shows a rate, `0` included. Missing, `null`, `NaN`, blank or any other type (`"12.5"` included) means no rate, not a rate of zero: the compact mode, which the map uses, names the state in its place, and the full mode has no "Failure rate" line. Code that reads the field from `NetworkTopology`, for example in `onCircuitBreakerChange`, must handle its absence.
 
 A connection whose node is missing is skipped, and `Missing node for connection: <from> -> <to>` is written to the console, with the `from` and `to` ids.
 

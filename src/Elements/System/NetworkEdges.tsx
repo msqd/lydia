@@ -1,6 +1,6 @@
 import { type CircuitBreakerState, circuitBreakerStatusMap } from "@msqd/lydia/Models/System";
 import { CircuitBreakerStatus } from "./CircuitBreakerStatus";
-import { lookupStatus } from "./lookupStatus";
+import { isFailureRate, lookupStatus } from "./lookupStatus";
 import { pickerHeight, pickerWidth, placePickers } from "./networkLayout";
 
 export interface NetworkEdgesProps {
@@ -10,7 +10,7 @@ export interface NetworkEdgesProps {
     type: "entrypoint-proxy" | "proxy-endpoint";
     circuitBreaker?: {
       status: CircuitBreakerState;
-      failureRate: number;
+      failureRate?: number | null;
     };
   }>;
   positions: {
@@ -25,8 +25,9 @@ export interface NetworkEdgesProps {
   onCircuitBreakerChange?: (from: string, to: string, status: CircuitBreakerState) => void;
 }
 
-// An unknown state has no label: the text shown under these words is read after them.
-const stateLabel = (status: CircuitBreakerState) => lookupStatus(circuitBreakerStatusMap, status).config?.label;
+// Nothing where the badge itself shows the state, to be read once: an unknown state, or a known one without a rate.
+const stateLabel = ({ status, failureRate }: { status: CircuitBreakerState; failureRate?: number | null }) =>
+  isFailureRate(failureRate) ? lookupStatus(circuitBreakerStatusMap, status).config?.label : undefined;
 
 export function NetworkEdges({ connections, positions, onCircuitBreakerChange }: NetworkEdgesProps) {
   return (
@@ -152,7 +153,7 @@ export function EdgesGraphic<Connection extends NetworkEdgesProps["connections"]
               ) : (
                 // Opaque, so that the line under it does not cross the text.
                 <div className="w-fit rounded-sm bg-white px-1.5 py-0.5">
-                  <span className="sr-only">Circuit breaker state: {stateLabel(connection.circuitBreaker.status)}</span>
+                  <span className="sr-only">Circuit breaker state: {stateLabel(connection.circuitBreaker)}</span>
                   <CircuitBreakerStatus circuitBreaker={connection.circuitBreaker} compact />
                 </div>
               )}

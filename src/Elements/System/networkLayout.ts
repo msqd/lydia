@@ -1,6 +1,7 @@
 import type { NetworkEdgesProps } from "./NetworkEdges";
 
-// The picker's box: boxes that touch leave a gap, the picker itself being 20 px tall.
+// The picker's box: boxes that touch leave a gap, the picker itself being 20 px tall. A picker that names a state is
+// wider, and runs past the box on the right, into the room left between the columns.
 export const pickerWidth = 100;
 export const pickerHeight = 24;
 // The nodes' first row: a stack goes no higher, to stay out of the headers.

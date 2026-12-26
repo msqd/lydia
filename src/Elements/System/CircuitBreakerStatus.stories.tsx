@@ -159,3 +159,22 @@ export const UnknownLongText: Story = {
     await expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
   },
 };
+
+/** A backend that gives the state without a failure rate. */
+export const NoRate: Story = { args: { circuitBreaker: { status: "open" } } };
+
+/** The compact badge names the state in place of the rate. */
+export const NoRateCompact: Story = { args: { circuitBreaker: { status: "half-open" }, compact: true } };
+
+/** The longest name is whole, on one line: the picker grows past the 100 px the map lays it out with. */
+export const NoRateEditableCompact: Story = {
+  args: { circuitBreaker: { status: "half-open" }, compact: true, editable: true, onChange: () => {} },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = canvas.getByText("Half-Open");
+    await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    await expect(name.getClientRects()).toHaveLength(1);
+    const trigger = canvas.getByRole("button", { name: /Circuit breaker state/ });
+    await expect(trigger.getBoundingClientRect().height).toBeLessThanOrEqual(24);
+  },
+};

@@ -389,6 +389,38 @@ describe("NetworkMap", () => {
     });
   });
 
+  describe("with a breaker that has no failure rate", () => {
+    const rateless = {
+      ...sampleTopology,
+      connections: sampleTopology.connections.map((conn) =>
+        conn === firstBreaker ? { ...conn, circuitBreaker: { status: "half-open" as const } } : conn,
+      ),
+    };
+
+    it("names the state once on a read-only map, the others as they were", () => {
+      const { container } = render(<NetworkMap topology={rateless} />);
+
+      expect([...container.querySelectorAll("foreignObject")].map((edge) => edge.textContent)).toEqual([
+        "Circuit breaker state: ◐Half-Open",
+        "Circuit breaker state: Closed●0.8%",
+        "Circuit breaker state: Open○15.3%",
+        "Circuit breaker state: Closed●2.1%",
+      ]);
+    });
+
+    it("names the state in the picker, which changes it", async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      render(<NetworkMap topology={rateless} onCircuitBreakerChange={onChange} />);
+
+      expect(pickers()[0]).toHaveTextContent(/^◐Half-Open$/);
+      await user.click(screen.getByText("Half-Open"));
+      await user.click(await screen.findByRole("option", { name: "Open" }));
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: firstBreaker.to }), "open");
+    });
+  });
+
   describe("with values it does not know", () => {
     const [first] = sampleTopology.endpoints;
     const withHealth = (health: unknown) =>

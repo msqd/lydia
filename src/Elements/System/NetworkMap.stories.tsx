@@ -35,7 +35,7 @@ const scrollBox = (canvasElement: HTMLElement) => {
 };
 
 /**
- * No node covers another, no picker covers another, and the middle of each picker is its own to click. Positions do not
+ * No node covers another, no picker covers another or a node, and the middle of each picker is its own to click. Positions do not
  * depend on the width of the window.
  */
 const nothingOverlaps: Story["play"] = async ({ canvasElement, args }) => {
@@ -46,13 +46,14 @@ const nothingOverlaps: Story["play"] = async ({ canvasElement, args }) => {
   await expect(nodes).toHaveLength(entrypoints.length + proxies.length + endpoints.length);
   await expect(pickers).toHaveLength(connections.filter((connection) => connection.type === "proxy-endpoint").length);
 
-  for (const elements of [nodes, pickers]) {
-    const rects = elements.map((element) => element.getBoundingClientRect());
-    const overlapping = rects.flatMap((a, i) =>
-      rects.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
-    );
-    await expect(overlapping).toEqual([]);
+  const nodeRects = nodes.map((node) => node.getBoundingClientRect());
+  const pickerRects = pickers.map((picker) => picker.getBoundingClientRect());
+  const overlap = (a: DOMRect, b: DOMRect) =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  for (const rects of [nodeRects, pickerRects]) {
+    await expect(rects.flatMap((a, i) => rects.slice(i + 1).filter((b) => overlap(a, b)))).toEqual([]);
   }
+  await expect(pickerRects.filter((picker) => nodeRects.some((node) => overlap(picker, node)))).toEqual([]);
 
   for (const picker of pickers) {
     picker.scrollIntoView({ block: "center", inline: "center" });
@@ -373,4 +374,62 @@ export const PickerFollowsScrollDesktop: Story = {
   globals: { viewport: { value: "desktop" } },
   decorators: [(Story) => <div style={{ width: 640 }}>{Story()}</div>],
   play: listFollowsPickerOnScroll,
+};
+
+/** The sample with the first breaker's rate only: the others name their state. */
+const partlyRated: typeof sampleTopology = {
+  ...sampleTopology,
+  connections: sampleTopology.connections.map((connection) =>
+    connection.type === "proxy-endpoint" && connection.to !== "svc-payments"
+      ? {
+          ...connection,
+          circuitBreaker: {
+            status: ({ "svc-users": "closed", "svc-orders": "half-open" } as const)[connection.to] ?? "open",
+          },
+        }
+      : connection,
+  ),
+};
+
+/** No state's name is cut or wraps. */
+const namesAreWhole = async (canvasElement: HTMLElement) => {
+  for (const name of within(canvasElement).getAllByText(/^(Closed|Half-Open|Open)$/, { ignore: ".sr-only" })) {
+    await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    await expect(name.getClientRects()).toHaveLength(1);
+  }
+};
+
+export const WithoutRate: Story = {
+  args: { topology: partlyRated },
+  decorators: roomForTheMap,
+  play: async (context) => {
+    await nothingOverlaps(context);
+    await namesAreWhole(context.canvasElement);
+  },
+};
+
+export const WithoutRateReadOnly: Story = {
+  args: { topology: partlyRated, onCircuitBreakerChange: undefined },
+  decorators: roomForTheMap,
+  play: async ({ canvasElement }) => {
+    await namesAreWhole(canvasElement);
+  },
+};
+
+/** The widest pickers, too many for the room between the nodes. */
+export const WithoutRateStacked: Story = {
+  args: {
+    topology: {
+      ...meshTopology(5),
+      connections: meshTopology(5).connections.map((connection) =>
+        connection.type === "proxy-endpoint"
+          ? { ...connection, circuitBreaker: { status: "half-open" as const } }
+          : connection,
+      ),
+    },
+  },
+  play: async (context) => {
+    await nothingOverlaps(context);
+    await namesAreWhole(context.canvasElement);
+  },
 };

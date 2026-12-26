@@ -8,3 +8,6 @@ export function lookupStatus<Config>(map: Record<string, Config>, status: unknow
     text: typeof status === "string" && status.trim() !== "" ? status : "Unknown",
   };
 }
+
+/** Whether a backend sent a failure rate to show: a finite number. A numeric text is none. */
+export const isFailureRate = (rate: unknown): rate is number => Number.isFinite(rate);
