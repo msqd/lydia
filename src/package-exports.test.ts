@@ -17,37 +17,13 @@ import { tmpdir } from "node:os";
 import { join, matchesGlob, relative, resolve, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NOT_SHIPPED } from "../scripts/not-shipped";
-
-const srcPath = resolve(__dirname, ".");
+import { describeBuilt, importsIn, isBuilt, shippedSources, sources, srcRoot } from "./sources.test-utils";
 
 /** The explicit list read by scripts/generate-exports.mjs. */
 const publicSurface: { barrels: string[]; internal: Record<string, string> } = JSON.parse(
   readFileSync(resolve(__dirname, "../scripts/public-exports.json"), "utf-8"),
 );
 const CSS_ENTRIES = ["styles", "theme.css", "components.css"];
-
-/**
- * Anchored to the start of a statement and stopped by the first `;`, so a multi-line import is
- * matched whole while the word `from` inside a string literal further down the file is not. The
- * `from` keyword is never preceded by a quote or a word character, which keeps a `"from"` string
- * type member (`Pick<T, "from" | "to">`) in an exported signature from reading as an import.
- */
-const IMPORT = /^\s*(?:import|export)\b[^;]*?(?<![\w"'])from\s*["']([^"']+)["']|^\s*import\s+["']([^"']+)["']/gm;
-
-/**
- * Comments are stripped before scanning: prose can contain `from "something"`, and an import
- * regex that tolerates newlines will otherwise pair a real `import` with a quoted word in a
- * comment far below it. The `[^:]` guard keeps `http://` in string literals intact.
- */
-function stripComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-}
-
-function collectSources(): string[] {
-  return (readdirSync(srcPath, { recursive: true }) as string[])
-    .filter((file) => /\.tsx?$/.test(file) && !file.split(sep).includes("__snapshots__"))
-    .map((file) => join(srcPath, file));
-}
 
 /** `@scope/name/deep/path` and `name/deep/path` both resolve to their package. */
 function packageOf(specifier: string): string {
@@ -126,9 +102,9 @@ function collectDirectories(dir: string): string[] {
  */
 describe("Source layout", () => {
   it("has no module shadowing a directory barrel of the same name", () => {
-    const collisions = collectDirectories(srcPath)
+    const collisions = collectDirectories(srcRoot)
       .filter((dir) => existsSync(`${dir}.ts`) || existsSync(`${dir}.tsx`))
-      .map((dir) => relative(srcPath, dir));
+      .map((dir) => relative(srcRoot, dir));
 
     expect(collisions).toEqual([]);
   });
@@ -143,7 +119,7 @@ describe("Source layout", () => {
       `Components/Probe/Probe.${kind}.tsx`,
     ]);
     const files = [...kinds, "Components/Probe/Testing.tsx", "Components/Probe/Probe.tsx", "Components/Probe/index.ts"]
-      .concat(collectSources().map((file) => relative(srcPath, file).split(sep).join("/")))
+      .concat(sources())
       .map((file) => `src/${file}`);
 
     const disagreeing = files.filter(
@@ -209,9 +185,9 @@ describe("Source layout", () => {
  * barrel added under src/ is neither exported nor hidden until someone files it on one side.
  */
 describe("Public surface", () => {
-  const sourceBarrels = collectDirectories(srcPath)
+  const sourceBarrels = collectDirectories(srcRoot)
     .filter((dir) => existsSync(join(dir, "index.ts")) || existsSync(join(dir, "index.tsx")))
-    .map((dir) => relative(srcPath, dir).split(sep).join("/"));
+    .map((dir) => relative(srcRoot, dir).split(sep).join("/"));
   const listed = [...publicSurface.barrels, ...Object.keys(publicSurface.internal)];
 
   it("files every barrel under src/ as public or internal", () => {
@@ -230,16 +206,12 @@ describe("Public surface", () => {
 /** Every package imported, mapped to the files importing it. Shipped files only unless told otherwise. */
 function importedPackages(includeTestsAndStories = false): Map<string, string[]> {
   const imported = new Map<string, string[]>();
-  for (const file of collectSources().filter(
-    (file) => includeTestsAndStories || !NOT_SHIPPED.test(relative(srcPath, file)),
-  )) {
-    const source = stripComments(readFileSync(file, "utf-8"));
-    for (const match of source.matchAll(IMPORT)) {
-      const specifier = (match[1] ?? match[2])!;
+  for (const file of includeTestsAndStories ? sources() : shippedSources()) {
+    for (const specifier of importsIn(readFileSync(join(srcRoot, file), "utf-8"), file)) {
       if (specifier.startsWith(".") || specifier.startsWith("@msqd/lydia/") || specifier === "@msqd/lydia") continue;
 
       const pkg = packageOf(specifier);
-      imported.set(pkg, [...(imported.get(pkg) ?? []), relative(srcPath, file)]);
+      imported.set(pkg, [...(imported.get(pkg) ?? []), file]);
     }
   }
   return imported;
@@ -306,7 +278,7 @@ describe("Runtime dependencies", () => {
 });
 
 // Validates the built dist/ and the generated exports map, so it only runs after a build.
-describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Package Exports (needs `pnpm build`)", () => {
+describeBuilt("Package Exports", () => {
   const packageJsonPath = resolve(__dirname, "../package.json");
   const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf-8"));
   const distPath = resolve(__dirname, "../dist");
@@ -429,7 +401,7 @@ describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Package Exports (ne
  * The generator resolves `package.json` and `dist/` from its own location, so a copy of it in a
  * temporary directory works on a copied manifest and never on the checkout's own.
  */
-describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Export generation (needs `pnpm build`)", () => {
+describeBuilt("Export generation", () => {
   const root = resolve(__dirname, "..");
   let sandbox: string;
   let manifest: string;
@@ -490,6 +462,6 @@ describe.skipIf(!existsSync(resolve(__dirname, "../dist")))("Export generation (
  */
 describe("Build artifacts", () => {
   it.runIf(process.env.CI)("are present, so the dist-gated suites actually ran", () => {
-    expect(existsSync(resolve(__dirname, "../dist"))).toBe(true);
+    expect(isBuilt).toBe(true);
   });
 });

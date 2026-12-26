@@ -1,12 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { SummaryRateChart } from "@msqd/lydia/Components/Charts";
 import type { OverviewTransaction } from "@msqd/lydia/Models";
 import { render } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { NOT_SHIPPED } from "../../../scripts/not-shipped";
+import { shippedSources, srcRoot } from "../../sources.test-utils";
 import { SummaryPerformancesChart } from "./SummaryPerformancesChart";
 import { TransactionsChart } from "./TransactionsChart";
 
@@ -56,10 +56,9 @@ describe("Chart tooltips under the recommended Content-Security-Policy", () => {
   });
 
   it("has no style attribute in any HTML string of the shipped source", () => {
-    const src = resolve(__dirname, "../..");
-    const writing = (readdirSync(src, { recursive: true }) as string[])
-      .filter((file) => /\.tsx?$/.test(file) && !NOT_SHIPPED.test(file))
-      .filter((file) => /\bstyle=\\?["'`$]/.test(readFileSync(join(src, file), "utf-8")));
+    const writing = shippedSources().filter((file) =>
+      /\bstyle=\\?["'`$]/.test(readFileSync(join(srcRoot, file), "utf-8")),
+    );
 
     expect(writing).toEqual([]);
   });
