@@ -3,7 +3,7 @@ import {
   type FocusEvent,
   type FormEvent,
   type KeyboardEvent,
-  useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -19,8 +19,7 @@ export function readMaxOptions(value: unknown): number {
 /** Where the focus was in the list, so that it can stay there when what held it is gone. */
 interface Held {
   target: Element;
-  /** The row that holds it, or `null` for the control under the list. */
-  row: Element | null;
+  /** The place of its row, the one after the last row for the control under the list. */
   at: number;
   /** For a click that gave no focus: the selection it was made on. The record lasts until the answer. */
   clickedOn?: string;
@@ -39,10 +38,10 @@ interface CappedOptionsArgs {
 
 const rowsOf = (list: Element) => Array.from(list.children).filter((child) => child.tagName !== "LEGEND");
 
-const rowAround = (list: Element, target: Element): Element | null => {
-  let row: Element | null = target;
-  while (row && row.parentElement !== list) row = row.parentElement;
-  return row;
+const placeOf = (list: Element, target: Element): number => {
+  const rows = rowsOf(list);
+  const at = rows.findIndex((row) => row.contains(target));
+  return at < 0 ? rows.length : at;
 };
 
 /**
@@ -55,10 +54,9 @@ const rowAround = (list: Element, target: Element): Element | null => {
 export function useCappedOptions({ names, isTicked, selection, maxOptions, title }: CappedOptionsArgs) {
   const cap = readMaxOptions(maxOptions);
   const [batches, setBatches] = useState(1);
-  // The rows held still while the arrows move through a radio group, for as long as the options are these
-  const [pinned, setPinned] = useState<{ options: string; rows: string[] } | null>(null);
+  // The rows held still once the arrows have moved through a radio group, for as long as the options are these
+  const [pinned, setPinned] = useState<{ options: string; rows: number[] } | null>(null);
   const listRef = useRef<HTMLElement | null>(null);
-  const controlRef = useRef<HTMLDivElement>(null);
   const held = useRef<Held | null>(null);
   // Position of the first row the last "Show more" added, which takes the focus
   const added = useRef<number | null>(null);
@@ -69,20 +67,39 @@ export function useCappedOptions({ names, isTicked, selection, maxOptions, title
   names.forEach((_, index) => {
     (isLong && isTicked(index) ? ticked : others).push(index);
   });
-  const limit = cap * batches;
-  let shown = [...ticked, ...others.slice(0, limit)];
+  const still = isLong && pinned && pinned.options === names.join("\0") ? pinned.rows : null;
+  const shown = still
+    ? [...ticked.filter((index) => !still.includes(index)), ...still]
+    : [...ticked, ...others.slice(0, cap * batches)];
 
-  if (isLong && pinned && pinned.options === names.join("\0")) {
-    const still = pinned.rows.map((name) => names.indexOf(name));
-    shown = [...ticked.filter((index) => !still.includes(index)), ...still];
-  }
+  const pin = (rows: number[]) => setPinned({ options: names.join("\0"), rows });
+
+  // The rows held are let go once the focus is out of the facet and no pointer is down: rows that moved between a press
+  // and its release would lose the click.
+  const isPinned = pinned !== null;
+  useEffect(() => {
+    if (!isPinned) return;
+    let isPressed = false;
+    const letGo = () => {
+      // The parent holds the control too
+      const isInside = listRef.current?.parentElement?.contains(document.activeElement);
+      if (!isPressed && !isInside) setPinned(null);
+    };
+    const onEvent = ({ type }: Event) => {
+      if (type !== "focusout") isPressed = type === "pointerdown";
+      // In a task of its own: by then the focus is where it goes, and the click that follows a release is done
+      setTimeout(letGo);
+    };
+    const events = ["focusout", "pointerdown", "pointerup", "pointercancel"];
+    for (const type of events) document.addEventListener(type, onEvent, true);
+    return () => {
+      for (const type of events) document.removeEventListener(type, onEvent, true);
+    };
+  }, [isPinned]);
 
   const hold = (target: Element, clickedOn?: string) => {
     const list = listRef.current;
-    if (!list) return;
-    const row = rowAround(list, target);
-    const rows = rowsOf(list);
-    held.current = { target, row, at: row ? rows.indexOf(row) : rows.length, clickedOn };
+    if (list) held.current = { target, at: placeOf(list, target), clickedOn };
   };
 
   useLayoutEffect(() => {
@@ -97,14 +114,13 @@ export function useCappedOptions({ names, isTicked, selection, maxOptions, title
 
     const last = held.current;
     if (!last) return;
-    const rows = rowsOf(list);
 
     if (!last.target.isConnected) {
       held.current = null;
       // Only a focus that went nowhere is brought back: it is never taken from another control
       if (document.activeElement !== document.body) return;
-      const row = last.row?.isConnected ? last.row : rows[Math.min(last.at, rows.length - 1)];
-      const next = row?.querySelector("input");
+      const rows = rowsOf(list);
+      const next = rows[Math.min(last.at, rows.length - 1)]?.querySelector("input");
       if (next) next.focus();
       else {
         // No row is left: the group itself, which carries the facet's name
@@ -114,13 +130,9 @@ export function useCappedOptions({ names, isTicked, selection, maxOptions, title
       return;
     }
 
-    const row = rowAround(list, last.target);
-    const at = row ? rows.indexOf(row) : rows.length;
-    const { target } = last;
+    const at = placeOf(list, last.target);
     // A keyboard user keeps their row in sight when it moves
-    if (at !== last.at && target === document.activeElement && typeof target.scrollIntoView === "function") {
-      if (target.matches(":focus-visible")) target.scrollIntoView({ block: "nearest" });
-    }
+    if (at !== last.at && last.target.matches(":focus-visible")) last.target.scrollIntoView?.({ block: "nearest" });
     last.at = at;
     if (last.clickedOn !== undefined && last.clickedOn !== selection) held.current = null;
   });
@@ -129,19 +141,15 @@ export function useCappedOptions({ names, isTicked, selection, maxOptions, title
     onFocus: (event: FocusEvent) => hold(event.target),
     onBlur: (event: FocusEvent) => {
       // The window losing the focus leaves it where it is
-      if (document.activeElement === event.target) return;
-      const next = event.relatedTarget;
-      if (listRef.current?.contains(next) || controlRef.current?.contains(next)) return;
-      held.current = null;
-      setPinned(null);
+      if (document.activeElement !== event.target) held.current = null;
     },
   };
 
   const listProps = {
     ...focusProps,
-    ref: useCallback((node: HTMLElement | null) => {
+    ref: (node: HTMLElement | null) => {
       listRef.current = node;
-    }, []),
+    },
     // A screen reader may click a box without focusing it
     onChange: (event: FormEvent) => {
       if (document.activeElement === document.body) hold(event.target as Element, selection);
@@ -153,24 +161,20 @@ export function useCappedOptions({ names, isTicked, selection, maxOptions, title
    * only come back, so the rows stay where they are until the focus leaves the facet.
    */
   const holdOrder = (event: KeyboardEvent) => {
-    if (!isLong || !event.key.startsWith("Arrow")) return;
-    const options = names.join("\0");
-    if (pinned?.options === options) return;
-    setPinned({ options, rows: shown.map((index) => names[index] as string) });
+    if (event.key.startsWith("Arrow")) pin(shown);
   };
 
   const control = isLong ? (
     <ShowMore
       {...focusProps}
-      ref={controlRef}
       className="pt-1"
       shown={shown.length}
       total={names.length}
       batch={cap}
       context={title}
       onShowMore={() => {
-        added.current = ticked.length + limit;
-        setPinned(null);
+        added.current = shown.length;
+        if (still) pin([...shown, ...others.filter((index) => !shown.includes(index)).slice(0, cap)]);
         setBatches(batches + 1);
       }}
     />

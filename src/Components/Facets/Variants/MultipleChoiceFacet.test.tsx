@@ -579,6 +579,43 @@ describe("MultipleChoiceFacet, more options than the cap", () => {
       expect(document.activeElement).toBe(box("v1"));
     });
 
+    it("is not taken from a control it went to before a late answer, nor later", () => {
+      const view = (over: Partial<typeof props>) => (
+        <>
+          <button type="button">elsewhere</button>
+          <MultipleChoiceFacet {...props} {...over} />
+        </>
+      );
+      const { rerender } = render(view({ filters: { endpoint: ["v30"] } }));
+      const elsewhere = screen.getByRole("button", { name: "elsewhere" });
+      fireEvent.click(box("v30"));
+      elsewhere.focus();
+      rerender(view({}));
+      expect(document.activeElement).toBe(elsewhere);
+      elsewhere.blur();
+      rerender(view({}));
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("takes the place its row moved to, when the options then drop it", async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<Harness options={many(40)} />);
+      box("v10").focus();
+      await user.keyboard(" ");
+      expect(names()[0]).toBe("v10");
+      rerender(<Harness options={many(40).filter((option) => option.name !== "v10")} />);
+      expect(document.activeElement).toBe(box("v1"));
+    });
+
+    it("is kept when its row is dropped while the window is not the active one", () => {
+      const { rerender } = render(<MultipleChoiceFacet {...props} />);
+      box("v3").focus();
+      // The window losing the focus: a blur, and the document keeps its active element
+      fireEvent.blur(box("v3"));
+      rerender(<MultipleChoiceFacet {...props} options={many(40).filter((option) => option.name !== "v3")} />);
+      expect(document.activeElement).toBe(box("v4"));
+    });
+
     it("is not brought back to a click that was answered long ago", () => {
       const { rerender } = render(<MultipleChoiceFacet {...props} />);
       fireEvent.click(box("v10"));
@@ -630,16 +667,21 @@ describe("MultipleChoiceFacet, more options than the cap", () => {
       expect(document.activeElement).toBe(box("v8"));
     });
 
-    it("keeps a focused row in sight when it moves", async () => {
+    it.each([
+      ["scrolls to a row that moves, focused with the keyboard", true, "v10", 1],
+      ["does not scroll to a row that moves, focused with the pointer", false, "v10", 0],
+      ["does not scroll to a row that stays", true, "v1", 0],
+    ])("%s", async (_, isVisible, name, times) => {
       const user = userEvent.setup();
       render(<Harness options={many(40)} />);
-      const target = box("v10");
+      const target = box(name);
       const scroll = vi.fn();
       target.scrollIntoView = scroll;
-      vi.spyOn(target, "matches").mockReturnValue(true);
+      vi.spyOn(target, "matches").mockReturnValue(isVisible);
       target.focus();
       await user.keyboard(" ");
-      expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+      expect(target).toBeChecked();
+      expect(scroll.mock.calls).toEqual(Array(times).fill([{ block: "nearest" }]));
     });
 
     it("tells apart two options with one label", async () => {

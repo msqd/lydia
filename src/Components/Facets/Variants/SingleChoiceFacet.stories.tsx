@@ -1,7 +1,7 @@
 import type { FilterMeta } from "@msqd/lydia/Models/Filters";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { useFacetState } from "../FacetList";
 import { SingleChoiceFacet } from "./SingleChoiceFacet";
 
@@ -97,7 +97,7 @@ const serviceOptions: FilterMeta[] = Array.from({ length: 40 }, (_, index) => ({
 }));
 
 function ServiceFacet(args: ComponentProps<typeof SingleChoiceFacet>) {
-  const { filters, handleFilterChange } = useFacetState({ service: "service-1" });
+  const { filters, handleFilterChange } = useFacetState(args.filters);
   return (
     <div className="w-64">
       <SingleChoiceFacet {...args} filters={filters} onFiltersChange={handleFilterChange} />
@@ -110,7 +110,13 @@ function ServiceFacet(args: ComponentProps<typeof SingleChoiceFacet>) {
 
 /** A facet with more than 15 options (`maxOptions`) draws the chosen one first, then 15 others, and more on demand. */
 export const MoreOptionsThanTheCap: Story = {
-  args: { ...defaultArgs, name: "service", title: "Service", options: serviceOptions },
+  args: {
+    ...defaultArgs,
+    name: "service",
+    title: "Service",
+    options: serviceOptions,
+    filters: { service: "service-1" },
+  },
   render: (args) => <ServiceFacet {...args} />,
 };
 
@@ -134,11 +140,66 @@ export const ArrowsWalkTheList: Story = {
 
     await user.tab();
     await user.tab();
-    await expect(canvas.getAllByRole("radio")[0]).toBe(radio("service-4"));
+    await waitFor(() => expect(canvas.getAllByRole("radio")[0]).toBe(radio("service-4")));
 
     radio("service-9").focus();
     await user.keyboard(" ");
     await expect(canvas.getAllByRole("radio")[0]).toBe(radio("service-9"));
     await expect(document.activeElement).toBe(radio("service-9"));
+  },
+};
+
+/**
+ * The real keyboard and mouse of the test browser: with a simulated press, nothing says where the release falls once the
+ * rows have moved. Outside the story tests, where `vitest/browser` cannot be imported, there is none and the plays below
+ * stop.
+ */
+const browserInput = () =>
+  import("vitest/browser").then(
+    (browser) => browser.userEvent,
+    () => undefined,
+  );
+
+/** After the arrows, a press on a label takes the focus from the list: the rows wait for the click. */
+export const ClickOnALabelAfterTheArrows: Story = {
+  ...MoreOptionsThanTheCap,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const input = await browserInput();
+    if (!input) return;
+    const canvas = within(canvasElement);
+    const radio = (name: string) => canvas.getByRole("radio", { name: new RegExp(`^${name}\\b`) });
+
+    radio("service-1").focus();
+    await input.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    await expect(radio("service-4")).toBeChecked();
+
+    await input.click(canvas.getByText("service-2"));
+    await expect(radio("service-2")).toBeChecked();
+    await expect(document.activeElement).toBe(radio("service-2"));
+
+    await input.click(canvas.getByRole("button", { name: "after" }));
+    await waitFor(() => expect(canvas.getAllByRole("radio")[0]).toBe(radio("service-2")));
+  },
+};
+
+/** With no choice at first, the list is a row longer once let go: what is under it stays put until the click. */
+export const ClickUnderTheFacetAfterTheArrows: Story = {
+  ...MoreOptionsThanTheCap,
+  args: { ...MoreOptionsThanTheCap.args, filters: {} },
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const input = await browserInput();
+    if (!input) return;
+    const canvas = within(canvasElement);
+    const after = canvas.getByRole("button", { name: "after" });
+    const onClick = fn();
+    after.addEventListener("click", onClick);
+
+    canvas.getByRole("radio", { name: /^service-1\b/ }).focus();
+    await input.keyboard("{ArrowDown}");
+    await input.click(after);
+    await expect(onClick).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(canvas.getAllByRole("radio")).toHaveLength(16));
   },
 };

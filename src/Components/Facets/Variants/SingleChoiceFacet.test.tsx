@@ -1,5 +1,5 @@
 import type { FilterMeta, Filters } from "@msqd/lydia/Models/Filters";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { useFacetState } from "../FacetList";
@@ -277,7 +277,7 @@ describe("SingleChoiceFacet, more options than the cap", () => {
     expect(document.activeElement).toBe(radio("v4"));
     expect(names()).toEqual(range(1, 16));
     await user.tab();
-    // On the control: still in the facet, so nothing moves under the pointer or the next Tab
+    // On the control: still in the facet, so nothing moves
     expect(names()).toEqual(range(1, 16));
     await user.tab();
     expect(names()).toEqual(["v4", ...range(1, 3), ...range(5, 16)]);
@@ -292,19 +292,161 @@ describe("SingleChoiceFacet, more options than the cap", () => {
     expect(document.activeElement).toBe(radio("v10"));
   });
 
-  it("orders again after Show more, and when the options change", async () => {
+  it("orders again when the options change", async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Harness chosen="v1" />);
     radio("v1").focus();
     await user.keyboard("{ArrowDown}");
-    await user.click(screen.getByRole("button", { name: /^Show / }));
-    expect(names()[0]).toBe("v2");
-
-    radio("v2").focus();
-    await user.keyboard("{ArrowDown}");
-    expect(names()[0]).toBe("v2");
-    rerender(<Harness chosen="v1" options={many(41)} />);
     expect(names()[0]).toBe("v1");
+    rerender(<Harness chosen="v1" options={many(41)} />);
+    expect(names()[0]).toBe("v2");
+  });
+
+  it.each([
+    ["a choice", "v30", ["v30", ...range(1, 29), "v31"], ["v1", ...range(2, 31)]],
+    ["no choice", undefined, range(1, 30), ["v2", "v1", ...range(3, 31)]],
+  ])("adds to the held rows what Show more says, from %s, the focus on the first", async (_, chosen, held, ordered) => {
+    const user = userEvent.setup();
+    render(<Harness chosen={chosen} />);
+    radio(chosen ?? "v1").focus();
+    await user.keyboard("{ArrowDown}");
+    const before = names();
+    await user.click(screen.getByRole("button", { name: /^Show 15 more/ }));
+    expect(names()).toEqual(held);
+    expect(names()).toHaveLength(before.length + 15);
+    expect(document.activeElement).toBe(radio("v16"));
+    expect(before).not.toContain("v16");
+
+    await user.click(screen.getByRole("button", { name: "after" }));
+    expect(names()).toEqual(ordered);
+  });
+
+  it("shows every option when the cap is lifted while the rows are held", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Harness chosen="v1" />);
+    radio("v1").focus();
+    await user.keyboard("{ArrowDown}");
+    rerender(<Harness chosen="v1" maxOptions={Number.POSITIVE_INFINITY} />);
+    expect(names()).toEqual(range(1, 40));
+  });
+
+  describe("the rows held after an arrow", () => {
+    const ordered = ["v2", "v1", ...range(3, 16)];
+
+    const hold = async () => {
+      const user = userEvent.setup();
+      const view = render(<Harness chosen="v1" />);
+      radio("v1").focus();
+      await user.keyboard("{ArrowDown}");
+      expect(names()).toEqual(range(1, 16));
+      return { user, ...view };
+    };
+
+    it.each([
+      ["a button outside", () => screen.getByRole("button", { name: "after" })],
+      ["a text that takes no focus", () => screen.getByText("16 of 40 shown")],
+    ])("wait for the release of a press on %s", async (_, target) => {
+      const { user } = await hold();
+      await user.pointer({ keys: "[MouseLeft>]", target: target() });
+      expect(document.activeElement).not.toBe(radio("v2"));
+      expect(names()).toEqual(range(1, 16));
+      await user.pointer("[/MouseLeft]");
+      expect(names()).toEqual(ordered);
+    });
+
+    it("wait for the end of a press that the browser cancels", async () => {
+      const { user } = await hold();
+      await user.pointer({ keys: "[MouseLeft>]", target: screen.getByText("16 of 40 shown") });
+      expect(names()).toEqual(range(1, 16));
+      fireEvent.pointerCancel(document.body);
+      await waitFor(() => expect(names()).toEqual(ordered));
+    });
+
+    it.each([
+      ["label", () => screen.getByText("v5")],
+      ["radio", () => radio("v5")],
+    ])("stay for a click on a %s, until the focus leaves", async (_, target) => {
+      const { user } = await hold();
+      await user.click(target());
+      expect(radio("v5")).toBeChecked();
+      expect(document.activeElement).toBe(radio("v5"));
+      expect(names()).toEqual(range(1, 16));
+      await user.tab({ shift: true });
+      expect(names()[0]).toBe("v5");
+    });
+
+    it("stay for a pick with Space", async () => {
+      const { user } = await hold();
+      radio("v7").focus();
+      await user.keyboard(" ");
+      expect(radio("v7")).toBeChecked();
+      expect(names()).toEqual(range(1, 16));
+    });
+
+    it("are let go by a touch outside", async () => {
+      const { user } = await hold();
+      await user.pointer({ keys: "[TouchA]", target: screen.getByRole("button", { name: "after" }) });
+      expect(names()).toEqual(ordered);
+    });
+
+    it("stay when the window loses the focus and gets it back", async () => {
+      const { user } = await hold();
+      // The document keeps its active element
+      fireEvent.blur(radio("v2"));
+      fireEvent.focus(radio("v2"));
+      await user.keyboard("{ArrowDown}");
+      expect(names()).toEqual(range(1, 16));
+      await user.tab({ shift: true });
+      expect(names()[0]).toBe("v3");
+    });
+
+    it("are let go when the facet is folded", async () => {
+      const { user } = await hold();
+      const title = screen.getByRole("button", { name: "Sort" });
+      await user.click(title);
+      expect(names()).toEqual([]);
+      await user.click(title);
+      expect(names()).toEqual(ordered);
+    });
+
+    it("go back to the consumer's choice when it refuses the pick", async () => {
+      const user = userEvent.setup();
+      const props = { name: "sort", title: "Sort", onFiltersChange: vi.fn(), options: many(40) };
+      render(<SingleChoiceFacet {...props} filters={{ sort: "v30" }} />);
+      radio("v1").focus();
+      await user.keyboard("{ArrowDown}");
+      expect(props.onFiltersChange).toHaveBeenCalledWith("sort", "v2");
+      expect(names()).toEqual(["v30", ...range(1, 15)]);
+      await user.tab({ shift: true });
+      expect(names()).toEqual(["v30", ...range(1, 15)]);
+    });
+
+    it("are let go by a reset outside", async () => {
+      const user = userEvent.setup();
+      function Resettable() {
+        const { filters, handleFilterChange, resetFilters } = useFacetState({ sort: "v30" });
+        return (
+          <>
+            <SingleChoiceFacet
+              name="sort"
+              title="Sort"
+              filters={filters}
+              onFiltersChange={handleFilterChange}
+              options={many(40)}
+            />
+            <button type="button" onClick={resetFilters}>
+              reset
+            </button>
+          </>
+        );
+      }
+      render(<Resettable />);
+      radio("v30").focus();
+      await user.keyboard("{ArrowDown}");
+      expect(names()[0]).toBe("v30");
+      await user.click(screen.getByRole("button", { name: "reset" }));
+      expect(names()).toEqual(range(1, 15));
+    });
   });
 
   it("draws a value chosen from outside while the rows are held", async () => {
