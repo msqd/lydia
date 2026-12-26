@@ -1,12 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { NOT_SHIPPED } from "../scripts/not-shipped";
+import { describeBuilt, srcRoot } from "./sources.test-utils";
 
 const root = resolve(__dirname, "..");
 const distPath = join(root, "dist");
-const srcPath = join(root, "src");
 const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf-8"));
 
 describe("Package manifest", () => {
@@ -65,34 +65,35 @@ function collect(dir: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
-describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)", () => {
-  // The three tests below spawn a synchronous `pnpm pack` (up to 3.1 s under load), close to the default 5 s.
-  it("packs no tests, stories, snapshots or source", { timeout: 30_000 }, () => {
-    const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
-    const paths: string[] = packed.files.map((file: { path: string }) => file.path);
+describeBuilt("Published package", () => {
+  describe("tarball", () => {
+    let paths: string[];
 
-    expect(paths.filter((path) => NOT_SHIPPED.test(path) || NOT_PACKED.test(path))).toEqual([]);
-    expect(paths.filter((path) => path.startsWith("src/"))).toEqual([]);
-    expect(paths).toContain("dist/index.js");
-    expect(paths).toContain("dist/css/theme.css");
-  });
+    // A synchronous `pnpm pack` takes up to 3.1 s under load, close to the default 5 s: packed once for the three.
+    beforeAll(() => {
+      const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
+      paths = packed.files.map((file: { path: string }) => file.path);
+    }, 30_000);
 
-  it("packs neither the bundler's node_modules nor its _virtual helpers", { timeout: 30_000 }, () => {
-    const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
-    const paths: string[] = packed.files.map((file: { path: string }) => file.path);
+    it("packs no tests, stories, snapshots or source", () => {
+      expect(paths.filter((path) => NOT_SHIPPED.test(path) || NOT_PACKED.test(path))).toEqual([]);
+      expect(paths.filter((path) => path.startsWith("src/"))).toEqual([]);
+      expect(paths).toContain("dist/index.js");
+      expect(paths).toContain("dist/css/theme.css");
+    });
 
-    expect(paths.filter((path) => /^dist\/(node_modules|_virtual)\//.test(path))).toEqual([]);
-  });
+    it("packs neither the bundler's node_modules nor its _virtual helpers", () => {
+      expect(paths.filter((path) => /^dist\/(node_modules|_virtual)\//.test(path))).toEqual([]);
+    });
 
-  it("ships the notice crediting the vendored third-party material", { timeout: 30_000 }, () => {
-    const packed = JSON.parse(execFileSync("pnpm", ["pack", "--dry-run", "--json"], { cwd: root }).toString());
-    const paths: string[] = packed.files.map((file: { path: string }) => file.path);
-    expect(paths).toContain("THIRD_PARTY_NOTICES.md");
+    it("ships the notice crediting the vendored third-party material", () => {
+      expect(paths).toContain("THIRD_PARTY_NOTICES.md");
 
-    const notice = readFileSync(join(root, "THIRD_PARTY_NOTICES.md"), "utf-8");
-    expect(notice).toMatch(/Heroicons/);
-    expect(notice).toMatch(/Copyright \(c\) Tailwind Labs, Inc\./);
-    expect(notice).toMatch(/Permission is hereby granted, free of charge/);
+      const notice = readFileSync(join(root, "THIRD_PARTY_NOTICES.md"), "utf-8");
+      expect(notice).toMatch(/Heroicons/);
+      expect(notice).toMatch(/Copyright \(c\) Tailwind Labs, Inc\./);
+      expect(notice).toMatch(/Permission is hereby granted, free of charge/);
+    });
   });
 
   it("leaves the selection warning's development check to the consumer's build", () => {
@@ -226,8 +227,8 @@ describe.skipIf(!existsSync(distPath))("Published package (needs `pnpm build`)",
       expect(
         sources.filter((source) => {
           const file = source.slice(prefix.length);
-          const path = resolve(srcPath, file);
-          return file.includes("..") || file.includes("\0") || !path.startsWith(`${srcPath}/`) || !existsSync(path);
+          const path = resolve(srcRoot, file);
+          return file.includes("..") || file.includes("\0") || !path.startsWith(`${srcRoot}/`) || !existsSync(path);
         }),
       ).toEqual([]);
     });

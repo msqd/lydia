@@ -1,5 +1,5 @@
 import { BLANK_NAMES } from "@msqd/lydia/hostileInputs.test-utils";
-import { type EndpointCount, endpointsOf, isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
+import { type EndpointCount, endpointsOf, groupIds, isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -496,5 +496,42 @@ describe("very deep request paths", () => {
     }
     expect(depth).toBe(65);
     expect(node.name).toBe(Array(4936).fill("a").join("/"));
+  });
+});
+
+describe("grouped ids", () => {
+  const call = (id: string, url: string): Transaction => ({ ...mockTransactions[0], id, url });
+  const grouped = (transactions: Transaction[]) => endpointsOf(transactions, { groupSegment: groupIds });
+  const users = Array.from({ length: 1000 }, (_, i) => call(`u${i + 1}`, `/users/${i + 1}`));
+
+  it("gives 1,000 ids one {id} row under users, counting them all", () => {
+    render(
+      <TransactionsExplorerSidebar
+        endpoints={grouped(users)}
+        expandedNodes={new Set(["users-api", "users-api/users"])}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /^\{id\}\s*1000$/ })).toBeInTheDocument();
+    // The API, `users` with its toggle, and `{id}`.
+    expect(screen.getAllByRole("button")).toHaveLength(5);
+  });
+
+  it("groups a single id too", () => {
+    const [api] = buildApiTree(grouped([call("u1", "/users/1")]));
+
+    expect(api?.children?.[0]?.children?.map((node) => [node.name, node.transactionCount])).toEqual([["{id}", 1]]);
+  });
+
+  it("groups before the depth cap folds the path", () => {
+    const head = "/a".repeat(64);
+    const transactions = [call("d1", `${head}/users/1`), call("d2", `${head}/users/2`)];
+    const [api] = buildApiTree(grouped(transactions));
+    let node = api!;
+    for (let i = 0; i < 64; i++) node = node.children![0]!;
+
+    expect(node.children?.map((child) => [child.name, child.transactionCount])).toEqual([["users/{id}", 2]]);
+    const folded = node.children![0]!;
+    expect(transactions.filter((t) => isUnder(t, folded, { groupSegment: groupIds }))).toHaveLength(2);
   });
 });

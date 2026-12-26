@@ -1,10 +1,17 @@
 import type { FilterChangeHandler, Filters } from "@msqd/lydia/Models/Filters";
+import { type GroupSegmentOptions, isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import { deriveTransactionFacets, type TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import { filterTransactions } from "@msqd/lydia/Models/Transactions/filtering";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { useCallback, useMemo, useState } from "react";
 
-export interface ClientSideTransactionsOptions {
+export interface ClientSideTransactionsOptions extends GroupSegmentOptions {
+  /**
+   * The node of the explorer's tree to list: only the transactions at or below it are kept, as `isUnder`
+   * decides with `groupSegment`, and the facets and totals are theirs. Omitted or `null`, all are kept. Naming
+   * another node (its `apiName` or `segments`) goes back to page 1.
+   */
+  selectedPath?: Selection | null;
   itemsPerPage?: number;
   initialFilters?: Filters;
   initialSearch?: string;
@@ -43,29 +50,50 @@ export type ClientSideOnlyProps = Partial<
  * only the page already fetched, and the totals are the totals of that page. Reach for this when
  * the whole list is already in memory and small: stories, demos, a fixed list in a drawer.
  *
- * Pass a stable `transactions` array. A fresh literal on every render defeats the memo and costs a
- * full filter pass each time; hoist an empty default to a module-level constant.
+ * Pass a stable `transactions` array, and stable `selectedPath` and `groupSegment` when given. A fresh value
+ * on every render defeats the memo and costs a full filter pass each time; hoist an empty default to a
+ * module-level constant.
  *
  * The requested page is clamped for display but remembered, so a list whose data shrinks and grows
  * back underneath returns the reader to where they were.
  */
 export function useClientSideTransactions(
   transactions: Transaction[],
-  { itemsPerPage = 20, initialFilters = {}, initialSearch = "" }: ClientSideTransactionsOptions = {},
+  {
+    itemsPerPage = 20,
+    initialFilters = {},
+    initialSearch = "",
+    selectedPath,
+    groupSegment,
+  }: ClientSideTransactionsOptions = {},
 ): ClientSideTransactions {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [search, setSearch] = useState(initialSearch);
-  const [page, setPage] = useState(1);
+  // The page is one node's: compared by the API and path, which name it, as `selectedPath` may be a new object.
+  const node = selectedPath ? JSON.stringify([selectedPath.apiName, selectedPath.segments]) : null;
+  const [requested, setPage] = useState(1);
+  const [pageNode, setPageNode] = useState(node);
+  // Reset while rendering, not in an effect: no render returns the previous node's page for the new one.
+  if (pageNode !== node) {
+    setPageNode(node);
+    setPage(1);
+  }
+  const page = pageNode === node ? requested : 1;
 
-  const matching = useMemo(
-    () => filterTransactions(transactions, { filters, search }),
-    [transactions, filters, search],
+  const underPath = useMemo(
+    () =>
+      selectedPath
+        ? transactions.filter((transaction) => isUnder(transaction, selectedPath, { groupSegment }))
+        : transactions,
+    [transactions, selectedPath, groupSegment],
   );
 
-  // From `transactions`, never from `matching`. Deriving the vocabulary from the filtered set
+  const matching = useMemo(() => filterTransactions(underPath, { filters, search }), [underPath, filters, search]);
+
+  // From `underPath`, never from `matching`. Deriving the vocabulary from the filtered set
   // would remove every unselected value from the list the moment one is selected, leaving the
   // user unable to deselect it: the control they need is gone.
-  const facets = useMemo(() => deriveTransactionFacets(transactions), [transactions]);
+  const facets = useMemo(() => deriveTransactionFacets(underPath), [underPath]);
 
   const pageCount = Math.max(1, Math.ceil(matching.length / itemsPerPage));
   // Bounded both ways. Without the lower bound a negative page slices from the end of the list,
