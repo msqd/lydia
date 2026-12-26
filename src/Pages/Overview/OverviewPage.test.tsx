@@ -139,6 +139,26 @@ describe("OverviewPage", () => {
     }
   });
 
+  it.each([
+    ["on the page", { eagerCharts: true }, {}],
+    ["on its history", {}, { eagerCharts: true }],
+  ])("mounts every history chart at once with eagerCharts %s", (_, page, history) => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const element = <OverviewPage summary={sampleSummary} history={sampleHistory} />;
+    const { rerender } = render(element);
+    expect(screen.queryAllByTestId("transactions-chart")).toHaveLength(0);
+
+    rerender(<OverviewPage summary={sampleSummary} history={{ ...sampleHistory, ...history }} {...page} />);
+
+    expect(screen.getAllByTestId("transactions-chart")).toHaveLength(1 + sampleHistory.endpoints.length);
+  });
+
   it("links the panes where the consumer says, through its link component", () => {
     const RoutedLink: LinkComponentType = ({ href, ...rest }) => <a data-routed="" href={href} {...rest} />;
 

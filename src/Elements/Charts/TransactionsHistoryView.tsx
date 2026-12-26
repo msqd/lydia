@@ -5,7 +5,7 @@ import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import { type EndpointHealth, effectiveErrorRate, endpointHealth, type OverviewData } from "@msqd/lydia/Models";
 import { formatDuration, formatPercent } from "@msqd/lydia/Models/Formatting";
 import { healthStatusMap } from "@msqd/lydia/Models/System";
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { TransactionsChart } from "./TransactionsChart";
 
 export interface TransactionsHistoryViewProps {
@@ -42,7 +42,13 @@ const formatErrorRate = (rate: number, health: EndpointHealth): string => {
 
 const NOT_AVAILABLE = "n/a";
 
-export const TransactionsHistoryView = ({ data, title, className, utcDays }: TransactionsHistoryViewProps) => {
+/** The view around its chart, which `HistorySection` mounts later. The package does not export it. */
+export const TransactionsHistoryFrame = ({
+  data,
+  title,
+  className,
+  chart,
+}: Omit<TransactionsHistoryViewProps, "utcDays"> & { chart: ReactNode }) => {
   const health = endpointHealth(data);
   const hasTraffic = health !== "no-traffic";
   const meanTpdex = Math.trunc(data.meanTpdex);
@@ -85,10 +91,15 @@ export const TransactionsHistoryView = ({ data, title, className, utcDays }: Tra
             ))}
           </dl>
         </div>
-        <div className="grow h-full min-w-0">
-          <TransactionsChart data={data.transactions} timeRange={data.timeRange} utcDays={utcDays} />
-        </div>
+        <div className="grow h-full min-w-0">{chart}</div>
       </div>
     </div>
   );
 };
+
+export const TransactionsHistoryView = ({ utcDays, ...props }: TransactionsHistoryViewProps) => (
+  <TransactionsHistoryFrame
+    {...props}
+    chart={<TransactionsChart data={props.data.transactions} timeRange={props.data.timeRange} utcDays={utcDays} />}
+  />
+);
