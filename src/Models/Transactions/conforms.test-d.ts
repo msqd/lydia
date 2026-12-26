@@ -1,0 +1,157 @@
+import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
+import type { Conforms } from "./conforms";
+import type { DetailedTransaction, HttpMessage, Transaction } from "./types";
+
+/**
+ * What `Conforms` refuses and lets through, checked by the compiler (`pnpm types`). Every alias is exported, so that
+ * `noUnusedLocals` cannot be the error an expectation is met by.
+ */
+
+// The example of ADR 4: a backend with its own names.
+interface components {
+  schemas: {
+    Transaction: {
+      id: string;
+      url: string;
+      timestamp: string;
+      method: string;
+      status: "ok" | "error" | "running";
+      status_code: number | null;
+      response_time: number | null;
+      shard: number;
+    };
+  };
+}
+
+type ApiTransaction = components["schemas"]["Transaction"];
+
+const outcomes = { ok: "Successful", error: "Failed", running: "Pending" } as const satisfies Record<
+  ApiTransaction["status"],
+  Transaction["status"]
+>;
+
+export const toTransaction = ({ method, status, status_code, response_time, ...rest }: ApiTransaction) => ({
+  ...rest, // id, url and timestamp, plus the consumer's own fields
+  httpRequestMethod: method,
+  status: outcomes[status],
+  httpResponseStatusCode: status_code,
+  responseTime: response_time,
+});
+
+type Absent =
+  | "apiName"
+  | "cached"
+  | "cacheStatus"
+  | "client"
+  | "networkPeerAddress"
+  | "tags"
+  | "tpdex"
+  | "userAgentOriginal";
+export type MyTransaction = Conforms<Transaction, ReturnType<typeof toTransaction>, Absent>;
+
+// It is the type it was given, the consumer's own fields included.
+declare const mine: MyTransaction;
+mine.shard satisfies number;
+
+export const withoutStatusCode = ({ method, status, status_code, response_time, ...rest }: ApiTransaction) => ({
+  ...rest,
+  httpRequestMethod: method,
+  status: outcomes[status],
+  responseTime: response_time,
+});
+// @ts-expect-error `httpResponseStatusCode` is missing
+export type WithoutStatusCode = Conforms<Transaction, ReturnType<typeof withoutStatusCode>, Absent>;
+
+export const withTheOldName = ({ method, status, status_code, response_time, ...rest }: ApiTransaction) => ({
+  ...rest,
+  httpRequestMethod: method,
+  status: outcomes[status],
+  statusCode: status_code,
+  responseTime: response_time,
+});
+// @ts-expect-error `statusCode` does not stand for `httpResponseStatusCode`
+export type WithTheOldName = Conforms<Transaction, ReturnType<typeof withTheOldName>, Absent>;
+
+// A status added to the backend fails on the mapping.
+// @ts-expect-error no outcome for `timeout`
+export const incomplete = { ok: "Successful", error: "Failed", running: "Pending" } as const satisfies Record<
+  ApiTransaction["status"] | "timeout",
+  Transaction["status"]
+>;
+
+/** What a proxy knows when the request arrives, and nothing else. */
+type Minimal = { id: string; url: string; timestamp: string; httpRequestMethod: string };
+type Optional = Exclude<keyof Transaction, keyof Minimal>;
+
+// A field is given, or listed in `Absent`.
+export type AllListed = Conforms<Transaction, Minimal, Optional>;
+export type Given = Conforms<Transaction, Minimal & { client: string }, Exclude<Optional, "client">>;
+export type GivenAsOptional = Conforms<Transaction, Minimal & { client?: string }, Exclude<Optional, "client">>;
+export type GivenAsNull = Conforms<Transaction, Minimal & { client: null }, Exclude<Optional, "client">>;
+export type GivenAndListed = Conforms<Transaction, Minimal & { client: string }, Optional>;
+// @ts-expect-error `client` is neither there nor listed
+export type NeitherGivenNorListed = Conforms<Transaction, Minimal, Exclude<Optional, "client">>;
+// @ts-expect-error without `Absent`, every field is expected
+export type NothingListed = Conforms<Transaction, Minimal>;
+
+// `Absent` takes names of the base only.
+// @ts-expect-error `statsCode` is not a field
+export type UnknownName = Conforms<Transaction, Minimal, Optional | "statsCode">;
+
+// Listing a required field does not excuse it.
+// @ts-expect-error `id` is required, listed or not
+export type RequiredListed = Conforms<Transaction, Omit<Minimal, "id">, Optional | "id">;
+// Listed and there, the entry changes nothing: the type of `Absent` is `keyof Base`.
+export type RequiredListedAndGiven = Conforms<Transaction, Minimal, Optional | "id">;
+
+// The type of each field is checked, listed in `Absent` or not.
+// @ts-expect-error a required field cannot be optional
+export type OptionalWhereRequired = Conforms<Transaction, Omit<Minimal, "id"> & { id?: string }, Optional>;
+// @ts-expect-error a required field takes no `null`
+export type NullWhereRequired = Conforms<Transaction, Omit<Minimal, "id"> & { id: string | null }, Optional>;
+// @ts-expect-error `url` is a string
+export type WiderType = Conforms<Transaction, Omit<Minimal, "url"> & { url: string | number }, Optional>;
+// @ts-expect-error `client` is a string
+export type WrongAndListed = Conforms<Transaction, Minimal & { client: number }, Optional>;
+export type ExtraField = Conforms<Transaction, Minimal & { shard: number }, Optional>;
+
+// An interface is checked as an alias is.
+interface MinimalInterface extends Minimal {
+  shard: number;
+}
+export type FromInterface = Conforms<Transaction, MinimalInterface, Optional>;
+// @ts-expect-error `client` is neither there nor listed
+export type FromInterfaceMissing = Conforms<Transaction, MinimalInterface, Exclude<Optional, "client">>;
+
+// In a union, each member is checked, and a field is given when every member has it.
+type WithClient = Minimal & { client: string };
+type WithApiName = Minimal & { apiName: string };
+export type Union = Conforms<Transaction, WithClient | WithApiName, Optional>;
+export type SharedByAll = Conforms<Transaction, WithClient | (WithClient & WithApiName), Exclude<Optional, "client">>;
+// @ts-expect-error one member has no `client`
+export type InOneMemberOnly = Conforms<Transaction, WithClient | WithApiName, Exclude<Optional, "client">>;
+// @ts-expect-error one member has a wrong `httpResponseStatusCode`
+export type WrongMember = Conforms<Transaction, Minimal | (Minimal & { httpResponseStatusCode: string }), Optional>;
+
+// Limit: one type at a time. Nothing inside `request` is expected, so `HttpMessage` has its own line.
+type Detail = Minimal & { request: { headers: HttpHeader[]; bdoy: string } };
+export type MisnamedInside = Conforms<DetailedTransaction, Detail, Optional | "response" | "ttfb">;
+// @ts-expect-error on its own line, `body` is missing
+export type MessageLine = Conforms<HttpMessage, Detail["request"], Exclude<keyof HttpMessage, "headers" | "body">>;
+
+// Limit: no check of units. Seconds are a number too.
+type InSeconds = Minimal & { responseTime: number };
+export type Seconds = Conforms<Transaction, InSeconds, Exclude<Optional, "responseTime">>;
+
+// Limit: `any` passes everything.
+export type Anything = Conforms<Transaction, any>;
+
+// Limit: a `readonly` array is refused as `headers`.
+type Headers = { headers: HttpHeader[] };
+type Rest = Exclude<keyof HttpMessage, "headers">;
+export type MutableHeaders = Conforms<HttpMessage, Headers, Rest>;
+// @ts-expect-error `headers` is a mutable array
+export type ReadonlyHeaders = Conforms<HttpMessage, { headers: readonly HttpHeader[] }, Rest>;
+
+// Limit: with an index signature, every name counts as given.
+export type IndexSignature = Conforms<Transaction, Minimal & { [key: string]: unknown }>;
