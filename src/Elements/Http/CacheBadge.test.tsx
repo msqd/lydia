@@ -74,3 +74,11 @@ describe("CacheBadge", () => {
     expect(badge).toHaveClass("custom-class", "font-mono");
   });
 });
+
+describe("CacheBadge with null props", () => {
+  it("renders nothing", () => {
+    const { container } = render(<CacheBadge cacheStatus={null} cached={null} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});

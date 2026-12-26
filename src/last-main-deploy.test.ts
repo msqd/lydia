@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const script = resolve(__dirname, "../scripts/last-main-deploy.mjs");
 const workflow = readFileSync(resolve(__dirname, "../.github/workflows/deploy-storybook.yml"), "utf8");
 const deployJob = /^ {2}deploy:\n {4}name: (.+)$/m.exec(workflow)?.[1];
+const gatesJob = /^ {2}gates:\n {4}name: (.+)$/m.exec(workflow)?.[1];
+const gatesPassed = { name: `${gatesJob} / Run Tests`, conclusion: "success" };
 
 const repository = { id: 1 };
 const fork = { id: 2 };
@@ -58,10 +60,7 @@ function deploy(overrides: Partial<Run> = {}): Run {
     head_sha: good,
     run_started_at: at(0),
     conclusion: "success",
-    jobs: [
-      { name: "Build Storybook", conclusion: "success" },
-      { name: deployJob, conclusion: "success" },
-    ],
+    jobs: [gatesPassed, { name: "Build Storybook", conclusion: "success" }, { name: deployJob, conclusion: "success" }],
     ...overrides,
   };
 }
@@ -145,7 +144,20 @@ describe("the commit of the last deploy of main", () => {
     ["another branch", () => ({ head_branch: "feat" })],
     ["a commit that has left main", () => ({ head_sha: offMain })],
     ["a commit this repository does not have", () => ({ head_sha: "0123456789012345678901234567890123456789" })],
-    ["a tag named main, which deployed nothing", () => ({ jobs: [{ name: deployJob, conclusion: "skipped" }] })],
+    [
+      "a tag named main, which deployed nothing",
+      () => ({ jobs: [gatesPassed, { name: deployJob, conclusion: "skipped" }] }),
+    ],
+    [
+      "a release, which skips the gates and builds /next/ from an earlier commit",
+      () => ({
+        event: "workflow_dispatch",
+        jobs: [
+          { name: gatesJob, conclusion: "skipped" },
+          { name: deployJob, conclusion: "success" },
+        ],
+      }),
+    ],
     ["a failed deploy", () => ({ conclusion: "failure" })],
   ])("is not that of %s, and the release still finds the one before", (_case, overrides) => {
     github(deploy({ id: 2, head_sha: newer, run_started_at: at(1), ...overrides() }), deploy());

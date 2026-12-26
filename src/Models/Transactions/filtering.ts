@@ -9,6 +9,7 @@ import {
 } from "@msqd/lydia/Models/Filters";
 import { DATE_PRESET_KEYS, isPresetKey } from "@msqd/lydia/Models/Filters/dateRange";
 import { effectiveCacheStatus, parseStatusSelection, statusClassOf, tagPairsOf } from "./encoding";
+import { readApiName, statusCodeOf, tpdexOf } from "./fields";
 import type { Transaction } from "./types";
 
 export interface TransactionCriteria {
@@ -28,8 +29,8 @@ export interface TransactionCriteria {
 const searchableValues = (transaction: Transaction) => [
   transaction.url,
   transaction.method,
-  String(transaction.statusCode ?? ""),
-  transaction.apiName ?? "",
+  String(statusCodeOf(transaction.statusCode) ?? ""),
+  readApiName(transaction.apiName) ?? "",
 ];
 
 /**
@@ -45,11 +46,12 @@ const statusMatcher = (selected: string[]): ((transaction: Transaction) => boole
 
   return ({ status, statusCode }) => {
     if (failure && status === "Failed") return true;
-    if (statusCode == null) return false;
+    const read = statusCodeOf(statusCode);
+    if (read === undefined) return false;
 
-    const code = String(statusCode);
+    const code = String(read);
 
-    return codes.includes(code) || (classes.includes(statusClassOf(statusCode)) && !excluded.includes(code));
+    return codes.includes(code) || (classes.includes(statusClassOf(read)) && !excluded.includes(code));
   };
 };
 
@@ -135,16 +137,17 @@ const timeMatcher = (range: DateRangeFilter, now: Date | undefined): ((transacti
  * score indistinguishable from a measured one, so an absent score matches no bounded range.
  */
 const matchesTpdex = (transaction: Transaction, range: MinMaxFilter) => {
-  // `== null`: JSON writes an absent score as `null`, which would otherwise pass a `max` bound.
-  if (transaction.tpdex == null) {
+  const score = tpdexOf(transaction.tpdex);
+
+  if (score === undefined) {
     return false;
   }
 
-  if (range.min !== undefined && transaction.tpdex < range.min) {
+  if (range.min !== undefined && score < range.min) {
     return false;
   }
 
-  return !(range.max !== undefined && transaction.tpdex > range.max);
+  return !(range.max !== undefined && score > range.max);
 };
 
 const matchesTags = (transaction: Transaction, selected: string[]) => {

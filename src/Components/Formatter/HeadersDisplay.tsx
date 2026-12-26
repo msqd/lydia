@@ -21,7 +21,7 @@ export interface HeadersDisplayProps extends ComponentProps<"div"> {
    * each row is marked unchanged, removed (`-`) or added (`+`). Omit it for the plain list; anything but an array
    * counts as omitted. Its values read as those of `headers`, and an unreadable one never reads as unchanged.
    */
-  baseline?: HttpHeader[];
+  baseline?: HttpHeader[] | null;
   className?: string;
 }
 

@@ -11,11 +11,13 @@ export function useResizedChart(options?: Omit<UseChartDimensionsOptions, "debou
   const { containerRef, dimensions } = useChartDimensions({ ...options, debounceMs: 60 });
   const chartRef = useRef<InstanceType<typeof ReactEChartsCore>>(null);
 
-  // On unmount, echarts-for-react clears its sensor. With `autoResize` off there is none: `size-sensor`, before 1.0.3,
-  // then creates one, throws, and keeps the chart's element for good. Only the ECharts instance has to go.
+  // On unmount, and before drawing again when `opts` change, echarts-for-react clears its sensor. With `autoResize` off
+  // there is none: `size-sensor`, before 1.0.3, then creates one, throws, and keeps the chart's element for good. Only
+  // the ECharts instance has to go.
   useLayoutEffect(() => {
     const chart = chartRef.current;
-    if (chart) chart.componentWillUnmount = () => chart.getEchartsInstance()?.dispose();
+    // `dispose` is private in the library's types; its unmount and its redraw both go through it.
+    if (chart) Object.assign(chart, { dispose: () => chart.getEchartsInstance()?.dispose() });
   }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new `dimensions` object is what triggers the resize.

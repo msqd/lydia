@@ -103,3 +103,11 @@ describe("CacheIndicator", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("CacheIndicator with null props", () => {
+  it("renders nothing", () => {
+    const { container } = render(<CacheIndicator cacheStatus={null} cached={null} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});

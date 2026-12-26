@@ -50,6 +50,27 @@ describe("SummaryPerformancesChart", () => {
     ]);
   });
 
+  describe("layout", () => {
+    const lastProps = () => vi.mocked(ReactEChartsCore).mock.lastCall![0];
+
+    it("is 240px high with the legend of the ratings beside the plot", () => {
+      render(<SummaryPerformancesChart data={mockData} />);
+
+      expect(lastProps().opts).toEqual({ height: 240, width: "auto" });
+      expect(lastProps().option).toMatchObject({ grid: { top: 64, right: 64 }, visualMap: { show: true } });
+    });
+
+    it("is 160px high without the legend when compact, keeping the colours", () => {
+      render(<SummaryPerformancesChart data={mockData} compact />);
+
+      expect(lastProps().opts).toEqual({ height: 160, width: "auto" });
+      expect(lastProps().option).toMatchObject({ grid: { top: 48, right: 8 }, visualMap: { show: false } });
+      expect((lastProps().option as { visualMap: { pieces: unknown[] } }).visualMap.pieces).toHaveLength(
+        tpdexScale.length,
+      );
+    });
+  });
+
   describe("colours", () => {
     const lastVisualMap = () => {
       const calls = vi.mocked(ReactEChartsCore).mock.calls;

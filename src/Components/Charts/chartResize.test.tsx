@@ -75,6 +75,11 @@ const resizeTo = (width: number) =>
 const points = [{ value: 10, datetime: "2025-06-04T10:00:00Z" }];
 const buckets = [{ datetime: "2025-06-04T10:00:00Z", count: 4, errors: 1, cached: 1 }];
 
+const summaryCharts: [string, (compact: boolean) => ReactElement][] = [
+  ["SummaryRateChart", (compact) => <SummaryRateChart data={points} compact={compact} />],
+  ["SummaryPerformancesChart", (compact) => <SummaryPerformancesChart data={points} compact={compact} />],
+];
+
 const charts: [string, () => ReactElement][] = [
   ["SummaryRateChart", () => <SummaryRateChart data={points} />],
   ["SummaryPerformancesChart", () => <SummaryPerformancesChart data={points} />],
@@ -179,6 +184,41 @@ const alive = async (elements: WeakRef<Element>[]) => {
   }
   return elements.filter((element) => element.deref()).length;
 };
+
+describe.each(summaryCharts)("%s, switched to compact and back", (_name, chart) => {
+  beforeEach(() => {
+    containerWidth = 400;
+    observers.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => containerWidth);
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(() => containerWidth);
+  });
+
+  // Another height makes echarts-for-react dispose the chart and draw a new one.
+  it("leaves nothing in memory and logs nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const elements: WeakRef<Element>[] = [];
+
+    vi.useFakeTimers();
+    for (let i = 0; i < 12; i++) {
+      const { container, rerender, unmount } = render(chart(false));
+      elements.push(new WeakRef(container.querySelector(".echarts-for-react") as Element));
+      await wait(500);
+      rerender(chart(true));
+      await wait(500);
+      rerender(chart(false));
+      await wait(500);
+      unmount();
+      await wait(500);
+    }
+    vi.useRealTimers();
+
+    expect.soft(warn.mock.calls).toEqual([]);
+    expect.soft(error.mock.calls).toEqual([]);
+    expect(await alive(elements)).toBe(0);
+  });
+});
 
 describe.each(charts)("%s, once unmounted", (_name, chart) => {
   beforeEach(() => {

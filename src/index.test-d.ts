@@ -1,3 +1,4 @@
+import type { HeadersDisplayProps } from "./Components/Formatter";
 import {
   AlertsPage,
   type AlertsPageProps,
@@ -107,3 +108,7 @@ options satisfies OldClientSideTransactionsOptions;
 oldOptions satisfies ClientSideTransactionsOptions;
 result satisfies OldClientSideTransactions;
 oldResult satisfies ClientSideTransactions;
+
+/** A generated type writes `string | null`: these props take `null`, read as omitted. */
+({ score: null, responseTime: null }) satisfies TpdexBadgeProps;
+({ headers: [], baseline: null }) satisfies HeadersDisplayProps;

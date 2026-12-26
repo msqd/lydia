@@ -1,5 +1,6 @@
 import { formatDuration } from "@msqd/lydia/Models/Formatting";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
+import { NOT_NUMBERS } from "@msqd/lydia/oddFields.test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
 
@@ -76,5 +77,29 @@ describe("DurationDisplay", () => {
 
     expect(screen.getByText("0.0 ms")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /^Estimated TPDEX A\+\+/ })).toBeInTheDocument();
+  });
+});
+
+describe("DurationDisplay with an odd field", () => {
+  const odd = (overrides: Record<string, unknown>) =>
+    customRender(<DurationDisplay transaction={{ ...transaction, ...overrides } as Transaction} />);
+
+  it.each(NOT_NUMBERS)("estimates from the duration for a tpdex of %s", (_label, tpdex) => {
+    odd({ tpdex });
+
+    expect(screen.getByRole("img", { name: /^Estimated TPDEX/ })).toBeInTheDocument();
+  });
+
+  it.each(NOT_NUMBERS)("shows no grade for a tpdex of %s without a duration", (_label, tpdex) => {
+    odd({ tpdex, responseTime: null });
+
+    expect(screen.queryByRole("img", { name: /TPDEX/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "No duration" })).toBeInTheDocument();
+  });
+
+  it.each(NOT_NUMBERS.filter(([, value]) => value !== "200"))("shows a dash for a duration of %s", (_label, time) => {
+    odd({ responseTime: time });
+
+    expect(screen.getByRole("img", { name: "No duration" })).toBeInTheDocument();
   });
 });

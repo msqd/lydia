@@ -4,6 +4,7 @@ import { CacheIndicator } from "@msqd/lydia/Elements/Http";
 import { NoValue } from "@msqd/lydia/Elements/NoValue";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
 import { formatDuration, isValidAmount } from "@msqd/lydia/Models/Formatting";
+import { tpdexOf } from "@msqd/lydia/Models/Transactions/fields";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 
 /**
@@ -20,7 +21,7 @@ export function recordedDuration({ status, responseTime }: Transaction) {
  * is estimated for it.
  */
 export function tpdexReading(transaction: Transaction) {
-  const score = transaction.tpdex ?? undefined;
+  const score = tpdexOf(transaction.tpdex);
   const estimableFrom = recordedDuration(transaction);
 
   return score === undefined && estimableFrom === undefined ? null : { score, responseTime: estimableFrom };

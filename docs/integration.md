@@ -14,7 +14,7 @@ to bottom and you get a styled component on screen. The decisions behind it are 
 | Node, `pnpm` | current LTS | Lydia is documented with `pnpm`. |
 | Tailwind CSS | `^4.1` | Only for option A. Tailwind 3 is not supported. The precompiled path needs no Tailwind. |
 | TypeScript | `moduleResolution: "bundler"` or `"nodenext"` | The `.d.ts` files import each other by relative `.js` specifiers, so both resolve them. |
-| A bundler | Vite 6+ | Examples use Vite and `@tailwindcss/vite`. Any bundler that handles CSS imports works. |
+| A bundler | Vite 8 | Only the latest Vite major is supported. Examples use Vite and `@tailwindcss/vite` (4.2.2 or later: earlier releases do not accept Vite 8). Any bundler that handles CSS imports works. |
 
 ## 1. Install
 

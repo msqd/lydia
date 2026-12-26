@@ -73,6 +73,20 @@ describe("SummaryRateChart", () => {
       expect(chart).toHaveStyle({ height: "240px" });
     });
 
+    it("is 160px high when compact, the plot starting 48px down", () => {
+      render(<SummaryRateChart data={createMockData(5)} compact />);
+
+      const [props] = vi.mocked(ReactEChartsCore).mock.lastCall!;
+      expect(props.opts).toEqual({ height: 160, width: "auto" });
+      expect(props.option).toMatchObject({ grid: { top: 48, bottom: 24, left: 8, right: 8 } });
+    });
+
+    it("leaves 64px above the plot when not compact", () => {
+      render(<SummaryRateChart data={createMockData(5)} />);
+
+      expect(vi.mocked(ReactEChartsCore).mock.lastCall![0].option).toMatchObject({ grid: { top: 64 } });
+    });
+
     it("enables responsive width", () => {
       const mockData = createMockData(5);
       render(<SummaryRateChart data={mockData} />);

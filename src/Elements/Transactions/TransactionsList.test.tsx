@@ -1,4 +1,8 @@
+import { TransactionFiltersCard } from "@msqd/lydia/Elements/Transactions/TransactionFiltersCard";
+import { deriveTransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import { sampleTransactions } from "@msqd/lydia/Models/Transactions/transactions.samples";
+import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
+import { OBJECTS } from "@msqd/lydia/oddFields.test-utils";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -201,5 +205,30 @@ describe("TransactionsList, columns chosen per width", () => {
     expect(within(grid).getAllByRole("columnheader")).toHaveLength(4);
     expect(within(grid).getAllByRole("row")).toHaveLength(sampleTransactions.length + 1);
     for (const cell of grid.querySelectorAll("tbody td")) expect(cell).toHaveAttribute("role", "gridcell");
+  });
+});
+
+describe("TransactionsList with an odd optional field", () => {
+  it.each(OBJECTS)("renders its row and the facets derived from it for %s", (_label, value) => {
+    const transactions = [
+      { ...sampleTransactions[0]!, statusCode: value, apiName: value, tpdex: value } as Transaction,
+    ];
+
+    render(
+      <TransactionsList
+        transactions={transactions}
+        filtersSlot={
+          <TransactionFiltersCard
+            filters={{}}
+            onFiltersChange={() => {}}
+            onResetFilters={() => {}}
+            facets={deriveTransactionFacets(transactions)}
+          />
+        }
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: "No status code" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /^Estimated TPDEX/ })).toBeInTheDocument();
   });
 });
