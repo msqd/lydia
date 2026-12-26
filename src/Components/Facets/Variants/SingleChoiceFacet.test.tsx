@@ -354,6 +354,42 @@ describe("SingleChoiceFacet, more options than the cap", () => {
       expect(names()).toEqual(ordered);
     });
 
+    it("wait for the release over a control that keeps its pointer events to itself", async () => {
+      const { user } = await hold();
+      const after = screen.getByRole("button", { name: "after" });
+      for (const type of ["pointerdown", "pointerup"]) after.addEventListener(type, (event) => event.stopPropagation());
+      await user.pointer({ keys: "[MouseLeft>]", target: after });
+      expect(names()).toEqual(range(1, 16));
+      await user.pointer("[/MouseLeft]");
+      expect(names()).toEqual(ordered);
+    });
+
+    it("are the only ones that listen to the page", async () => {
+      const listening = new Set<unknown>();
+      const { addEventListener, removeEventListener } = document;
+      vi.spyOn(document, "addEventListener").mockImplementation((...args: Parameters<typeof addEventListener>) => {
+        if (args[0] === "focusout") listening.add(args[1]);
+        addEventListener.apply(document, args);
+      });
+      vi.spyOn(document, "removeEventListener").mockImplementation((...args: Parameters<typeof addEventListener>) => {
+        listening.delete(args[1]);
+        removeEventListener.apply(document, args);
+      });
+      const user = userEvent.setup();
+      const { unmount } = render(<Harness chosen="v1" />);
+      expect(listening.size).toBe(0);
+      radio("v1").focus();
+      await user.keyboard("{ArrowDown}");
+      expect(listening.size).toBe(1);
+      await user.tab({ shift: true });
+      expect(listening.size).toBe(0);
+      await user.tab();
+      expect(document.activeElement).toBe(radio("v2"));
+      await user.keyboard("{ArrowDown}");
+      unmount();
+      expect(listening.size).toBe(0);
+    });
+
     it("wait for the end of a press that the browser cancels", async () => {
       const { user } = await hold();
       await user.pointer({ keys: "[MouseLeft>]", target: screen.getByText("16 of 40 shown") });

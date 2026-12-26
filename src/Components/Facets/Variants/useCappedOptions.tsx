@@ -80,15 +80,14 @@ export function useCappedOptions({ names, isTicked, selection, maxOptions, title
   useEffect(() => {
     if (!isPinned) return;
     let isPressed = false;
-    const letGo = () => {
-      // The parent holds the control too
-      const isInside = listRef.current?.parentElement?.contains(document.activeElement);
-      if (!isPressed && !isInside) setPinned(null);
-    };
     const onEvent = ({ type }: Event) => {
       if (type !== "focusout") isPressed = type === "pointerdown";
       // In a task of its own: by then the focus is where it goes, and the click that follows a release is done
-      setTimeout(letGo);
+      setTimeout(() => {
+        // The parent holds the control too
+        const isInside = listRef.current?.parentElement?.contains(document.activeElement);
+        if (!isPressed && !isInside) setPinned(null);
+      });
     };
     const events = ["focusout", "pointerdown", "pointerup", "pointercancel"];
     for (const type of events) document.addEventListener(type, onEvent, true);
@@ -106,11 +105,8 @@ export function useCappedOptions({ names, isTicked, selection, maxOptions, title
     const list = listRef.current;
     if (!list) return;
 
-    if (added.current !== null) {
-      const row = rowsOf(list)[added.current];
-      added.current = null;
-      row?.querySelector("input")?.focus();
-    }
+    if (added.current !== null) rowsOf(list)[added.current]?.querySelector("input")?.focus();
+    added.current = null;
 
     const last = held.current;
     if (!last) return;
@@ -120,13 +116,10 @@ export function useCappedOptions({ names, isTicked, selection, maxOptions, title
       // Only a focus that went nowhere is brought back: it is never taken from another control
       if (document.activeElement !== document.body) return;
       const rows = rowsOf(list);
-      const next = rows[Math.min(last.at, rows.length - 1)]?.querySelector("input");
-      if (next) next.focus();
-      else {
-        // No row is left: the group itself, which carries the facet's name
-        list.tabIndex = -1;
-        list.focus();
-      }
+      const next = rows[Math.min(last.at, rows.length - 1)]?.querySelector("input") ?? list;
+      // No row is left: the group itself, which carries the facet's name
+      if (next === list) list.tabIndex = -1;
+      next.focus();
       return;
     }
 

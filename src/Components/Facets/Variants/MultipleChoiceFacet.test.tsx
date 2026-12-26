@@ -614,6 +614,8 @@ describe("MultipleChoiceFacet, more options than the cap", () => {
       fireEvent.blur(box("v3"));
       rerender(<MultipleChoiceFacet {...props} options={many(40).filter((option) => option.name !== "v3")} />);
       expect(document.activeElement).toBe(box("v4"));
+      // Only an empty group takes the focus itself
+      expect(screen.getByRole("group", { name: "Endpoint" })).not.toHaveAttribute("tabindex");
     });
 
     it("is not brought back to a click that was answered long ago", () => {
