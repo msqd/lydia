@@ -156,3 +156,8 @@ export const ResizedCard: Story = {
   decorators: [inSummaryCard],
   play: expectHeightKept,
 };
+
+/** For a card on a screen under 768px: 160px high and without the legend. The tooltip still names the rating. */
+export const Compact: Story = {
+  args: { ...Default.args, compact: true },
+};

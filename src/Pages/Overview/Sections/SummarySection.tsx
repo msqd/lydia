@@ -5,7 +5,7 @@ import { DefaultLink, type LinkComponentType } from "@msqd/lydia/Components/Navi
 import { H2, H3 } from "@msqd/lydia/Components/Typography/Titles";
 import { SummaryPerformancesChart } from "@msqd/lydia/Elements/Charts";
 import { TpdexBadge } from "@msqd/lydia/Elements/Tpdex/TpdexBadge";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useSyncExternalStore } from "react";
 import { twMerge } from "tailwind-merge";
 
 /** Data point for time-series charts. */
@@ -64,6 +64,22 @@ interface WindowProps {
   windowLabel?: string;
 }
 
+// Tailwind's `max-md`, which lays the cards out: the charts take their size from their options, out of CSS's reach.
+const compactQuery = () => window.matchMedia?.("(width < 48rem)");
+
+const subscribeCompact = (onChange: () => void) => {
+  const query = compactQuery();
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+};
+
+const useCompact = () =>
+  useSyncExternalStore(
+    subscribeCompact,
+    () => compactQuery()?.matches ?? false,
+    () => false,
+  );
+
 const withWindow = (title: string, windowLabel?: string) => (windowLabel ? `${title} (${windowLabel})` : title);
 
 function AverageLabel({ windowLabel, className }: WindowProps & { className: string }) {
@@ -77,14 +93,19 @@ interface PaneProps extends ComponentProps<"div"> {
 const Pane = Object.assign(
   ({ className, children, ...props }: PaneProps) => {
     return (
-      <Card className={twMerge("overflow-hidden relative h-60", className)} {...props}>
+      // Under `md`, a grid: the title over both columns, then the figure left of its chart.
+      <Card
+        className={twMerge("overflow-hidden relative h-60 max-md:h-40", className)}
+        contentClassName="max-md:relative max-md:grid max-md:h-full max-md:grid-cols-[minmax(--spacing(26.5),max-content)_minmax(0,1fr)] max-md:grid-rows-[auto_1fr]"
+        {...props}
+      >
         {children}
       </Card>
     );
   },
   {
     Title: ({ children }: { children: React.ReactNode }) => (
-      <div className="flex items-start relative z-10">{children}</div>
+      <div className="flex items-start relative z-10 max-md:col-span-2">{children}</div>
     ),
     Link: ({ to, linkComponent: Link, children }: PaneLinkProps & { children: React.ReactNode }) =>
       to === undefined ? null : (
@@ -100,7 +121,7 @@ const Pane = Object.assign(
       <div className="inline-flex flex-col self-center relative z-10 items-start">{children}</div>
     ),
     AbsoluteChart: ({ children }: { children: React.ReactNode }) => (
-      <div className="absolute w-full h-full left-0 top-0">{children}</div>
+      <div className="absolute w-full h-full left-0 top-0 max-md:col-start-2">{children}</div>
     ),
   },
 );
@@ -127,6 +148,8 @@ function SummaryPerformancesPane({
   linkComponent,
   windowLabel,
 }: PaneLinkProps & WindowProps & { data: PerformanceData }) {
+  const compact = useCompact();
+
   return (
     <Pane>
       <Pane.Title>
@@ -144,7 +167,7 @@ function SummaryPerformancesPane({
       </Pane.Badge>
 
       <Pane.AbsoluteChart>
-        <SummaryPerformancesChart data={data.data} />
+        <SummaryPerformancesChart data={data.data} compact={compact} />
       </Pane.AbsoluteChart>
     </Pane>
   );
@@ -156,6 +179,8 @@ function SummaryTransactionsPane({
   linkComponent,
   windowLabel,
 }: PaneLinkProps & WindowProps & { data: RateData }) {
+  const compact = useCompact();
+
   return (
     <Pane>
       <Pane.Title>
@@ -168,13 +193,15 @@ function SummaryTransactionsPane({
       <RateBadge className="ring-info-200" rate={data.rate} period={data.period} windowLabel={windowLabel} />
 
       <Pane.AbsoluteChart>
-        <SummaryRateChart data={data.data} color="--color-chart-transactions" />
+        <SummaryRateChart data={data.data} color="--color-chart-transactions" compact={compact} />
       </Pane.AbsoluteChart>
     </Pane>
   );
 }
 
 function SummaryErrorsPane({ data, to, linkComponent, windowLabel }: PaneLinkProps & WindowProps & { data: RateData }) {
+  const compact = useCompact();
+
   return (
     <Pane>
       <Pane.Title>
@@ -186,7 +213,7 @@ function SummaryErrorsPane({ data, to, linkComponent, windowLabel }: PaneLinkPro
 
       <RateBadge className="ring-danger-200" rate={data.rate} period={data.period} windowLabel={windowLabel} />
       <Pane.AbsoluteChart>
-        <SummaryRateChart data={data.data} color="--color-danger-200" />
+        <SummaryRateChart data={data.data} color="--color-danger-200" compact={compact} />
       </Pane.AbsoluteChart>
     </Pane>
   );
@@ -205,7 +232,7 @@ export const SummarySection = ({
       <div className="flex justify-end my-2">
         <H2 className="grow">Summary</H2>
       </div>
-      <div className="grid grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-3 gap-4 mb-8 max-md:grid-cols-1">
         <SummaryPerformancesPane
           data={performance}
           to={links.performance}

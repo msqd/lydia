@@ -1,10 +1,12 @@
 import { DefaultLayout } from "@msqd/lydia/Components/Layouts/DefaultLayout";
 import type { LinkComponentType } from "@msqd/lydia/Components/NavBar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import * as echarts from "echarts/core";
 import { useState } from "react";
-import { expect, fn } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import { OverviewPage } from "./OverviewPage";
 import { sampleHistoryData } from "./Sections/HistorySection.samples";
+import type { SummarySectionProps } from "./Sections/SummarySection";
 import { sampleSummary } from "./Sections/SummarySection.samples";
 
 const navigation = ["Overview", "Journal", "Explorer", "Alerts"].map((name) => ({
@@ -53,6 +55,12 @@ export const Default: Story = {
   render: () => <OverviewPageDemo />,
 };
 
+const allLinks = {
+  performance: "/transactions",
+  transactions: "/transactions",
+  errors: "/transactions?status=failure",
+};
+
 // Spies on the logged action: the click shows in the Actions panel and the play function can assert it.
 const onRoute = fn().mockName("route");
 
@@ -73,7 +81,7 @@ export const RoutedLinks: Story = {
   args: {
     summary: {
       ...sampleSummary,
-      links: { performance: "/transactions", transactions: "/transactions", errors: "/transactions?status=failure" },
+      links: allLinks,
       linkComponent: RoutedLink,
       windowLabel: "24h",
     },
@@ -93,3 +101,136 @@ export const RoutedLinks: Story = {
     },
   },
 };
+
+// One summary card: its title row, its figure and its chart.
+const summaryCard = (heading: HTMLElement) => {
+  const content = heading.parentElement!.parentElement!;
+  const [title, figure, chart] = [...content.children] as HTMLElement[];
+  return { card: content.parentElement!, title: title!, figure: figure!, chart: chart! };
+};
+
+/** The three summary cards, once their charts are drawn at `height`. */
+const summaryCards = async (canvasElement: HTMLElement, height: number) => {
+  // Measured in Lato: the fallback font has other widths.
+  await Promise.all([document.fonts.load('400 12px "Lato"'), document.fonts.load('700 20px "Lato"')]);
+  await document.fonts.ready;
+  const cards = within(canvasElement)
+    .getAllByRole("heading", { name: /^(Performances|Transactions|Errors)/ })
+    .slice(0, 3)
+    .map(summaryCard);
+  await waitFor(() =>
+    expect(cards.map(({ chart }) => chart.querySelector("canvas")?.getBoundingClientRect().height)).toEqual([
+      height,
+      height,
+      height,
+    ]),
+  );
+  return cards;
+};
+
+const hasLegend = (chart: HTMLElement) => {
+  const instance = echarts.getInstanceByDom(chart.querySelector<HTMLElement>(".echarts-for-react")!)!;
+  const [visualMap] = (instance.getOption() as { visualMap: Array<{ show: boolean }> }).visualMap;
+  return visualMap!.show;
+};
+
+/** Stacked cards, 160px high, each figure left of its chart, every text whole and clear of the others. */
+const expectStackedCards: Story["play"] = async ({ canvasElement }) => {
+  const cards = await summaryCards(canvasElement, 160);
+  const page = document.documentElement;
+  await expect(page.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(page.clientWidth);
+  const section = cards[0]!.card.parentElement!.getBoundingClientRect();
+
+  let above = 0;
+  for (const { card, title, figure, chart } of cards) {
+    const frame = card.getBoundingClientRect();
+    await expect(frame.height).toBe(160);
+    await expect(frame.width).toBe(section.width);
+    await expect(frame.top).toBeGreaterThanOrEqual(above);
+    above = frame.bottom;
+
+    const canvas = chart.querySelector("canvas")!.getBoundingClientRect();
+    await expect(canvas.left).toBeGreaterThanOrEqual(frame.left);
+    await expect(canvas.right).toBeLessThanOrEqual(frame.right);
+    await expect(canvas.bottom).toBeLessThanOrEqual(frame.bottom);
+
+    const figureBox = figure.firstElementChild!.getBoundingClientRect();
+    await expect(figureBox.left).toBeGreaterThanOrEqual(frame.left);
+    await expect(figureBox.right, "the figure is over its chart").toBeLessThanOrEqual(canvas.left);
+    await expect(figureBox.bottom).toBeLessThanOrEqual(frame.bottom);
+    // The plot starts 48px under the top of the chart.
+    for (const part of title.children) {
+      const box = part.getBoundingClientRect();
+      await expect(box.right).toBeLessThanOrEqual(frame.right);
+      await expect(box.bottom, "the title is over the plot").toBeLessThanOrEqual(canvas.top + 48);
+      await expect(box.bottom, "the title is over the figure").toBeLessThanOrEqual(figureBox.top);
+    }
+    for (const text of [...title.querySelectorAll("*"), ...figure.querySelectorAll("div, span")]) {
+      await expect(text.scrollWidth, `${text.textContent} is cut`).toBeLessThanOrEqual(
+        Math.max(text.clientWidth, Math.ceil(text.getBoundingClientRect().width)),
+      );
+    }
+  }
+  await expect(hasLegend(cards[0]!.chart)).toBe(false);
+};
+
+const atWidth = (
+  width: 320 | 390 | 768,
+  summary: Partial<SummarySectionProps>,
+  play: NonNullable<Story["play"]>,
+): Story => ({
+  args: {
+    summary: { ...sampleSummary, links: allLinks, windowLabel: "24h", ...summary },
+    history: { timeRange: "7d", onTimeRangeChange: () => {}, ...sampleHistoryData("7d") },
+  },
+  parameters: {
+    viewport: { options: { [width]: { name: `${width}px`, styles: { width: `${width}px`, height: "844px" } } } },
+  },
+  globals: { viewport: { value: `${width}` } },
+  tags: ["!autodocs"],
+  play: async (context) => {
+    await expect(window.innerWidth).toBe(width);
+    await play(context);
+  },
+});
+
+/** On a phone the summary cards stack, and the performance chart drops its legend. */
+export const SummaryAt390: Story = atWidth(390, {}, expectStackedCards);
+
+/** The narrowest screen. */
+export const SummaryAt320: Story = atWidth(320, {}, expectStackedCards);
+
+/** Figures longer than usual push their chart to the right rather than run over it. */
+export const LongRatesAt320: Story = atWidth(
+  320,
+  {
+    transactions: { ...sampleSummary.transactions, rate: 1234567.89 },
+    errors: { ...sampleSummary.errors, rate: 98765.4321, period: "min" },
+  },
+  expectStackedCards,
+);
+
+/** No data points yet: the titles, links, figures and empty axes still fit. */
+export const NoSummaryDataAt320: Story = atWidth(
+  320,
+  {
+    performance: { mean: 0, data: [] },
+    transactions: { rate: 0, period: "h", data: [] },
+    errors: { rate: 0, period: "h", data: [] },
+  },
+  expectStackedCards,
+);
+
+/** From 768px the three cards stay side by side, 240px high, with the legend. */
+export const SummaryAt768: Story = atWidth(768, {}, async ({ canvasElement }) => {
+  const cards = await summaryCards(canvasElement, 240);
+  const frames = cards.map(({ card }) => card.getBoundingClientRect());
+
+  await expect(frames.map(({ height }) => height)).toEqual([240, 240, 240]);
+  await expect(new Set(frames.map(({ top }) => top)).size).toBe(1);
+  for (const { card, chart } of cards) {
+    await expect(chart.getBoundingClientRect().left).toBe(card.getBoundingClientRect().left);
+    await expect(chart.getBoundingClientRect().width).toBe(card.getBoundingClientRect().width);
+  }
+  await expect(hasLegend(cards[0]!.chart)).toBe(true);
+});
