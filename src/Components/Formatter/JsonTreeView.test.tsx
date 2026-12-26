@@ -3,10 +3,38 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { JsonTreeView } from "./JsonTreeView";
 
+// What the row cost test counts: the React elements the repository's sources create, through either JSX runtime or
+// `createElement`, and the calls to `formatCount`
+const { counts, counting } = vi.hoisted(() => {
+  const counts = { elements: 0, formatCount: 0 };
+  const counting = <Fn extends (...args: never[]) => unknown>(count: keyof typeof counts, fn: Fn) =>
+    ((...args: Parameters<Fn>) => {
+      counts[count]++;
+      return fn(...args);
+    }) as Fn;
+  return { counts, counting };
+});
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return { ...actual, createElement: counting("elements", actual.createElement) };
+});
+
+vi.mock("react/jsx-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react/jsx-runtime")>();
+  return { ...actual, jsx: counting("elements", actual.jsx), jsxs: counting("elements", actual.jsxs) };
+});
+
+vi.mock("react/jsx-dev-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react/jsx-dev-runtime")>();
+  return { ...actual, jsxDEV: counting("elements", actual.jsxDEV) };
+});
+
 // The assertions read formatted text: pin its locale, whatever the machine's.
 vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
   const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
-  return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+  const pinned = pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
+  return { ...pinned, formatCount: counting("formatCount", pinned.formatCount) };
 });
 
 describe("JsonTreeView Component", () => {
@@ -237,6 +265,24 @@ describe("JsonTreeView batches", { timeout: 30_000 }, () => {
     expect(rows(container)).toBe(501);
     expect(screen.queryByRole("button", { name: /show/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/shown/)).not.toBeInTheDocument();
+  });
+
+  // Bounds what one row costs in elements and formatter calls. Not covered: pure computation inside a row, and what a
+  // component from a dependency creates inside itself.
+  it("creates at most 9 elements and calls formatCount at most once per collapsed object row", () => {
+    const data = numbers(500).map(() => ({ a: 1 }));
+    // The root is not one of the 500 rows: what it creates and formats comes on top
+    const rootElements = 20;
+    const rootFormatCalls = 3;
+    counts.elements = 0;
+    counts.formatCount = 0;
+    const { container } = render(<JsonTreeView data={data} />);
+    expect(rows(container)).toBe(501);
+    // Every DOM element comes from a React element: a lower count means some creations go unseen
+    expect(counts.elements).toBeGreaterThanOrEqual(container.querySelectorAll("*").length);
+    expect(counts.elements).toBeLessThanOrEqual(9 * 500 + rootElements);
+    expect(counts.formatCount).toBeGreaterThan(0);
+    expect(counts.formatCount).toBeLessThanOrEqual(500 + rootFormatCalls);
   });
 
   it("mounts at most 501 rows for a 50 000 item array", () => {
