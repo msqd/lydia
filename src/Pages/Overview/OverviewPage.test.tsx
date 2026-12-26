@@ -1,9 +1,16 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { chartColorTokens } from "../../Components/Charts/Utils/ChartColors";
+import { Drawer } from "../../Components/Dialog/Drawer";
 import type { LinkComponentType } from "../../Components/NavBar";
+import { hatchToken } from "../../Elements/Charts/IncompleteData";
+import { tpdexScale } from "../../Models/Tpdex";
 import { OverviewPage } from "./OverviewPage";
 import { sampleHistoryData } from "./Sections/HistorySection.samples";
 import { sampleSummary } from "./Sections/SummarySection.samples";
+
+const themeTokens = [...Object.values(chartColorTokens), hatchToken, ...tpdexScale.map(({ token }) => token)];
 
 const sampleHistory = { timeRange: "7d", onTimeRangeChange: () => {}, ...sampleHistoryData("7d") };
 
@@ -16,27 +23,79 @@ const sampleHistory = { timeRange: "7d", onTimeRangeChange: () => {}, ...sampleH
 // The charts are mocked because ECharts renders to a canvas jsdom does not provide, and its
 // instance ids make snapshots unstable. That is an environment boundary, not a design-system
 // component this page hands props to. Everything else here renders for real. See Testing.mdx, What to mock.
-vi.mock("@msqd/lydia/Components/Charts", () => ({
-  SummaryRateChart: () => (
-    <div data-testid="summary-rate-chart" data-chart-type="rate">
-      Mocked SummaryRateChart
-    </div>
-  ),
-}));
-vi.mock("@msqd/lydia/Elements/Charts/SummaryPerformancesChart", () => ({
-  SummaryPerformancesChart: () => (
-    <div data-testid="summary-performances-chart" data-chart-type="performances">
-      Mocked SummaryPerformancesChart
-    </div>
-  ),
-}));
-vi.mock("@msqd/lydia/Elements/Charts/TransactionsChart", () => ({
-  TransactionsChart: ({ utcDays }: { utcDays?: boolean }) => (
-    <div data-testid="transactions-chart" data-chart-type="transactions" data-utc-days={String(utcDays)}>
-      Mocked TransactionsChart
-    </div>
-  ),
-}));
+// `real` draws the real charts over a mocked ECharts engine, to count what they send it.
+const charts = vi.hoisted(() => ({ real: false }));
+
+/** `echarts/core`, down to what echarts-for-react calls: each option sent to a chart is recorded. */
+const engine = vi.hoisted(() => {
+  const instances = new Map<HTMLElement, unknown>();
+  const sent: Array<{ dom: HTMLElement; option: unknown }> = [];
+  return {
+    sent,
+    use: () => {},
+    getInstanceByDom: (dom: HTMLElement) => instances.get(dom),
+    dispose: (dom: HTMLElement) => instances.delete(dom),
+    init: (dom: HTMLElement) => {
+      const chart = {
+        // As in ECharts, the first render ends later: echarts-for-react then draws the chart for good.
+        on: (_event: string, finished: () => void) => {
+          setTimeout(() => instances.get(dom) === chart && finished());
+        },
+        off: () => {},
+        setOption: (option: unknown) => sent.push({ dom, option }),
+        showLoading: () => {},
+        hideLoading: () => {},
+        getDom: () => dom,
+        getWidth: () => dom.clientWidth,
+        resize: () => {},
+        dispose: () => instances.delete(dom),
+      };
+      instances.set(dom, chart);
+      return chart;
+    },
+  };
+});
+vi.mock("echarts/core", () => engine);
+
+vi.mock("@msqd/lydia/Components/Charts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@msqd/lydia/Components/Charts")>();
+  return {
+    SummaryRateChart: (props: Parameters<typeof actual.SummaryRateChart>[0]) =>
+      charts.real ? (
+        <actual.SummaryRateChart {...props} />
+      ) : (
+        <div data-testid="summary-rate-chart" data-chart-type="rate">
+          Mocked SummaryRateChart
+        </div>
+      ),
+  };
+});
+vi.mock("@msqd/lydia/Elements/Charts/SummaryPerformancesChart", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@msqd/lydia/Elements/Charts/SummaryPerformancesChart")>();
+  return {
+    SummaryPerformancesChart: (props: Parameters<typeof actual.SummaryPerformancesChart>[0]) =>
+      charts.real ? (
+        <actual.SummaryPerformancesChart {...props} />
+      ) : (
+        <div data-testid="summary-performances-chart" data-chart-type="performances">
+          Mocked SummaryPerformancesChart
+        </div>
+      ),
+  };
+});
+vi.mock("@msqd/lydia/Elements/Charts/TransactionsChart", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@msqd/lydia/Elements/Charts/TransactionsChart")>();
+  return {
+    TransactionsChart: (props: Parameters<typeof actual.TransactionsChart>[0]) =>
+      charts.real ? (
+        <actual.TransactionsChart {...props} />
+      ) : (
+        <div data-testid="transactions-chart" data-chart-type="transactions" data-utc-days={String(props.utcDays)}>
+          Mocked TransactionsChart
+        </div>
+      ),
+  };
+});
 
 describe("OverviewPage", () => {
   it("renders the Summary and History sections", () => {
@@ -107,5 +166,73 @@ describe("OverviewPage", () => {
     render(<OverviewPage summary={sampleSummary} history={sampleHistory} />);
 
     expect(screen.queryAllByRole("link", { name: /details/ })).toHaveLength(0);
+  });
+});
+
+describe("OverviewPage charts and theme colours", () => {
+  // Hourly buckets: thin bars, on the Transactions chart and on each endpoint's.
+  const history = { timeRange: "1h", onTimeRangeChange: () => {}, ...sampleHistoryData("1h") };
+  // Three summary charts, the Transactions chart and one per endpoint.
+  const chartCount = 4 + history.endpoints.length;
+
+  const Page = () => {
+    const [isOpen, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Open
+        </button>
+        <OverviewPage summary={sampleSummary} history={history} />
+        <Drawer isOpen={isOpen} onClose={() => setOpen(false)} title="Details">
+          Content
+        </Drawer>
+      </>
+    );
+  };
+
+  const settle = () => act(async () => void (await vi.advanceTimersByTimeAsync(500)));
+  const sentTo = () => new Set(engine.sent.map(({ dom }) => dom));
+
+  beforeEach(async () => {
+    charts.real = true;
+    vi.useFakeTimers();
+    engine.sent.length = 0;
+    for (const token of themeTokens) document.documentElement.style.setProperty(token, "oklch(50% 0.1 20)");
+    render(<Page />);
+    await settle();
+    expect(sentTo().size).toBe(chartCount);
+    engine.sent.length = 0;
+
+    return () => {
+      charts.real = false;
+      vi.useRealTimers();
+      document.documentElement.removeAttribute("style");
+    };
+  });
+
+  it("sends no option to any chart when a backdrop Drawer opens and closes", async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    await settle();
+    // What the theme's observer is notified of.
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(engine.sent).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close drawer" }));
+    await settle();
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(engine.sent).toHaveLength(0);
+  });
+
+  it("recolours every chart on a theme change", async () => {
+    await act(async () => {
+      for (const token of themeTokens) document.documentElement.style.setProperty(token, "oklch(0% 0 0)");
+    });
+    await settle();
+
+    expect(sentTo().size).toBe(chartCount);
+    for (const dom of sentTo()) {
+      const last = engine.sent.filter((call) => call.dom === dom).at(-1);
+      expect(JSON.stringify(last?.option)).toContain("rgb(0, 0, 0)");
+    }
   });
 });

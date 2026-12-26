@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import * as echarts from "echarts/core";
 import { useEffect, useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SummaryPerformancesChart } from "../../Elements/Charts/SummaryPerformancesChart";
 import { TransactionsChart } from "../../Elements/Charts/TransactionsChart";
 import { TpdexBadge } from "../../Elements/Tpdex/TpdexBadge";
@@ -87,6 +88,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The colours each chart holds: its series' and its visual map's. */
+const chartColors = (canvasElement: HTMLElement) =>
+  [...canvasElement.querySelectorAll<HTMLElement>(".echarts-for-react")].map((chart) => {
+    const { series, visualMap } = echarts.getInstanceByDom(chart)!.getOption() as {
+      series: Array<{ color?: string }>;
+      visualMap?: Array<{ pieces: Array<{ color?: string }> }>;
+    };
+    return [...series, ...(visualMap?.[0]?.pieces ?? [])].map(({ color }) => color).join();
+  });
+
 /**
  * Press the button. The TPDEX badges, the TPDEX line, the Errors bars (danger) and the transaction bars
  * (danger, success, transactions) all change colour together, with no reload. Press again to restore them.
@@ -96,11 +107,15 @@ export const RuntimeRetheme: Story = {
     const canvas = within(canvasElement);
     const badge = canvas.getAllByRole("img", { name: /TPDEX A, / })[0] ?? canvas.getAllByRole("img")[0]!;
     const before = getComputedStyle(badge).backgroundColor;
+    await waitFor(() => expect(canvasElement.querySelectorAll("canvas")).toHaveLength(3));
+    const drawn = chartColors(canvasElement);
 
     await userEvent.click(canvas.getByRole("button", { name: /Retheme/ }));
 
     await expect(getComputedStyle(badge).backgroundColor).not.toBe(before);
+    await waitFor(() => expect(chartColors(canvasElement).filter((colors, i) => colors === drawn[i])).toEqual([]));
     await userEvent.click(canvas.getByRole("button", { name: /Restore/ }));
     await expect(getComputedStyle(badge).backgroundColor).toBe(before);
+    await waitFor(() => expect(chartColors(canvasElement)).toEqual(drawn));
   },
 };
