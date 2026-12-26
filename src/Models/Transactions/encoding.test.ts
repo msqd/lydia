@@ -33,10 +33,6 @@ describe("tagPairsOf", () => {
   it.fails("tells a key holding `=` from a value holding `=`", () => {
     expect(pairsOf({ "a=b": "c" })).not.toEqual(pairsOf({ a: "b=c" }));
   });
-});
-
-describe("tagPairsOf, a value by its type", () => {
-  const pairsOf = (value: unknown) => tagPairsOf({ tags: { a: value } } as unknown as Transaction);
 
   it.each([
     ["a string", "prod", ["a=prod"]],
@@ -47,7 +43,7 @@ describe("tagPairsOf, a value by its type", () => {
     ["true", true, ["a=true"]],
     ["false", false, ["a=false"]],
   ])("reads %s as its text", (_label, value, pairs) => {
-    expect(pairsOf(value)).toEqual(pairs);
+    expect(pairsOf({ a: value } as unknown as Record<string, string>)).toEqual(pairs);
   });
 
   it.each([
@@ -62,7 +58,7 @@ describe("tagPairsOf, a value by its type", () => {
     ["-Infinity", Number.NEGATIVE_INFINITY],
     ["a bigint", 1n],
   ])("leaves out the tag whose value is %s", (_label, value) => {
-    expect(pairsOf(value)).toEqual([]);
+    expect(pairsOf({ a: value } as unknown as Record<string, string>)).toEqual([]);
   });
 });
 
