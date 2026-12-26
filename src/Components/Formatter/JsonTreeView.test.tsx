@@ -1,3 +1,4 @@
+import { formatCount } from "@msqd/lydia/Models/Formatting";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -267,13 +268,18 @@ describe("JsonTreeView batches", { timeout: 30_000 }, () => {
     expect(screen.queryByText(/shown/)).not.toBeInTheDocument();
   });
 
-  // Bounds what one row costs in elements and formatter calls. Not covered: pure computation inside a row, and what a
-  // component from a dependency creates inside itself.
+  // Bounds what one row costs in React elements and in calls to `formatCount`. Not counted: pure computation inside a
+  // row, what a component from a dependency creates inside itself, other formatters (`formatFileSize`,
+  // `Intl.NumberFormat`...) and effects.
   it("creates at most 9 elements and calls formatCount at most once per collapsed object row", () => {
     const data = numbers(500).map(() => ({ a: 1 }));
     // The root is not one of the 500 rows: what it creates and formats comes on top
     const rootElements = 20;
     const rootFormatCalls = 3;
+    // The counter sees `formatCount` calls: the component may make none, so the bound below cannot show it
+    counts.formatCount = 0;
+    formatCount(0);
+    expect(counts.formatCount).toBe(1);
     counts.elements = 0;
     counts.formatCount = 0;
     const { container } = render(<JsonTreeView data={data} />);
@@ -281,7 +287,6 @@ describe("JsonTreeView batches", { timeout: 30_000 }, () => {
     // Every DOM element comes from a React element: a lower count means some creations go unseen
     expect(counts.elements).toBeGreaterThanOrEqual(container.querySelectorAll("*").length);
     expect(counts.elements).toBeLessThanOrEqual(9 * 500 + rootElements);
-    expect(counts.formatCount).toBeGreaterThan(0);
     expect(counts.formatCount).toBeLessThanOrEqual(500 + rootFormatCalls);
   });
 
