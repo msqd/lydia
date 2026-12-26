@@ -250,9 +250,10 @@ try {
   // Every stylesheet of that build is read, and three rules must each be there exactly once: `--font-sans:` in a
   // `:root, :host` block (the default theme), `tab-size: 4` (preflight) and `.flex {` (utilities, which is why the app
   // uses `flex`). The `/*! tailwindcss` banner is no marker: `@reference` emits it too, without a second copy.
-  // Not caught: a second compile that emits none of the three (a theme-only import none of whose rules reads
-  // `--font-sans`, a utilities-only compile whose sources never use `flex`), and CSS that reaches no `.css` asset of
-  // the client build. A rule of the app's own that reads like one of the three fails the check: the fixture writes none.
+  // Not caught: a second compile that emits none of the three (for example a theme-only import none of whose rules
+  // reads `--font-sans`, a utilities-only compile whose sources never use `flex`, utilities scoped under a selector or
+  // given a prefix), and CSS that reaches no `.css` asset of the client build. A rule of the app's own that reads like
+  // one of the three fails the check: the fixture writes none.
   run("pnpm", ["exec", "vite", "build", "--config", "vite.unminified.config.ts"], app);
   const unminified = readStylesheets(join(app, "dist-unminified", "assets")).replace(/\/\*[\s\S]*?\*\//g, "");
   const themeBlocks = unminified.match(/:root,\s*:host\s*\{[^{}]*\}/g)?.join("") ?? "";
