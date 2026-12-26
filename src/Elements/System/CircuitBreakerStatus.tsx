@@ -2,6 +2,7 @@ import { Badge } from "@msqd/lydia/Components/Badges";
 import { Select, type SelectOption } from "@msqd/lydia/Components/Inputs/Select";
 import { formatPercent } from "@msqd/lydia/Models/Formatting";
 import { type CircuitBreakerState, circuitBreakerStatusMap, type StatusTone } from "@msqd/lydia/Models/System";
+import { lookupStatus } from "./lookupStatus";
 
 export interface CircuitBreakerStatusProps {
   circuitBreaker: {
@@ -29,13 +30,20 @@ const stateOptions: SelectOption[] = Object.entries(circuitBreakerStatusMap).map
 );
 
 function CompactSummary({ circuitBreaker }: Pick<CircuitBreakerStatusProps, "circuitBreaker">) {
-  const config = circuitBreakerStatusMap[circuitBreaker.status];
+  const { config, text } = lookupStatus(circuitBreakerStatusMap, circuitBreaker.status);
   return (
     <span className="flex items-center space-x-1">
-      <Badge color={config.color} className="text-xs px-1 py-0">
-        {config.icon}
+      <Badge color={config?.color ?? "default"} className="text-xs px-1 py-0">
+        {config ? config.icon : <span aria-hidden="true">?</span>}
       </Badge>
-      <span className="text-xs font-normal text-gray-600">{formatPercent(circuitBreaker.failureRate / 100)}</span>
+      {config ? (
+        <span className="text-xs font-normal text-gray-600">{formatPercent(circuitBreaker.failureRate / 100)}</span>
+      ) : (
+        // The state's text in place of the rate, cut to the room the map gives a picker: "Unknown" just fits.
+        <span className="max-w-13 truncate text-xs font-normal text-gray-600" title={text}>
+          {text}
+        </span>
+      )}
     </span>
   );
 }
@@ -46,7 +54,15 @@ export function CircuitBreakerStatus({
   editable = false,
   onChange,
 }: CircuitBreakerStatusProps) {
-  const config = circuitBreakerStatusMap[circuitBreaker.status];
+  const { config, text } = lookupStatus(circuitBreakerStatusMap, circuitBreaker.status);
+  const unknownBadge = (
+    <Badge color="default" className="min-w-0 max-w-48 gap-1" title={text}>
+      <span aria-hidden="true">?</span>
+      <span className="truncate">{text}</span>
+    </Badge>
+  );
+  // An unknown state is none of the options: the trigger shows it in place of the placeholder.
+  const renderFullValue = config ? undefined : () => unknownBadge;
   const picker = (
     <Select
       label=""
@@ -56,7 +72,7 @@ export function CircuitBreakerStatus({
       onChange={(status) => onChange?.(status as CircuitBreakerState)}
       className={compact ? "w-fit" : "w-40"}
       triggerClassName={compact ? "w-auto gap-1 px-1.5 py-0.5 text-xs" : undefined}
-      renderValue={compact ? () => <CompactSummary circuitBreaker={circuitBreaker} /> : undefined}
+      renderValue={compact ? () => <CompactSummary circuitBreaker={circuitBreaker} /> : renderFullValue}
     />
   );
 
@@ -72,15 +88,17 @@ export function CircuitBreakerStatus({
         <span className="text-sm font-medium text-gray-700">Circuit Breaker</span>
         {editable ? (
           picker
-        ) : (
+        ) : config ? (
           <Badge color={config.color}>
             {config.icon} {config.label}
           </Badge>
+        ) : (
+          unknownBadge
         )}
       </div>
 
       <div className="text-xs text-gray-500">
-        <div>{config.description}</div>
+        {config && <div>{config.description}</div>}
         <div>Failure rate: {formatPercent(circuitBreaker.failureRate / 100)}</div>
       </div>
     </div>

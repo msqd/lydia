@@ -388,4 +388,78 @@ describe("NetworkMap", () => {
       expect(topNodeOf("Lone Endpoint")).toBe("50px");
     });
   });
+
+  describe("with values it does not know", () => {
+    const [first] = sampleTopology.endpoints;
+    const withHealth = (health: unknown) =>
+      ({
+        ...sampleTopology,
+        endpoints: [{ ...first, health }, ...sampleTopology.endpoints.slice(1)],
+      }) as NetworkTopology;
+
+    it.each(["on fire", "toString", "__proto__"])("shows the health %j on a grey badge", (health) => {
+      render(<NetworkMap topology={withHealth(health)} />);
+
+      expect(screen.getByTestId("badge-default")).toHaveTextContent(health);
+      expect(screen.getByTestId("badge-default").textContent).toBe(health);
+    });
+
+    it.each([undefined, null, " ", 0, {}])("reads the health %j as Unknown", (health) => {
+      render(<NetworkMap topology={withHealth(health)} />);
+
+      expect(screen.getByTestId("badge-default").textContent).toBe("Unknown");
+    });
+
+    it("cuts a long health by style, the node's size unchanged", () => {
+      const long = "failing-over-to-the-secondary-region-since-last-tuesday";
+      render(<NetworkMap topology={withHealth(long)} />);
+
+      expect(screen.getByText(long)).toHaveClass("truncate");
+      expect(screen.getByTestId("badge-default")).toHaveClass("max-w-24", "shrink-0");
+      expect(screen.getByTestId("badge-default")).toHaveAttribute("title", long);
+    });
+
+    it("leaves the badges of the known health states as they were", () => {
+      render(<NetworkMap topology={sampleTopology} />);
+
+      const badge = screen.getByText("degraded");
+      expect(badge).toHaveAttribute("data-testid", "badge-warning");
+      expect(badge).not.toHaveAttribute("title");
+      expect(screen.queryByTestId("badge-default")).not.toBeInTheDocument();
+    });
+
+    it("names an unknown breaker state once to a screen reader on a read-only map", () => {
+      const { container } = render(<NetworkMap topology={withStatus(sampleTopology, "on fire" as never)} />);
+
+      const edge = container.querySelector("foreignObject") as Element;
+      expect(edge.textContent).toBe("Circuit breaker state: ?on fire");
+    });
+
+    it("lets an unknown breaker state be changed on the map", async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <NetworkMap topology={withStatus(sampleTopology, "on fire" as never)} onCircuitBreakerChange={onChange} />,
+      );
+
+      await user.click(screen.getByText("on fire"));
+      await user.click(await screen.findByRole("option", { name: "Open" }));
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: firstBreaker.to }), "open");
+    });
+
+    it.each(["entrypoints", "proxies", "endpoints", "connections"] as const)("skips a null entry in %s", (list) => {
+      const holed = {
+        ...sampleTopology,
+        [list]: [null, ...sampleTopology[list], undefined],
+      } as unknown as NetworkTopology;
+      const clean = render(<NetworkMap topology={sampleTopology} />);
+      const expected = clean.container.innerHTML;
+      clean.unmount();
+
+      const { container } = render(<NetworkMap topology={holed} />);
+
+      expect(container.innerHTML).toBe(expected);
+    });
+  });
 });

@@ -94,8 +94,19 @@ function calculateNodePositions(containerWidth: number, topology: NetworkTopolog
   };
 }
 
-export function NetworkMap({ topology, className = "", onCircuitBreakerChange }: NetworkMapProps) {
+// A backend can send a `null` entry in any list: it is skipped.
+function withoutGaps({ entrypoints, proxies, endpoints, connections }: NetworkTopology): NetworkTopology {
+  return {
+    entrypoints: entrypoints.filter(Boolean),
+    proxies: proxies.filter(Boolean),
+    endpoints: endpoints.filter(Boolean),
+    connections: connections.filter(Boolean),
+  };
+}
+
+export function NetworkMap({ topology: received, className = "", onCircuitBreakerChange }: NetworkMapProps) {
   const containerWidth = 1200;
+  const topology = useMemo(() => withoutGaps(received), [received]);
   const positions = useMemo(() => calculateNodePositions(containerWidth, topology), [topology]);
 
   const pickers = useMemo(() => placePickers(topology.connections, positions), [topology, positions]);

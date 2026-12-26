@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FormEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { CircuitBreakerStatus } from "./CircuitBreakerStatus";
+import { CircuitBreakerStatus, type CircuitBreakerStatusProps } from "./CircuitBreakerStatus";
 
 // The assertions read formatted text: pin its locale, whatever the machine's.
 vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
@@ -417,5 +417,64 @@ describe("CircuitBreakerStatus closed rendering", () => {
         </div>
       </div>
     `);
+  });
+
+  describe("with a status it does not know", () => {
+    const breaker = (status: unknown, failureRate = 12.8) =>
+      ({ status, failureRate }) as CircuitBreakerStatusProps["circuitBreaker"];
+
+    /** The text of the grey badge, `?` included. */
+    const greyBadge = () => screen.getByTestId("badge-default").textContent;
+
+    it.each(["on fire", "toString", "constructor", "__proto__", "Open"])("shows %j as received", (status) => {
+      render(<CircuitBreakerStatus circuitBreaker={breaker(status)} />);
+
+      expect(greyBadge()).toBe(`?${status}`);
+      expect(screen.getByText("Failure rate: 12.8%")).toBeInTheDocument();
+    });
+
+    it.each([undefined, null, "", "  ", 3, true, {}, ["open"]])("reads %j as Unknown", (status) => {
+      render(<CircuitBreakerStatus circuitBreaker={breaker(status)} />);
+
+      expect(greyBadge()).toBe("?Unknown");
+    });
+
+    it("shows the status in place of the rate in the compact badge, the ? hidden from screen readers", () => {
+      const { container } = render(<CircuitBreakerStatus circuitBreaker={breaker("on fire")} compact />);
+
+      expect(container).toHaveTextContent(/^\?on fire$/);
+      expect(screen.getByText("?")).toHaveAttribute("aria-hidden", "true");
+      expect(screen.getByText("on fire")).not.toHaveAttribute("aria-hidden");
+    });
+
+    it.each([
+      ["compact", true],
+      ["full", false],
+    ])("opens the %s editable picker and reports the known state picked", async (_mode, compact) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <CircuitBreakerStatus circuitBreaker={breaker("on fire")} compact={compact} editable onChange={onChange} />,
+      );
+      const trigger = screen.getByRole("button", { name: /Circuit breaker state/ });
+      expect(trigger).toHaveTextContent("?on fire");
+      expect(trigger).not.toHaveTextContent("Select");
+
+      await user.click(trigger);
+      const options = await screen.findAllByRole("option");
+      expect(options.filter((option) => option.getAttribute("aria-selected") === "true")).toHaveLength(0);
+      await user.click(screen.getByRole("option", { name: "Closed" }));
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("closed");
+    });
+
+    it("keeps a long text whole in the page, cut by style, with a tooltip", () => {
+      const long = "failing-over-to-the-secondary-region-since-last-tuesday";
+      render(<CircuitBreakerStatus circuitBreaker={breaker(long)} />);
+
+      expect(screen.getByText(long)).toHaveClass("truncate");
+      expect(screen.getByTestId("badge-default")).toHaveAttribute("title", long);
+      expect(screen.getByTestId("badge-default")).toHaveClass("max-w-48");
+    });
   });
 });

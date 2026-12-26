@@ -1,5 +1,6 @@
 import { type CircuitBreakerState, circuitBreakerStatusMap } from "@msqd/lydia/Models/System";
 import { CircuitBreakerStatus } from "./CircuitBreakerStatus";
+import { lookupStatus } from "./lookupStatus";
 import { pickerHeight, pickerWidth, placePickers } from "./networkLayout";
 
 export interface NetworkEdgesProps {
@@ -24,6 +25,9 @@ export interface NetworkEdgesProps {
   onCircuitBreakerChange?: (from: string, to: string, status: CircuitBreakerState) => void;
 }
 
+// An unknown state has no label: the text shown under these words is read after them.
+const stateLabel = (status: CircuitBreakerState) => lookupStatus(circuitBreakerStatusMap, status).config?.label;
+
 export function NetworkEdges({ connections, positions, onCircuitBreakerChange }: NetworkEdgesProps) {
   return (
     <EdgesGraphic
@@ -39,7 +43,7 @@ export function NetworkEdges({ connections, positions, onCircuitBreakerChange }:
 
 /** `NetworkEdges`, reporting the connection itself: two connections may have the same ends. */
 export function EdgesGraphic<Connection extends NetworkEdgesProps["connections"][number]>({
-  connections,
+  connections: received,
   positions,
   onStatusChange,
 }: Pick<NetworkEdgesProps, "positions"> & {
@@ -52,6 +56,8 @@ export function EdgesGraphic<Connection extends NetworkEdgesProps["connections"]
     return allNodes.find((node) => node.id === id);
   };
 
+  // A backend can send a `null` entry: it is skipped.
+  const connections = received.filter(Boolean);
   const pickers = placePickers(connections, positions);
 
   // A connection has no id: its ends name it. Those with the same ends are told apart only while none of them changes,
@@ -146,9 +152,7 @@ export function EdgesGraphic<Connection extends NetworkEdgesProps["connections"]
               ) : (
                 // Opaque, so that the line under it does not cross the text.
                 <div className="w-fit rounded-sm bg-white px-1.5 py-0.5">
-                  <span className="sr-only">
-                    Circuit breaker state: {circuitBreakerStatusMap[connection.circuitBreaker.status].label}
-                  </span>
+                  <span className="sr-only">Circuit breaker state: {stateLabel(connection.circuitBreaker.status)}</span>
                   <CircuitBreakerStatus circuitBreaker={connection.circuitBreaker} compact />
                 </div>
               )}

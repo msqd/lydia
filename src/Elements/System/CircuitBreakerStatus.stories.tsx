@@ -112,3 +112,50 @@ export const EditableCompactEnterAfterMouse: Story = {
     await expect(await screen.findByRole("option", { name: "Closed" })).toHaveAttribute("aria-selected", "true");
   },
 };
+
+type Breaker = NonNullable<Story["args"]>["circuitBreaker"];
+
+/** A state the component does not know, as a backend that adds one sends it. */
+const onFire = { status: "on fire", failureRate: 12.8 } as unknown as Breaker;
+
+export const Unknown: Story = { args: { circuitBreaker: onFire } };
+
+export const UnknownCompact: Story = { args: { circuitBreaker: onFire, compact: true } };
+
+/** The trigger shows the state's text in place of the placeholder, and no known state is chosen in its list. */
+const openUnknownPicker: Story["play"] = async ({ canvasElement }) => {
+  const trigger = within(canvasElement).getByRole("button", { name: /Circuit breaker state/ });
+  await expect(trigger).toHaveTextContent("?on fire");
+  await userEvent.click(trigger);
+  const options = await screen.findAllByRole("option");
+  await expect(options.map((option) => option.getAttribute("aria-selected"))).toEqual(["false", "false", "false"]);
+};
+
+export const UnknownEditableOpen: Story = {
+  args: { circuitBreaker: onFire, editable: true, onChange: () => {} },
+  play: openUnknownPicker,
+};
+
+export const UnknownEditableCompactOpen: Story = {
+  args: { circuitBreaker: onFire, compact: true, editable: true, onChange: () => {} },
+  play: openUnknownPicker,
+};
+
+const longStatus = "failing-over-to-the-secondary-region" as const;
+
+/** A long text is cut: the compact picker stays to the 100 px the map gives it, give or take one. */
+export const UnknownLongText: Story = {
+  args: {
+    circuitBreaker: { status: longStatus, failureRate: 12.8 } as unknown as Breaker,
+    compact: true,
+    editable: true,
+    onChange: () => {},
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("button", { name: /Circuit breaker state/ });
+    await expect(trigger.getBoundingClientRect().width).toBeLessThanOrEqual(101);
+    const text = canvas.getByText(longStatus);
+    await expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
+  },
+};

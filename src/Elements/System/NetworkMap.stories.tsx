@@ -202,6 +202,40 @@ export const SmallestWidth: Story = { ...atSmallestWidth };
 
 export const ReadOnlySmallestWidth: Story = { ...atSmallestWidth, args: { onCircuitBreakerChange: undefined } };
 
+const unknownTopology = (status: string) =>
+  ({
+    ...sampleTopology,
+    endpoints: sampleTopology.endpoints.map((endpoint, i) => (i === 1 ? { ...endpoint, health: status } : endpoint)),
+    connections: sampleTopology.connections.map((connection) =>
+      connection.to === "svc-orders" ? { ...connection, circuitBreaker: { status, failureRate: 15.3 } } : connection,
+    ),
+  }) as typeof sampleTopology;
+
+/** A health and a breaker state the map does not know: grey badges with the received text. */
+export const UnknownStatus: Story = {
+  args: { topology: unknownTopology("on fire") },
+  decorators: roomForTheMap,
+  play: nothingOverlaps,
+};
+
+/** A long text is cut: the node keeps its size, its name stays readable, and the picker keeps to its 100 px, give or take one. */
+export const UnknownLongStatus: Story = {
+  args: { topology: unknownTopology("failing-over-to-the-secondary-region") },
+  decorators: roomForTheMap,
+  play: async (context) => {
+    await nothingOverlaps(context);
+    const canvas = within(context.canvasElement);
+    const node = canvas.getByText("User Service").closest(".absolute") as HTMLElement;
+    await expect([node.offsetWidth, node.offsetHeight]).toEqual([220, 70]);
+    await expect(node.scrollWidth).toBeLessThanOrEqual(node.clientWidth);
+    const name = canvas.getByText("User Service");
+    await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    for (const picker of canvas.getAllByRole("button", { name: /Circuit breaker state/ })) {
+      await expect(picker.getBoundingClientRect().width).toBeLessThanOrEqual(101);
+    }
+  },
+};
+
 const viewports = {
   options: {
     phone: { name: "Phone, 390 px", styles: { width: "390px", height: "844px" } },
