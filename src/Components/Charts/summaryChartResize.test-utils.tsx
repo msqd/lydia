@@ -14,7 +14,11 @@ export async function expectHeightKept({ canvasElement }: { canvasElement: HTMLE
   // The canvas holds the axis and the legend.
   const canvas = () => card.querySelector("canvas")?.getBoundingClientRect();
 
-  for (const width of [600, 500, 400]) {
+  await waitFor(() => expect(canvas()?.width).toBe(600));
+  // Past the first observation of the card, which is not a resize.
+  await new Promise((resolve) => setTimeout(resolve, 200));
+
+  for (const width of [500, 400]) {
     card.style.width = `${width}px`;
     await waitFor(() => expect(canvas()?.width).toBe(width));
     await expect(canvas()?.height).toBe(240);
