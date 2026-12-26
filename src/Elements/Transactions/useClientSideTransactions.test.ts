@@ -1,3 +1,4 @@
+import { groupIds, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -153,5 +154,49 @@ describe("useClientSideTransactions", () => {
     );
 
     expect(ids(result.current.transactions)).toEqual(["b"]);
+  });
+});
+
+describe("useClientSideTransactions under a tree node", () => {
+  const transactions = [
+    transaction("one", { apiName: "a", url: "/users/1" }),
+    transaction("two", { apiName: "a", url: "/users/2", method: "POST" }),
+    transaction("orders", { apiName: "a", url: "/orders", method: "DELETE" }),
+  ];
+  const selectedPath: Selection = { type: "endpoint", apiName: "a", segments: ["users", "{id}"] };
+
+  it("keeps the transactions of the selected node, grouped as the tree groups them", () => {
+    const { result } = renderHook(() =>
+      useClientSideTransactions(transactions, { selectedPath, groupSegment: groupIds }),
+    );
+
+    expect(ids(result.current.transactions)).toEqual(["one", "two"]);
+    expect(result.current.total).toBe(2);
+    expect(result.current.facets.method?.map((option) => option.name)).toEqual(["GET", "POST"]);
+  });
+
+  it("follows the selection", () => {
+    const { result, rerender } = renderHook(
+      ({ path }) => useClientSideTransactions(transactions, { selectedPath: path, groupSegment: groupIds }),
+      { initialProps: { path: selectedPath as Selection | null } },
+    );
+
+    rerender({ path: { type: "endpoint", apiName: "a", segments: ["orders"] } });
+    expect(ids(result.current.transactions)).toEqual(["orders"]);
+
+    rerender({ path: null });
+    expect(result.current.total).toBe(3);
+  });
+
+  it("matches the path as written without groupSegment", () => {
+    const { result } = renderHook(() => useClientSideTransactions(transactions, { selectedPath }));
+
+    expect(result.current.total).toBe(0);
+  });
+
+  it("narrows nothing with groupSegment alone", () => {
+    const { result } = renderHook(() => useClientSideTransactions(transactions, { groupSegment: groupIds }));
+
+    expect(result.current.total).toBe(3);
   });
 });

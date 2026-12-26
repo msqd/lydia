@@ -1,6 +1,6 @@
 import { BLANK_NAMES } from "@msqd/lydia/hostileInputs.test-utils";
 import { describe, expect, it } from "vitest";
-import { apiNameOf, apiOf, endpointsOf, isUnder, segmentsOf, UNKNOWN_API } from "./endpoints";
+import { apiNameOf, apiOf, endpointsOf, groupIds, isUnder, segmentsOf, UNKNOWN_API } from "./endpoints";
 import { MAX_TREE_DEPTH } from "./treeDepth";
 import type { Transaction } from "./types";
 
@@ -135,4 +135,100 @@ describe("endpointsOf", () => {
   it("is empty without transactions", () => {
     expect(endpointsOf([])).toEqual([]);
   });
+});
+
+describe("groupIds", () => {
+  it.each([
+    "1",
+    "0",
+    "1000",
+    "2024",
+    "550e8400-e29b-41d4-a716-446655440000",
+    "550E8400-E29B-41D4-A716-446655440000",
+    "507f1f77bcf86cd799439011",
+    "abcdefabcdefabcdefa1",
+    "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "01arz3ndektsv4rrffq69g5fav",
+  ])("groups %j", (segment) => {
+    expect(groupIds(segment)).toBe("{id}");
+  });
+
+  it.each([
+    "v1",
+    "2024-01",
+    "cafe",
+    "added-decade-facade-bed",
+    "users",
+    "{id}",
+    "12a",
+    "1.5",
+    "-1",
+    // 19 characters: one short of an id.
+    "abcdefabcdefabcde12",
+    "g07f1f77bcf86cd799439011",
+    // Not ULIDs: the letter U, a first character past 7, 27 characters.
+    "01ARZ3NDEKTSV4RRFFQ69G5FAU",
+    "81ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "01ARZ3NDEKTSV4RRFFQ69G5FAVX",
+  ])("keeps %j", (segment) => {
+    expect(groupIds(segment)).toBe(segment);
+  });
+});
+
+describe("groupSegment", () => {
+  const user = (id: string) => transaction({ id, url: `/users/${id}` });
+  const selection = { type: "endpoint" as const, apiName: "users-api", segments: ["users", "{id}"] };
+
+  it("counts the paths it groups as one, and selects them all", () => {
+    const transactions = [user("1"), user("2"), transaction({ id: "me", url: "/users/me" })];
+
+    expect(endpointsOf(transactions, { groupSegment: groupIds })).toEqual([
+      { apiName: "users-api", segments: ["users", "{id}"], count: 2 },
+      { apiName: "users-api", segments: ["users", "me"], count: 1 },
+    ]);
+    expect(transactions.filter((t) => isUnder(t, selection, { groupSegment: groupIds })).map((t) => t.id)).toEqual([
+      "1",
+      "2",
+    ]);
+  });
+
+  it("applies the function it is given, not groupIds", () => {
+    const groupSegment = (segment: string) => (segment.startsWith("usr_") ? ":user" : segment);
+    const t = transaction({ url: "/users/usr_a/orders/7" });
+
+    expect(endpointsOf([t], { groupSegment })[0]?.segments).toEqual(["users", ":user", "orders", "7"]);
+    expect(isUnder(t, { apiName: "users-api", segments: ["users", ":user", "orders", "7"] }, { groupSegment })).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ["empty", ""],
+    ["spaces", "   "],
+    ["a control character", "\u0000"],
+    ["undefined", undefined],
+    ["null", null],
+    ["a number", 7],
+    ["an object", {}],
+    // A segment holds no slash: the tree would read two, and the filter one.
+    ["a path", "a/b"],
+    ["a slash", "/"],
+  ])("leaves the segment as is when the function returns %s", (_label, value) => {
+    const groupSegment = () => value as string;
+    const t = user("1");
+
+    expect(endpointsOf([t], { groupSegment })[0]?.segments).toEqual(["users", "1"]);
+    expect(isUnder(t, { apiName: "users-api", segments: ["users", "1"] }, { groupSegment })).toBe(true);
+  });
+
+  it.each([{}, { groupSegment: undefined }, { groupSegment: null as unknown as undefined }])(
+    "changes nothing with the options %j",
+    (options) => {
+      const t = user("1");
+
+      expect(endpointsOf([t], options)).toEqual(endpointsOf([t]));
+      expect(isUnder(t, selection, options)).toBe(false);
+      expect(isUnder(t, { ...selection, segments: ["users", "1"] }, options)).toBe(true);
+    },
+  );
 });

@@ -1,5 +1,5 @@
 import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
-import { endpointsOf, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
+import { endpointsOf, groupIds, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -656,5 +656,18 @@ describe("ExplorerPage", () => {
       expect(onSelectPath).toHaveBeenCalled();
       expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
     });
+  });
+
+  it("gives 1,000 ids one {id} node that lists their 1,000 transactions", () => {
+    const transactions = Array.from({ length: 1000 }, (_, i) =>
+      toDetailedTransaction({ ...mockBasicTransactions[0]!, id: `u${i + 1}`, url: `/users/${i + 1}` }),
+    );
+    render(<ClientSideExplorerPage transactions={transactions} groupSegment={groupIds} />);
+    fireEvent.click(screen.getByText("users-api"));
+    fireEvent.click(screen.getByText("users"));
+
+    fireEvent.click(screen.getByText("{id}"));
+
+    expect(screen.getByText("Page 1 of 1000")).toBeInTheDocument();
   });
 });

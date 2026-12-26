@@ -43,27 +43,70 @@ export function apiOf(transaction: Transaction): string {
   return apiNameOf(transaction.apiName);
 }
 
+export interface GroupSegmentOptions {
+  /**
+   * Replaces a path segment by the name of its group, so that the paths sharing that name are one node of the
+   * tree: pass `groupIds` to group ids, or a function of yours, for example
+   * `(segment) => (segment.startsWith("usr_") ? "{user}" : groupIds(segment))`. It is called with each segment
+   * of the path, before the tree folds a deep one. A segment is kept as is when the function returns anything
+   * but a string, a blank one (only whitespace and C0 controls) or one holding a `/`.
+   *
+   * Give the same function to `endpointsOf` and to `isUnder`, or to the in-memory hook: a node selected in a
+   * grouped tree holds the group's name, which no raw path matches. Omitted, segments are kept as written.
+   */
+  groupSegment?: (segment: string) => string;
+}
+
+// Digits alone; 20 or more hexadecimal characters and dashes with a digit (UUID, ObjectId, hashes); a ULID,
+// whose first character is at most 7.
+const ID_SEGMENT = /^(?:\d+|(?=[a-f-]*\d)[\da-f-]{20,}|[0-7][\da-hjkmnp-tv-z]{25})$/i;
+
+/**
+ * A `groupSegment` for ids: returns `{id}` for digits alone, for 20 or more hexadecimal characters and dashes
+ * holding a digit (UUIDs included) and for a ULID, any other segment as is (`v1`, `2024-01`, `cafe`).
+ *
+ * It reads the segment alone, so a year is grouped too: `/blog/2024` becomes `/blog/{id}`. To keep years, pass
+ * `(segment) => (/^(19|20)\d\d$/.test(segment) ? segment : groupIds(segment))`.
+ */
+export function groupIds(segment: string): string {
+  return ID_SEGMENT.test(segment) ? "{id}" : segment;
+}
+
 /** Path segments of the request target: no query, no scheme or host. Never throws. */
 export function segmentsOf(transaction: Transaction): string[] {
   const { path } = splitRequestTarget(transaction.url);
   return path.replace(SCHEME_AND_HOST, "").split("/").filter(Boolean);
 }
 
-/** Whether the transaction sits at or below the selected node, by whole segments. */
-export function isUnder(transaction: Transaction, selection: Pick<Selection, "apiName" | "segments">): boolean {
-  if (apiOf(transaction) !== selection.apiName) return false;
+/** The segments a transaction is listed under: those of its path, each through `groupSegment` when given. */
+function treeSegmentsOf(transaction: Transaction, { groupSegment }: GroupSegmentOptions): string[] {
   const segments = segmentsOf(transaction);
+  if (!groupSegment) return segments;
+  return segments.map((segment) => {
+    const group: unknown = groupSegment(segment);
+    return typeof group === "string" && !NO_NAME.test(group) && !group.includes("/") ? group : segment;
+  });
+}
+
+/** Whether the transaction sits at or below the selected node, by whole segments. */
+export function isUnder(
+  transaction: Transaction,
+  selection: Pick<Selection, "apiName" | "segments">,
+  options: GroupSegmentOptions = {},
+): boolean {
+  if (apiOf(transaction) !== selection.apiName) return false;
+  const segments = treeSegmentsOf(transaction, options);
   // A node deeper than the tree is a folded leaf: it stands for one exact path.
   if (selection.segments.length > MAX_TREE_DEPTH && segments.length !== selection.segments.length) return false;
   return selection.segments.every((segment, index) => segments[index] === segment);
 }
 
 /** Counts the transactions per API and exact path: the in-memory way to build the `endpoints` a tree takes. */
-export function endpointsOf(transactions: Transaction[]): EndpointCount[] {
+export function endpointsOf(transactions: Transaction[], options: GroupSegmentOptions = {}): EndpointCount[] {
   const counts = new Map<string, EndpointCount>();
   for (const transaction of transactions) {
     const apiName = apiOf(transaction);
-    const segments = segmentsOf(transaction);
+    const segments = treeSegmentsOf(transaction, options);
     const key = JSON.stringify([apiName, segments]);
     const known = counts.get(key);
     if (known) known.count++;

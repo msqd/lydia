@@ -2,7 +2,7 @@ import { DefaultLayout } from "@msqd/lydia/Components/Layouts";
 import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import { useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
 import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
-import { endpointsOf, isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
+import { endpointsOf, groupIds, isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction, Transaction } from "@msqd/lydia/Models/Transactions/types";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ComponentType, useMemo, useRef, useState } from "react";
@@ -36,7 +36,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "**ExplorerPage** takes the tree's counts (`endpoints`), the transactions of the selected node (`transactions`, with the list props `page`, `total`, `onPageChange`, ...) and the full transaction of the drawer (`selectedTransaction`); it filters, sorts and paginates nothing itself. These stories drive it from memory with `ClientSideExplorerPage`, which stands in for a paginated API through `endpointsOf` and `useClientSideTransactions`: their args are the stand-in's (`transactions` is the whole dataset), not the page's props listed below.\n\n**ExplorerPage** provides a Windows Explorer-like interface for browsing API endpoints hierarchically. Features include:\n\n- **Tree View Navigation**: APIs at the top level with path segments as nested folders\n- **Minimal Transaction List**: Completely filter-free view for focused exploration\n- **Transaction Details**: Click any transaction to view details in a right drawer\n- **Server-Backed Tree**: The tree is drawn from the counts per API and path the consumer passes as `endpoints`; the page never discovers them from transactions\n- **Counts**: See transaction counts for each endpoint\n- **Responsive Design**: Split-pane layout optimized for exploration",
+          "**ExplorerPage** takes the tree's counts (`endpoints`), the transactions of the selected node (`transactions`, with the list props `page`, `total`, `onPageChange`, ...) and the full transaction of the drawer (`selectedTransaction`); it filters, sorts and paginates nothing itself. These stories drive it from memory with `ClientSideExplorerPage`, which stands in for a paginated API through `endpointsOf` and `useClientSideTransactions`: their args are the stand-in's (`transactions` is the whole dataset), not the page's props listed below.\n\n**ExplorerPage** provides a Windows Explorer-like interface for browsing API endpoints hierarchically. Features include:\n\n- **Tree View Navigation**: APIs at the top level with path segments as nested folders\n- **Minimal Transaction List**: Completely filter-free view for focused exploration\n- **Transaction Details**: Click any transaction to view details in a right drawer\n- **Server-Backed Tree**: The tree is drawn from the counts per API and path the consumer passes as `endpoints`; the page never discovers them from transactions\n- **Grouped Ids**: `endpointsOf` can group id-like segments into one `{id}` node (see the Grouped Ids story)\n- **Counts**: See transaction counts for each endpoint\n- **Responsive Design**: Split-pane layout optimized for exploration",
       },
     },
   },
@@ -397,6 +397,46 @@ export const WithDeepNesting: Story = {
       description: {
         story:
           "Demonstrates deep nesting capabilities with API versioning and complex path hierarchies. Shows how the explorer handles multiple levels of folders and maintains performance with nested structures.",
+      },
+    },
+  },
+};
+
+const groupedIdsTransactions = [
+  ...Array.from({ length: 12 }, (_, i) => `/api/users/${i + 1}`),
+  "/api/users/550e8400-e29b-41d4-a716-446655440000",
+  "/api/users/01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "/api/users/me",
+].map((url, i) =>
+  toDetailedTransaction({
+    id: `id-${i}`,
+    url,
+    method: "GET",
+    status: "Successful",
+    statusCode: 200,
+    timestamp: new Date(Date.UTC(2025, 4, 20, 10, i)).toISOString(),
+    responseTime: 100 + i,
+    client: "Website",
+    apiName: "users-api",
+  }),
+);
+
+export const GroupedIds: Story = {
+  args: { transactions: groupedIdsTransactions, groupSegment: groupIds },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText("users-api"));
+    await userEvent.click(canvas.getByText("api"));
+    await userEvent.click(canvas.getByText("users"));
+    await userEvent.click(canvas.getByRole("button", { name: /^\{id\}\s*14$/ }));
+    // The header row and the 14 transactions of the ids.
+    await expect(await canvas.findAllByRole("row")).toHaveLength(15);
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "**Grouped ids**: one node per id gives a folder of thousands of rows. With `groupSegment`, the paths that only differ by an id are one `{id}` node, which counts and lists all their transactions. It is opt-in: without it, every segment is a node, as a server that does not know `{id}` expects. Pass it to `endpointsOf` and `isUnder`, or to `useClientSideTransactions` with `selectedPath`.\n\n`groupIds` groups digits alone, 20 or more hexadecimal characters and dashes with a digit (UUIDs included) and ULIDs. A year is digits alone, so `/blog/2024` is grouped too. To group otherwise, pass your own function, which returns the name of the group or the segment as is: `(segment) => (/^(19|20)\\d\\d$/.test(segment) ? segment : groupIds(segment))` keeps the years.",
       },
     },
   },
