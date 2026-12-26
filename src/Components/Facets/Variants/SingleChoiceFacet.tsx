@@ -5,10 +5,17 @@ import { useId } from "react";
 import { countsCaptionOf, DEFAULT_COUNTS_CAPTION, FacetCountsCaption } from "../FacetCountsCaption";
 import { FacetLabel } from "../FacetLabel";
 import type { FacetBaseProps } from "./facetBase";
+import { useCappedOptions } from "./useCappedOptions";
 
 export interface SingleChoiceFacetProps extends FacetBaseProps {
   /** Available options for the radio filter */
   options: FilterMeta[];
+  /**
+   * How many options show before "Show N more", which adds as many at each click: 15 by default. The chosen option
+   * comes first in a longer list, always shows and is not counted. Missing, `null`, `NaN`, less than 1 or not a
+   * number reads as 15, a decimal is floored, and `Infinity` shows every option.
+   */
+  maxOptions?: number | null;
   /** Fallback name to use when option name is "NULL" or similar */
   fallbackName?: string;
   /**
@@ -44,6 +51,7 @@ export function SingleChoiceFacet({
   filters,
   onFiltersChange,
   options,
+  maxOptions,
   fallbackName,
   defaultOpen = true,
   countsCaption = DEFAULT_COUNTS_CAPTION,
@@ -54,6 +62,13 @@ export function SingleChoiceFacet({
   const currentValue = readSingle(filters, name);
   const captionId = useId();
   const caption = countsCaptionOf(options, countsCaption);
+  const { shown, listProps, holdOrder, control } = useCappedOptions({
+    names: options.map((option) => option.name),
+    isTicked: (index) => options[index]?.name === currentValue,
+    selection: currentValue ?? "",
+    maxOptions,
+    title,
+  });
 
   const handleChange = (optionName: string) => {
     onFiltersChange(name, optionName);
@@ -73,12 +88,15 @@ export function SingleChoiceFacet({
        */}
       {caption && <FacetCountsCaption id={captionId}>{caption}</FacetCountsCaption>}
       <div
+        {...listProps}
+        onKeyDown={holdOrder}
         role="radiogroup"
         aria-label={title}
         aria-describedby={caption ? captionId : undefined}
         className="space-y-2"
       >
-        {options.map((option) => {
+        {shown.map((index) => {
+          const option = options[index] as (typeof options)[number];
           const displayName = option.name === "NULL" && fallbackName ? fallbackName : option.name;
           const optionLabel = option.label || displayName;
 
@@ -95,6 +113,7 @@ export function SingleChoiceFacet({
           );
         })}
       </div>
+      {control}
     </Foldable>
   );
 }

@@ -375,3 +375,277 @@ describe("MultipleChoiceFacet's only button", () => {
     expect(screen.getByRole("checkbox", { name: /Option 1/ })).not.toBeChecked();
   });
 });
+
+describe("MultipleChoiceFacet, more options than the cap", () => {
+  const many = (length: number): FilterMeta[] =>
+    Array.from({ length }, (_, index) => ({ name: `v${index + 1}`, count: length - index }));
+
+  const names = () =>
+    screen.queryAllByRole("checkbox").map((box) => box.closest(".group")!.querySelector("label")!.textContent);
+  const box = (name: string) => screen.getByRole("checkbox", { name: new RegExp(`^${name}\\b`) });
+  const more = () => screen.queryByRole("button", { name: /^Show / });
+  const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => `v${from + index}`);
+
+  interface HarnessProps {
+    options: FilterMeta[];
+    ticked?: string[];
+    maxOptions?: number | null;
+    title?: string;
+  }
+
+  function Harness({ options, ticked, maxOptions, title = "Endpoint" }: HarnessProps) {
+    const { filters, handleFilterChange } = useFacetState(ticked ? { endpoint: ticked } : {});
+    return (
+      <MultipleChoiceFacet
+        name="endpoint"
+        title={title}
+        filters={filters}
+        onFiltersChange={handleFilterChange}
+        options={options}
+        maxOptions={maxOptions}
+      />
+    );
+  }
+
+  it("shows 15, then 15 more at each click, and focuses the first new row", () => {
+    render(<Harness options={many(40)} />);
+    expect(names()).toEqual(range(1, 15));
+    expect(screen.getByText("15 of 40 shown")).toHaveAttribute("aria-live", "polite");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show 15 more (25 remaining) in Endpoint" }));
+    expect(names()).toEqual(range(1, 30));
+    expect(document.activeElement).toBe(box("v16"));
+    expect(screen.getByText("30 of 40 shown")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show 10 more (10 remaining) in Endpoint" }));
+    expect(names()).toEqual(range(1, 40));
+    expect(document.activeElement).toBe(box("v31"));
+    expect(more()).not.toBeInTheDocument();
+    expect(screen.getByText("40 of 40 shown")).toBeInTheDocument();
+  });
+
+  it("names each control after its facet", () => {
+    render(
+      <>
+        <Harness options={many(40)} />
+        <Harness options={many(40)} title="Tags" />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: /in Endpoint$/ })).toHaveTextContent("Show 15 more");
+    expect(screen.getByRole("button", { name: /in Tags$/ })).toHaveTextContent("Show 15 more");
+  });
+
+  it("draws the ticked options first, in the list's order, and does not count them", () => {
+    render(<Harness options={many(40)} ticked={["v30", "v3", "gone"]} />);
+    expect(names()).toEqual(["v3", "v30", ...range(1, 2), ...range(4, 16)]);
+    expect(screen.getByText("17 of 40 shown")).toBeInTheDocument();
+    expect(screen.queryByText("gone")).not.toBeInTheDocument();
+  });
+
+  it("shows every ticked option, more of them than the cap included", () => {
+    render(<Harness options={many(40)} ticked={range(21, 38)} />);
+    expect(names()).toEqual([...range(21, 38), ...range(1, 15)]);
+  });
+
+  it("keeps the order of a list at the cap, with no control", () => {
+    render(<Harness options={many(15)} ticked={["v9"]} />);
+    expect(names()).toEqual(range(1, 15));
+    expect(more()).not.toBeInTheDocument();
+    expect(screen.queryByText(/shown/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["missing", undefined, 15],
+    ["null", null, 15],
+    ["NaN", Number.NaN, 15],
+    ["zero", 0, 15],
+    ["negative", -3, 15],
+    ["negative infinity", Number.NEGATIVE_INFINITY, 15],
+    ["below one", 0.5, 15],
+    ["a string", "5", 15],
+    ["a boolean", true, 15],
+    ["an object", { valueOf: () => 5 }, 15],
+    ["a number", 5, 5],
+    ["a decimal", 5.9, 5],
+    ["one", 1, 1],
+    ["above the default", 25, 25],
+    ["Infinity", Number.POSITIVE_INFINITY, 40],
+  ])("reads maxOptions that is %s", (_, maxOptions, rows) => {
+    render(<Harness options={many(40)} maxOptions={maxOptions as number} />);
+    expect(names()).toHaveLength(rows);
+    expect(more() === null).toBe(rows === 40);
+  });
+
+  it("orders and pages by maxOptions", () => {
+    render(<Harness options={many(12)} ticked={["v9"]} maxOptions={5} />);
+    expect(names()).toEqual(["v9", ...range(1, 5)]);
+    fireEvent.click(screen.getByRole("button", { name: "Show 5 more (6 remaining) in Endpoint" }));
+    expect(names()).toEqual(["v9", ...range(1, 8), "v10", "v11"]);
+    expect(document.activeElement).toBe(box("v6"));
+  });
+
+  describe("the focus", () => {
+    it("follows a row that a tick moves to the top", async () => {
+      const user = userEvent.setup();
+      render(<Harness options={many(40)} />);
+      box("v10").focus();
+      await user.keyboard(" ");
+      expect(names()).toEqual(["v10", ...range(1, 9), ...range(11, 16)]);
+      expect(document.activeElement).toBe(box("v10"));
+    });
+
+    it("takes the place of a row that an untick hides", async () => {
+      const user = userEvent.setup();
+      render(<Harness options={many(40)} ticked={["v30", "v35"]} />);
+      box("v35").focus();
+      await user.keyboard(" ");
+      expect(screen.queryByRole("checkbox", { name: /^v35\b/ })).not.toBeInTheDocument();
+      // v30 stays first: the second place is now v1's
+      expect(document.activeElement).toBe(box("v1"));
+    });
+
+    it("stays on a row that an untick sends back within the cap", async () => {
+      const user = userEvent.setup();
+      render(<Harness options={many(40)} ticked={["v5"]} />);
+      box("v5").focus();
+      await user.keyboard(" ");
+      expect(names()).toEqual(range(1, 15));
+      expect(document.activeElement).toBe(box("v5"));
+    });
+
+    it("takes the place of a row hidden by a click that gave no focus", () => {
+      render(<Harness options={many(40)} ticked={["v30"]} />);
+      fireEvent.click(box("v30"));
+      expect(document.activeElement).toBe(box("v1"));
+    });
+
+    it("leaves another control its focus after such a click", () => {
+      render(
+        <>
+          <button type="button">elsewhere</button>
+          <Harness options={many(40)} ticked={["v30"]} />
+        </>,
+      );
+      screen.getByRole("button", { name: "elsewhere" }).focus();
+      fireEvent.click(box("v30"));
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "elsewhere" }));
+    });
+
+    it("follows its row when a tick is made while more rows are shown", async () => {
+      const user = userEvent.setup();
+      render(<Harness options={many(40)} />);
+      await user.click(more()!);
+      box("v30").focus();
+      await user.keyboard(" ");
+      expect(names()).toEqual(["v30", ...range(1, 29), "v31"]);
+      expect(document.activeElement).toBe(box("v30"));
+    });
+
+    const props = {
+      name: "endpoint",
+      title: "Endpoint",
+      filters: {} as Filters,
+      onFiltersChange: vi.fn(),
+      options: many(40),
+    };
+
+    it("stays on the row when the consumer ignores the change", async () => {
+      const user = userEvent.setup();
+      render(<MultipleChoiceFacet {...props} />);
+      box("v10").focus();
+      await user.keyboard(" ");
+      expect(names()).toEqual(range(1, 15));
+      expect(document.activeElement).toBe(box("v10"));
+    });
+
+    it.each([
+      ["focused", true],
+      ["clicked without focus", false],
+    ])("is kept when the consumer answers late a row %s", (_, focused) => {
+      const filters = { endpoint: ["v30"] };
+      const { rerender } = render(<MultipleChoiceFacet {...props} filters={filters} />);
+      if (focused) box("v30").focus();
+      fireEvent.click(box("v30"));
+      rerender(<MultipleChoiceFacet {...props} filters={{ ...filters }} />);
+      rerender(<MultipleChoiceFacet {...props} filters={{}} />);
+      expect(document.activeElement).toBe(box("v1"));
+    });
+
+    it("is not brought back to a click that was answered long ago", () => {
+      const { rerender } = render(<MultipleChoiceFacet {...props} />);
+      fireEvent.click(box("v10"));
+      rerender(<MultipleChoiceFacet {...props} filters={{ endpoint: ["v10"] }} />);
+      rerender(<MultipleChoiceFacet {...props} options={many(5)} />);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("is not brought back once the user has left the list", () => {
+      const { rerender } = render(<MultipleChoiceFacet {...props} />);
+      box("v12").focus();
+      box("v12").blur();
+      rerender(<MultipleChoiceFacet {...props} options={many(5)} />);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it.each([
+      ["fewer", many(5), "v5"],
+      ["in another order", many(40).reverse(), "v12"],
+      ["more", many(80), "v12"],
+      ["without the row", many(40).filter((option) => option.name !== "v12"), "v13"],
+    ])("is kept when the options become %s", (_, options, focused) => {
+      const { rerender } = render(<MultipleChoiceFacet {...props} />);
+      fireEvent.click(more()!);
+      box("v12").focus();
+      rerender(<MultipleChoiceFacet {...props} options={options} />);
+      expect(document.activeElement).toBe(box(focused));
+    });
+
+    it("keeps the rows asked for when the options change", () => {
+      const { rerender } = render(<MultipleChoiceFacet {...props} />);
+      fireEvent.click(more()!);
+      rerender(<MultipleChoiceFacet {...props} options={many(5)} />);
+      rerender(<MultipleChoiceFacet {...props} options={many(80)} />);
+      expect(names()).toEqual(range(1, 30));
+    });
+
+    it("goes to the group when no option is left", () => {
+      const { rerender } = render(<MultipleChoiceFacet {...props} />);
+      box("v3").focus();
+      rerender(<MultipleChoiceFacet {...props} options={[]} />);
+      expect(document.activeElement).toBe(screen.getByRole("group", { name: "Endpoint" }));
+    });
+
+    it("stays in the list when the focused control leaves", () => {
+      const { rerender } = render(<MultipleChoiceFacet {...props} />);
+      more()!.focus();
+      rerender(<MultipleChoiceFacet {...props} options={many(8)} />);
+      expect(document.activeElement).toBe(box("v8"));
+    });
+
+    it("keeps a focused row in sight when it moves", async () => {
+      const user = userEvent.setup();
+      render(<Harness options={many(40)} />);
+      const target = box("v10");
+      const scroll = vi.fn();
+      target.scrollIntoView = scroll;
+      vi.spyOn(target, "matches").mockReturnValue(true);
+      target.focus();
+      await user.keyboard(" ");
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    });
+
+    it("tells apart two options with one label", async () => {
+      const user = userEvent.setup();
+      const options = many(40).map((option, index) => (index > 19 ? { ...option, label: "same" } : option));
+      render(<Harness options={options} />);
+      await user.click(more()!);
+      const [first, second] = screen.getAllByRole("checkbox", { name: /^same/ }) as [HTMLElement, HTMLElement];
+      second.focus();
+      await user.keyboard(" ");
+      expect(document.activeElement).toBe(second);
+      expect(second).toBeChecked();
+      expect(first).not.toBeChecked();
+      expect(screen.getAllByRole("checkbox")[0]).toBe(second);
+    });
+  });
+});

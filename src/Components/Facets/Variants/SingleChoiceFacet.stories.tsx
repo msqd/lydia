@@ -1,6 +1,7 @@
 import type { FilterMeta } from "@msqd/lydia/Models/Filters";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import type { ComponentProps } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { useFacetState } from "../FacetList";
 import { SingleChoiceFacet } from "./SingleChoiceFacet";
 
@@ -88,4 +89,56 @@ export const InteractiveExample: Story = {
     );
   },
   args: defaultArgs,
+};
+
+const serviceOptions: FilterMeta[] = Array.from({ length: 40 }, (_, index) => ({
+  name: `service-${index + 1}`,
+  count: 4200 - index * 100,
+}));
+
+function ServiceFacet(args: ComponentProps<typeof SingleChoiceFacet>) {
+  const { filters, handleFilterChange } = useFacetState({ service: "service-1" });
+  return (
+    <div className="w-64">
+      <SingleChoiceFacet {...args} filters={filters} onFiltersChange={handleFilterChange} />
+      <button type="button" className="mt-2 text-sm">
+        after
+      </button>
+    </div>
+  );
+}
+
+/** A facet with more than 15 options (`maxOptions`) draws the chosen one first, then 15 others, and more on demand. */
+export const MoreOptionsThanTheCap: Story = {
+  args: { ...defaultArgs, name: "service", title: "Service", options: serviceOptions },
+  render: (args) => <ServiceFacet {...args} />,
+};
+
+/**
+ * The arrows of a radio group pick as they move: the rows stay put until the focus leaves the facet, or the arrows
+ * would only swap the first two. Run in a browser, whose own radio navigation this is about.
+ */
+export const ArrowsWalkTheList: Story = {
+  ...MoreOptionsThanTheCap,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup();
+    const canvas = within(canvasElement);
+    const radio = (name: string) => canvas.getByRole("radio", { name: new RegExp(`^${name}\\b`) });
+
+    radio("service-1").focus();
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    await expect(radio("service-4")).toBeChecked();
+    await expect(document.activeElement).toBe(radio("service-4"));
+    await expect(canvas.getAllByRole("radio")[0]).toBe(radio("service-1"));
+
+    await user.tab();
+    await user.tab();
+    await expect(canvas.getAllByRole("radio")[0]).toBe(radio("service-4"));
+
+    radio("service-9").focus();
+    await user.keyboard(" ");
+    await expect(canvas.getAllByRole("radio")[0]).toBe(radio("service-9"));
+    await expect(document.activeElement).toBe(radio("service-9"));
+  },
 };

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { useFacetState } from "../FacetList";
 import { type FacetOption, MultipleChoiceFacet } from "./MultipleChoiceFacet";
@@ -591,5 +592,61 @@ describe("nested values: ids", () => {
 
     const ids = [...container.querySelectorAll("[id]")].map((element) => element.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("MultipleChoiceFacet, nested, more classes than the cap", () => {
+  const classes: FacetOption[] = ["1", "2", "3", "4"].map((name) => ({
+    name,
+    label: `${name}xx`,
+    under: [{ name: `${name}00` }, { name: `${name}04` }, { name: `${name}05` }],
+  }));
+  const names = () =>
+    screen.queryAllByRole("checkbox").map((box) => box.closest(".group")!.querySelector("label")!.textContent);
+
+  function Harness({ ticked, maxOptions }: { ticked?: string[]; maxOptions: number }) {
+    const { filters, handleFilterChange } = useFacetState(ticked ? { status: ticked } : {});
+    return (
+      <MultipleChoiceFacet
+        name="status"
+        title="Status"
+        filters={filters}
+        onFiltersChange={handleFilterChange}
+        options={classes}
+        maxOptions={maxOptions}
+      />
+    );
+  }
+
+  it("counts the classes only, and keeps the order of a list within the cap", () => {
+    render(<Harness ticked={["404"]} maxOptions={4} />);
+    expect(names()).toEqual(["1xx", "2xx", "3xx", "4xx", "400", "404", "405"]);
+    expect(screen.queryByText(/shown/)).not.toBeInTheDocument();
+  });
+
+  it("draws first a class that has some of its codes ticked", () => {
+    render(<Harness ticked={["404"]} maxOptions={2} />);
+    expect(names()).toEqual(["4xx", "400", "404", "405", "1xx", "2xx"]);
+    expect(screen.getByText("3 of 4 shown")).toBeInTheDocument();
+  });
+
+  it("keeps the focus on a code whose class moves to the top", async () => {
+    const user = userEvent.setup();
+    render(<Harness maxOptions={2} />);
+    await user.click(screen.getByRole("button", { name: "2xx codes" }));
+    const code = screen.getByRole("checkbox", { name: "204" });
+    code.focus();
+    await user.keyboard(" ");
+    expect(names()[0]).toBe("2xx");
+    expect(document.activeElement).toBe(code);
+  });
+
+  it("takes the place of a class that unticking its last code hides", async () => {
+    const user = userEvent.setup();
+    render(<Harness ticked={["404"]} maxOptions={2} />);
+    screen.getByRole("checkbox", { name: "404" }).focus();
+    await user.keyboard(" ");
+    expect(screen.queryByRole("checkbox", { name: "4xx" })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "1xx" }));
   });
 });

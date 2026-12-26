@@ -1,6 +1,8 @@
 import type { FilterMeta, Filters } from "@msqd/lydia/Models/Filters";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { useFacetState } from "../FacetList";
 import { SingleChoiceFacet } from "./SingleChoiceFacet";
 
 const defaultOptions: FilterMeta[] = [
@@ -199,5 +201,119 @@ describe("SingleChoiceFacet in the document outline", () => {
     render(<SingleChoiceFacet {...defaultProps} headingLevel={3} />);
 
     expect(screen.getByRole("heading", { level: 3, name: "Test Filter" })).toBeInTheDocument();
+  });
+});
+
+describe("SingleChoiceFacet, more options than the cap", () => {
+  const many = (length: number): FilterMeta[] => Array.from({ length }, (_, index) => ({ name: `v${index + 1}` }));
+  const names = () => screen.queryAllByRole<HTMLInputElement>("radio").map((radio) => radio.value);
+  const radio = (name: string) => screen.getByRole("radio", { name });
+  const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => `v${from + index}`);
+
+  function Harness({ chosen, maxOptions, options = many(40) }: HarnessProps) {
+    const { filters, handleFilterChange } = useFacetState(chosen ? { sort: chosen } : {});
+    return (
+      <>
+        <SingleChoiceFacet
+          name="sort"
+          title="Sort"
+          filters={filters}
+          onFiltersChange={handleFilterChange}
+          options={options}
+          maxOptions={maxOptions}
+        />
+        <button type="button">after</button>
+      </>
+    );
+  }
+
+  interface HarnessProps {
+    chosen?: string;
+    maxOptions?: number | null;
+    options?: FilterMeta[];
+  }
+
+  it("shows the chosen option first, then 15, then 15 more at each click", () => {
+    render(<Harness chosen="v30" />);
+    expect(names()).toEqual(["v30", ...range(1, 15)]);
+    expect(screen.getByText("16 of 40 shown")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show 15 more (24 remaining) in Sort" }));
+    expect(names()).toEqual(["v30", ...range(1, 29), "v31"]);
+    expect(document.activeElement).toBe(radio("v16"));
+  });
+
+  it("keeps the order of a list at the cap, with no control", () => {
+    render(<Harness chosen="v9" options={many(15)} />);
+    expect(names()).toEqual(range(1, 15));
+    expect(screen.queryByRole("button", { name: /^Show / })).not.toBeInTheDocument();
+    expect(screen.queryByText(/shown/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["missing", undefined, 15],
+    ["null", null, 15],
+    ["NaN", Number.NaN, 15],
+    ["zero", 0, 15],
+    ["negative", -3, 15],
+    ["a string", "5", 15],
+    ["a decimal", 5.9, 5],
+    ["Infinity", Number.POSITIVE_INFINITY, 40],
+  ])("reads maxOptions that is %s", (_, maxOptions, rows) => {
+    render(<Harness maxOptions={maxOptions as number} />);
+    expect(names()).toHaveLength(rows);
+  });
+
+  it("draws no row for a chosen value that is not an option", () => {
+    render(<Harness chosen="gone" />);
+    expect(names()).toEqual(range(1, 15));
+  });
+
+  it("lets the arrows walk down the list, and moves the chosen row once the focus has left", async () => {
+    const user = userEvent.setup();
+    render(<Harness chosen="v1" />);
+    radio("v1").focus();
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    expect(radio("v4")).toBeChecked();
+    expect(document.activeElement).toBe(radio("v4"));
+    expect(names()).toEqual(range(1, 16));
+    await user.tab();
+    // On the control: still in the facet, so nothing moves under the pointer or the next Tab
+    expect(names()).toEqual(range(1, 16));
+    await user.tab();
+    expect(names()).toEqual(["v4", ...range(1, 3), ...range(5, 16)]);
+  });
+
+  it("moves a row picked with Space to the top, the focus on it", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    radio("v10").focus();
+    await user.keyboard(" ");
+    expect(names()[0]).toBe("v10");
+    expect(document.activeElement).toBe(radio("v10"));
+  });
+
+  it("orders again after Show more, and when the options change", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Harness chosen="v1" />);
+    radio("v1").focus();
+    await user.keyboard("{ArrowDown}");
+    await user.click(screen.getByRole("button", { name: /^Show / }));
+    expect(names()[0]).toBe("v2");
+
+    radio("v2").focus();
+    await user.keyboard("{ArrowDown}");
+    expect(names()[0]).toBe("v2");
+    rerender(<Harness chosen="v1" options={many(41)} />);
+    expect(names()[0]).toBe("v1");
+  });
+
+  it("draws a value chosen from outside while the rows are held", async () => {
+    const user = userEvent.setup();
+    const props = { name: "sort", title: "Sort", onFiltersChange: vi.fn(), options: many(40) };
+    const { rerender } = render(<SingleChoiceFacet {...props} filters={{ sort: "v1" }} />);
+    radio("v1").focus();
+    await user.keyboard("{ArrowDown}");
+    rerender(<SingleChoiceFacet {...props} filters={{ sort: "v30" }} />);
+    expect(names()).toEqual(["v30", ...range(1, 16)]);
   });
 });
