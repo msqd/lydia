@@ -1,5 +1,5 @@
 import type { ComponentProps, FC } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export type Mark = number | { value: number; label: string; className?: string };
@@ -18,8 +18,11 @@ export interface RangeSliderProps {
    * Lets the two thumbs meet, to select a single value; without it they stay one `step` apart. A drag that starts
    * on met thumbs takes the one on its side: the maximum thumb to the right, the minimum one to the left. Within
    * that press it may cross back over the meeting value: one bound stays there, the other follows the pointer, and
-   * the thumbs never cross. On release the focus moves to the thumb last dragged. From the keyboard, a thumb moves
-   * away from the other only.
+   * the thumbs never cross. If the press gave the focus to a thumb (a touch may not), the release moves it to the
+   * thumb last dragged. From the keyboard, a thumb moves away from the other only.
+   *
+   * A parent that moves both bounds off the meeting value during that press ends this: the thumb pressed goes on
+   * alone, from the parent's range, and stops at the other one.
    */
   allowSameValue?: boolean;
   /**
@@ -168,6 +171,7 @@ const useUncontrolledValue = (defaultValue: number | undefined, boundary: number
 
 /** A press that started on met thumbs. The browser gave it to the input on top, which keeps it until the release. */
 interface MetPress {
+  pointerId: number;
   pressed: "min" | "max";
   /** The value the thumbs shared. */
   at: number;
@@ -210,28 +214,45 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
   // top at `max`.
   const isMinOnTop = allowSameValue && minValue === maxValue && minValue > min;
 
-  const inputs = { min: useRef<HTMLInputElement>(null), max: useRef<HTMLInputElement>(null) };
+  const minInput = useRef<HTMLInputElement>(null);
+  const maxInput = useRef<HTMLInputElement>(null);
   const [metPress, setMetPress] = useState<MetPress | null>(null);
+  // Every range the press gives has a bound on the meeting value. One that has none is the parent's own: it wins.
+  if (metPress && !(allowSameValue && (minValue === metPress.at || maxValue === metPress.at))) setMetPress(null);
 
   const release = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const startPress = (pressed: "min" | "max") => {
+  const startPress = (pressed: "min" | "max", { button, pointerId }: React.PointerEvent) => {
+    // The other buttons drag nothing.
+    if (button !== 0) return;
     clearTimeout(release.current);
     const met = allowSameValue && minValue === maxValue;
-    setMetPress(met ? { pressed, at: minValue, dragged: minValue } : null);
+    setMetPress(met ? { pointerId, pressed, at: minValue, dragged: minValue } : null);
   };
 
-  // The next arrow key has to move the thumb that was just dragged, and its input may not be the one pressed. Only a
-  // focus the browser gave the pressed input is moved.
-  const endPress = () => {
+  // On the window: the input does not hear of every release, such as the one of a second button after the drag.
+  useEffect(() => {
     if (!metPress) return;
-    // Forgotten in a later task: Firefox sets the pointer's value once more after `pointerup`, and an input already
-    // back on its bound would report that as a second move, undoing the first.
-    release.current = setTimeout(() => setMetPress(null));
-    if (metPress.side && document.activeElement === inputs[metPress.pressed].current) {
-      inputs[metPress.side].current?.focus({ preventScroll: true });
-    }
-  };
+    const inputs = { min: minInput, max: maxInput };
+    const endPress = ({ buttons, pointerId }: PointerEvent) => {
+      const isHeld = (buttons & 1) === 1;
+      if (isHeld || pointerId !== metPress.pointerId) return;
+      // Forgotten in a later task: Firefox sets the pointer's value once more after `pointerup`, and an input already
+      // back on its bound would report that as a second move, undoing the first.
+      clearTimeout(release.current);
+      release.current = setTimeout(() => setMetPress(null));
+      // The next arrow key has to move the thumb that was just dragged, and its input may not be the one pressed. Only
+      // a focus the browser gave the pressed input is moved.
+      if (metPress.side && document.activeElement === inputs[metPress.pressed].current) {
+        inputs[metPress.side].current?.focus({ preventScroll: true });
+      }
+    };
+    const events = ["pointerup", "pointercancel", "pointermove"] as const;
+    for (const event of events) window.addEventListener(event, endPress, true);
+    return () => {
+      for (const event of events) window.removeEventListener(event, endPress, true);
+    };
+  }, [metPress]);
 
   // The pressed input reports both sides of the meeting value: the side it is on names the thumb that moves.
   const dragFromMet = (press: MetPress, dragged: number) => {
@@ -250,7 +271,6 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
     if (onPointerUp) {
       onPointerUp({ min: minValue, max: maxValue });
     }
-    endPress();
   };
 
   const handleMinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -292,11 +312,9 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
           max={max}
           step={step}
           onChange={handleMinChange}
-          onPointerDown={() => startPress("min")}
+          onPointerDown={(e) => startPress("min", e)}
           onPointerUp={handlePointerUp}
-          onPointerCancel={endPress}
-          onKeyDown={() => setMetPress(null)}
-          ref={inputs.min}
+          ref={minInput}
           thumbSize={thumbSize}
         />
         <Input
@@ -306,11 +324,9 @@ export const RangeSlider: FC<RangeSliderProps & Omit<ComponentProps<"div">, "onP
           max={max}
           step={step}
           onChange={handleMaxChange}
-          onPointerDown={() => startPress("max")}
+          onPointerDown={(e) => startPress("max", e)}
           onPointerUp={handlePointerUp}
-          onPointerCancel={endPress}
-          onKeyDown={() => setMetPress(null)}
-          ref={inputs.max}
+          ref={maxInput}
           thumbSize={thumbSize}
         />
       </InputWrapper>

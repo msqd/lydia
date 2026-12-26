@@ -390,7 +390,8 @@ describe("RangeSlider", () => {
     it.each([
       ["released", (input: HTMLElement) => fireEvent.pointerUp(input)],
       ["cancelled", (input: HTMLElement) => fireEvent.pointerCancel(input)],
-      ["taken over by the keyboard", (input: HTMLElement) => fireEvent.keyDown(input, { key: "ArrowRight" })],
+      ["released elsewhere", () => fireEvent.pointerUp(document.body)],
+      ["found released by a later move", () => fireEvent.pointerMove(document.body, { buttons: 0 })],
     ])("stops a thumb at the other one again once the press is %s", async (_, end) => {
       render(<RangeSlider {...met(40)} />);
       const input = taken(40);
@@ -401,6 +402,97 @@ describe("RangeSlider", () => {
       move(input, 60);
 
       expect(shown()).toStrictEqual([40, 40]);
+    });
+
+    it.each([
+      ["another button is released", () => fireEvent.pointerUp(document.body, { buttons: 1 })],
+      ["another finger is lifted", () => fireEvent.pointerUp(document.body, { pointerId: 2 })],
+      ["the pointer moves", () => fireEvent.pointerMove(document.body, { buttons: 1 })],
+    ])("goes on with the press when %s", async (_, during) => {
+      render(<RangeSlider {...met(40)} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      move(input, 60);
+      during();
+      await settle();
+      move(input, 70);
+
+      expect(shown()).toStrictEqual([40, 70]);
+    });
+
+    it.each([
+      ["Shift", 60, 70, [40, 70]],
+      ["Shift", 20, 10, [10, 40]],
+      ["ArrowRight", 60, 70, [40, 70]],
+      ["ArrowLeft", 20, 10, [10, 40]],
+    ])("keeps the other bound when %s is pressed during the drag to %i", (key, to, next, expected) => {
+      render(<RangeSlider {...met(40)} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      move(input, to);
+      fireEvent.keyDown(input, { key });
+      move(input, next);
+
+      expect(shown()).toStrictEqual(expected);
+    });
+
+    it.each([
+      ["middle", 1],
+      ["right", 2],
+    ])("takes no drag from a press of the %s button", (_, button) => {
+      render(<RangeSlider {...met(40)} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input, { button });
+      move(input, 60);
+
+      expect(shown()).toStrictEqual([40, 40]);
+    });
+
+    it.each([
+      ["lowers `max` under the meeting value", { max: 30 }, 0, { min: 0, max: 30 }],
+      ["raises `min` over it", { min: 50 }, 60, { min: 50, max: 50 }],
+      ["moves both bounds", { value: { min: 10, max: 20 } }, 70, { min: 20, max: 20 }],
+      ["takes `allowSameValue` away", { allowSameValue: false }, 60, { min: 30, max: 40 }],
+    ])("starts from the parent's range once it %s during the press", (_, change, to, expected) => {
+      const onChange = vi.fn();
+      const props = { allowSameValue: true, max: 80, step: 10, value: { min: 40, max: 40 }, onChange };
+      const { rerender } = render(<RangeSlider {...props} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      rerender(<RangeSlider {...props} {...change} />);
+      move(input, to);
+
+      expect(onChange.mock.calls).toStrictEqual([[expected]]);
+    });
+
+    it("does not take the press up again when the parent comes back to the meeting value", () => {
+      const onChange = vi.fn();
+      const props = { allowSameValue: true, max: 80, step: 10, onChange };
+      const { rerender } = render(<RangeSlider {...props} value={{ min: 40, max: 40 }} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      rerender(<RangeSlider {...props} value={{ min: 10, max: 20 }} />);
+      rerender(<RangeSlider {...props} value={{ min: 20, max: 40 }} />);
+      move(input, 60);
+
+      expect(onChange.mock.calls).toStrictEqual([[{ min: 40, max: 40 }]]);
+    });
+
+    it("comes back to the left end within one press", () => {
+      const onChange = vi.fn();
+      render(<RangeSlider {...met(0)} onChange={onChange} />);
+      const input = taken(0);
+
+      fireEvent.pointerDown(input);
+      move(input, 20);
+      move(input, 0);
+
+      expect(onChange.mock.calls).toStrictEqual([[{ min: 0, max: 20 }], [{ min: 0, max: 0 }]]);
     });
 
     // Firefox sets the pointer's value once more once the release is under way, after `pointerup`.

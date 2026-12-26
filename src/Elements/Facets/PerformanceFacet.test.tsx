@@ -328,6 +328,18 @@ describe("PerformanceFacet drag from a single rating", () => {
 });
 
 describe("PerformanceFacet reset", () => {
+  it("puts the thumbs back at the ends after a right press released elsewhere", () => {
+    const { rerender } = render(
+      <PerformanceFacet {...defaultProps} filters={{ tpdex: sliderToFilter({ min: 40, max: 40 }) }} />,
+    );
+    const input = screen.getByRole("slider", { name: /minimum/ });
+
+    fireEvent.pointerDown(input, { button: 2 });
+    rerender(<PerformanceFacet {...defaultProps} filters={{}} />);
+
+    expect(input).toHaveValue("0");
+  });
+
   it.each([
     ["a threshold between two marks", { min: 50 }],
     ["a zero bound", { min: 0 }],
