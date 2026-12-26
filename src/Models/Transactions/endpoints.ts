@@ -51,15 +51,26 @@ export interface GroupSegmentOptions {
    * of the path, before the tree folds a deep one. A segment is kept as is when the function returns anything
    * but a string, a blank one (only whitespace and C0 controls) or one holding a `/`.
    *
-   * Give the same function to `endpointsOf` and to `isUnder`, or to the in-memory hook: a node selected in a
-   * grouped tree holds the group's name, which no raw path matches. Omitted, segments are kept as written.
+   * `endpointsOf` always needs it: it builds the tree. A node selected in a grouped tree holds the group's name,
+   * which no raw path matches, so give the same function to `isUnder` too, or, in its place, to the in-memory
+   * hook. Omitted, segments are kept as written.
    */
   groupSegment?: (segment: string) => string;
 }
 
-// Digits alone; 20 or more hexadecimal characters and dashes with a digit (UUID, ObjectId, hashes); a ULID,
-// whose first character is at most 7.
-const ID_SEGMENT = /^(?:\d+|(?=[a-f-]*\d)[\da-f-]{20,}|[0-7][\da-hjkmnp-tv-z]{25})$/i;
+// Ids are told by what they do not hold: a repetition anchored at both ends overflows the regex engine's stack
+// on a segment of millions of characters.
+const NOT_A_DIGIT = /\D/;
+const NOT_HEX_OR_DASH = /[^\da-f-]/i;
+// A ULID, whose first character is at most 7.
+const ULID = /^[0-7][\da-hjkmnp-tv-z]{25}$/i;
+
+// Digits alone; 20 or more hexadecimal characters and dashes with a digit (UUID, ObjectId, hashes); a ULID.
+function isId(segment: string): boolean {
+  if (segment !== "" && !NOT_A_DIGIT.test(segment)) return true;
+  if (segment.length >= 20 && !NOT_HEX_OR_DASH.test(segment) && /\d/.test(segment)) return true;
+  return ULID.test(segment);
+}
 
 /**
  * A `groupSegment` for ids: returns `{id}` for digits alone, for 20 or more hexadecimal characters and dashes
@@ -69,7 +80,7 @@ const ID_SEGMENT = /^(?:\d+|(?=[a-f-]*\d)[\da-f-]{20,}|[0-7][\da-hjkmnp-tv-z]{25
  * `(segment) => (/^(19|20)\d\d$/.test(segment) ? segment : groupIds(segment))`.
  */
 export function groupIds(segment: string): string {
-  return ID_SEGMENT.test(segment) ? "{id}" : segment;
+  return isId(segment) ? "{id}" : segment;
 }
 
 /** Path segments of the request target: no query, no scheme or host. Never throws. */

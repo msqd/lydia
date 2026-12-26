@@ -8,7 +8,8 @@ import { useCallback, useMemo, useState } from "react";
 export interface ClientSideTransactionsOptions extends GroupSegmentOptions {
   /**
    * The node of the explorer's tree to list: only the transactions at or below it are kept, as `isUnder`
-   * decides with `groupSegment`, and the facets and totals are theirs. Omitted or `null`, all are kept.
+   * decides with `groupSegment`, and the facets and totals are theirs. Omitted or `null`, all are kept. Naming
+   * another node (its `apiName` or `segments`) goes back to page 1.
    */
   selectedPath?: Selection | null;
   itemsPerPage?: number;
@@ -68,7 +69,13 @@ export function useClientSideTransactions(
 ): ClientSideTransactions {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [search, setSearch] = useState(initialSearch);
-  const [page, setPage] = useState(1);
+  // The page is one node's: compared by the API and path, which name it, as `selectedPath` may be a new object.
+  const node = selectedPath ? JSON.stringify([selectedPath.apiName, selectedPath.segments]) : null;
+  const [paging, setPaging] = useState({ node, page: 1 });
+  // Reset while rendering, not in an effect: no render returns the previous node's page for the new one.
+  if (paging.node !== node) setPaging({ node, page: 1 });
+  const page = paging.node === node ? paging.page : 1;
+  const setPage = useCallback((next: number) => setPaging((previous) => ({ ...previous, page: next })), []);
 
   const underPath = useMemo(
     () =>
@@ -92,21 +99,27 @@ export function useClientSideTransactions(
   const requestedPage = Number.isFinite(page) ? page : 1;
   const currentPage = Math.max(1, Math.min(requestedPage, pageCount));
 
-  const onFiltersChange = useCallback<FilterChangeHandler>((name, value) => {
-    setFilters((previous) => ({ ...previous, [name]: value }));
-    setPage(1);
-  }, []);
+  const onFiltersChange = useCallback<FilterChangeHandler>(
+    (name, value) => {
+      setFilters((previous) => ({ ...previous, [name]: value }));
+      setPage(1);
+    },
+    [setPage],
+  );
 
   const onResetFilters = useCallback(() => {
     setFilters({});
     setSearch("");
     setPage(1);
-  }, []);
+  }, [setPage]);
 
-  const onSearchChange = useCallback((term: string) => {
-    setSearch(term);
-    setPage(1);
-  }, []);
+  const onSearchChange = useCallback(
+    (term: string) => {
+      setSearch(term);
+      setPage(1);
+    },
+    [setPage],
+  );
 
   return {
     transactions: matching.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),

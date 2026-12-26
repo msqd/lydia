@@ -436,7 +436,7 @@ export const GroupedIds: Story = {
     docs: {
       description: {
         story:
-          "**Grouped ids**: one node per id gives a folder of thousands of rows. With `groupSegment`, the paths that only differ by an id are one `{id}` node, which counts and lists all their transactions. It is opt-in: without it, every segment is a node, as a server that does not know `{id}` expects. Pass it to `endpointsOf` and `isUnder`, or to `useClientSideTransactions` with `selectedPath`.\n\n`groupIds` groups digits alone, 20 or more hexadecimal characters and dashes with a digit (UUIDs included) and ULIDs. A year is digits alone, so `/blog/2024` is grouped too. To group otherwise, pass your own function, which returns the name of the group or the segment as is: `(segment) => (/^(19|20)\\d\\d$/.test(segment) ? segment : groupIds(segment))` keeps the years.",
+          "**Grouped ids**: one node per id gives a folder of thousands of rows. With `groupSegment`, the paths that only differ by an id are one `{id}` node, which counts and lists all their transactions. It is opt-in: without it, every segment is a node, as a server that does not know `{id}` expects. `endpointsOf` always needs it. To list a selected node, give it to `isUnder` too, or, in its place, to `useClientSideTransactions` with `selectedPath`.\n\n`groupIds` groups digits alone, 20 or more hexadecimal characters and dashes with a digit (UUIDs included) and ULIDs. A year is digits alone, so `/blog/2024` is grouped too. To group otherwise, pass your own function, which returns the name of the group or the segment as is: `(segment) => (/^(19|20)\\d\\d$/.test(segment) ? segment : groupIds(segment))` keeps the years.",
       },
     },
   },

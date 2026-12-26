@@ -200,3 +200,101 @@ describe("useClientSideTransactions under a tree node", () => {
     expect(result.current.total).toBe(3);
   });
 });
+
+describe("useClientSideTransactions on a change of node", () => {
+  const under = (apiName: string, segment: string) =>
+    Array.from({ length: 5 }, (_, index) =>
+      transaction(`${apiName}-${segment}-${index}`, { apiName, url: `/${segment}/${index}` }),
+    );
+  const all = [...under("a", "users"), ...under("a", "orders"), ...under("b", "users")];
+  const node = (apiName: string, segment: string): Selection => ({
+    type: "folder",
+    apiName,
+    segments: [segment],
+  });
+  const users = node("a", "users");
+
+  /** The hook on page 3 of `users`, and what every one of its renders returned to the consumer since. */
+  const onPageThree = () => {
+    const returned: { page: number; ids: string[] }[] = [];
+    const hook = renderHook(
+      ({ path, items }) => {
+        const list = useClientSideTransactions(items, { selectedPath: path, itemsPerPage: 2 });
+        returned.push({ page: list.page, ids: ids(list.transactions) });
+        return list;
+      },
+      { initialProps: { path: users as Selection | null, items: all } },
+    );
+    act(() => hook.result.current.onPageChange(3));
+    returned.length = 0;
+    return { ...hook, returned, items: all };
+  };
+
+  it.each([
+    ["another node", node("a", "orders"), ["a-orders-0", "a-orders-1"]],
+    ["the same path under another API", node("b", "users"), ["b-users-0", "b-users-1"]],
+    ["no node", null, ["a-users-0", "a-users-1"]],
+  ])("goes to page 1 for %s, never returning another page", (_label, path, expected) => {
+    const { rerender, returned, items } = onPageThree();
+
+    rerender({ path, items });
+
+    expect(returned.length).toBeGreaterThan(0);
+    for (const list of returned) expect(list).toEqual({ page: 1, ids: expected });
+  });
+
+  it("goes to page 1 from no node to a node", () => {
+    const { result, rerender, returned, items } = onPageThree();
+    rerender({ path: null, items });
+    act(() => result.current.onPageChange(4));
+    returned.length = 0;
+
+    rerender({ path: users, items });
+
+    expect(returned.length).toBeGreaterThan(0);
+    for (const list of returned) expect(list).toEqual({ page: 1, ids: ["a-users-0", "a-users-1"] });
+  });
+
+  it("does not return to the old page when the previous node is selected again", () => {
+    const { result, rerender, items } = onPageThree();
+
+    rerender({ path: node("a", "orders"), items });
+    rerender({ path: users, items });
+
+    expect(result.current.page).toBe(1);
+  });
+
+  it("turns the pages of the new node", () => {
+    const { result, rerender, items } = onPageThree();
+    rerender({ path: node("a", "orders"), items });
+
+    act(() => result.current.onPageChange(2));
+
+    expect(ids(result.current.transactions)).toEqual(["a-orders-2", "a-orders-3"]);
+  });
+
+  it.each([
+    ["a new object naming the same node", { path: node("a", "users"), items: all }],
+    ["refreshed transactions", { path: users, items: [...all] }],
+  ])("keeps page 3 for %s", (_label, props) => {
+    const { rerender, returned } = onPageThree();
+
+    rerender(props);
+
+    expect(returned.length).toBeGreaterThan(0);
+    for (const list of returned) expect(list).toEqual({ page: 3, ids: ["a-users-4"] });
+  });
+
+  it("goes to page 1 and keeps the active filter", () => {
+    const { result, rerender, returned, items } = onPageThree();
+    act(() => result.current.onFiltersChange("method", ["GET"]));
+    act(() => result.current.onPageChange(3));
+    returned.length = 0;
+
+    rerender({ path: node("a", "orders"), items });
+
+    expect(result.current.filters).toEqual({ method: ["GET"] });
+    expect(returned.length).toBeGreaterThan(0);
+    for (const list of returned) expect(list).toEqual({ page: 1, ids: ["a-orders-0", "a-orders-1"] });
+  });
+});

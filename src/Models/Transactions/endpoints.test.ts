@@ -173,6 +173,19 @@ describe("groupIds", () => {
   ])("keeps %j", (segment) => {
     expect(groupIds(segment)).toBe(segment);
   });
+
+  it("returns on a segment of millions of characters, well under a second", () => {
+    const hex = `${"a".repeat(10_000_000)}1`;
+    const word = `${"1".repeat(10_000_000)}x`;
+    const start = performance.now();
+
+    const grouped = [groupIds(hex), groupIds(word)];
+
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(grouped[0]).toBe("{id}");
+    // Compared as a boolean: a failure would otherwise print the ten million characters.
+    expect(grouped[1] === word).toBe(true);
+  });
 });
 
 describe("groupSegment", () => {
