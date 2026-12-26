@@ -311,25 +311,21 @@ describe("TransactionMessage resolves its body once", () => {
 });
 
 describe("TransactionMessage malformed headers", () => {
-  // `HeadersDisplay` renders these. It throws on `headers` that is not an array (`null`, `{}`, a string, a number), so
-  // those are only shown folded.
-  const displayable = [[{}], [{ name: 42, value: "x" }], [null]];
-  const malformed = [...displayable, null, {}, "Content-Type", 42];
-
-  it.each(displayable)("renders a message with no body and headers %j", (...headers) => {
-    const raw = { headers } as unknown as HttpMessage;
-    render(<TransactionMessage title="Response" message={raw} />);
-    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "true");
-  });
+  const malformed = [[{}], [{ name: 42, value: "x" }], [null], null, {}, "Content-Type", 42];
 
   it.each(malformed.map((headers) => [JSON.stringify(headers), headers]))(
-    "renders a folded message with headers %s",
+    "renders a message with headers %s, open or folded",
     (_, headers) => {
       for (const content of [{}, { body: "{}" }, { source: { url: "https://files.test/blob" } }]) {
-        const raw = { headers, ...content } as unknown as HttpMessage;
-        const { unmount } = render(<TransactionMessage title="Response" message={raw} defaultOpen={false} />);
-        expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "false");
-        unmount();
+        for (const defaultOpen of [true, false]) {
+          const raw = { headers, ...content } as unknown as HttpMessage;
+          const { unmount } = render(<TransactionMessage title="Response" message={raw} defaultOpen={defaultOpen} />);
+          expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute(
+            "aria-expanded",
+            String(defaultOpen),
+          );
+          unmount();
+        }
       }
     },
   );
