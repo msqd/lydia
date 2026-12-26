@@ -12,8 +12,9 @@ export interface SingleChoiceFacetProps extends FacetBaseProps {
   options: FilterMeta[];
   /**
    * How many options show before "Show N more", which adds as many at each click: 15 by default. The chosen option
-   * comes first in a longer list, always shows and is not counted. Missing, `null`, `NaN`, less than 1 or not a
-   * number reads as 15, a decimal is floored, and `Infinity` shows every option.
+   * comes first in a longer list, always shows and is not counted. After an arrow key, it moves there only once the
+   * focus leaves the facet. Missing, `null`, `NaN`, less than 1 or not a number reads as 15, a decimal is floored, and
+   * `Infinity` shows every option.
    */
   maxOptions?: number | null;
   /** Fallback name to use when option name is "NULL" or similar */

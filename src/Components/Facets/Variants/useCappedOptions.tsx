@@ -82,7 +82,8 @@ export function useCappedOptions({ names, isTicked, selection, maxOptions, title
     let isPressed = false;
     const onEvent = ({ type }: Event) => {
       if (type !== "focusout") isPressed = type === "pointerdown";
-      // In a task of its own: by then the focus is where it goes, and the click that follows a release is done
+      // In a task of its own, not a microtask, which runs before the click that follows a release and loses it. By then
+      // the focus is where it goes, and that click is done.
       setTimeout(() => {
         // The parent holds the control too
         const isInside = listRef.current?.parentElement?.contains(document.activeElement);
