@@ -1,4 +1,5 @@
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { NOT_LISTS, throwingEntry } from "@msqd/lydia/headerValues.test-utils";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -478,17 +479,11 @@ describe("TransactionMessage baseline headers", () => {
   it.each(["Content-Type", "Content-Length", "Content-Disposition"])(
     "renders a %s header whose value getter throws",
     (name) => {
-      const entry = {
-        name,
-        get value(): string {
-          throw new Error("value");
-        },
-      };
-      expect(rows({ headers: [entry], body: "{}" })).toEqual([`- ${name}: [unreadable value]`]);
+      expect(rows({ headers: [throwingEntry(name)], body: "{}" })).toEqual([`- ${name}: [unreadable value]`]);
     },
   );
 
-  it.each([undefined, null, {}, "Content-Type", 42])("reads headers %j as no headers", (value) => {
+  it.each(NOT_LISTS)("reads headers %j as no headers", (value) => {
     for (const raw of [{ headers: value }, { headers: value, baselineHeaders }]) {
       const view = render(<TransactionMessage title="Request" message={raw as unknown as HttpMessage} />);
       expect(screen.getByText("No headers")).toBeInTheDocument();

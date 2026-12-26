@@ -1,6 +1,6 @@
 import { headerKey } from "./headerKey";
 import type { HttpHeader } from "./headers";
-import { type ReadHeader, readHeaders } from "./readHeaders";
+import { type ReadHeader, readHeaders, UNREADABLE_VALUE } from "./readHeaders";
 
 export type HeaderDiffStatus = "unchanged" | "removed" | "added";
 
@@ -31,7 +31,7 @@ interface BaselineGroup {
  */
 export function diffHeaders(headers: HttpHeader[], baseline: HttpHeader[]): HeaderDiffRow[] {
   if (!Array.isArray(headers)) return [];
-  const forwarded = readHeaders(headers, "[unreadable value]");
+  const forwarded = readHeaders(headers, UNREADABLE_VALUE);
   const toRow = ({ name, value }: ReadHeader, status: HeaderDiffStatus): HeaderDiffRow => ({ name, value, status });
   if (!Array.isArray(baseline)) return forwarded.map((header) => toRow(header, "unchanged"));
 

@@ -5,6 +5,9 @@ export interface ReadHeader extends HttpHeader {
   unreadable: boolean;
 }
 
+/** What a value of the forwarded headers with no faithful text shows as. */
+export const UNREADABLE_VALUE = "[unreadable value]";
+
 /** Makes `JSON.stringify` throw where it would drop or merge something, such as a function, `NaN` or a `Map`. */
 function faithfulJson(_key: string, value: unknown) {
   const kind = typeof value;
@@ -34,7 +37,8 @@ function headerText(header: HttpHeader): string | undefined {
  */
 export function readHeaders(headers: unknown, marker: string): ReadHeader[] {
   if (!Array.isArray(headers)) return [];
-  return headers.flatMap((header) => {
+  return headers.flatMap((entry: unknown) => {
+    const header = entry as HttpHeader | null | undefined;
     if (typeof header !== "object" || typeof header?.name !== "string") return [];
     const text = headerText(header);
     return [{ name: header.name, value: text ?? marker, unreadable: text === undefined }];

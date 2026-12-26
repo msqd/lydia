@@ -1,6 +1,6 @@
 import { diffHeaders, type HeaderDiffStatus } from "@msqd/lydia/Models/Http/diffHeaders";
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
-import { readHeaders } from "@msqd/lydia/Models/Http/readHeaders";
+import { readHeaders, UNREADABLE_VALUE } from "@msqd/lydia/Models/Http/readHeaders";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -34,7 +34,7 @@ export function HeadersDisplay({ headers, baseline, className, ...props }: Heade
   const isDiff = Array.isArray(baseline);
   const rows = isDiff
     ? diffHeaders(headers, baseline)
-    : readHeaders(headers, "[unreadable value]").map((header) => ({ ...header, status: "unchanged" as const }));
+    : readHeaders(headers, UNREADABLE_VALUE).map((header) => ({ ...header, status: "unchanged" as const }));
 
   if (rows.length === 0) {
     return (
