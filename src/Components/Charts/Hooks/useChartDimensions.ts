@@ -64,22 +64,17 @@ export function useChartDimensions(options: UseChartDimensionsOptions = {}) {
     // Initial measurement
     updateDimensions();
 
-    // Use ResizeObserver for more accurate container tracking if available
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined" && containerRef.current) {
       resizeObserver = new ResizeObserver(debouncedResize);
       resizeObserver.observe(containerRef.current);
     }
 
-    // Fallback to window resize for older browsers
-    window.addEventListener("resize", debouncedResize);
-
     return () => {
       clearTimeout(resizeTimeout);
       if (resizeObserver) {
         resizeObserver.disconnect();
       }
-      window.removeEventListener("resize", debouncedResize);
     };
   }, [defaultWidth, defaultHeight, padding.left, padding.right, padding.top, padding.bottom, debounceMs]);
 
