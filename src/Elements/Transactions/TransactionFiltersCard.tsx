@@ -1,8 +1,9 @@
 import { FacetListCard } from "@msqd/lydia/Components/Facets";
 import { DateRangeFacet, type DateRangeFacetProps, MultipleChoiceFacet } from "@msqd/lydia/Components/Facets/Variants";
 import { PerformanceFacet } from "@msqd/lydia/Elements/Facets";
-import type { FilterChangeHandler, Filters } from "@msqd/lydia/Models/Filters";
+import { type FilterChangeHandler, type Filters, readArray } from "@msqd/lydia/Models/Filters";
 import { canonicalStatusToken } from "@msqd/lydia/Models/Transactions/encoding";
+import { tickedEndpoints } from "@msqd/lydia/Models/Transactions/endpointFilter";
 import type { TransactionFacets } from "@msqd/lydia/Models/Transactions/facets";
 import type { ComponentProps } from "react";
 
@@ -93,6 +94,15 @@ export function TransactionFiltersCard({
   const statusFilters = Array.isArray(filters.status)
     ? { ...filters, status: filters.status.map(canonicalStatusToken) }
     : filters;
+  // A saved value holding a query ticks its path.
+  const endpointFilters = {
+    ...filters,
+    endpoint: tickedEndpoints(readArray(filters, "endpoint"), facets.endpoint ?? []),
+  };
+  const facetFilters: Partial<Record<TransactionFilterName, Filters>> = {
+    endpoint: endpointFilters,
+    status: statusFilters,
+  };
 
   return (
     <FacetListCard
@@ -120,7 +130,7 @@ export function TransactionFiltersCard({
           key={name}
           name={name}
           title={title}
-          filters={name === "status" ? statusFilters : filters}
+          filters={facetFilters[name] ?? filters}
           onFiltersChange={onFiltersChange}
           options={facets[name]}
           defaultOpen={true}

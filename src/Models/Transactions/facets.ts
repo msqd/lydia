@@ -1,5 +1,6 @@
 import type { FacetOption, FilterMeta } from "@msqd/lydia/Models/Filters";
 import { cacheStatusOrder, effectiveCacheStatus, statusClassOrder, statusGroupsOf, tagPairsOf } from "./encoding";
+import { endpointOf } from "./endpointFilter";
 import type { Transaction } from "./types";
 
 /** The facets a transaction list can be narrowed by. */
@@ -78,13 +79,16 @@ const statusOptions = (transactions: Transaction[]): FacetOption[] => {
  * Counts are of the unfiltered set: selecting `GET` does not narrow the status counts. Narrowing
  * each facet by the others is a different product behaviour, not a refinement of this one.
  *
+ * An endpoint is a path: scheme and host are kept, the query is dropped, and an empty path is `/`. A `url` that is
+ * not a string is not offered.
+ *
  * `flags` is absent by construction. Flags are per-user state kept in their own table, keyed by
  * user and transaction, so no transaction payload can answer that facet at all. Only a consumer
  * that can ask the right question supplies those options.
  */
 export function deriveTransactionFacets(transactions: Transaction[]): TransactionFacets {
   return {
-    endpoint: byCountDescending(tally(transactions.map((transaction) => transaction.url))),
+    endpoint: byCountDescending(tally(transactions.flatMap((transaction) => endpointOf(transaction.url) ?? []))),
     method: byCountDescending(tally(transactions.map((transaction) => transaction.httpRequestMethod))),
     status: statusOptions(transactions),
     cacheStatus: inGivenOrder(tally(transactions.map(effectiveCacheStatus)), cacheStatusOrder, cacheStatusLabels),
