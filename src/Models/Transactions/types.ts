@@ -56,14 +56,17 @@ export interface Transaction {
  * HTTP message (request or response) with headers and body
  */
 export interface HttpMessage {
-  /** The headers as forwarded by the proxy. */
+  /**
+   * The headers as forwarded by the proxy. A value that is not a string shows as text: a number, a bigint, a boolean,
+   * `null` or `undefined` as `String` writes it, anything else as JSON, and as unreadable when JSON cannot write it in
+   * full, such as a circular object. An entry with no string `name` is skipped, and anything but an array reads as no
+   * headers.
+   */
   headers: HttpHeader[];
   /**
    * The headers as received by the proxy, before it changed them. When given, `headers` are shown as a diff against
-   * them; an empty array marks every header as added. In the diff, a value that is not a string is compared and shown
-   * as text: a number, a bigint, a boolean or `undefined` as `String` writes it (`42` equals `"42"`), anything else as
-   * JSON. A value that JSON cannot write in full, such as a circular object, shows as unreadable and never reads as
-   * unchanged.
+   * them; an empty array marks every header as added, and anything but an array counts as absent. Values are read as
+   * those of `headers` and compared as that text (`42` equals `"42"`); an unreadable one never reads as unchanged.
    */
   baselineHeaders?: HttpHeader[];
   /** The body in memory. A body kept elsewhere, or a text body, goes through `source`. */

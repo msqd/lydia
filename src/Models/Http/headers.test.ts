@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { NOT_SHIPPED } from "../../../scripts/not-shipped";
+import { throwingEntry } from "../../headerValues.test-utils";
 import { findHeader, type HttpHeader } from "./headers";
 
 const headers: HttpHeader[] = [
@@ -75,5 +76,11 @@ describe("header modelling", () => {
       .map((file) => relative(srcPath, file));
 
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("findHeader with a value that cannot be read", () => {
+  it("reads a header whose value getter throws as absent", () => {
+    expect(findHeader([throwingEntry("Content-Type")], "content-type")).toBeUndefined();
   });
 });

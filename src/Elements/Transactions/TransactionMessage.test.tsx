@@ -1,4 +1,5 @@
 import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
+import { NOT_LISTS, throwingEntry } from "@msqd/lydia/headerValues.test-utils";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -310,25 +311,21 @@ describe("TransactionMessage resolves its body once", () => {
 });
 
 describe("TransactionMessage malformed headers", () => {
-  // `HeadersDisplay` renders these. It throws on `headers` that is not an array (`null`, `{}`, a string, a number), so
-  // those are only shown folded.
-  const displayable = [[{}], [{ name: 42, value: "x" }], [null]];
-  const malformed = [...displayable, null, {}, "Content-Type", 42];
-
-  it.each(displayable)("renders a message with no body and headers %j", (...headers) => {
-    const raw = { headers } as unknown as HttpMessage;
-    render(<TransactionMessage title="Response" message={raw} />);
-    expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "true");
-  });
+  const malformed = [[{}], [{ name: 42, value: "x" }], [null], null, {}, "Content-Type", 42];
 
   it.each(malformed.map((headers) => [JSON.stringify(headers), headers]))(
-    "renders a folded message with headers %s",
+    "renders a message with headers %s, open or folded",
     (_, headers) => {
       for (const content of [{}, { body: "{}" }, { source: { url: "https://files.test/blob" } }]) {
-        const raw = { headers, ...content } as unknown as HttpMessage;
-        const { unmount } = render(<TransactionMessage title="Response" message={raw} defaultOpen={false} />);
-        expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute("aria-expanded", "false");
-        unmount();
+        for (const defaultOpen of [true, false]) {
+          const raw = { headers, ...content } as unknown as HttpMessage;
+          const { unmount } = render(<TransactionMessage title="Response" message={raw} defaultOpen={defaultOpen} />);
+          expect(screen.getByRole("button", { name: /Response/ })).toHaveAttribute(
+            "aria-expanded",
+            String(defaultOpen),
+          );
+          unmount();
+        }
       }
     },
   );
@@ -446,6 +443,14 @@ describe("TransactionMessage baseline headers", () => {
     expect(compare(value, value)).toEqual(changed("[unreadable baseline value]", "[unreadable value]"));
   });
 
+  it("never reads the text of a marker as an unreadable value", () => {
+    const value = Symbol("a");
+    expect(compare("[unreadable value]", value)).toEqual(changed("[unreadable value]", "[unreadable value]"));
+    expect(compare(value, "[unreadable baseline value]")).toEqual(
+      changed("[unreadable baseline value]", "[unreadable baseline value]"),
+    );
+  });
+
   it("reads each value of a long list once", () => {
     const toJSON = vi.fn(() => "v");
     const list = Array.from({ length: 2000 }, (_, index) => ({ name: `X-${index}`, value: { toJSON } }));
@@ -457,6 +462,29 @@ describe("TransactionMessage baseline headers", () => {
     const raw = { headers: value, baselineHeaders } as unknown as HttpMessage;
     render(<TransactionMessage title="Request" message={raw} defaultOpen={false} />);
     expect(screen.getByRole("button", { name: /Request/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it.each<[string, unknown, string]>([
+    ["an object", { a: 1 }, '{"a":1}'],
+    ["an array", ["a", "b"], '["a","b"]'],
+    ["null", null, "null"],
+  ])("shows %s as text without a baseline", (_, value, shown) => {
+    expect(rows({ headers: [{ name: "Content-Type", value }] })).toEqual([`- Content-Type: ${shown}`]);
+  });
+
+  it.each(["Content-Type", "Content-Length", "Content-Disposition"])(
+    "renders a %s header whose value getter throws",
+    (name) => {
+      expect(rows({ headers: [throwingEntry(name)], body: "{}" })).toEqual([`- ${name}: [unreadable value]`]);
+    },
+  );
+
+  it.each(NOT_LISTS)("reads headers %j as no headers", (value) => {
+    for (const raw of [{ headers: value }, { headers: value, baselineHeaders }]) {
+      const view = render(<TransactionMessage title="Request" message={raw as unknown as HttpMessage} />);
+      expect(screen.getByText("No headers")).toBeInTheDocument();
+      view.unmount();
+    }
   });
 
   it("takes nothing but the header rows from the baseline", () => {
