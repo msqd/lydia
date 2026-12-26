@@ -1,8 +1,14 @@
+import {
+  NOT_HEADERS,
+  NOT_LISTS,
+  SHOWN_VALUES,
+  throwingEntry,
+  UNREADABLE_VALUES,
+} from "@msqd/lydia/headerValues.test-utils";
 import { HOSTILE_MARKUP } from "@msqd/lydia/hostileInputs.test-utils";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { HeadersDisplay, type HttpHeader } from "./HeadersDisplay";
-import { NOT_HEADERS, NOT_LISTS, SHOWN_VALUES, throwingEntry, UNREADABLE_VALUES } from "./headerValues.test-utils";
 
 describe("HeadersDisplay", () => {
   it("renders headers as key-value pairs", () => {

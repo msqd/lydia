@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  NOT_HEADERS,
-  NOT_LISTS,
-  SHOWN_VALUES,
-  throwingEntry,
-  UNREADABLE_VALUES,
-} from "../../Components/Formatter/headerValues.test-utils";
+import { NOT_HEADERS, NOT_LISTS, SHOWN_VALUES, throwingEntry, UNREADABLE_VALUES } from "../../headerValues.test-utils";
 import { growthRatio, LINEAR_GROWTH_LIMIT } from "../../linearTime.test-utils";
 import { diffHeaders } from "./diffHeaders";
 import type { HttpHeader } from "./headers";
