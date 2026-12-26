@@ -348,7 +348,7 @@ Add the origin of your `source.url` images to `img-src` (`img-src 'self' data: h
 
 ### Redaction
 
-Lydia shows headers and copies `method + url` as captured. `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values appear in clear in the headers display, and query-string tokens in the URL appear in the detail and in the clipboard. There is no redaction prop yet: mask these values in the data you pass in.
+Lydia shows headers and copies `httpRequestMethod + url` as captured. `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values appear in clear in the headers display, and query-string tokens in the URL appear in the detail and in the clipboard. There is no redaction prop yet: mask these values in the data you pass in.
 
 `baselineHeaders` holds the headers as received by the proxy. It can hold credentials that the proxy strips before forwarding, and they show in clear: mask them there too.
 

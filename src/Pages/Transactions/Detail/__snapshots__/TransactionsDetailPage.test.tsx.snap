@@ -313,7 +313,7 @@ exports[`TransactionsDetailPage > renders the transaction details correctly 1`] 
                       <span
                         class="text-gray-900 break-all"
                       >
-                        192.168.1.100
+                        198.51.100.23
                       </span>
                     </div>
                   </div>

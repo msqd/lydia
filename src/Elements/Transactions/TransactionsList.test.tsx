@@ -30,7 +30,7 @@ describe("TransactionsList", () => {
     const transaction = { ...sampleTransactions[0]!, tags: tags as Record<string, string> };
     render(<TransactionsList transactions={[transaction]} />);
 
-    expect(screen.getByText(transaction.method)).toBeInTheDocument();
+    expect(screen.getByText(transaction.httpRequestMethod)).toBeInTheDocument();
   });
 
   it("renders its slots around the table: the search slot above it, the filters slot before it", () => {
@@ -109,8 +109,8 @@ describe("TransactionsList, a transaction with nothing recorded", () => {
     expect(within(row).queryByRole("img", { name: /TPDEX/ })).not.toBeInTheDocument();
   });
 
-  it.each([undefined, null])("shows a status code of %s as a dash, announced as none", (statusCode) => {
-    render(<TransactionsList transactions={[{ ...finished, statusCode }]} />);
+  it.each([undefined, null])("shows a status code of %s as a dash, announced as none", (httpResponseStatusCode) => {
+    render(<TransactionsList transactions={[{ ...finished, httpResponseStatusCode }]} />);
 
     const row = screen.getAllByRole("row")[1]!;
     expect(within(row).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
@@ -211,7 +211,7 @@ describe("TransactionsList, columns chosen per width", () => {
 describe("TransactionsList with an odd optional field", () => {
   it.each(OBJECTS)("renders its row and the facets derived from it for %s", (_label, value) => {
     const transactions = [
-      { ...sampleTransactions[0]!, statusCode: value, apiName: value, tpdex: value } as Transaction,
+      { ...sampleTransactions[0]!, httpResponseStatusCode: value, apiName: value, tpdex: value } as Transaction,
     ];
 
     render(

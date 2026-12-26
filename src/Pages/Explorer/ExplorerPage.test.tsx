@@ -1,5 +1,5 @@
 import { toDetailedTransaction } from "@msqd/lydia/Elements/Transactions/TransactionsDetailPage.samples";
-import { endpointsOf, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
+import { endpointsOf, groupIds, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -76,54 +76,54 @@ const mockBasicTransactions: Transaction[] = [
   {
     id: "tx001",
     url: "/api/users",
-    method: "GET",
+    httpRequestMethod: "GET",
     status: "Successful",
-    statusCode: 200,
+    httpResponseStatusCode: 200,
     timestamp: "2025-05-20T10:00:00",
     responseTime: 100,
     client: "Mobile App",
     apiName: "users-api",
-    userAgent: "TestApp/1.0",
-    remoteAddress: "192.168.1.1",
+    userAgentOriginal: "TestApp/1.0",
+    networkPeerAddress: "192.168.1.1",
   },
   {
     id: "tx002",
     url: "/api/users/profile",
-    method: "GET",
+    httpRequestMethod: "GET",
     status: "Successful",
-    statusCode: 200,
+    httpResponseStatusCode: 200,
     timestamp: "2025-05-20T10:05:00",
     responseTime: 150,
     client: "Website",
     apiName: "users-api",
-    userAgent: "Chrome/120",
-    remoteAddress: "192.168.1.2",
+    userAgentOriginal: "Chrome/120",
+    networkPeerAddress: "192.168.1.2",
   },
   {
     id: "tx003",
     url: "/api/products",
-    method: "GET",
+    httpRequestMethod: "GET",
     status: "Successful",
-    statusCode: 200,
+    httpResponseStatusCode: 200,
     timestamp: "2025-05-20T10:10:00",
     responseTime: 200,
     client: "Admin Dashboard",
     apiName: "products-api",
-    userAgent: "AdminPanel/2.0",
-    remoteAddress: "192.168.1.3",
+    userAgentOriginal: "AdminPanel/2.0",
+    networkPeerAddress: "192.168.1.3",
   },
   {
     id: "tx004",
     url: "/api/products/categories",
-    method: "GET",
+    httpRequestMethod: "GET",
     status: "Failed",
-    statusCode: 500,
+    httpResponseStatusCode: 500,
     timestamp: "2025-05-20T10:15:00",
     responseTime: 500,
     client: "External API",
     apiName: "products-api",
-    userAgent: "APIClient/1.0",
-    remoteAddress: "192.168.1.4",
+    userAgentOriginal: "APIClient/1.0",
+    networkPeerAddress: "192.168.1.4",
   },
 ];
 
@@ -656,5 +656,18 @@ describe("ExplorerPage", () => {
       expect(onSelectPath).toHaveBeenCalled();
       expect(screen.getByTestId("transactions-list")).toBeInTheDocument();
     });
+  });
+
+  it("gives 1,000 ids one {id} node that lists their 1,000 transactions", () => {
+    const transactions = Array.from({ length: 1000 }, (_, i) =>
+      toDetailedTransaction({ ...mockBasicTransactions[0]!, id: `u${i + 1}`, url: `/users/${i + 1}` }),
+    );
+    render(<ClientSideExplorerPage transactions={transactions} groupSegment={groupIds} />);
+    fireEvent.click(screen.getByText("users-api"));
+    fireEvent.click(screen.getByText("users"));
+
+    fireEvent.click(screen.getByText("{id}"));
+
+    expect(screen.getByText("Page 1 of 1000")).toBeInTheDocument();
   });
 });

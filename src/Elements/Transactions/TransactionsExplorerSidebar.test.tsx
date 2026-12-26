@@ -1,5 +1,5 @@
 import { BLANK_NAMES } from "@msqd/lydia/hostileInputs.test-utils";
-import { type EndpointCount, endpointsOf, isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
+import { type EndpointCount, endpointsOf, groupIds, isUnder } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,41 +11,41 @@ const mockTransactions: [Transaction, ...Transaction[]] = [
   {
     id: "tx001",
     url: "/api/users",
-    method: "GET",
+    httpRequestMethod: "GET",
     status: "Successful",
-    statusCode: 200,
+    httpResponseStatusCode: 200,
     timestamp: "2025-05-20T10:00:00",
     responseTime: 100,
     client: "Mobile App",
     apiName: "users-api",
-    userAgent: "TestApp/1.0",
-    remoteAddress: "192.168.1.1",
+    userAgentOriginal: "TestApp/1.0",
+    networkPeerAddress: "192.168.1.1",
   },
   {
     id: "tx002",
     url: "/api/users/profile",
-    method: "GET",
+    httpRequestMethod: "GET",
     status: "Successful",
-    statusCode: 200,
+    httpResponseStatusCode: 200,
     timestamp: "2025-05-20T10:05:00",
     responseTime: 150,
     client: "Website",
     apiName: "users-api",
-    userAgent: "Chrome/120",
-    remoteAddress: "192.168.1.2",
+    userAgentOriginal: "Chrome/120",
+    networkPeerAddress: "192.168.1.2",
   },
   {
     id: "tx003",
     url: "/api/products",
-    method: "GET",
+    httpRequestMethod: "GET",
     status: "Successful",
-    statusCode: 200,
+    httpResponseStatusCode: 200,
     timestamp: "2025-05-20T10:10:00",
     responseTime: 200,
     client: "Admin Dashboard",
     apiName: "products-api",
-    userAgent: "AdminPanel/2.0",
-    remoteAddress: "192.168.1.3",
+    userAgentOriginal: "AdminPanel/2.0",
+    networkPeerAddress: "192.168.1.3",
   },
 ];
 
@@ -496,5 +496,42 @@ describe("very deep request paths", () => {
     }
     expect(depth).toBe(65);
     expect(node.name).toBe(Array(4936).fill("a").join("/"));
+  });
+});
+
+describe("grouped ids", () => {
+  const call = (id: string, url: string): Transaction => ({ ...mockTransactions[0], id, url });
+  const grouped = (transactions: Transaction[]) => endpointsOf(transactions, { groupSegment: groupIds });
+  const users = Array.from({ length: 1000 }, (_, i) => call(`u${i + 1}`, `/users/${i + 1}`));
+
+  it("gives 1,000 ids one {id} row under users, counting them all", () => {
+    render(
+      <TransactionsExplorerSidebar
+        endpoints={grouped(users)}
+        expandedNodes={new Set(["users-api", "users-api/users"])}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /^\{id\}\s*1000$/ })).toBeInTheDocument();
+    // The API, `users` with its toggle, and `{id}`.
+    expect(screen.getAllByRole("button")).toHaveLength(5);
+  });
+
+  it("groups a single id too", () => {
+    const [api] = buildApiTree(grouped([call("u1", "/users/1")]));
+
+    expect(api?.children?.[0]?.children?.map((node) => [node.name, node.transactionCount])).toEqual([["{id}", 1]]);
+  });
+
+  it("groups before the depth cap folds the path", () => {
+    const head = "/a".repeat(64);
+    const transactions = [call("d1", `${head}/users/1`), call("d2", `${head}/users/2`)];
+    const [api] = buildApiTree(grouped(transactions));
+    let node = api!;
+    for (let i = 0; i < 64; i++) node = node.children![0]!;
+
+    expect(node.children?.map((child) => [child.name, child.transactionCount])).toEqual([["users/{id}", 2]]);
+    const folded = node.children![0]!;
+    expect(transactions.filter((t) => isUnder(t, folded, { groupSegment: groupIds }))).toHaveLength(2);
   });
 });

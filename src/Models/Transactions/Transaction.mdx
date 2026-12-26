@@ -19,24 +19,25 @@ cannot state: **what it means when a field is absent**, and which fields are del
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | `string` | Stable identity; used as the table row key |
-| `url` | `string` | Full request URL. Views split path from query themselves |
-| `method` | `string` | Not a union, and deliberately so: any HTTP token is valid, and a proxy sees whatever crosses it, `PROPFIND` included |
+| `url` | `string` | Full request URL, absolute or a path alone, with no credentials: remove them first. Views split path from query themselves |
+| `httpRequestMethod` | `string` | The method received. Not a union, and deliberately so: any HTTP token is valid, and a proxy sees whatever crosses it, `PROPFIND` included |
 | `timestamp` | `string` | ISO 8601 |
 
 ## Optional, and what absence means
 
-Every optional field takes `null`, read as absent. So does a blank string, or a value of another type: a `statusCode`
+Every optional field takes `null`, read as absent. So does a blank string, or a value of another type: an `httpResponseStatusCode`
 of `"200"` is no status code. The one exception is a `body`, where any JSON value is data.
 
 | Field | Type | What absence means |
 | --- | --- | --- |
 | `status` | `"Successful" \| "Pending" \| "Failed" \| "Abandoned"` | The transaction's own outcome, distinct from the response code. `"Abandoned"`: it never finished recording. Absent: no badge, no "Failure" facet, and the duration shows as recorded |
 | `client` | `string` | Who made the call. Absent: the detail leaves the field out |
-| `statusCode` | `number` | HTTP response status. Absent: none was recorded. The list and the detail's Status field show "—"; the top line of a closed detail shows no status, on purpose. It matches no status class, no code and no search for one |
+| `httpResponseStatusCode` | `number` | HTTP response status. Absent: none was recorded. The list and the detail's Status field show "—"; the top line of a closed detail shows no status, on purpose. It matches no status class, no code and no search for one |
 | `responseTime` | `number` | Milliseconds, elapsed so far while a transaction is still running. Absent, negative or not a finite number: none was recorded. Views show "—" and estimate no TPDEX grade |
 | `apiName` | `string` | Not attributed to a named API: no tag, "unknown-api" in the endpoint tree, not searched |
 | `tags` | `Record<string, string>` | No annotations; any value that is not an object, an array included, reads as absent. A value is read as text when it is a string, a finite number or a boolean; a tag with any other value is left out. **Both halves carry meaning**: HARP fills these from `x-harp-*` request headers, and facets offer them as `key=value` pairs, because a bare `production` would conflate two keys that share a value |
-| `userAgent`, `remoteAddress` | `string` | Not captured: the detail leaves the field out |
+| `userAgentOriginal` | `string` | The `User-Agent` as received. Not captured: the detail leaves the field out |
+| `networkPeerAddress` | `string` | The machine that opened the connection to the proxy: behind a load balancer, the load balancer, not the original client. The detail shows it as "Peer Address"; not captured, it leaves the field out |
 | `cached` | `boolean` | Legacy. Prefer `cacheStatus`. `cached: true` reads as a `hit`, an explicit `cached: false` as a `miss` |
 | `cacheStatus` | `CacheStatus` (`hit`, `miss`, `stale` or `bypass`) | Falls back to `cached`, then to `unknown`, which facets offer as **Not reported**. Any other text is `unknown` too |
 | `tpdex` | `number` | **Nothing has been scored**: the transaction has not finished, or was abandoned. The detail and the list then estimate from the duration, when there is one |

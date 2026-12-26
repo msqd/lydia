@@ -10,11 +10,11 @@ import type { Alert } from "./AlertsPage";
 const generateAlertTransactions = (alert: Alert): Transaction[] => {
   const baseTransactions: Array<{
     url: string;
-    method: string;
+    httpRequestMethod: string;
     client: string;
     apiName: string;
-    userAgent: string;
-    remoteAddress: string;
+    userAgentOriginal: string;
+    networkPeerAddress: string;
   }> = [];
 
   // Create transactions based on the alert type
@@ -23,27 +23,27 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
       baseTransactions.push(
         {
           url: "/api/payments/process",
-          method: "POST",
+          httpRequestMethod: "POST",
           client: "Mobile App",
           apiName: "payments-api",
-          userAgent: "PayApp/1.8.5",
-          remoteAddress: "192.168.1.100",
+          userAgentOriginal: "PayApp/1.8.5",
+          networkPeerAddress: "192.168.1.100",
         },
         {
           url: "/api/payments/refund",
-          method: "POST",
+          httpRequestMethod: "POST",
           client: "Website",
           apiName: "payments-api",
-          userAgent: "Mozilla/5.0",
-          remoteAddress: "10.0.1.50",
+          userAgentOriginal: "Mozilla/5.0",
+          networkPeerAddress: "10.0.1.50",
         },
         {
           url: "/api/payments/validate",
-          method: "GET",
+          httpRequestMethod: "GET",
           client: "Backend Service",
           apiName: "payments-api",
-          userAgent: "PaymentValidator/2.0",
-          remoteAddress: "172.16.0.25",
+          userAgentOriginal: "PaymentValidator/2.0",
+          networkPeerAddress: "172.16.0.25",
         },
       );
       break;
@@ -51,27 +51,27 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
       baseTransactions.push(
         {
           url: "/api/users/profile",
-          method: "GET",
+          httpRequestMethod: "GET",
           client: "Mobile App",
           apiName: "users-api",
-          userAgent: "MyApp/2.5.0",
-          remoteAddress: "192.168.1.100",
+          userAgentOriginal: "MyApp/2.5.0",
+          networkPeerAddress: "192.168.1.100",
         },
         {
           url: "/api/users/search",
-          method: "GET",
+          httpRequestMethod: "GET",
           client: "Website",
           apiName: "users-api",
-          userAgent: "Mozilla/5.0",
-          remoteAddress: "10.0.1.50",
+          userAgentOriginal: "Mozilla/5.0",
+          networkPeerAddress: "10.0.1.50",
         },
         {
           url: "/api/users/update",
-          method: "PUT",
+          httpRequestMethod: "PUT",
           client: "Admin Dashboard",
           apiName: "users-api",
-          userAgent: "AdminPanel/3.1.0",
-          remoteAddress: "172.16.0.25",
+          userAgentOriginal: "AdminPanel/3.1.0",
+          networkPeerAddress: "172.16.0.25",
         },
       );
       break;
@@ -79,19 +79,19 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
       baseTransactions.push(
         {
           url: "/api/auth/login",
-          method: "POST",
+          httpRequestMethod: "POST",
           client: "Mobile App",
           apiName: "auth-api",
-          userAgent: "MyApp/2.5.0",
-          remoteAddress: "192.168.1.100",
+          userAgentOriginal: "MyApp/2.5.0",
+          networkPeerAddress: "192.168.1.100",
         },
         {
           url: "/api/auth/refresh",
-          method: "POST",
+          httpRequestMethod: "POST",
           client: "Website",
           apiName: "auth-api",
-          userAgent: "Mozilla/5.0",
-          remoteAddress: "10.0.1.50",
+          userAgentOriginal: "Mozilla/5.0",
+          networkPeerAddress: "10.0.1.50",
         },
       );
       break;
@@ -99,19 +99,19 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
       baseTransactions.push(
         {
           url: "/api/orders/create",
-          method: "POST",
+          httpRequestMethod: "POST",
           client: "Website",
           apiName: "orders-api",
-          userAgent: "Mozilla/5.0",
-          remoteAddress: "10.0.1.50",
+          userAgentOriginal: "Mozilla/5.0",
+          networkPeerAddress: "10.0.1.50",
         },
         {
           url: "/api/orders/update",
-          method: "PUT",
+          httpRequestMethod: "PUT",
           client: "Admin Dashboard",
           apiName: "orders-api",
-          userAgent: "AdminPanel/3.1.0",
-          remoteAddress: "172.16.0.25",
+          userAgentOriginal: "AdminPanel/3.1.0",
+          networkPeerAddress: "172.16.0.25",
         },
       );
       break;
@@ -120,19 +120,19 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
       baseTransactions.push(
         {
           url: alert.affectedEndpoint || "/api/generic",
-          method: "GET",
+          httpRequestMethod: "GET",
           client: "Mobile App",
           apiName: "generic-api",
-          userAgent: "GenericApp/1.0",
-          remoteAddress: "192.168.1.100",
+          userAgentOriginal: "GenericApp/1.0",
+          networkPeerAddress: "192.168.1.100",
         },
         {
           url: alert.affectedEndpoint || "/api/generic",
-          method: "POST",
+          httpRequestMethod: "POST",
           client: "Website",
           apiName: "generic-api",
-          userAgent: "Mozilla/5.0",
-          remoteAddress: "10.0.1.50",
+          userAgentOriginal: "Mozilla/5.0",
+          networkPeerAddress: "10.0.1.50",
         },
       );
   }
@@ -150,7 +150,7 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
 
     // Generate appropriate response times and status codes based on alert type
     let responseTime: number;
-    let statusCode: number;
+    let httpResponseStatusCode: number;
     let status: "Successful" | "Failed";
 
     switch (alert.id) {
@@ -158,20 +158,20 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
         // High failure rate
         const isFailure = i % 7 === 0; // ~15% failure rate
         responseTime = isFailure ? Math.random() * 500 + 1000 : Math.random() * 300 + 50;
-        statusCode = isFailure ? (Math.random() > 0.5 ? 500 : 503) : 200;
+        httpResponseStatusCode = isFailure ? (Math.random() > 0.5 ? 500 : 503) : 200;
         status = isFailure ? "Failed" : "Successful";
         break;
       }
       case "2": // Slow performance
         responseTime = Math.random() * 2000 + 1500; // 1.5-3.5 seconds
-        statusCode = 200;
+        httpResponseStatusCode = 200;
         status = "Successful";
         break;
       case "3": {
         // 4xx errors
         const is4xx = i % 3 === 0; // ~33% 4xx rate for spike
         responseTime = Math.random() * 200 + 50;
-        statusCode = is4xx ? 401 : 200;
+        httpResponseStatusCode = is4xx ? 401 : 200;
         status = is4xx ? "Failed" : "Successful";
         break;
       }
@@ -179,28 +179,28 @@ const generateAlertTransactions = (alert: Alert): Transaction[] => {
         // 5xx errors
         const is5xx = i % 12 === 0; // ~8% 5xx rate
         responseTime = is5xx ? Math.random() * 1000 + 500 : Math.random() * 300 + 50;
-        statusCode = is5xx ? 500 : 200;
+        httpResponseStatusCode = is5xx ? 500 : 200;
         status = is5xx ? "Failed" : "Successful";
         break;
       }
       default:
         responseTime = Math.random() * 500 + 100;
-        statusCode = 200;
+        httpResponseStatusCode = 200;
         status = "Successful";
     }
 
     transactions.push({
       id: `alert-${alert.id}-tx-${i + 1}`,
       url: base.url,
-      method: base.method,
+      httpRequestMethod: base.httpRequestMethod,
       status,
-      statusCode,
+      httpResponseStatusCode,
       timestamp: timestamp.toISOString(),
       responseTime: Math.round(responseTime),
       client: base.client,
       apiName: base.apiName,
-      userAgent: base.userAgent,
-      remoteAddress: base.remoteAddress,
+      userAgentOriginal: base.userAgentOriginal,
+      networkPeerAddress: base.networkPeerAddress,
     });
   }
 

@@ -144,7 +144,7 @@ visibleFacets={["time", "endpoint", "method", "status", "tpdex"]}
 ```
 
 A facet you say nothing about renders empty and says so. It never falls back to a built-in list,
-not even for facets that look closed: `method` is a plain string and open by spec, and the status
+not even for facets that look closed: the `method` facet reads `httpRequestMethod`, a plain string and open by spec, and the status
 facet's vocabulary (classes like `4` with their codes nested, plus `failure`, which is not a code at all) is our own invention. A
 value the library supplies that your data does not contain is a claim about your data.
 
@@ -220,7 +220,7 @@ data is never told its filters are at fault.
   `responseTime` with a leading `~` and a dashed outline, and shows no grade on an abandoned row or
   one without a usable `responseTime` (absent, `null`, negative or not a finite number). So an
   unscored row, which a `tpdex >= 90` filter excludes, never shows a grade that passes for a measured one.
-- **`statusCode`** may be absent or `null`. Such a row matches no status class, no code and no search
+- **`httpResponseStatusCode`** may be absent or `null`. Such a row matches no status class, no code and no search
   for one; `failure`, which is the transaction's own status, still matches it.
 - **`tags`** are matched as `key=value` pairs, and offered the same way. `domain=user` is
   unambiguous where a bare `user` would conflate two keys that happen to share a value.

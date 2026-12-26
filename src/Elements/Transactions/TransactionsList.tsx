@@ -131,7 +131,7 @@ const FavoriteAction = ({
     <button
       type="button"
       aria-pressed={isFavorite}
-      aria-label={`Favourite ${transaction.method} ${transaction.url}`}
+      aria-label={`Favourite ${transaction.httpRequestMethod} ${transaction.url}`}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -177,7 +177,7 @@ const types = {
     get: (transaction: Transaction) => transaction,
     format: (transaction: Transaction) => (
       <span className="font-normal">
-        <ResponseStatusBadge statusCode={transaction.statusCode} />
+        <ResponseStatusBadge statusCode={transaction.httpResponseStatusCode} />
       </span>
     ),
   } satisfies TypedColumn<Transaction, Transaction>,

@@ -35,15 +35,15 @@ vi.mock("@headlessui/react", async (importOriginal) => ({
 const mockTransaction: DetailedTransaction = {
   id: "tx001",
   url: "/api/users/123",
-  method: "GET",
+  httpRequestMethod: "GET",
   status: "Successful",
-  statusCode: 200,
+  httpResponseStatusCode: 200,
   timestamp: "2024-03-20T10:30:00Z",
   responseTime: 120,
   client: "Test Client",
   apiName: "Users API",
-  userAgent: "Mozilla/5.0",
-  remoteAddress: "192.168.1.100",
+  userAgentOriginal: "Mozilla/5.0",
+  networkPeerAddress: "192.168.1.100",
   tags: { env: "production", version: "api-v2" },
   request: {
     headers: [{ name: "Content-Type", value: "application/json" }],
@@ -96,7 +96,7 @@ describe("TransactionMetadata", () => {
     // Check for user agent
     expect(screen.getByText("Mozilla/5.0")).toBeInTheDocument();
 
-    // Check for remote address
+    // Check for the peer address
     expect(screen.getByText("192.168.1.100")).toBeInTheDocument();
   });
 
@@ -414,14 +414,17 @@ describe("TransactionMetadata, a transaction with nothing recorded", () => {
     expect(within(field("TPDEX")).getByRole("img", { name: "TPDEX B, 90 out of 100" })).toBeInTheDocument();
   });
 
-  it.each([undefined, null])("leaves a status code of %s out of the top line, with its arrow", (statusCode) => {
-    show({ statusCode });
+  it.each([undefined, null])(
+    "leaves a status code of %s out of the top line, with its arrow",
+    (httpResponseStatusCode) => {
+      show({ httpResponseStatusCode });
 
-    expect(within(title()).queryByRole("img", { name: "No status code" })).not.toBeInTheDocument();
-    expect(within(title()).queryByTestId(/status-badge/)).not.toBeInTheDocument();
-    expect(within(title()).queryByTestId("status-arrow")).not.toBeInTheDocument();
-    expect(within(field("Status")).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
-  });
+      expect(within(title()).queryByRole("img", { name: "No status code" })).not.toBeInTheDocument();
+      expect(within(title()).queryByTestId(/status-badge/)).not.toBeInTheDocument();
+      expect(within(title()).queryByTestId("status-arrow")).not.toBeInTheDocument();
+      expect(within(field("Status")).getByRole("img", { name: "No status code" })).toHaveTextContent("—");
+    },
+  );
 
   it("keeps the status and its arrow in the top line of a finished transaction", () => {
     show({ responseTime: 0 });
@@ -558,22 +561,22 @@ describe("TransactionMetadata with an odd optional field", () => {
     expect(screen.queryByText("Client")).not.toBeInTheDocument();
   });
 
-  it.each(NOT_TEXTS)("leaves the User Agent field out for %s", (_label, userAgent) => {
-    open({ userAgent });
+  it.each(NOT_TEXTS)("leaves the User Agent field out for %s", (_label, userAgentOriginal) => {
+    open({ userAgentOriginal });
 
     expect(screen.getByText("Created")).toBeInTheDocument();
     expect(screen.queryByText("User Agent")).not.toBeInTheDocument();
   });
 
-  it.each(NOT_TEXTS)("leaves the Remote Address field out for %s", (_label, remoteAddress) => {
-    open({ remoteAddress });
+  it.each(NOT_TEXTS)("leaves the Peer Address field out for %s", (_label, networkPeerAddress) => {
+    open({ networkPeerAddress });
 
     expect(screen.getByText("Created")).toBeInTheDocument();
-    expect(screen.queryByText("Remote Address")).not.toBeInTheDocument();
+    expect(screen.queryByText("Peer Address")).not.toBeInTheDocument();
   });
 
-  it.each(NOT_NUMBERS)("shows no status code, and no arrow to one, for %s", (_label, statusCode) => {
-    open({ statusCode });
+  it.each(NOT_NUMBERS)("shows no status code, and no arrow to one, for %s", (_label, httpResponseStatusCode) => {
+    open({ httpResponseStatusCode });
 
     expect(screen.getByRole("img", { name: "No status code" })).toBeInTheDocument();
     expect(screen.queryByTestId("status-arrow")).not.toBeInTheDocument();
@@ -611,11 +614,26 @@ describe("TransactionMetadata with an odd optional field", () => {
     expect(screen.queryByText("Tags")).not.toBeInTheDocument();
   });
 
-  it("shows a client, a user agent and a remote address that have text", () => {
-    open({ client: " a ", userAgent: "b", remoteAddress: "c" });
+  it("shows a client, a user agent and a peer address that have text", () => {
+    open({ client: " a ", userAgentOriginal: "b", networkPeerAddress: "c" });
 
-    for (const field of ["Client", "User Agent", "Remote Address"]) {
+    for (const field of ["Client", "User Agent", "Peer Address"]) {
       expect(screen.getByText(field)).toBeInTheDocument();
     }
+  });
+
+  it("reads none of the names a field had before", () => {
+    // As data no compiler checked would still carry them.
+    open({
+      ...{ statusCode: 418, userAgent: "old-agent", remoteAddress: "198.51.100.9" },
+      httpResponseStatusCode: undefined,
+      userAgentOriginal: undefined,
+      networkPeerAddress: undefined,
+    });
+
+    expect(screen.getByRole("img", { name: "No status code" })).toBeInTheDocument();
+    expect(screen.queryByTestId("status-arrow")).not.toBeInTheDocument();
+    expect(screen.queryByText("User Agent")).not.toBeInTheDocument();
+    expect(screen.queryByText("Peer Address")).not.toBeInTheDocument();
   });
 });

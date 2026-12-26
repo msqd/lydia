@@ -80,7 +80,7 @@ export const Abandoned: Story = {
 
 /** A transaction that never finished recording, with no response: the section stays and says so. */
 export const AbandonedWithoutResponse: Story = {
-  args: { transaction: { ...abandoned, statusCode: null, response: null } },
+  args: { transaction: { ...abandoned, httpResponseStatusCode: null, response: null } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("button", { name: "Response" })).toHaveAttribute("aria-expanded", "true");
@@ -94,7 +94,7 @@ export const PendingWithoutResponse: Story = {
     transaction: {
       ...sampleDetailedTransaction,
       status: "Pending",
-      statusCode: null,
+      httpResponseStatusCode: null,
       responseTime: undefined,
       tpdex: undefined,
       response: undefined,
@@ -107,7 +107,7 @@ export const PendingWithoutResponse: Story = {
 };
 
 export const AbandonedWithoutStatusCode: Story = {
-  args: { transaction: { ...abandoned, statusCode: null } },
+  args: { transaction: { ...abandoned, httpResponseStatusCode: null } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /Abandoned/ }));
@@ -123,10 +123,10 @@ export const Phone: Story = {
   args: {
     transaction: {
       ...sampleDetailedTransaction,
-      method: "DELETE",
+      httpRequestMethod: "DELETE",
       url: "/v2/organizations/8f14e45f-ceea-467f-a830-3c1f5ad2e6b1/invoices/2026-000482/line-items?limit=100",
       apiName: "billing-api",
-      statusCode: 431,
+      httpResponseStatusCode: 431,
       responseTime: 3_900_000,
       tpdex: undefined,
       cacheStatus: "bypass",

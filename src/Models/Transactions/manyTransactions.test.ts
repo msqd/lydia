@@ -33,7 +33,7 @@ describe("manyTransactions", () => {
   it("varies methods, tags and statuses", () => {
     const transactions = manyTransactions(500);
 
-    expect(new Set(transactions.map((t) => t.method)).size).toBeGreaterThan(3);
+    expect(new Set(transactions.map((t) => t.httpRequestMethod)).size).toBeGreaterThan(3);
     expect(new Set(transactions.flatMap((t) => Object.values(t.tags ?? {}))).size).toBeGreaterThan(3);
     expect(transactions.some((t) => t.status === "Failed")).toBe(true);
     expect(transactions.some((t) => t.status === "Successful")).toBe(true);

@@ -19,12 +19,14 @@ export type CacheStatus = "hit" | "miss" | "stale" | "bypass";
  */
 export interface Transaction {
   id: string;
+  /** Absolute, or a path alone. It carries no credentials: remove them before handing it to Lydia. */
   url: string;
-  method: string;
+  /** The method received, even an unknown one (OpenTelemetry writes `_OTHER` there). */
+  httpRequestMethod: string;
   /** `"Abandoned"`: the transaction never finished recording, so no end was recorded for it. */
   status?: "Successful" | "Pending" | "Failed" | "Abandoned" | null;
   /** Absent or `null` when no response status was recorded. */
-  statusCode?: number | null;
+  httpResponseStatusCode?: number | null;
   timestamp: string;
   /** Milliseconds. Absent or `null` when no duration was recorded. */
   responseTime?: number | null;
@@ -35,8 +37,12 @@ export interface Transaction {
    * headers, so both halves carry meaning and the value must not be discarded.
    */
   tags?: Record<string, string> | null;
-  userAgent?: string | null;
-  remoteAddress?: string | null;
+  userAgentOriginal?: string | null;
+  /**
+   * The machine that opened the connection to the proxy: behind a load balancer, that is the load balancer, not the
+   * original client.
+   */
+  networkPeerAddress?: string | null;
   cached?: boolean | null;
   cacheStatus?: CacheStatus | null;
   /**

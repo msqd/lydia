@@ -34,7 +34,7 @@ export function RequestSummary({ transaction, stackable }: { transaction: Transa
 
   return (
     <span className="font-normal">
-      <RequestMethodBadge method={transaction.method} />
+      <RequestMethodBadge method={transaction.httpRequestMethod} />
       {apiName && (
         <span className={stackable ? `${apiNameClasses} @max-[1024px]/transactions:break-all` : apiNameClasses}>
           {apiName}
