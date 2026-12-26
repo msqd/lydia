@@ -41,7 +41,7 @@ function CompactSummary({ circuitBreaker }: Pick<CircuitBreakerStatusProps, "cir
       {config && isFailureRate(failureRate) ? (
         <span className="text-xs font-normal text-gray-600">{formatPercent(failureRate / 100)}</span>
       ) : config ? (
-        // A name is never cut nor wrapped: the picker grows past the room the map gives it.
+        // A name is never cut nor wrapped: with the longest, "Half-Open", the picker grows past the room the map gives it.
         <span className="whitespace-nowrap text-xs font-normal text-gray-600">{config.label}</span>
       ) : (
         // The state's text in place of the rate, cut to the room the map gives a picker: "Unknown" just fits.
