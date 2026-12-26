@@ -8,6 +8,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 // has the same one. So the events and `deployedMain` refuse them here, before any checkout of the commit.
 const workflow = "deploy-storybook.yml";
 const deployJob = "Deploy to GitHub Pages";
+// The jobs of the called test workflow are named after the job that calls it
+const gates = "Gates / ";
 // Asked for one by one: a pull request, a fork's included, starts neither, so its runs cannot fill the 1,000 results
 // GitHub returns at most per search
 const events = ["push", "workflow_dispatch"];
@@ -25,11 +27,15 @@ const api = (path) =>
 const isOnMain = (sha) =>
   spawnSync("git", ["merge-base", "--is-ancestor", sha, "refs/remotes/origin/main"]).status === 0;
 
-// A run off the branch `main` succeeds too, with its deploy job skipped
-const hasDeployed = (run) =>
-  api(`runs/${run.id}/jobs?per_page=100`)
+// A run off the branch `main` succeeds too, with its deploy job skipped. So does the deploy of a release, with its gates
+// skipped: it built /next/ from an earlier commit than its own, which may not have passed them
+const hasDeployed = (run) => {
+  const passed = api(`runs/${run.id}/jobs?per_page=100`)
     .flatMap((page) => page.jobs)
-    .some((job) => job.name === deployJob && job.conclusion === "success");
+    .filter((job) => job.conclusion === "success")
+    .map((job) => job.name);
+  return passed.includes(deployJob) && passed.some((name) => name.startsWith(gates));
+};
 
 const deployedMain = (run) =>
   run.head_repository?.id === run.repository.id && isOnMain(run.head_sha) && hasDeployed(run);

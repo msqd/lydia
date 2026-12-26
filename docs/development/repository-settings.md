@@ -29,10 +29,13 @@ Run the first block's PUT again when the repository goes public (#21 step 3) to 
 
 ## The `github-pages` environment
 
-Storybook deploys from `main` ([`deploy-storybook.yml`](../../.github/workflows/deploy-storybook.yml)) and from `v*` tags, whose [`publish.yml`](../../.github/workflows/publish.yml) run calls that workflow: the environment matches its policies against the tag. GitHub creates the environment with a `main` branch policy; the tag policy is added by hand:
+Storybook deploys from `main` only ([`deploy-storybook.yml`](../../.github/workflows/deploy-storybook.yml)): after a release, [`publish.yml`](../../.github/workflows/publish.yml) starts that workflow on `main`, which moves the root to the new version. If the root does not move, "Re-run all jobs" on the last `main` run of `deploy-storybook.yml` repairs it ([RELEASING.md](../../RELEASING.md#steps)).
+
+GitHub creates the environment with a `main` branch policy, the only one it needs. A `v*` tag policy, which releases used up to 0.13.0, is removed by hand:
 
 ```sh
-gh api -X POST repos/msqd/lydia/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
+id=$(gh api repos/msqd/lydia/environments/github-pages/deployment-branch-policies --jq '.branch_policies[] | select(.name == "v*" and .type == "tag") | .id')
+gh api -X DELETE "repos/msqd/lydia/environments/github-pages/deployment-branch-policies/$id"
 ```
 
 ## Rulesets
@@ -138,7 +141,7 @@ Read-only: every command only reads. Each prints the value in the last column on
 | Environments | `gh api repos/msqd/lydia/environments --jq '[.environments[].name]'` | `["github-pages","npm"]` |
 | `npm` protection | `gh api repos/msqd/lydia/environments/npm --jq '{bypass: .can_admins_bypass, rules: [.protection_rules[].type]}'` | `{"bypass":false,"rules":["required_reviewers","branch_policy"]}`; `["branch_policy"]` only, until the reviewer is added at the flip (#21 step 3) |
 | `npm` deployments | `gh api repos/msqd/lydia/environments/npm/deployment-branch-policies --jq '[.branch_policies[] \| {name, type}]'` | `[{"name":"v*","type":"tag"}]` |
-| `github-pages` deployments | `gh api repos/msqd/lydia/environments/github-pages/deployment-branch-policies --jq '[.branch_policies[] \| {name, type}]'` | `[{"name":"main","type":"branch"},{"name":"v*","type":"tag"}]` |
+| `github-pages` deployments | `gh api repos/msqd/lydia/environments/github-pages/deployment-branch-policies --jq '[.branch_policies[] \| {name, type}]'` | `[{"name":"main","type":"branch"}]` |
 | Rulesets | `gh api repos/msqd/lydia/rulesets --jq '[.[] \| {name, target, enforcement}]'` | `main` (`branch`), `release tags` (`tag`) and `screenshots` (`branch`), all `active` |
 | `screenshots` rules | `gh api repos/msqd/lydia/rules/branches/screenshots --jq '[.[].type]'` | `["deletion","non_fast_forward"]` |
 | Actions policy | `gh api repos/msqd/lydia/actions/permissions --jq '{enabled, allowed_actions, sha_pinning_required}'` | `{"enabled":true,"allowed_actions":"selected","sha_pinning_required":true}` |
