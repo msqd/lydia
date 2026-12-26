@@ -225,6 +225,13 @@ describe("deriveTransactionFacets", () => {
       ["one tag", { env: "prod" }, [{ name: "env=prod", label: "env=prod", count: 1 }]],
       ["a string", "ab", []],
       ["an array", ["env=prod"], []],
+      ["a blank value", { env: "" }, [{ name: "env=", label: "env=", count: 1 }]],
+      ["a null value", { env: null }, []],
+      [
+        "an object value beside a text one",
+        { a: {}, env: "prod" },
+        [{ name: "env=prod", label: "env=prod", count: 1 }],
+      ],
     ])("offers the tags, %s", (_label, tags, offered) => {
       expect(deriveTransactionFacets([transaction({ tags: tags as Record<string, string> })]).tags).toEqual(offered);
     });
