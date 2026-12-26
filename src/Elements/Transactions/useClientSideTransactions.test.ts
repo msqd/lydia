@@ -168,8 +168,8 @@ describe("useClientSideTransactions", () => {
 describe("useClientSideTransactions under a tree node", () => {
   const transactions = [
     transaction("one", { apiName: "a", url: "/users/1" }),
-    transaction("two", { apiName: "a", url: "/users/2", method: "POST" }),
-    transaction("orders", { apiName: "a", url: "/orders", method: "DELETE" }),
+    transaction("two", { apiName: "a", url: "/users/2", httpRequestMethod: "POST" }),
+    transaction("orders", { apiName: "a", url: "/orders", httpRequestMethod: "DELETE" }),
   ];
   const selectedPath: Selection = { type: "endpoint", apiName: "a", segments: ["users", "{id}"] };
 

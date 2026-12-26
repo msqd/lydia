@@ -412,9 +412,9 @@ const groupedIdsTransactions = [
   toDetailedTransaction({
     id: `id-${i}`,
     url,
-    method: "GET",
+    httpRequestMethod: "GET",
     status: "Successful",
-    statusCode: 200,
+    httpResponseStatusCode: 200,
     timestamp: new Date(Date.UTC(2025, 4, 20, 10, i)).toISOString(),
     responseTime: 100 + i,
     client: "Website",
