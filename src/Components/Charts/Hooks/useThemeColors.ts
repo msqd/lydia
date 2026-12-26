@@ -67,7 +67,8 @@ const getVersion = () => version;
 const useThemeVersion = () => useSyncExternalStore(subscribe, getVersion, getVersion);
 
 /**
- * Theme tokens resolved to colours ECharts accepts, re-resolved whenever the theme changes.
+ * Theme tokens resolved to colours ECharts accepts, re-resolved whenever the theme changes. The object is replaced
+ * only when a colour does: an open Dialog writes the root's `style` too, and a new object redraws every chart.
  *
  * Resolved during render rather than in an effect, so the first paint already carries the theme's colours.
  * Pass a stable `tokens` object (a module constant): a new one each render resolves each render.
@@ -76,7 +77,11 @@ export function useThemeColors<T extends Record<string, string>>(tokens: T): The
   const themeVersion = useThemeVersion();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `themeVersion` is not read, it changes when the theme does, which is when to resolve again
-  return useMemo(() => resolveThemeColors(tokens), [tokens, themeVersion]);
+  const colors = useMemo(() => resolveThemeColors(tokens), [tokens, themeVersion]);
+  const resolved = JSON.stringify(Object.values(colors));
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `resolved` stands for `colors`, whose identity alone changes nothing
+  return useMemo(() => colors, [tokens, resolved]);
 }
 
 /** One colour: a theme token (`--color-danger-200`) is resolved like `useThemeColors`, any other value is kept. */
