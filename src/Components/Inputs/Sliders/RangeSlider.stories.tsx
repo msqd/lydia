@@ -388,8 +388,9 @@ export const KeyboardFocusOverlapping: FocusStory = {
 };
 
 /**
- * With `allowSameValue` the thumbs can meet, to select one value. A pointer then takes the minimum thumb, except at
- * the left end of the track, where it takes the maximum one: either way the taken thumb has somewhere to go.
+ * With `allowSameValue` the thumbs can meet, to select one value. A drag from there takes the thumb on its side. A
+ * press lands on the minimum input, except at the left end of the track, where it lands on the maximum one: either
+ * way the arrows of the focused thumb have somewhere to go.
  */
 export const AllowSameValue: FocusStory = {
   args: { thumbSize: "16px", value: { min: 50, max: 50 } },

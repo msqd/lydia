@@ -132,9 +132,21 @@ export const SingleRatingWithPointer: Story = {
       } else {
         await drag(canvasElement, mark, 0);
         await waitFor(() => expect(positions(canvasElement)).toStrictEqual([0, mark]));
-        if (mark < last) {
-          await drag(canvasElement, mark, last);
+        if (mark === last) continue;
+        await drag(canvasElement, mark, last);
+        await waitFor(() => expect(positions(canvasElement)).toStrictEqual([0, last]));
+
+        // From the single rating again, the other way: one rating, then several.
+        for (const to of new Set([mark + 1, last])) {
+          await reset(canvas);
           await waitFor(() => expect(positions(canvasElement)).toStrictEqual([0, last]));
+          await drag(canvasElement, last, mark);
+          await drag(canvasElement, 0, mark);
+          await waitFor(() => expect(positions(canvasElement)).toStrictEqual([mark, mark]));
+          await drag(canvasElement, mark, to);
+          await waitFor(() => expect(positions(canvasElement)).toStrictEqual([mark, to]));
+          // The thumb the pointer moved is the one the keyboard moves next.
+          await expect(slidersOf(canvasElement).max).toHaveFocus();
         }
       }
     }

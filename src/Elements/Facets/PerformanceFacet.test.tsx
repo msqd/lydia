@@ -294,6 +294,39 @@ describe("PerformanceFacet saved filters", () => {
   });
 });
 
+describe("PerformanceFacet drag from a single rating", () => {
+  it("emits a filter that is neither empty nor inverted at every step", () => {
+    const marks = tpdexScale.map((_, index) => index * 10);
+
+    for (const at of marks) {
+      const onFiltersChange = vi.fn();
+      const filters = { tpdex: sliderToFilter({ min: at, max: at }) };
+      const { unmount } = render(
+        <PerformanceFacet {...defaultProps} filters={filters} onFiltersChange={onFiltersChange} />,
+      );
+      const input = screen.getByRole("slider", { name: at === 0 ? /maximum/ : /minimum/ });
+      // Every other rating in one press, to the right of the meeting one and then to its left.
+      const path = [...marks.filter((mark) => mark > at), ...marks.filter((mark) => mark < at && at > 0).reverse()];
+
+      fireEvent.pointerDown(input);
+      for (const to of path) fireEvent.change(input, { target: { value: String(to) } });
+      unmount();
+
+      // The whole scale clears the filter; anything narrower is two bounds or one, in order.
+      expect(onFiltersChange.mock.calls).toStrictEqual(
+        path.map((to) => {
+          const filter = sliderToFilter({ min: Math.min(at, to), max: Math.max(at, to) });
+          return ["tpdex", Object.keys(filter).length > 0 ? filter : undefined];
+        }),
+      );
+      for (const [, emitted] of onFiltersChange.mock.calls) {
+        const { min = 0, max = 100 } = emitted ?? {};
+        expect(min).toBeLessThanOrEqual(max);
+      }
+    }
+  });
+});
+
 describe("PerformanceFacet reset", () => {
   it.each([
     ["a threshold between two marks", { min: 50 }],

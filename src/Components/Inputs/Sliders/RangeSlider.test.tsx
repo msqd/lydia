@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { RangeSlider } from "./RangeSlider";
@@ -266,6 +266,218 @@ describe("RangeSlider", () => {
       const { container } = render(<RangeSlider allowSameValue />);
 
       expect(container.firstChild).not.toHaveAttribute("allowsamevalue");
+    });
+  });
+
+  /*
+   * A press that starts on met thumbs: the browser gives it to the input on top and keeps it there, so that input
+   * reports every position of the drag, on both sides of the meeting value.
+   */
+  describe("a drag from met thumbs", () => {
+    const slider = (name: "Minimum" | "Maximum") => screen.getByRole<HTMLInputElement>("slider", { name });
+    // The drawn thumbs: during the press, the pressed input holds the pointer's value instead of its bound.
+    const shown = () =>
+      ["min", "max"].map(
+        (thumb) =>
+          (Number.parseFloat(document.querySelector<HTMLElement>(`[data-thumb="${thumb}"]`)!.style.left) * 80) / 100,
+      );
+    const values = () => [slider("Minimum").value, slider("Maximum").value].map(Number);
+    const move = (input: HTMLElement, value: number) => fireEvent.change(input, { target: { value: String(value) } });
+    const met = (at: number) => ({ allowSameValue: true, max: 80, step: 10, defaultValue: { min: at, max: at } });
+    /** The press is forgotten in the task after the release. */
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve)));
+    const marks = [0, 10, 20, 30, 40, 50, 60, 70, 80];
+    // The maximum input is on top at the left end only.
+    const taken = (at: number) => slider(at === 0 ? "Maximum" : "Minimum");
+
+    it.each(
+      marks.flatMap((at) =>
+        [at - 30, at - 10, at + 10, at + 30].filter((to) => marks.includes(to)).map((to) => [at, to]),
+      ),
+    )("moves, from %i to %i, the thumb on that side", async (at, to) => {
+      const onChange = vi.fn();
+      const onPointerUp = vi.fn();
+      render(<RangeSlider {...met(at)} onChange={onChange} onPointerUp={onPointerUp} />);
+      const input = taken(at);
+      const range = { min: Math.min(at, to), max: Math.max(at, to) };
+
+      fireEvent.pointerDown(input);
+      move(input, to);
+      fireEvent.pointerUp(input);
+      await settle();
+
+      expect(onChange.mock.calls).toStrictEqual([[range]]);
+      expect(onPointerUp.mock.calls).toStrictEqual([[range]]);
+      expect(shown()).toStrictEqual([range.min, range.max]);
+      // Released, each input holds its bound again.
+      expect(values()).toStrictEqual([range.min, range.max]);
+    });
+
+    it.each([
+      ["right then back left", [60, 40, 20]],
+      ["left then back right", [20, 40, 60]],
+    ])("follows one press going %s past the meeting value", (_, path) => {
+      const onChange = vi.fn();
+      render(<RangeSlider {...met(40)} onChange={onChange} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      for (const to of path) {
+        move(input, to);
+        expect(shown()).toStrictEqual([Math.min(40, to), Math.max(40, to)]);
+      }
+
+      expect(onChange.mock.calls).toStrictEqual(path.map((to) => [{ min: Math.min(40, to), max: Math.max(40, to) }]));
+    });
+
+    it("changes nothing on a press that does not move", () => {
+      const onChange = vi.fn();
+      const onPointerUp = vi.fn();
+      render(<RangeSlider {...met(40)} onChange={onChange} onPointerUp={onPointerUp} />);
+
+      fireEvent.pointerDown(taken(40));
+      fireEvent.pointerUp(taken(40));
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onPointerUp.mock.calls).toStrictEqual([[{ min: 40, max: 40 }]]);
+    });
+
+    it("parts thumbs met between two steps of the track", () => {
+      const onChange = vi.fn();
+      render(<RangeSlider allowSameValue max={80} value={{ min: 25, max: 25 }} onChange={onChange} />);
+      const input = taken(25);
+
+      fireEvent.pointerDown(input);
+      move(input, 45);
+
+      expect(onChange.mock.calls).toStrictEqual([[{ min: 25, max: 45 }]]);
+    });
+
+    it("proposes the range to a parent that refuses it", () => {
+      const onChange = vi.fn();
+      render(<RangeSlider allowSameValue max={80} step={10} value={{ min: 40, max: 40 }} onChange={onChange} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      move(input, 60);
+      expect(shown()).toStrictEqual([40, 40]);
+      move(input, 20);
+
+      expect(onChange.mock.calls).toStrictEqual([[{ min: 40, max: 60 }], [{ min: 20, max: 40 }]]);
+      expect(shown()).toStrictEqual([40, 40]);
+    });
+
+    it("keeps the meeting value of the press for a parent that answers late", () => {
+      const onChange = vi.fn();
+      const props = { allowSameValue: true, max: 80, step: 10, onChange };
+      const { rerender } = render(<RangeSlider {...props} value={{ min: 40, max: 40 }} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      move(input, 60);
+      // Back on the meeting value before the parent has answered: it still has to hear it.
+      move(input, 40);
+      rerender(<RangeSlider {...props} value={{ min: 40, max: 60 }} />);
+      move(input, 20);
+
+      expect(onChange.mock.calls).toStrictEqual([
+        [{ min: 40, max: 60 }],
+        [{ min: 40, max: 40 }],
+        [{ min: 20, max: 40 }],
+      ]);
+    });
+
+    it.each([
+      ["released", (input: HTMLElement) => fireEvent.pointerUp(input)],
+      ["cancelled", (input: HTMLElement) => fireEvent.pointerCancel(input)],
+      ["taken over by the keyboard", (input: HTMLElement) => fireEvent.keyDown(input, { key: "ArrowRight" })],
+    ])("stops a thumb at the other one again once the press is %s", async (_, end) => {
+      render(<RangeSlider {...met(40)} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      end(input);
+      await settle();
+      move(input, 60);
+
+      expect(shown()).toStrictEqual([40, 40]);
+    });
+
+    // Firefox sets the pointer's value once more once the release is under way, after `pointerup`.
+    it.each([60, 20])("takes a last report of %i after the release for no new move", async (to) => {
+      const onChange = vi.fn();
+      render(<RangeSlider {...met(40)} onChange={onChange} />);
+      const input = taken(40);
+      const range = { min: Math.min(40, to), max: Math.max(40, to) };
+
+      fireEvent.pointerDown(input);
+      move(input, to);
+      fireEvent.pointerUp(input);
+      move(input, to);
+      await settle();
+
+      expect(onChange.mock.calls).toStrictEqual([[range]]);
+      expect(shown()).toStrictEqual([range.min, range.max]);
+    });
+
+    it("keeps a new press that starts before the last one is forgotten", async () => {
+      render(<RangeSlider {...met(40)} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      fireEvent.pointerUp(input);
+      fireEvent.pointerDown(input);
+      await settle();
+      move(input, 60);
+
+      expect(shown()).toStrictEqual([40, 60]);
+    });
+
+    it("leaves a press on parted thumbs to stop at the other one", () => {
+      render(<RangeSlider allowSameValue max={80} step={10} defaultValue={{ min: 20, max: 40 }} />);
+
+      fireEvent.pointerDown(slider("Minimum"));
+      move(slider("Minimum"), 60);
+
+      expect(shown()).toStrictEqual([40, 40]);
+    });
+
+    it("changes nothing without allowSameValue, on a range too narrow to part", () => {
+      const onChange = vi.fn();
+      render(<RangeSlider max={80} step={10} value={{ min: 40, max: 40 }} onChange={onChange} />);
+
+      fireEvent.pointerDown(slider("Minimum"));
+      move(slider("Minimum"), 60);
+
+      // As today: the minimum thumb is held one step below the maximum one.
+      expect(onChange.mock.calls).toStrictEqual([[{ min: 30, max: 40 }]]);
+    });
+
+    it.each([
+      [60, "Maximum"],
+      [20, "Minimum"],
+    ] as const)("gives the focus to the thumb dragged to %i, on release", (to, name) => {
+      render(<RangeSlider {...met(40)} />);
+      const input = taken(40);
+
+      input.focus();
+      fireEvent.pointerDown(input);
+      move(input, to);
+      expect(input).toHaveFocus();
+      fireEvent.pointerUp(input);
+
+      expect(slider(name)).toHaveFocus();
+    });
+
+    it("takes the focus from nowhere else", () => {
+      render(<RangeSlider {...met(40)} />);
+      const input = taken(40);
+
+      fireEvent.pointerDown(input);
+      move(input, 60);
+      fireEvent.pointerUp(input);
+
+      expect(document.body).toHaveFocus();
     });
   });
 
