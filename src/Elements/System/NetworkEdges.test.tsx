@@ -53,4 +53,19 @@ describe("NetworkEdges", () => {
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith("p", "e", "open");
   });
+
+  it("skips a null connection, with or without its callback", () => {
+    const holed = [null, connection, undefined] as unknown as NetworkEdgesProps["connections"];
+
+    expect(pickerTops(holed)).toEqual(["-2"]);
+    render(<NetworkEdges connections={holed} positions={positions} onCircuitBreakerChange={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /Circuit breaker state/ })).toBeInTheDocument();
+  });
+
+  it("is read-only with a state it does not know, given as text", () => {
+    const unknown = { ...connection, circuitBreaker: { status: "toString" as never, failureRate: 0 } };
+    const { container } = render(<NetworkEdges connections={[unknown]} positions={positions} />);
+
+    expect(container.querySelector("foreignObject")?.textContent).toBe("Circuit breaker state: ?toString");
+  });
 });

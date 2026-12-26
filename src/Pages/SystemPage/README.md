@@ -8,6 +8,8 @@ The SystemPage presents a network diagram showing traffic flow from ingresses th
 
 The map holds no circuit breaker state of its own. With `onCircuitBreakerChange(connection, status)`, each connection with a `circuitBreaker` has a picker, which reports a state other than the one shown; the map shows the change once you pass the new `topology`, and stays as it was if you refuse it or it fails. Without the callback, the states are read-only.
 
+A `health` or breaker `status` the map does not know shows on a grey badge with the received text, or "Unknown" when the value is missing, blank or not a string. A `null` entry in a list of `topology` is skipped.
+
 ## Architecture
 
 ### SystemPage

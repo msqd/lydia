@@ -2,6 +2,7 @@ import { sampleTopology } from "@msqd/lydia/Elements/System/NetworkMap.samples";
 import { sampleDependencies, sampleSettings, sampleStorage } from "@msqd/lydia/Elements/System/System.samples";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SystemPage } from "./SystemPage";
 
@@ -478,5 +479,29 @@ describe("SystemPage", () => {
 
       expect(warn).toHaveBeenCalledWith("Missing node for connection: ghost-from -> ghost-to");
     });
+  });
+
+  it("keeps the page up when the backend adds a state or sends a null entry", () => {
+    const [endpoint] = sampleTopology.endpoints;
+    const topology = {
+      entrypoints: [null, ...sampleTopology.entrypoints],
+      proxies: [null, ...sampleTopology.proxies],
+      endpoints: [null, { ...endpoint, health: "draining" }],
+      connections: [
+        null,
+        {
+          from: "proxy-api",
+          to: "svc-payments",
+          type: "proxy-endpoint",
+          circuitBreaker: { status: "forced-open", failureRate: 3 },
+        },
+      ],
+    } as unknown as ComponentProps<typeof SystemPage>["topology"];
+
+    render(<SystemPage topology={topology} />);
+
+    expect(screen.getByText("System Architecture")).toBeInTheDocument();
+    expect(screen.getByText("draining")).toBeInTheDocument();
+    expect(screen.getByText("forced-open")).toBeInTheDocument();
   });
 });
