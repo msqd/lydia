@@ -1,10 +1,12 @@
 import { useClientSideTransactions } from "@msqd/lydia/Elements/Transactions";
-import { endpointsOf, isUnder, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
+import { endpointsOf, type GroupSegmentOptions, type Selection } from "@msqd/lydia/Models/Transactions/endpoints";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import { useMemo, useState } from "react";
 import { ExplorerPage } from "./ExplorerPage";
 
-export interface ClientSideExplorerPageProps {
+const NONE: DetailedTransaction[] = [];
+
+export interface ClientSideExplorerPageProps extends GroupSegmentOptions {
   /** Every transaction there is: this stands in for the whole dataset a server would hold. */
   transactions: DetailedTransaction[];
   /** The tree node selected at first render. */
@@ -22,20 +24,17 @@ export function ClientSideExplorerPage({
   transactions,
   initialPath = null,
   initialTransactionId = null,
+  groupSegment,
 }: ClientSideExplorerPageProps) {
   const [path, setPath] = useState<Selection | null>(initialPath);
   const [transactionId, setTransactionId] = useState<string | null>(initialTransactionId);
-  const endpoints = useMemo(() => endpointsOf(transactions), [transactions]);
-  const underPath = useMemo(
-    () =>
-      path === null
-        ? []
-        : transactions
-            .filter((transaction) => isUnder(transaction, path))
-            .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
-    [path, transactions],
+  const endpoints = useMemo(() => endpointsOf(transactions, { groupSegment }), [transactions, groupSegment]);
+  const newestFirst = useMemo(
+    () => [...transactions].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
+    [transactions],
   );
-  const list = useClientSideTransactions(underPath);
+  // No node selected lists nothing, where the hook reads no path as every transaction.
+  const list = useClientSideTransactions(path === null ? NONE : newestFirst, { selectedPath: path, groupSegment });
 
   return (
     <ExplorerPage
