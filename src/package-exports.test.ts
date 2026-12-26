@@ -294,16 +294,6 @@ describeBuilt("Package Exports", () => {
     expect(packageJson.exports["."].types).toBe("./dist/index.d.ts");
   });
 
-  it("should have styles file at expected location", () => {
-    const stylesPath = resolve(distPath, "styles/styles.css");
-    expect(existsSync(stylesPath)).toBe(true);
-  });
-
-  it("should have main library files at expected locations", () => {
-    expect(existsSync(resolve(distPath, "index.js"))).toBe(true);
-    expect(existsSync(resolve(distPath, "index.d.ts"))).toBe(true);
-  });
-
   it("exports the public list and nothing else", () => {
     const expected = [".", "./styles", "./theme.css", "./components.css", "./package.json"].concat(
       publicSurface.barrels.map((barrel) => `./${barrel}`),
@@ -332,31 +322,14 @@ describeBuilt("Package Exports", () => {
     expect(packageJson.engines).toEqual({ node: ">=24" });
   });
 
-  it("should include component category exports", () => {
-    // Check a few key component exports exist
-    expect(packageJson.exports).toHaveProperty("./Components/Badges");
-    expect(packageJson.exports).toHaveProperty("./Components/Buttons");
-    expect(packageJson.exports).toHaveProperty("./Components/Inputs");
-
-    // Verify the paths point to correct locations
-    expect(packageJson.exports["./Components/Badges"].import).toBe("./dist/Components/Badges/index.js");
-  });
-
-  it("should have corresponding files for component exports", () => {
-    // Test a few key component directories exist
-    expect(existsSync(resolve(distPath, "Components/Badges/index.js"))).toBe(true);
-    expect(existsSync(resolve(distPath, "Components/Badges/index.d.ts"))).toBe(true);
-    expect(existsSync(resolve(distPath, "Components/Buttons/index.js"))).toBe(true);
-    expect(existsSync(resolve(distPath, "Components/Inputs/index.js"))).toBe(true);
-  });
-
   it("resolves every directory barrel to that directory's index", () => {
-    const barrelExports = Object.entries(packageJson.exports as Record<string, { import?: string }>).filter(
-      ([key]) => key.startsWith("./") && existsSync(resolve(distPath, `${key.slice(2)}/index.js`)),
-    );
+    const barrelExports = Object.entries(
+      packageJson.exports as Record<string, { types?: string; import?: string }>,
+    ).filter(([key]) => key.startsWith("./") && existsSync(resolve(distPath, `${key.slice(2)}/index.js`)));
 
     expect(barrelExports.length).toBeGreaterThan(0);
     for (const [key, entry] of barrelExports) {
+      expect(entry.types).toBe(`./dist/${key.slice(2)}/index.d.ts`);
       expect(entry.import).toBe(`./dist/${key.slice(2)}/index.js`);
     }
   });

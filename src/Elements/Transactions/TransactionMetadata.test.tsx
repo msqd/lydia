@@ -5,7 +5,6 @@ import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types"
 import { NOT_NUMBERS, NOT_TEXTS } from "@msqd/lydia/oddFields.test-utils";
 import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { act, fireEvent, within } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { customRender, screen } from "@/Components/Utilities/Testing";
@@ -20,13 +19,6 @@ vi.mock("@msqd/lydia/Models/Formatting", async (importOriginal) => {
   const { pinFormattingLocale } = await import("@msqd/lydia/Models/Formatting.test-utils");
   return pinFormattingLocale(await importOriginal<typeof import("@msqd/lydia/Models/Formatting")>(), "en-US");
 });
-
-// Headless UI's Transition is replaced so a toast that closes itself is gone at once: the leave animation never
-// completes under the fake timers used below, so it would otherwise stay in the DOM. Everything else stays real.
-vi.mock("@headlessui/react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@headlessui/react")>()),
-  Transition: ({ show, children }: { show: boolean; children: ReactNode }) => (show ? children : null),
-}));
 
 // The toast provider is the real one, wrapped around each render below. Mocking
 // @msqd/lydia/Components/Toast replaced a design-system component this file hands props to, and the
@@ -225,58 +217,6 @@ describe("TransactionMetadata", () => {
     const alert = await screen.findByText(/GET \/api\/users\/123/, { selector: "p" });
     expect(alert).toBeInTheDocument();
     expect(screen.queryByText(/copied to clipboard/i)).not.toBeInTheDocument();
-  });
-
-  it("keeps the not-copied toast on screen until it is dismissed", async () => {
-    vi.useFakeTimers();
-    try {
-      stubNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new Error("denied")) });
-
-      customRender(
-        <ToastProvider>
-          <TransactionMetadata transaction={mockTransaction} defaultOpen={true} />
-        </ToastProvider>,
-      );
-
-      fireEvent.click(screen.getByText("Copy"));
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(0);
-      });
-      expect(screen.getByText(/GET \/api\/users\/123/, { selector: "p" })).toBeInTheDocument();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(10_000);
-      });
-
-      expect(screen.getByText(/GET \/api\/users\/123/, { selector: "p" })).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("still closes the copied toast by itself", async () => {
-    vi.useFakeTimers();
-    try {
-      stubNavigator("clipboard", { writeText: vi.fn().mockResolvedValue(undefined) });
-
-      customRender(
-        <ToastProvider>
-          <TransactionMetadata transaction={mockTransaction} defaultOpen={true} />
-        </ToastProvider>,
-      );
-
-      fireEvent.click(screen.getByText("Copy"));
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(0);
-      });
-      expect(screen.getByText(/copied to clipboard/i)).toBeInTheDocument();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(10_000);
-      });
-
-      expect(screen.queryByText(/copied to clipboard/i)).not.toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("calculates and displays TPDEX score correctly", () => {

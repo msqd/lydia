@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import ts from "typescript6";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import * as oldCharts from "./Components/Charts";
 import * as oldVariants from "./Components/Facets/Variants";
 import * as elementsCharts from "./Elements/Charts";
@@ -22,26 +22,39 @@ import { useClientSideTransactions as oldPathHook } from "./Pages/Transactions/L
 const root = resolve(__dirname, "..");
 const probe = resolve(__dirname, "deprecation-probe.ts");
 
+const config = ts.readConfigFile(resolve(root, "tsconfig.app.json"), ts.sys.readFile).config;
+const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root);
+
+/** The probe file of the case being checked. A new version makes the service drop all it knew of the one before. */
+let probed = { source: "", version: 0 };
+
+const host: ts.LanguageServiceHost = {
+  getCompilationSettings: () => parsed.options,
+  getScriptFileNames: () => [probe],
+  getScriptVersion: (name) => (name === probe ? String(probed.version) : "0"),
+  getScriptSnapshot: (name) => {
+    if (name === probe) return ts.ScriptSnapshot.fromString(probed.source);
+    const text = ts.sys.readFile(name);
+    return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
+  },
+  getCurrentDirectory: () => root,
+  getDefaultLibFileName: ts.getDefaultLibFilePath,
+  fileExists: ts.sys.fileExists,
+  readFile: ts.sys.readFile,
+  readDirectory: ts.sys.readDirectory,
+};
+
+/** One for every case: building one costs more than checking a probe with it. */
+const service = ts.createLanguageService(host);
+
+// The first check reads the whole program, which takes longer than a test's default timeout on a loaded machine.
+beforeAll(() => {
+  service.getSemanticDiagnostics(probe);
+}, 60_000);
+
 /** Texts of the deprecation hints TypeScript reports on `source`, checked as if it lived in `src/`. */
 function deprecatedUses(source: string): string[] {
-  const config = ts.readConfigFile(resolve(root, "tsconfig.app.json"), ts.sys.readFile).config;
-  const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root);
-  const host: ts.LanguageServiceHost = {
-    getCompilationSettings: () => parsed.options,
-    getScriptFileNames: () => [probe],
-    getScriptVersion: () => "1",
-    getScriptSnapshot: (name) => {
-      if (name === probe) return ts.ScriptSnapshot.fromString(source);
-      const text = ts.sys.readFile(name);
-      return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
-    },
-    getCurrentDirectory: () => root,
-    getDefaultLibFileName: ts.getDefaultLibFilePath,
-    fileExists: ts.sys.fileExists,
-    readFile: ts.sys.readFile,
-    readDirectory: ts.sys.readDirectory,
-  };
-  const service = ts.createLanguageService(host);
+  probed = { source, version: probed.version + 1 };
   // An unresolved import would flag nothing: the probe must type-check cleanly.
   expect(
     service
@@ -54,7 +67,7 @@ function deprecatedUses(source: string): string[] {
     .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
 }
 
-describe("old path of the client-side transactions hook", { timeout: 30_000 }, () => {
+describe("old path of the client-side transactions hook", () => {
   it("is the same hook as the Elements and root exports", () => {
     expect(oldPathHook).toBe(elementsHook);
     expect(rootHook).toBe(elementsHook);
@@ -81,7 +94,7 @@ describe("old path of the client-side transactions hook", { timeout: 30_000 }, (
   });
 });
 
-describe("old paths of the transaction detail components", { timeout: 30_000 }, () => {
+describe("old paths of the transaction detail components", () => {
   it("are the same components as the Elements exports", () => {
     expect(oldDetailComponents.DownloadButton).toBe(transactionElements.DownloadButton);
     expect(oldDetailComponents.TransactionMessage).toBe(transactionElements.TransactionMessage);
@@ -122,7 +135,7 @@ describe("old paths of the transaction detail components", { timeout: 30_000 }, 
   });
 });
 
-describe("old interfaces of the transaction detail", { timeout: 30_000 }, () => {
+describe("old interfaces of the transaction detail", () => {
   it("merge an augmentation from the old path into the deprecated subinterface, which still compiles", () => {
     const source = [
       'import type { ContentRendererProps } from "@msqd/lydia/Pages/Transactions/Detail";',
@@ -151,7 +164,7 @@ describe("old interfaces of the transaction detail", { timeout: 30_000 }, () => 
   });
 });
 
-describe("the variant of the transactions list page", { timeout: 30_000 }, () => {
+describe("the variant of the transactions list page", () => {
   const props = 'import type { TransactionsListPageProps } from "@msqd/lydia/Pages/Transactions/List";\n';
 
   it("is flagged as deprecated by TypeScript", () => {
@@ -163,7 +176,7 @@ describe("the variant of the transactions list page", { timeout: 30_000 }, () =>
   });
 });
 
-describe("old paths of the domain charts and the performance facet", { timeout: 30_000 }, () => {
+describe("old paths of the domain charts and the performance facet", () => {
   it.each([
     ["TransactionsChart", oldCharts.TransactionsChart, elementsCharts.TransactionsChart, rootExports.TransactionsChart],
     [
@@ -253,7 +266,7 @@ describe("old paths of the domain charts and the performance facet", { timeout: 
   });
 });
 
-describe("old path of the transactions history view", { timeout: 30_000 }, () => {
+describe("old path of the transactions history view", () => {
   it("is the same component as the Elements and root exports", () => {
     expect(oldOverviewComponents.TransactionsHistoryView).toBe(elementsCharts.TransactionsHistoryView);
     expect(rootExports.TransactionsHistoryView).toBe(elementsCharts.TransactionsHistoryView);
