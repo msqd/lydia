@@ -128,7 +128,8 @@ export const WithoutClient: Story = {
 
 export const EveryField: Story = {
   args: {
-    transaction: { ...streamed, cacheStatus: "hit", remoteAddress: "192.168.1.100", tags: { env: "production" } },
+    transaction: { ...streamed, cacheStatus: "hit", remoteAddress: "192.168.1.100" },
+    tags: { env: "production" },
   },
   play: async ({ canvasElement }) => {
     for (const field of ["Cache Status", "Client", "User Agent", "Remote Address", "Tags"]) {
