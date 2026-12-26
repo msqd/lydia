@@ -12,7 +12,16 @@ import {
   type Selection,
 } from "@msqd/lydia/Models/Transactions/endpoints";
 import { MAX_TREE_DEPTH } from "@msqd/lydia/Models/Transactions/treeDepth";
-import { type ComponentProps, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  memo,
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface TreeNode {
@@ -142,26 +151,60 @@ function buildApiTree(endpoints: EndpointCount[]): TreeNode[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Tree node component
-function TreeNodeComponent({
+interface VisibleRow {
+  node: TreeNode;
+  level: number;
+  isExpanded: boolean;
+}
+
+/** The rows on screen, top to bottom: a node shows when every node above it is expanded. */
+function visibleRows(nodes: TreeNode[], expandedNodes: Set<string>, level = 0, rows: VisibleRow[] = []): VisibleRow[] {
+  for (const node of nodes) {
+    const isExpanded = expandedNodes.has(node.id);
+    rows.push({ node, level, isExpanded });
+    if (isExpanded && node.children) visibleRows(node.children, expandedNodes, level + 1, rows);
+  }
+  return rows;
+}
+
+/**
+ * The DOM nests the rows below a node next to its own, so the flat list is folded back by level. The wrappers,
+ * keyed by node, keep a row's element, and its focus, while rows open and close around it.
+ */
+function nestRows(rows: VisibleRow[], renderRow: (row: VisibleRow) => ReactNode): ReactNode[] {
+  let next = 0;
+  const rowsAt = (level: number) => {
+    const elements: ReactNode[] = [];
+    for (let row = rows[next]; row?.level === level; row = rows[next]) {
+      next += 1;
+      const below = rowsAt(level + 1);
+      elements.push(
+        <div key={row.node.id}>
+          {renderRow(row)}
+          {below.length > 0 && <div>{below}</div>}
+        </div>,
+      );
+    }
+    return elements;
+  };
+  return rowsAt(0);
+}
+
+// Memoised: it takes its own state rather than the set and the selection, and handlers that never change.
+const TreeRow = memo(function TreeRow({
   node,
-  level = 0,
-  selected,
-  expandedNodes,
+  level,
+  isExpanded,
+  isSelected,
   onSelect,
   onToggleExpand,
-}: {
-  node: TreeNode;
-  level?: number;
-  selected: Selection | null;
-  expandedNodes: Set<string>;
+}: VisibleRow & {
+  isSelected: boolean;
   onSelect: (selection: Selection) => void;
   onToggleExpand: (id: string) => void;
 }) {
-  const isExpanded = expandedNodes.has(node.id);
-  const isSelected = selected !== null && sameNode(selected, selectionOf(node));
-  const children = node.children ?? [];
-  const hasChildren = children.length > 0;
+  // An API with no path has an empty list of children, every other leaf none.
+  const hasChildren = (node.children?.length ?? 0) > 0;
 
   const handleClick = () => {
     onSelect(selectionOf(node));
@@ -195,65 +238,47 @@ function TreeNodeComponent({
   };
 
   return (
-    <div>
-      <div
-        className={twMerge(
-          "relative flex items-center px-2 py-1 cursor-pointer hover:bg-gray-100 rounded text-sm",
-          isSelected && "bg-info-50 hover:bg-info-100",
-        )}
-        style={{ paddingLeft: `${level * 1.5 + 0.5}rem` }}
-      >
-        {hasChildren && (
-          // Named by its node, with the state in `aria-expanded` rather than in
-          // the name: an icon alone left a screen reader saying "button".
-          <button
-            type="button"
-            onClick={handleToggle}
-            aria-label={node.name}
-            aria-expanded={isExpanded}
-            className="relative z-10 p-0.5 hover:bg-gray-200 rounded mr-1"
-          >
-            {isExpanded ? (
-              <ChevronDownIcon className="h-3 w-3" aria-hidden="true" />
-            ) : (
-              <ChevronRightIcon className="h-3 w-3" aria-hidden="true" />
-            )}
-          </button>
-        )}
-        {!hasChildren && <div className="w-5 mr-1" />}
-
-        {/* The button's `after` covers the whole row, so a click anywhere on it selects the node. */}
+    <div
+      className={twMerge(
+        "relative flex items-center px-2 py-1 cursor-pointer hover:bg-gray-100 rounded text-sm",
+        isSelected && "bg-info-50 hover:bg-info-100",
+      )}
+      style={{ paddingLeft: `${level * 1.5 + 0.5}rem` }}
+    >
+      {hasChildren && (
+        // Named by its node, with the state in `aria-expanded` rather than in
+        // the name: an icon alone left a screen reader saying "button".
         <button
           type="button"
-          onClick={handleClick}
-          className="flex min-w-0 flex-1 items-center space-x-2 text-left after:absolute after:inset-0"
+          onClick={handleToggle}
+          aria-label={node.name}
+          aria-expanded={isExpanded}
+          className="relative z-10 p-0.5 hover:bg-gray-200 rounded mr-1"
         >
-          {getIcon()}
-          <span className={twMerge("truncate", isSelected && "font-medium")}>{node.name}</span>
-          {node.transactionCount !== undefined && (
-            <span className="text-[11px] text-gray-600 font-light ml-auto">{node.transactionCount}</span>
+          {isExpanded ? (
+            <ChevronDownIcon className="h-3 w-3" aria-hidden="true" />
+          ) : (
+            <ChevronRightIcon className="h-3 w-3" aria-hidden="true" />
           )}
         </button>
-      </div>
-
-      {hasChildren && isExpanded && (
-        <div>
-          {children.map((child) => (
-            <TreeNodeComponent
-              key={child.id}
-              node={child}
-              level={level + 1}
-              selected={selected}
-              expandedNodes={expandedNodes}
-              onSelect={onSelect}
-              onToggleExpand={onToggleExpand}
-            />
-          ))}
-        </div>
       )}
+      {!hasChildren && <div className="w-5 mr-1" />}
+
+      {/* The button's `after` covers the whole row, so a click anywhere on it selects the node. */}
+      <button
+        type="button"
+        onClick={handleClick}
+        className="flex min-w-0 flex-1 items-center space-x-2 text-left after:absolute after:inset-0"
+      >
+        {getIcon()}
+        <span className={twMerge("truncate", isSelected && "font-medium")}>{node.name}</span>
+        {node.transactionCount !== undefined && (
+          <span className="text-[11px] text-gray-600 font-light ml-auto">{node.transactionCount}</span>
+        )}
+      </button>
     </div>
   );
-}
+});
 
 /**
  * TransactionsExplorerSidebar provides a hierarchical tree view of API endpoints.
@@ -263,7 +288,7 @@ export function TransactionsExplorerSidebar({
   endpoints,
   selected = null,
   expandedNodes: controlledExpandedNodes,
-  onSelect = () => {},
+  onSelect,
   onToggleExpand,
   title = "API Endpoints",
   className,
@@ -272,16 +297,24 @@ export function TransactionsExplorerSidebar({
   const [ownExpandedNodes, setOwnExpandedNodes] = useState<Set<string>>(new Set());
   const expandedNodes = controlledExpandedNodes ?? ownExpandedNodes;
 
-  const handleToggleExpand = (nodeId: string) => {
-    if (!controlledExpandedNodes) {
+  // The rows' handlers never change, so they read the props of the last commit from here.
+  const latest = useRef({ controlledExpandedNodes, onSelect, onToggleExpand });
+  useLayoutEffect(() => {
+    latest.current = { controlledExpandedNodes, onSelect, onToggleExpand };
+  });
+
+  const handleSelect = useCallback((selection: Selection) => latest.current.onSelect?.(selection), []);
+
+  const handleToggleExpand = useCallback((nodeId: string) => {
+    if (!latest.current.controlledExpandedNodes) {
       setOwnExpandedNodes((prev) => {
         const next = new Set(prev);
         if (!next.delete(nodeId)) next.add(nodeId);
         return next;
       });
     }
-    onToggleExpand?.(nodeId);
-  };
+    latest.current.onToggleExpand?.(nodeId);
+  }, []);
 
   const apiTree = useMemo(() => buildApiTree(endpoints), [endpoints]);
 
@@ -299,13 +332,13 @@ export function TransactionsExplorerSidebar({
         {apiTree.length === 0 ? (
           <p className="text-sm text-gray-500 p-4 text-center">No APIs found</p>
         ) : (
-          apiTree.map((node) => (
-            <TreeNodeComponent
-              key={node.id}
+          nestRows(visibleRows(apiTree, expandedNodes), ({ node, level, isExpanded }) => (
+            <TreeRow
               node={node}
-              selected={selected}
-              expandedNodes={expandedNodes}
-              onSelect={onSelect}
+              level={level}
+              isExpanded={isExpanded}
+              isSelected={selected !== null && sameNode(selected, selectionOf(node))}
+              onSelect={handleSelect}
               onToggleExpand={handleToggleExpand}
             />
           ))
