@@ -78,6 +78,34 @@ export const Abandoned: Story = {
   },
 };
 
+/** A transaction that never finished recording, with no response: the section stays and says so. */
+export const AbandonedWithoutResponse: Story = {
+  args: { transaction: { ...abandoned, statusCode: null, response: null } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: "Response" })).toHaveAttribute("aria-expanded", "true");
+    await expect(canvas.getByText("No response was recorded.")).toBeVisible();
+  },
+};
+
+/** A running transaction, its response not received yet. */
+export const PendingWithoutResponse: Story = {
+  args: {
+    transaction: {
+      ...sampleDetailedTransaction,
+      status: "Pending",
+      statusCode: null,
+      responseTime: undefined,
+      tpdex: undefined,
+      response: undefined,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("No response yet.")).toBeVisible();
+  },
+};
+
 export const AbandonedWithoutStatusCode: Story = {
   args: { transaction: { ...abandoned, statusCode: null } },
   play: async ({ canvasElement }) => {

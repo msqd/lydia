@@ -28,6 +28,21 @@ detailed.ttfb satisfies number | null | undefined;
 detailed.ttfb satisfies number;
 // @ts-expect-error the time to first byte belongs to the detail
 transaction.ttfb;
+// A response may be absent from the detail; a request may not.
+detailed.response satisfies HttpMessage | null | undefined;
+// @ts-expect-error a response may be absent
+detailed.response satisfies HttpMessage;
+({ ...detailed, response: null }) satisfies DetailedTransaction;
+({
+  id: "1",
+  url: "/",
+  method: "GET",
+  status: "Pending",
+  timestamp: "",
+  client: "",
+  request: { headers: [] },
+}) satisfies DetailedTransaction;
+detailed.request satisfies HttpMessage;
 "Abandoned" satisfies Transaction["status"];
 ({ id: "1", url: "/", method: "GET", status: "Abandoned", timestamp: "", client: "" }) satisfies Transaction;
 

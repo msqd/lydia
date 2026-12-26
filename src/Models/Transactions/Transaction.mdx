@@ -47,7 +47,8 @@ What the detail of one transaction renders from: a `Transaction`, with its two m
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `request`, `response` | `HttpMessage` | Required. Headers and body of each message |
+| `request` | `HttpMessage` | Required. Headers and body of the message |
+| `response` | `HttpMessage \| null` | Optional. Absent or `null`: there is no response. The detail keeps its "Response" section, which says "No response yet." when `status` is `"Pending"`, "No response was recorded." otherwise. A value that is not an object, an array included, reads the same. A response received without headers is `{ headers: [] }` instead |
 | `request.baselineHeaders`, `response.baselineHeaders` | `HttpHeader[]` | Optional. The headers as received by the proxy, `headers` being those it forwarded. Absent: no comparison. `[]`: every header is added |
 | `ttfb` | `number \| null` | Optional. Time to first byte in milliseconds, a part of `responseTime`. The detail shows it under the duration, with a bar for its share of it; the bar is left out without a `responseTime` above 0 to compare it with, when `ttfb` is the longer of the two, and on an abandoned transaction. Absent, `null`, negative or not a finite number: none was recorded, and nothing shows |
 
