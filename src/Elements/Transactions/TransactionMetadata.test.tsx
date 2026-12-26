@@ -2,6 +2,7 @@ import { ToastProvider } from "@msqd/lydia/Components/Toast";
 import { HOSTILE_REQUEST_TARGETS } from "@msqd/lydia/hostileInputs.test-utils";
 import { formatDuration } from "@msqd/lydia/Models/Formatting";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
+import { NOT_NUMBERS, NOT_TEXTS } from "@msqd/lydia/oddFields.test-utils";
 import { stubNavigator } from "@msqd/lydia/stubNavigator.test-utils";
 import { act, fireEvent, within } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -535,5 +536,86 @@ describe("TransactionMetadata, time to first byte", () => {
 
     expect(html).toContain("to first byte");
     expect(html).toContain("width:25%");
+  });
+});
+
+describe("TransactionMetadata with an odd optional field", () => {
+  const open = (overrides: Record<string, unknown>, tags?: null) =>
+    customRender(
+      <ToastProvider>
+        <TransactionMetadata
+          transaction={{ ...mockTransaction, ...overrides } as DetailedTransaction}
+          {...(tags === null && { tags })}
+          defaultOpen
+        />
+      </ToastProvider>,
+    );
+
+  it.each(NOT_TEXTS)("leaves the Client field out for %s", (_label, client) => {
+    open({ client });
+
+    expect(screen.getByText("Created")).toBeInTheDocument();
+    expect(screen.queryByText("Client")).not.toBeInTheDocument();
+  });
+
+  it.each(NOT_TEXTS)("leaves the User Agent field out for %s", (_label, userAgent) => {
+    open({ userAgent });
+
+    expect(screen.getByText("Created")).toBeInTheDocument();
+    expect(screen.queryByText("User Agent")).not.toBeInTheDocument();
+  });
+
+  it.each(NOT_TEXTS)("leaves the Remote Address field out for %s", (_label, remoteAddress) => {
+    open({ remoteAddress });
+
+    expect(screen.getByText("Created")).toBeInTheDocument();
+    expect(screen.queryByText("Remote Address")).not.toBeInTheDocument();
+  });
+
+  it.each(NOT_NUMBERS)("shows no status code, and no arrow to one, for %s", (_label, statusCode) => {
+    open({ statusCode });
+
+    expect(screen.getByRole("img", { name: "No status code" })).toBeInTheDocument();
+    expect(screen.queryByTestId("status-arrow")).not.toBeInTheDocument();
+  });
+
+  it.each(NOT_NUMBERS)("estimates the TPDEX from the duration for %s", (_label, tpdex) => {
+    open({ tpdex });
+
+    expect(screen.getAllByRole("img", { name: /^Estimated TPDEX/ })).toHaveLength(2);
+  });
+
+  it.each(NOT_NUMBERS)("shows no TPDEX without a duration for %s", (_label, tpdex) => {
+    open({ tpdex, responseTime: null });
+
+    expect(screen.queryByText("TPDEX")).not.toBeInTheDocument();
+  });
+
+  it.each(NOT_TEXTS)("shows the duration as recorded, and no Abandoned, for a status of %s", (_label, status) => {
+    open({ status });
+
+    expect(screen.getAllByText(shown(120))).toHaveLength(2);
+    expect(screen.queryByText("Abandoned")).not.toBeInTheDocument();
+  });
+
+  it.each(NOT_TEXTS)("shows no Cache Status for %s", (_label, cacheStatus) => {
+    open({ cacheStatus, cached: undefined });
+
+    expect(screen.queryByText("Cache Status")).not.toBeInTheDocument();
+  });
+
+  it("takes null for the tags", () => {
+    open({}, null);
+
+    expect(screen.getByText("Created")).toBeInTheDocument();
+    expect(screen.queryByText("Tags")).not.toBeInTheDocument();
+  });
+
+  it("shows a client, a user agent and a remote address that have text", () => {
+    open({ client: " a ", userAgent: "b", remoteAddress: "c" });
+
+    for (const field of ["Client", "User Agent", "Remote Address"]) {
+      expect(screen.getByText(field)).toBeInTheDocument();
+    }
   });
 });

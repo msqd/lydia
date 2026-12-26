@@ -11,30 +11,34 @@ export type ContentType = MediaTypeKind;
 export type CacheStatus = "hit" | "miss" | "stale" | "bypass";
 
 /**
- * Base transaction model representing an HTTP API transaction
+ * Base transaction model representing an HTTP API transaction.
+ *
+ * Required is what a proxy knows when the request arrives. Every optional field, here and in the types that hold a
+ * transaction's data, takes `null`, read as absent; so is a blank string or a value of another type. A `body` is the
+ * exception: any JSON value is data, but for an empty string, which is no body.
  */
 export interface Transaction {
   id: string;
   url: string;
   method: string;
   /** `"Abandoned"`: the transaction never finished recording, so no end was recorded for it. */
-  status: "Successful" | "Pending" | "Failed" | "Abandoned";
+  status?: "Successful" | "Pending" | "Failed" | "Abandoned" | null;
   /** Absent or `null` when no response status was recorded. */
   statusCode?: number | null;
   timestamp: string;
   /** Milliseconds. Absent or `null` when no duration was recorded. */
   responseTime?: number | null;
-  client: string;
-  apiName?: string;
+  client?: string | null;
+  apiName?: string | null;
   /**
    * Arbitrary key/value annotations. HARP populates these from `x-harp-*` request
    * headers, so both halves carry meaning and the value must not be discarded.
    */
-  tags?: Record<string, string>;
-  userAgent?: string;
-  remoteAddress?: string;
-  cached?: boolean;
-  cacheStatus?: CacheStatus;
+  tags?: Record<string, string> | null;
+  userAgent?: string | null;
+  remoteAddress?: string | null;
+  cached?: boolean | null;
+  cacheStatus?: CacheStatus | null;
   /**
    * TPDEX performance score, 0-100. Absent while a transaction is still running,
    * since there is nothing to score yet. Never substitute a value for absence: a
@@ -42,7 +46,7 @@ export interface Transaction {
    * score is needed, derive it with `calculateTpdexScore(responseTime)`, only
    * where there is a response time and the transaction was not abandoned.
    */
-  tpdex?: number;
+  tpdex?: number | null;
 }
 
 /**
@@ -68,16 +72,16 @@ export interface HttpMessage {
    * them; an empty array marks every header as added, and anything but an array counts as absent. Values are read as
    * those of `headers` and compared as that text (`42` equals `"42"`); an unreadable one never reads as unchanged.
    */
-  baselineHeaders?: HttpHeader[];
+  baselineHeaders?: HttpHeader[] | null;
   /** The body in memory. A body kept elsewhere, or a text body, goes through `source`. */
-  body?: HttpBody;
+  body?: HttpBody | null;
   /** @deprecated Give a `mediaType`: it decides the kind of the body. Kept for 0.x. */
-  contentType?: ContentType;
+  contentType?: ContentType | null;
   /** Media type of the body, such as `application/json; charset=utf-8`; it decides how the body is shown. */
-  mediaType?: string;
+  mediaType?: string | null;
   /** A body kept by the consumer, shown when there is no in-memory `body`. */
-  source?: ContentSource;
-  size?: number;
+  source?: ContentSource | null;
+  size?: number | null;
 }
 
 /**

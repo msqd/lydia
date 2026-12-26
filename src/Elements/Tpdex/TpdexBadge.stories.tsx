@@ -29,6 +29,8 @@ dashed outline. That matters because filtering treats an unscored transaction as
 bounded range: without the marker, a user reads an \`A\`, filters for 90 and above, and watches the
 row disappear with nothing on screen explaining why.
 
+With neither a score nor a duration, the badge renders nothing.
+
 Pass \`score\` only when the score was measured. Supplying it is what tells the badge which claim
 it is making.
         `,

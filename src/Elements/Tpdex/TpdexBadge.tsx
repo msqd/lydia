@@ -1,17 +1,21 @@
+import { isValidAmount } from "@msqd/lydia/Models/Formatting";
 import { calculateTpdexScore, getTpdexRating, getTpdexTextClassName } from "@msqd/lydia/Models/Tpdex";
+import { tpdexOf } from "@msqd/lydia/Models/Transactions/fields";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface TpdexBadgeProps extends Omit<ComponentProps<"span">, "children"> {
   /**
-   * Response time in milliseconds, used to estimate a score when none was measured
+   * Response time in milliseconds, used to estimate a score when none was measured. Anything but a finite,
+   * non-negative number reads as absent.
    */
-  responseTime?: number;
+  responseTime?: number | null;
   /**
    * Measured TPDEX score (0-100). Pass this only when the score was measured: supplying it is what
-   * tells the badge it is showing a measurement rather than an estimate.
+   * tells the badge it is showing a measurement rather than an estimate. Anything but a finite number reads as
+   * absent.
    */
-  score?: number;
+  score?: number | null;
   /**
    * Whether to show the numeric score alongside the rating label
    */
@@ -26,10 +30,15 @@ export interface TpdexBadgeProps extends Omit<ComponentProps<"span">, "children"
  * The two claims must not look alike, because filtering treats an unscored transaction as matching
  * no bounded range, so a user who reads an `A` and filters for 90 and above would otherwise watch
  * the row vanish with nothing on screen explaining it.
+ *
+ * With neither a score nor a duration, it renders nothing.
  */
 export function TpdexBadge({ responseTime, score, showScore = false, className, ...props }: TpdexBadgeProps) {
-  const isEstimated = score === undefined;
-  const tpdexScore = isEstimated ? calculateTpdexScore(responseTime || 0) : score;
+  const measured = tpdexOf(score);
+  const isEstimated = measured === undefined;
+  const tpdexScore = measured ?? (isValidAmount(responseTime) ? calculateTpdexScore(responseTime) : undefined);
+  if (tpdexScore === undefined) return null;
+
   const rating = getTpdexRating(tpdexScore);
   const reading = `${rating.label}, ${tpdexScore} out of 100`;
 

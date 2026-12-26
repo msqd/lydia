@@ -1,3 +1,4 @@
+import { NOT_NUMBERS, NOT_TEXTS } from "@msqd/lydia/oddFields.test-utils";
 import { describe, expect, it } from "vitest";
 import { deriveTransactionFacets } from "./facets";
 import { filterTransactions } from "./filtering";
@@ -358,5 +359,18 @@ describe("deriveTransactionFacets, a transaction with no status code", () => {
     const failed = transaction({ statusCode: null, status: "Failed" });
 
     expect(deriveTransactionFacets([failed]).status).toEqual([{ name: "failure", label: "Failure", count: 1 }]);
+  });
+});
+
+describe("deriveTransactionFacets over odd optional fields", () => {
+  const facetsOf = (overrides: Record<string, unknown>) =>
+    deriveTransactionFacets([transaction(overrides as Partial<Transaction>)]);
+
+  it.each(NOT_NUMBERS)("offers no class nor code for a status code of %s", (_label, statusCode) => {
+    expect(facetsOf({ statusCode }).status).toEqual([]);
+  });
+
+  it.each(NOT_TEXTS)("offers no Failure for a status of %s", (_label, status) => {
+    expect(facetsOf({ status, statusCode: null }).status).toEqual([]);
   });
 });

@@ -15,7 +15,9 @@ import {
 } from "@msqd/lydia/Elements/Transactions/DurationDisplay";
 import { RequestSummary } from "@msqd/lydia/Elements/Transactions/RequestSummary";
 import { formatDateTime, formatDuration, isValidAmount } from "@msqd/lydia/Models/Formatting";
+import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
 import { effectiveCacheStatus, tagEntriesOf } from "@msqd/lydia/Models/Transactions/encoding";
+import { statusCodeOf } from "@msqd/lydia/Models/Transactions/fields";
 import type { DetailedTransaction } from "@msqd/lydia/Models/Transactions/types";
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
@@ -54,7 +56,7 @@ export interface TransactionMetadataProps extends ComponentProps<"div"> {
   /**
    * Tags to display
    */
-  tags?: Record<string, string>;
+  tags?: Record<string, string> | null;
   /**
    * Default open state for the foldable
    */
@@ -76,6 +78,10 @@ export function TransactionMetadata({
   const formattedDate = formatDateTime(transaction.timestamp);
   const reading = tpdexReading(transaction);
   const tagEntries = tagEntriesOf(tags);
+  const statusCode = statusCodeOf(transaction.statusCode);
+  const client = nonBlank(transaction.client);
+  const userAgent = nonBlank(transaction.userAgent);
+  const remoteAddress = nonBlank(transaction.remoteAddress);
 
   return (
     <div className={twMerge(contentPaddingClassName, className)} {...props}>
@@ -86,11 +92,11 @@ export function TransactionMetadata({
             <span className="contents max-sm:block max-sm:w-full max-sm:truncate">
               <RequestSummary transaction={transaction} />
             </span>
-            {transaction.statusCode != null && (
+            {statusCode !== undefined && (
               <>
                 <ArrowRightIcon data-testid="status-arrow" className="h-4 w-4 text-gray-400 mx-1 max-sm:hidden" />
                 <span className="font-normal">
-                  <ResponseStatusBadge statusCode={transaction.statusCode} />
+                  <ResponseStatusBadge statusCode={statusCode} />
                 </span>
               </>
             )}
@@ -152,28 +158,30 @@ export function TransactionMetadata({
                 </div>
               </div>
             )}
-            <div>
-              <div className="text-sm font-medium text-gray-500">Client</div>
-              <div className="mt-1 text-sm text-gray-900">{transaction.client}</div>
-            </div>
+            {client && (
+              <div>
+                <div className="text-sm font-medium text-gray-500">Client</div>
+                <div className="mt-1 text-sm text-gray-900">{client}</div>
+              </div>
+            )}
             <div>
               <div className="text-sm font-medium text-gray-500">Created</div>
               <div className="mt-1 text-sm text-gray-900">{formattedDate}</div>
             </div>
-            {transaction.userAgent && (
+            {userAgent && (
               <div>
                 <div className="text-sm font-medium text-gray-500">User Agent</div>
-                <div className="mt-1 text-sm text-gray-900 font-mono truncate" title={transaction.userAgent}>
-                  {transaction.userAgent}
+                <div className="mt-1 text-sm text-gray-900 font-mono truncate" title={userAgent}>
+                  {userAgent}
                 </div>
               </div>
             )}
           </div>
 
-          {transaction.remoteAddress && (
+          {remoteAddress && (
             <div>
               <div className="text-sm font-medium text-gray-500">Remote Address</div>
-              <div className="mt-1 text-sm text-gray-900 font-mono">{transaction.remoteAddress}</div>
+              <div className="mt-1 text-sm text-gray-900 font-mono">{remoteAddress}</div>
             </div>
           )}
 

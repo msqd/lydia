@@ -63,7 +63,8 @@ export function TransactionMessage({
             </div>
           </div>
 
-          {(message.body || message.source) && (
+          {/* Any JSON value is a body, `0` and `false` included; an empty string is none. */}
+          {((message.body != null && message.body !== "") || body.fromSource) && (
             <div>
               <div className="flex items-center justify-between mb-2">
                 <Subheading className="text-sm font-medium text-gray-900">Body</Subheading>

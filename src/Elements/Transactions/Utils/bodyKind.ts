@@ -4,19 +4,19 @@ import { bodySize } from "@msqd/lydia/Models/Http/bodySize";
 import { findHeader, type HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import { mediaTypeKind } from "@msqd/lydia/Models/Http/mediaType";
 import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
+import { readSource } from "@msqd/lydia/Models/Http/readSource";
 import type { ContentType } from "@msqd/lydia/Models/Transactions/types";
 import { useMemo } from "react";
 
 export interface BodyInput {
-  content?: HttpBody | undefined;
+  content?: HttpBody | null | undefined;
   /** @deprecated Give a `mediaType`. */
-  contentType?: ContentType | undefined;
-  /** `null` (a JSON backend's absent value) counts as absent. */
+  contentType?: ContentType | null | undefined;
   mediaType?: string | null | undefined;
-  source?: ContentSource | undefined;
+  source?: ContentSource | null | undefined;
   headers?: HttpHeader[] | undefined;
   /** Size the message states, in bytes. */
-  size?: number | undefined;
+  size?: number | null | undefined;
 }
 
 interface Resolved {
@@ -51,23 +51,24 @@ export type ResolvedBody = SourceBody | MemoryBody;
  * of a body.
  *
  * `mediaType` decides the kind, else `contentType`. A `source` body, shown when there is no in-memory
- * content, falls back on the `Content-Type` header, then on binary.
+ * content, falls back on the `Content-Type` header, then on binary. Raw data may carry anything: a field that is
+ * `null`, blank or of another type counts as absent. A `content` of any JSON value is data.
  */
 export function resolveBody({ content, contentType, mediaType, source, headers, size }: BodyInput): ResolvedBody {
-  // A raw JSON backend may send anything: a `null` content or source, a media type that is not a string or is blank
-  // counts as absent.
   const declared = nonBlank(mediaType);
-  const kind = declared === undefined ? contentType : mediaTypeKind(declared);
+  const kind = declared === undefined ? (nonBlank(contentType) as ContentType | undefined) : mediaTypeKind(declared);
   const effectiveMediaType = declared ?? nonBlank(findHeader(headers, "Content-Type"));
   const messageSize = bodySize(size, findHeader(headers, "Content-Length"));
 
-  if (source != null && (content == null || content === "")) {
+  const given = readSource(source);
+
+  if (given !== undefined && (content == null || content === "")) {
     return {
       kind: kind ?? (effectiveMediaType === undefined ? "binary" : mediaTypeKind(effectiveMediaType)),
       mediaType: effectiveMediaType,
-      size: bodySize(source.size, undefined) ?? messageSize,
+      size: bodySize(given.size, undefined) ?? messageSize,
       fromSource: true,
-      source,
+      source: given,
       text: "",
       previewed: false,
     };

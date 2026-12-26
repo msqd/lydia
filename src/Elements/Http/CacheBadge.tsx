@@ -13,9 +13,9 @@ const display: Record<CacheStatus, { label: string; color: "success" | "default"
 
 export interface CacheBadgeProps extends Omit<ComponentProps<typeof Badge>, "color"> {
   /** Cache status from the server */
-  cacheStatus?: CacheStatus;
+  cacheStatus?: CacheStatus | null;
   /** Whether the request was cached (legacy support) */
-  cached?: boolean;
+  cached?: boolean | null;
 }
 
 /**
