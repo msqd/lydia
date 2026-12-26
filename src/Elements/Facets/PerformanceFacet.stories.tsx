@@ -141,6 +141,30 @@ export const SingleRatingWithPointer: Story = {
   },
 };
 
+/**
+ * From each rating alone but the two ends, a drag to the right. A story of its own: with the one above, the drags would
+ * pass the test timeout in CI.
+ */
+export const SingleRatingDraggedRight: Story = {
+  ...InteractiveExample,
+  play: async ({ canvasElement, canvas }) => {
+    if (!(await browserInput())) return;
+    const last = tpdexScale.length - 1;
+
+    for (let mark = 1; mark < last; mark++) {
+      await reset(canvas);
+      await waitFor(() => expect(positions(canvasElement)).toStrictEqual([0, last]));
+      await drag(canvasElement, last, mark);
+      await drag(canvasElement, 0, mark);
+      await waitFor(() => expect(positions(canvasElement)).toStrictEqual([mark, mark]));
+      await drag(canvasElement, mark, last);
+      await waitFor(() => expect(positions(canvasElement)).toStrictEqual([mark, last]));
+      // The thumb the pointer moved is the one the keyboard moves next.
+      await expect(slidersOf(canvasElement).max).toHaveFocus();
+    }
+  },
+};
+
 /** Each rating alone, then both thumbs moved apart again: with the keyboard. */
 export const SingleRatingWithKeyboard: Story = {
   ...InteractiveExample,
