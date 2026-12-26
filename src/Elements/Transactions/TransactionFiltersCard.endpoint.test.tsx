@@ -37,8 +37,8 @@ function Wired({ saved, facets }: { saved: Filters; facets?: TransactionFacets }
   );
 }
 
-const box = (name: string) =>
-  screen.getByRole("checkbox", { name: new RegExp(`^${name.replace(/[?()]/g, "\\$&")}( |$)`) });
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const box = (name: string) => screen.getByRole("checkbox", { name: new RegExp(`^${literal(name)}( |$)`) });
 const kept = () => screen.getByRole("status", { name: "kept" }).textContent;
 const saved = () => screen.getByRole("status", { name: "saved" }).textContent;
 
