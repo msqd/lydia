@@ -41,6 +41,9 @@ export interface TransactionsExplorerSidebarProps extends Omit<ComponentProps<"d
    * The tree's data: how many transactions each API holds at each path. The tree sums them up the
    * levels, so a path that is a folder counts the transactions below it. A consumer backed by a
    * server returns these counts; `endpointsOf` derives them from transactions already in memory.
+   *
+   * Keep the same array between renders: a new one renders every row again. With `endpointsOf`, that is
+   * `useMemo(() => endpointsOf(transactions), [transactions])`, on a `transactions` array that is kept too.
    */
   endpoints: EndpointCount[];
   /** Currently selected node */
