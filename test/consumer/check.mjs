@@ -3,10 +3,10 @@
 /**
  * Installs the packed tarball into a fresh Vite + React 19 + Tailwind 4 app and checks what a
  * consumer gets: the declarations type-check, a lydia component renders, its classes and theme
- * land in the CSS, the install holds a single React, Headless UI and ECharts, every JS export imports under plain Node ESM
- * (the build tree's own node_modules is not reachable from the temporary directory), and the root
- * entry and every chart render under vitest + jsdom and under Node ESM (SSR), and the README examples
- * compile against the declarations with `skipLibCheck` off, under `bundler` and `nodenext` resolution.
+ * land in the CSS, Tailwind is compiled once into it, the install holds a single React, Headless UI and ECharts,
+ * every JS export imports under plain Node ESM (the build tree's own node_modules is not reachable from the
+ * temporary directory), and the root entry and every chart render under vitest + jsdom and under Node ESM
+ * (SSR), and the README examples compile against the declarations with `skipLibCheck` off, under `bundler` and `nodenext` resolution.
  * The declarations import each other by relative `.js` specifiers that resolve inside dist.
  *
  * Run from the repository root: node test/consumer/check.mjs [tarball]. Given a tarball path, it checks that
@@ -46,6 +46,15 @@ const work = mkdtempSync(join(tmpdir(), "lydia-consumer-"));
 const app = join(work, "app");
 
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: "inherit" });
+
+/** Every stylesheet of a build, lazy chunks included. */
+const readStylesheets = (assets) =>
+  readdirSync(assets)
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => readFileSync(join(assets, file), "utf-8"))
+    .join("\n");
+
+const packageManagerOf = (dir) => JSON.parse(readFileSync(join(dir, "package.json"), "utf-8")).packageManager;
 
 // The fixture depends on the packed tarball through this fixed path, so its lockfile entry never moves.
 const tarballName = "lydia.tgz";
@@ -103,6 +112,13 @@ const writeReadmeExamples = (outDir) => {
 };
 
 try {
+  const [fixtureManager, rootManager] = [fixture, root].map(packageManagerOf);
+  assert.equal(
+    fixtureManager,
+    rootManager,
+    `the fixture's packageManager (${fixtureManager}) differs from the root's (${rootManager})`,
+  );
+
   const registryVersion = process.env.LYDIA_REGISTRY_VERSION;
   const givenTarball = process.argv[2];
   assert.ok(!(registryVersion && givenTarball), "a tarball path and LYDIA_REGISTRY_VERSION exclude each other");
@@ -215,13 +231,7 @@ try {
   }
 
   const assets = join(app, "dist", "assets");
-  const css = readFileSync(
-    join(
-      assets,
-      readdirSync(assets).find((file) => file.endsWith(".css")),
-    ),
-    "utf-8",
-  );
+  const css = readStylesheets(assets);
   assert.match(css, /\.bg-success-50/, "lydia's classes are scanned from its dist, with no @source in the app");
   assert.match(css, /\.max-w-\\\[15rem\\\]/, "so are the classes in the HTML strings of a chart tooltip");
   assert.doesNotMatch(readFileSync(join(app, "src", "index.css"), "utf-8"), /@source/, "the app writes no @source");
@@ -236,13 +246,27 @@ try {
     );
   assert.match(css, /--color-success-50:/, "lydia's theme is applied");
   assert.match(css, /\.range-slider-input/, "lydia's component styles are included");
-  // Each Tailwind compile that imports the default theme and preflight emits `--font-sans:` once, and the fixture's
-  // esbuild CSS minifier keeps every copy (lightningcss would collapse identical compiles). Counting it proves the one
-  // CSS asset read here holds a single such compile. A second compile that does not import the default theme (a
-  // reference theme, a `--font-*: initial` reset, a utilities-only compile, a theme and utilities compile without
-  // preflight) or a duplicate in another asset is not caught. The `/*! tailwindcss */` banner is no marker: Vite 7
-  // sets `esbuild.legalComments: "none"` by default, which its CSS minifier applies, so it drops every `/*!` comment.
-  assert.equal(css.match(/--font-sans:/g)?.length, 1, "one Tailwind compile in the output");
+  // Tailwind is counted in a second build where nothing is optimised or minified, so no copy is merged into another.
+  // Every stylesheet of that build is read, and three rules must each be there exactly once: `--font-sans:` in a
+  // `:root, :host` block (the default theme), `tab-size: 4` (preflight) and `.flex {` (utilities, which is why the app
+  // uses `flex`). The `/*! tailwindcss` banner is no marker: `@reference` emits it too, without a second copy.
+  // Not caught: a second compile that emits none of the three (a theme-only import none of whose rules reads
+  // `--font-sans`, a utilities-only compile whose sources never use `flex`), and CSS that reaches no `.css` asset of
+  // the client build. A rule of the app's own that reads like one of the three fails the check: the fixture writes none.
+  run("pnpm", ["exec", "vite", "build", "--config", "vite.unminified.config.ts"], app);
+  const unminified = readStylesheets(join(app, "dist-unminified", "assets")).replace(/\/\*[\s\S]*?\*\//g, "");
+  const themeBlocks = unminified.match(/:root,\s*:host\s*\{[^{}]*\}/g)?.join("") ?? "";
+  const counts = Object.fromEntries(
+    [
+      ["--font-sans", themeBlocks, /--font-sans:/g],
+      ["tab-size", unminified, /(?<![\w-])tab-size:\s*4/g],
+      [".flex", unminified, /(?<=(?:^|[{};])\s*)\.flex\s*\{/g],
+    ].map(([name, source, pattern]) => [name, source.match(pattern)?.length ?? 0]),
+  );
+  assert.ok(
+    Object.values(counts).every((count) => count === 1),
+    `one Tailwind compile in the output: expected 1 of each, found ${JSON.stringify(counts)}`,
+  );
 
   const stored = readdirSync(join(app, "node_modules", ".pnpm"));
   for (const [name, pattern] of [
