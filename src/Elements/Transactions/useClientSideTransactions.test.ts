@@ -336,6 +336,8 @@ describe("useClientSideTransactions, its setters called alone and in pairs", () 
     return { state, callInEvent: () => act(() => call(hook.result.current)) };
   };
 
+  // The expected results, render counts included, are what the hook gave before `selectedPath` existed: a row that
+  // fails is a change for every consumer, not a value to update.
   // A filter change or a reset builds new filters on each call, so an effect that makes one never settles.
   const cases: [Setter[], page: number, search: string, filters: Filters, inEffect: "settles" | "loops"][] = [
     [["page2"], 2, "", {}, "settles"],
