@@ -80,6 +80,7 @@ describe("importsIn", () => {
     ["a dynamic import in JSX text", 'const a = <p>use import("x") here</p>;'],
     ["a string after a quote in a regular expression", `const r = /"/; const s = "; import('x')";`],
     ["the require of an object", 'loader.require("x");'],
+    ["a call of another function", 'load("x");'],
     ["a module declared by a script", 'declare module "x" {}'],
   ])("finds no import in %s", (_text, source) => {
     expect(importsIn(source)).toEqual([]);

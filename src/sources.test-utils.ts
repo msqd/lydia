@@ -29,8 +29,9 @@ const isImportCall = ({ expression }: ts.CallExpression) =>
 
 /**
  * The specifiers `source` imports, in source order: static, side-effect, type, re-export, dynamic, `require` and module
- * augmentation. Read from TypeScript's syntax tree: text in a comment, a string, JSX or a regular expression is none of
- * them. A computed specifier is its first text. `fileName` tells TypeScript from TSX.
+ * augmentation. Read from TypeScript's syntax tree: text in a comment, a string, JSX text or a regular expression is none
+ * of them, while an expression between braces in JSX is code. A computed specifier is read as the text it starts with,
+ * and names nothing when it does not start with text. `fileName` tells TypeScript from TSX.
  */
 export function importsIn(source: string, fileName = "source.tsx"): string[] {
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest);
