@@ -11,6 +11,7 @@ import {
   type CircuitBreakerStatusProps,
   type ClientSideTransactions,
   type ClientSideTransactionsOptions,
+  type Conforms,
   calculateTpdexScore,
   canonicalStatusToken,
   countActiveFilters,
@@ -37,6 +38,7 @@ import {
   splitRequestTarget,
   TpdexBadge,
   type TpdexBadgeProps,
+  type Transaction,
   TransactionFiltersCard,
   type TransactionFiltersCardProps,
   TransactionsDetailPage,
@@ -49,6 +51,7 @@ import {
   type TransactionsListPageProps,
   useClientSideTransactions,
 } from "./index";
+import type { Conforms as ModelsConforms } from "./Models";
 import {
   type ClientSideTransactions as OldClientSideTransactions,
   type ClientSideTransactionsOptions as OldClientSideTransactionsOptions,
@@ -112,3 +115,7 @@ oldResult satisfies ClientSideTransactions;
 /** A generated type writes `string | null`: these props take `null`, read as omitted. */
 ({ score: null, responseTime: null }) satisfies TpdexBadgeProps;
 ({ headers: [], baseline: null }) satisfies HeadersDisplayProps;
+
+/** A consumer checks its type in one line, from the root or from `Models`. */
+declare const checked: Conforms<Transaction, Transaction & { shard: number }>;
+checked satisfies ModelsConforms<Transaction, Transaction & { shard: number }>;
