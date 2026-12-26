@@ -9,6 +9,61 @@ Versions 0.1.0 to 0.4.0 were internal releases consumed from git as `lydia`, nev
 
 <!-- towncrier release notes start -->
 
+## [0.13.0] - 2026-12-26
+
+### Breaking
+
+- `NetworkMap` and `SystemPage` keep no circuit breaker state any more, and are read-only without the new `onCircuitBreakerChange(connection, status)`: the states show with no picker, and the map's scroll box is a tab stop named "Network map". `NetworkEdges` used on its own is read-only without its callback too, and no longer calls it when the state shown is picked again.
+
+  Migration: to keep the pickers, pass the callback, make the change, then pass the new `topology` (to `NetworkEdges` used on its own, the new `connections`; its callback still takes `(from, to, status)`): a picked state shows only then. An open picker also closes, reporting nothing, when that new data leaves in doubt which connection it stands for: connections with the same ends changed, or their number or order did. ([#476](https://github.com/msqd/lydia/issues/476))
+- `Transaction.statusCode` and `Transaction.responseTime` are optional and nullable, and `Transaction.status` takes a
+  fourth value, `"Abandoned"`. `ResponseStatusBadgeProps["statusCode"]` is optional and nullable too. Code that reads
+  either number off a `Transaction`, or `statusCode` off `ResponseStatusBadgeProps`, must handle `undefined` and `null`,
+  for example before calling `calculateTpdexScore(responseTime)`; an exhaustive `switch` or `Record` over `status` must
+  add `"Abandoned"`. Building transactions needs no change.
+  `TpdexBadge` used on its own still reads a missing `responseTime` as 0 ms and shows `~A++`: pass a measured `tpdex` (not
+  `null`) as `score`, and without one render no badge if the transaction is abandoned or its `responseTime` is absent, `null`,
+  negative or not a finite number.
+  A `tpdex` of `null` now reads as absent. It was graded G, and a `tpdex` filter read it as 0; its badge now estimates the
+  grade from the response time, where there is one and the transaction was not abandoned, and it matches no bounded
+  `tpdex` filter. To keep such a row under the filter, give it a measured `tpdex`. ([#478](https://github.com/msqd/lydia/issues/478))
+- `StatCardProps["value"]` is now `ReactNode`, no longer `string | number`. Code that reads it off the props as a `string` or a `number` must narrow it first, for example `typeof value === "number"`. Passing a value needs no change. ([#483](https://github.com/msqd/lydia/issues/483))
+- `NavBar`: `User.email` is optional and accepts `null`. Code that reads `email` from a `User` as a `string` no longer type-checks. Migration: handle its absence, for example `user.email ?? ""`. An `email` that is not a string is now left out of the mobile panel, where it was drawn. Without an email, or with a blank one, the panel shows the name alone. ([#484](https://github.com/msqd/lydia/issues/484))
+
+### Added
+
+- `utcDays` on `TransactionsChart`, `TransactionsHistoryView` and `HistorySection` (`history.utcDays` on `OverviewPage`) labels the `7d`, `1m` and `1y` buckets in UTC, for data whose days start at midnight UTC; a `datetime` with a time needs `Z` or an offset. Off by default. `TimeFormatter.formatTick` takes it as a fourth argument. ([#474](https://github.com/msqd/lydia/issues/474))
+- `TransactionsChart`, and so `TransactionsHistoryView`, marks a bucket of incomplete data: `OverviewTransaction` takes `partial` and `dropped` (counts by kind). A flagged bucket has a hatched column, a tooltip that says traffic is missing with the drop counts (when the kinds do not all fit, the largest, then `and N more`), and an `Incomplete data` legend that lists the flagged times to screen readers. The hatch colour is the `--color-chart-incomplete` token. ([#475](https://github.com/msqd/lydia/issues/475))
+- `TransactionsList`, `TransactionsListPage`, `AlertsPage` and `ExplorerPage` take `columnsFrom`, the list width (640, 768 or 1024 px) from which each column shows, for example `{ date: 640 }`. With it, a list narrower than 1024 px stacks each row on three lines, a fourth when a shown date does not fit, so method, path, status and duration stay readable on a phone. Such a list takes no width from its content: its parent has to give it one (`flex-1 min-w-0` in a flex row), or it collapses in a parent sized to its content, such as `w-fit` or a centred flex item. Without the prop, nothing changes. ([#477](https://github.com/msqd/lydia/issues/477))
+- An abandoned transaction shows an "Abandoned" badge in place of its duration, in the list and the detail. A missing
+  duration shows "—", and no TPDEX grade is estimated without one. A missing status code shows "—" in the list and in
+  the detail's Status field, and nothing on the top line of a closed detail, on purpose; `ResponseStatusBadge` accepts a
+  missing `statusCode`. A transaction without a `statusCode` no longer matches a search for "undef" or "null". On a phone,
+  the detail's top line wraps onto two lines, or three when the status and the duration do not fit on one, so neither is
+  cut off any more. ([#478](https://github.com/msqd/lydia/issues/478))
+- `RangeSlider` takes `allowSameValue`, off by default: its two thumbs can then meet to select a single value, and a drag from there moves the thumb on its side: the maximum one to the right, the minimum one to the left. Without it they stay one step apart. ([#479](https://github.com/msqd/lydia/issues/479))
+- `TransactionFiltersCard`, the filters sidebar, `TransactionsListFilters` and `TransactionsListPage` take `visibleFacets`, the facets to draw by filter name, and `timePrecision` and `timePresets` for the time facet, which keeps `preset`, `from` and `to` in its filter with presets or at hour precision. `DateRangeFacet` takes `precision` and `presets`. ([#480](https://github.com/msqd/lydia/issues/480))
+- `HttpMessage` takes an optional `baselineHeaders`: the headers as received by the proxy, `headers` being those it forwarded. `TransactionMessage`, and so `TransactionDetail` and the views that render it, then show the two as a diff. In the diff, a header value that is not a string is compared and shown as text, `42` being equal to `"42"`; one that has no faithful text, such as a circular object, never reads as unchanged. ([#481](https://github.com/msqd/lydia/issues/481))
+- `DetailedTransaction.ttfb` gives the time to first byte of a transaction, in milliseconds. `TransactionMetadata` shows
+  it under the duration: a bar for its share of the total time, then the value. Without a share to draw, the value shows
+  alone. ([#482](https://github.com/msqd/lydia/issues/482))
+- `SystemStorage` and the `storage` of `SystemPage` take `sampledAt`, the time each count was taken (ISO 8601, keyed like `counts`): the card shows its age beside the title, with the exact date and time on hover, and a count of 0 reads "None recorded as of …". `StatCard` takes `aside`, shown at the end of the title's line, after the icon, and its `value` accepts any node. ([#483](https://github.com/msqd/lydia/issues/483))
+- `tagEntriesOf(transaction.tags)` gives the tags as `[key, value]` entries; anything that is not an object, `null` and an array included, reads as no tags.
+
+### Changed
+
+- Lydia states its supported browsers: Chrome and Edge 111, Safari 16.4 and Firefox 128, and later, the floor of Tailwind CSS 4, which its styles already needed. Nothing to change in your application if your users are within it. Lydia ships no polyfills: for an older browser, your build has to add the missing APIs, and the styles still need these versions. ([#311](https://github.com/msqd/lydia/issues/311))
+- `DateRangeSelector` with presets or at hour precision: the presets are one joined bar on a single line, and the inputs have visible labels, one calendar icon each, and stack by the component's width.
+  `countActiveFilters` counts a time range as one filter.
+  `DateRangeSelector` shows the `from` and `to` of a custom range in the viewer's time zone, whatever `startDate` and `endDate` hold, and while the range stays valid an edit keeps the other bound's instant. Dates stored at the other precision are shown at this one. The facet's reset link shows for a stored `preset`, `from` or `to`, with or without the new props. ([#480](https://github.com/msqd/lydia/issues/480))
+
+### Fixed
+
+- `PerformanceFacet` can select any rating alone, both thumbs on it. Both thumbs are now included: the left one no longer leaves its own rating out, so thumbs on A+ and A select A+ and A. A saved filter keeps its bounds; its left thumb is drawn on the first rating they include. ([#479](https://github.com/msqd/lydia/issues/479))
+- `DateRangeSelector` no longer erases a half-typed year (hour precision) or emits a bound for it (day). ([#480](https://github.com/msqd/lydia/issues/480))
+- `TransactionDetail` and `TransactionMetadata` no longer crash on `tags: null`. A string, an array or any other value that
+  is not an object now reads as no tags in both, in the facets and in the tag filter, not as tags named after its indexes. ([#576](https://github.com/msqd/lydia/issues/576))
+
 ## [0.12.0] - 2026-12-24
 
 ### Added
@@ -476,3 +531,4 @@ First release.
 [0.10.0]: https://github.com/msqd/lydia/releases/tag/v0.10.0
 [0.11.0]: https://github.com/msqd/lydia/releases/tag/v0.11.0
 [0.12.0]: https://github.com/msqd/lydia/releases/tag/v0.12.0
+[0.13.0]: https://github.com/msqd/lydia/releases/tag/v0.13.0
