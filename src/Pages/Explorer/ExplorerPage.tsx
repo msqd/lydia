@@ -17,6 +17,10 @@ export interface ExplorerPageProps extends TransactionsListDataProps, ClientSide
   /**
    * The tree's data: how many transactions each API holds at each path. The page never counts them
    * itself; `endpointsOf` derives them from transactions already in memory.
+   *
+   * Keep the same array between renders: a new one renders every tree row again. With `endpointsOf`, that is
+   * `useMemo(() => endpointsOf(allTransactions), [allTransactions])`: the whole dataset (not this page's
+   * `transactions`), in an array that is kept too.
    */
   endpoints: EndpointCount[];
   /**
