@@ -91,8 +91,9 @@ function treeSegmentsOf(transaction: Transaction, { groupSegment }: GroupSegment
   const segments = segmentsOf(transaction);
   if (!groupSegment) return segments;
   return segments.map((segment) => {
-    const group: unknown = groupSegment(segment);
-    return typeof group === "string" && !NO_NAME.test(group) && !group.includes("/") ? group : segment;
+    // A group is a name under the rule of an API name.
+    const group = readApiName(groupSegment(segment));
+    return group !== undefined && !group.includes("/") ? group : segment;
   });
 }
 
