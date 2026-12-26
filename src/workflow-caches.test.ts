@@ -7,6 +7,9 @@ import { readWorkflow } from "./workflows.test-utils";
  * only caches: each line that writes one must be a line known to be gated, any other spelling fails. Not covered: another
  * workflow or action file; a cache input of another name, or one an action restores by itself; a name written with YAML
  * escapes, a `?` key or over several lines; a `run:` that sets `USE_CACHE` or calls the cache service.
+ *
+ * On a red test. An ungated line: gate it like the others. A sound new spelling, after reading it: add it to `known`, or
+ * for a `uses:` line widen the `action` pattern. A cache added or removed on purpose: update the count of its file.
  */
 const gate = "        if: env.USE_CACHE == 'true'";
 const input = (condition: string) => `          cache: \${{ ${condition} && 'pnpm' || '' }}`;
@@ -33,7 +36,7 @@ function caches(source: string, file: keyof typeof known) {
     const start = starts.filter((at) => at <= index).pop() ?? 0;
     const gatedStep = lines.slice(start, end).some((_, at) => is(gate, start + at));
     const action = /^ {8}uses: actions\/cache(\/(restore|save))?@[\w.]+( +#.*)?$/.test(line);
-    return [{ line: line.trim(), gated: action ? gatedStep : is(line, index) }];
+    return [{ line: `${index + 1}: ${line.trim()}`, gated: action ? gatedStep : is(line, index) }];
   });
 }
 
@@ -44,8 +47,11 @@ describe("the caches of the workflows", () => {
   ] as const)("are all gated in %s", (file, count) => {
     const found = caches(readWorkflow(file), file);
 
-    expect(found).toHaveLength(count);
-    expect(found.filter(({ gated }) => !gated)).toEqual([]);
+    // The gate first: an ungated line added changes the count too
+    const ungated = found.filter(({ gated }) => !gated);
+    expect(ungated, "ungated cache lines, see the top of this file").toEqual([]);
+    const lines = found.map(({ line }) => line).join("\n");
+    expect(found, `a cache line added or removed, see the top of this file:\n${lines}\n`).toHaveLength(count);
   });
 
   /** Steps of one job, indented as in the workflows. */
@@ -74,6 +80,8 @@ describe("the caches of the workflows", () => {
     ["a cache input", steps("with:\n  cache: pnpm")],
     ["a quoted cache input", steps(`with:\n  "Cache": 'true'`)],
     ["a cache input in a flow mapping", steps("with: { cache: pnpm }")],
+    ["a space before the colon", steps("with:\n  cache : pnpm")],
+    ["a step opened by a `-` alone", `${steps(`${gated}\nrun: make`)}      -\n        ${cache}\n`],
     ["a cache input that goes on", steps(`with:\n${input("env.USE_CACHE == 'true'").slice(8)}\n    || 'npm'`)],
     ["another value of USE_CACHE", steps("env:\n  USE_CACHE: true")],
     ["the run-tests condition in the deploy", steps(`${gated}\n${cache}`), "deploy-storybook.yml"],
