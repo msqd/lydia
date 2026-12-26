@@ -1,3 +1,4 @@
+import { NOT_NUMBERS, NOT_TEXTS } from "@msqd/lydia/oddFields.test-utils";
 import { describe, expect, it } from "vitest";
 import { effectiveCacheStatus, parseStatusSelection, statusGroupsOf, tagPairsOf } from "./encoding";
 import type { Transaction } from "./types";
@@ -79,5 +80,19 @@ describe("statusGroupsOf, a transaction with no status code", () => {
   it.each([undefined, null])("answers to no class and no code for %s", (statusCode) => {
     expect(statusGroupsOf({ ...transaction, status: "Successful", statusCode })).toEqual([]);
     expect(statusGroupsOf({ ...transaction, status: "Failed", statusCode })).toEqual(["failure"]);
+  });
+});
+
+describe("odd fields", () => {
+  it.each(NOT_TEXTS)("reads a cache status of %s as absent", (_label, cacheStatus) => {
+    const read = (cached?: boolean) =>
+      effectiveCacheStatus({ cacheStatus, cached } as Pick<Transaction, "cacheStatus" | "cached">);
+
+    expect(read(true)).toBe("hit");
+    expect(read()).toBe("unknown");
+  });
+
+  it.each(NOT_NUMBERS)("gives no class nor code for a status code of %s", (_label, statusCode) => {
+    expect(statusGroupsOf({ statusCode, status: "Failed" } as Transaction)).toEqual(["failure"]);
   });
 });

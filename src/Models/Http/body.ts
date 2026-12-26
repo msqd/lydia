@@ -14,5 +14,5 @@ export interface ContentSource {
   /** Where the body is served from. */
   url: string;
   /** Size of the body in bytes. */
-  size?: number;
+  size?: number | null;
 }

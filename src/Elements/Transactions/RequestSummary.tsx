@@ -1,5 +1,6 @@
 import { RequestMethodBadge } from "@msqd/lydia/Elements/Http";
 import { splitRequestTarget } from "@msqd/lydia/Models/Http/requestTarget";
+import { readApiName } from "@msqd/lydia/Models/Transactions/fields";
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 
 const pathClasses = "text-gray-500 font-mono text-xs ml-1";
@@ -13,6 +14,7 @@ const apiNameClasses =
  */
 export function RequestSummary({ transaction, stackable }: { transaction: Transaction; stackable?: boolean }) {
   const { path, query: queryString } = splitRequestTarget(transaction.url);
+  const apiName = readApiName(transaction.apiName);
 
   const target = (
     <>
@@ -33,9 +35,9 @@ export function RequestSummary({ transaction, stackable }: { transaction: Transa
   return (
     <span className="font-normal">
       <RequestMethodBadge method={transaction.method} />
-      {transaction.apiName && (
+      {apiName && (
         <span className={stackable ? `${apiNameClasses} @max-[1024px]/transactions:break-all` : apiNameClasses}>
-          {transaction.apiName}
+          {apiName}
         </span>
       )}
       {stackable ? (

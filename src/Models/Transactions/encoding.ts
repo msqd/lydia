@@ -1,3 +1,5 @@
+import { nonBlank } from "@msqd/lydia/Models/Http/nonBlank";
+import { statusCodeOf } from "./fields";
 import type { CacheStatus, Transaction } from "./types";
 
 /**
@@ -18,7 +20,8 @@ export const statusClassOf = (statusCode: number): string => String(Math.floor(s
  * class and no code.
  */
 export const statusGroupsOf = ({ statusCode, status }: Transaction): string[] => {
-  const tokens = statusCode == null ? [] : [statusClassOf(statusCode), String(statusCode)];
+  const code = statusCodeOf(statusCode);
+  const tokens = code === undefined ? [] : [statusClassOf(code), String(code)];
 
   if (status === "Failed") {
     tokens.push("failure");
@@ -83,14 +86,16 @@ void allCacheStatusesListed;
  * A transaction that reported nothing resolves to `unknown`, not to `miss`. "Nothing is known" and
  * "the cache was consulted and did not have it" are different facts, and only the second is a miss;
  * calling absence a miss makes a claim the transaction never made. An explicit `cached: false` is
- * a claim, and stays a miss; any non-boolean `cached` (`null`, `0`, `""`) reads as absent. A status
- * outside the four known ones is `unknown` too.
+ * a claim, and stays a miss; any non-boolean `cached` (`null`, `0`, `""`) reads as absent. A blank
+ * `cacheStatus`, or one that is not a string, is absent too; any other outside the four known ones is `unknown`.
  */
 export const effectiveCacheStatus = (
   transaction: Pick<Transaction, "cacheStatus" | "cached">,
 ): CacheStatus | "unknown" => {
-  if (transaction.cacheStatus) {
-    return (cacheStatuses as readonly string[]).includes(transaction.cacheStatus) ? transaction.cacheStatus : "unknown";
+  const reported = nonBlank(transaction.cacheStatus) as CacheStatus | undefined;
+
+  if (reported !== undefined) {
+    return cacheStatuses.includes(reported) ? reported : "unknown";
   }
 
   if (typeof transaction.cached !== "boolean") {

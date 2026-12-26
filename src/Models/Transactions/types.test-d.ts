@@ -1,4 +1,5 @@
-import type { HttpBody } from "@msqd/lydia/Models/Http/body";
+import type { ContentSource, HttpBody } from "@msqd/lydia/Models/Http/body";
+import type { OverviewTransaction } from "./Overview";
 import type { DetailedTransaction, HttpMessage, Transaction } from "./types";
 
 /**
@@ -48,6 +49,28 @@ detailed.request satisfies HttpMessage;
 
 /** A body is the captured document or text, never `any`. */
 declare const message: HttpMessage;
-message.body satisfies HttpBody | undefined;
+message.body satisfies HttpBody | null | undefined;
 // @ts-expect-error a body is not assumed to be a string
 message.body.toUpperCase();
+
+/** A generated type writes `string | null`: every optional field takes `null`, read as absent. */
+type RefusingNull<T> = {
+  [K in keyof T]-?: Record<string, never> extends Pick<T, K> ? (null extends T[K] ? never : K) : never;
+}[keyof T];
+
+declare const refusing: {
+  transaction: RefusingNull<Transaction>;
+  detailed: RefusingNull<DetailedTransaction>;
+  message: RefusingNull<HttpMessage>;
+  overview: RefusingNull<OverviewTransaction>;
+  source: RefusingNull<ContentSource>;
+};
+refusing satisfies Record<keyof typeof refusing, never>;
+
+// What a proxy knows when the request arrives is enough.
+({ id: "1", url: "/", method: "GET", timestamp: "" }) satisfies Transaction;
+({ id: "1", url: "/", method: "GET", timestamp: "", request: { headers: [] } }) satisfies DetailedTransaction;
+// @ts-expect-error a status may be absent
+transaction.status satisfies string;
+// @ts-expect-error a client may be absent
+transaction.client satisfies string;

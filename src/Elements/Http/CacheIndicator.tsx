@@ -7,9 +7,9 @@ import { twMerge } from "tailwind-merge";
 
 export interface CacheIndicatorProps extends ComponentProps<"span"> {
   /** Cache status from the server */
-  cacheStatus?: CacheStatus;
+  cacheStatus?: CacheStatus | null;
   /** Whether the request was cached (legacy support) */
-  cached?: boolean;
+  cached?: boolean | null;
   /** Size of the indicator */
   size?: "xs" | "sm" | "base" | "lg";
 }

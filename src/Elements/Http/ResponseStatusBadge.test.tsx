@@ -1,3 +1,4 @@
+import { NOT_NUMBERS } from "@msqd/lydia/oddFields.test-utils";
 import { render, screen } from "@testing-library/react";
 import * as httpStatusCodes from "http-status-codes";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -140,6 +141,14 @@ describe("ResponseStatusBadge", () => {
     expect(screen.getByRole("img", { name: "No status code" })).toHaveTextContent("—");
 
     rerender(<ResponseStatusBadge statusCode={code} showReason={false} />);
+    expect(screen.getByRole("img", { name: "No status code" })).toHaveTextContent("—");
+  });
+});
+
+describe("ResponseStatusBadge with what is no status code", () => {
+  it.each(NOT_NUMBERS)("shows a dash for %s", (_label, statusCode) => {
+    render(<ResponseStatusBadge statusCode={statusCode as number} />);
+
     expect(screen.getByRole("img", { name: "No status code" })).toHaveTextContent("—");
   });
 });

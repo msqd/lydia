@@ -2,6 +2,7 @@ import { FORMAT_CAP } from "@msqd/lydia/Components/Formatter/bodyLimits";
 import { NOT_LISTS, throwingEntry } from "@msqd/lydia/headerValues.test-utils";
 import { formatFileSize } from "@msqd/lydia/Models/Formatting";
 import type { HttpMessage } from "@msqd/lydia/Models/Transactions/types";
+import { NOT_NUMBERS, NOT_TEXTS, OBJECTS } from "@msqd/lydia/oddFields.test-utils";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TransactionMessage } from "./TransactionMessage";
@@ -502,5 +503,59 @@ describe("TransactionMessage baseline headers", () => {
     const expected = body();
     view.rerender(<TransactionMessage title="Request" message={raw} />);
     expect(body()).toBe(expected);
+  });
+});
+
+describe("TransactionMessage with an odd optional field", () => {
+  const open = (fields: Record<string, unknown>) =>
+    render(<TransactionMessage title="Response" message={{ headers: [], ...fields } as HttpMessage} defaultOpen />);
+
+  // Any object is a source: its url is checked where it becomes a link.
+  const notSources = NOT_TEXTS.filter(
+    ([, value]) => typeof value !== "object" || value === null || Array.isArray(value),
+  );
+
+  it.each(notSources)("has no Body section for a source of %s", (_label, source) => {
+    open({ source });
+
+    expect(screen.queryByText("Body")).not.toBeInTheDocument();
+  });
+
+  it.each(OBJECTS)("draws a source with no url (%s) without a link", (_label, url) => {
+    open({ source: { url } });
+
+    expect(screen.getByText("Download unavailable: unsupported link.")).toBeInTheDocument();
+  });
+
+  it.each([0, 42, false, true])("shows the body %j, which is data", (body) => {
+    open({ body });
+
+    expect(screen.getByText("Body")).toBeInTheDocument();
+    expect(screen.getByText(String(body))).toBeInTheDocument();
+  });
+
+  it.each(NOT_TEXTS)("shows a JSON body as usual for a mediaType of %s", (_label, mediaType) => {
+    open({ body: { id: 7 }, mediaType });
+
+    expect(screen.getByText(/"id"/)).toBeInTheDocument();
+  });
+
+  it.each(NOT_TEXTS)("shows a source card as usual for a contentType of %s", (_label, contentType) => {
+    open({ source: { url: "https://files.test/blob" }, contentType });
+
+    expect(screen.getByText("unknown type · size unknown")).toBeInTheDocument();
+    expect(screen.getByText("Binary content, not shown.")).toBeInTheDocument();
+  });
+
+  it.each(NOT_NUMBERS)("shows no size for a size of %s", (_label, size) => {
+    open({ source: { url: "https://files.test/blob", size }, size });
+
+    expect(screen.getByText("unknown type · size unknown")).toBeInTheDocument();
+  });
+
+  it("takes null for every optional field", () => {
+    open({ baselineHeaders: null, body: null, contentType: null, mediaType: null, source: null, size: null });
+
+    expect(screen.queryByText("Body")).not.toBeInTheDocument();
   });
 });
