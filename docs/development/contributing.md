@@ -48,15 +48,19 @@ in `pnpm test:storybook`, and query the select by role so a hidden one fails.
 
 ## Dependencies
 
-`minimumReleaseAge` in `pnpm-workspace.yaml` and `test/consumer/pnpm-workspace.yaml` makes pnpm refuse any version
-published less than 7 days ago. Dependabot's cooldown is also 7 days, but it does not hold back security updates and
-this rule does: a security fix younger than 7 days needs an exclusion, as below. With the pinned pnpm 10.34.6 it acts
-only when pnpm resolves a version (`pnpm add`, `pnpm update`, an install without a lockfile), never on an install from
-an up-to-date lockfile, frozen or not: a younger version already in a lockfile is not caught. For an urgent security fix
-only, add the exact version to `minimumReleaseAgeExclude` in both files that resolve it (for example `"pkg@1.2.3"`), and
-say why in the pull request. Each younger dependency the fix pulls in needs its own exact entry. Apart from the standing
-exception below, an exclusion is always an exact `name@version`, never a bare name or a pattern. Remove the entry once
-the version is older than 7 days.
+`minimumReleaseAge` in `pnpm-workspace.yaml` and `test/consumer/pnpm-workspace.yaml` makes pnpm refuse to resolve any
+version published less than 7 days ago. With the pinned pnpm 10.34.6 it acts only when pnpm resolves a version
+(`pnpm add`, `pnpm update`, an install without a lockfile), never on an install from an up-to-date lockfile, frozen or
+not: a frozen install accepts a younger version already in the lockfile.
+
+A Dependabot security pull request ignores both `minimumReleaseAge` and Dependabot's cooldown (also 7 days): Dependabot
+runs pnpm with `--config.minimum-release-age=0`, and applies the cooldown to version updates only. Such a pull request
+can bring a version younger than 7 days, which the frozen install accepts without an exclusion.
+
+For an urgent security fix that you resolve yourself, add the exact version to `minimumReleaseAgeExclude` in both files
+that resolve it (for example `"pkg@1.2.3"`), and say why in the pull request. Each younger dependency the fix pulls in
+needs its own exact entry. Apart from the standing exception below, an exclusion is always an exact `name@version`,
+never a bare name or a pattern. Remove the entry once the version is older than 7 days.
 
 The one standing exception is `@msqd/lydia` in `test/consumer/pnpm-workspace.yaml`: it is our own package, and the
 post-publish registry check installs it right after release.
