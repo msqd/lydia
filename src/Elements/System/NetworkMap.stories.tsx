@@ -62,9 +62,18 @@ const nothingOverlaps: Story["play"] = async ({ canvasElement, args }) => {
   }
 };
 
+/**
+ * A frame the three columns fit in, whatever the width of the window. Not on the docs page, which plays no story: there
+ * the map keeps the width of its preview and scrolls in its own box.
+ */
+const roomForTheMap: NonNullable<Story["decorators"]> = [
+  (Story, { viewMode }) => (viewMode === "docs" ? Story() : <div style={{ width: 1200 }}>{Story()}</div>),
+];
+
 /** Where the map has room for its three columns, nothing scrolls and no scrollbar shows. */
 export const Default: Story = {
   args: {},
+  decorators: roomForTheMap,
   play: async ({ canvasElement }) => {
     const box = scrollBox(canvasElement);
     await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
@@ -150,6 +159,8 @@ export const RefusedChange: Story = {
   play: async ({ canvasElement, args }) => {
     const trigger = within(canvasElement).getAllByRole("button", { name: /Circuit breaker state/ })[0] as HTMLElement;
     const shown = trigger.textContent;
+    // In a narrow window the picker starts out of view, where its list stays hidden.
+    trigger.scrollIntoView({ block: "center", inline: "center" });
     await userEvent.click(trigger);
     await userEvent.click(await screen.findByRole("option", { name: "Open" }));
 
