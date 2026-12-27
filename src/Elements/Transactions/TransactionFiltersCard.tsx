@@ -27,6 +27,9 @@ export interface TransactionFiltersCardProps
   /**
    * Values each facet can offer, with their counts. Only the consumer knows what exists in the
    * whole result set, so a facet with no entry here offers nothing rather than something invented.
+   *
+   * A facet shows 15 of its options at first, and its "Show more" button adds up to 15 at each click. In a list
+   * of more than 15, the ticked options come first, all of them, and do not count among the 15.
    */
   facets?: TransactionFacets;
 
