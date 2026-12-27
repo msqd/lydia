@@ -11,7 +11,8 @@ import { compile } from "./compile.test-utils";
 const guide = readFileSync(resolve(__dirname, "..", "docs", "integration.md"), "utf-8");
 const example = readFileSync(resolve(__dirname, "integration-guide.test-d.ts"), "utf-8");
 
-describe("the consumer guide", () => {
+// Each compile takes seconds under coverage.
+describe("the consumer guide", { timeout: 30_000 }, () => {
   it("quotes the compiled example word for word", () => {
     expect(guide.match(/^```ts\n(\/\/ toTransaction\.ts\n[\s\S]*?)^```$/m)?.[1]).toBe(example);
   });

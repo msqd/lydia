@@ -6,7 +6,8 @@ import { compile } from "../../compile.test-utils";
 const imports = 'import type { Conforms, Transaction } from "@msqd/lydia/Models";\n';
 const minimal = "{ id: string; url: string; timestamp: string; httpRequestMethod: string }";
 
-describe("Conforms", () => {
+// Each compile takes seconds under coverage.
+describe("Conforms", { timeout: 30_000 }, () => {
   it("refuses an optional field typed `| undefined` under `exactOptionalPropertyTypes`", () => {
     const source = `${imports}export type Checked = Conforms<
       Transaction,
