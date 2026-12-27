@@ -19,7 +19,7 @@ describe("bodySize", () => {
     expect(bodySize(size, "5")).toBe(5);
   });
 
-  it.each([undefined, null, "", "  ", "abc", "-1", "1.5", "1e3", "0x10", 42, "99999999999999999999"])(
+  it.each([undefined, null, "", "  ", "\u00a0\u3000", "abc", "-1", "1.5", "1e3", "0x10", 42, "99999999999999999999"])(
     "ignores the Content-Length %j",
     (contentLength) => {
       expect(bodySize(undefined, contentLength)).toBeUndefined();

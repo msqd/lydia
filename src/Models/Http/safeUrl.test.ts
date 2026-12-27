@@ -62,6 +62,10 @@ describe("safeUrl", () => {
     ["\u0001 "],
     [" \u001f"],
     ["\u0000\u0001\u001f "],
+    ["\u00a0"],
+    ["\u00a0\u3000"],
+    ["\u2028\ufeff"],
+    [" \u1680\u0001"],
   ])("refuses %j", (url) => {
     expect(safeUrl(url)).toBeUndefined();
   });
@@ -77,5 +81,6 @@ describe("safeUrl", () => {
 
   it("keeps a URL that has content next to a control character", () => {
     expect(safeUrl("\u0001a.pdf")).toBe("\u0001a.pdf");
+    expect(safeUrl("\u00a0a.pdf\u3000")).toBe("\u00a0a.pdf\u3000");
   });
 });

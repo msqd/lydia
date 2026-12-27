@@ -33,7 +33,7 @@ export const HOSTILE_URLS = [
   "file:///etc/passwd",
 ];
 
-/** Strings that are no name: empty, or only whitespace and C0 controls. */
+/** Blank strings, which are no name nor any other text: empty, or only whitespace and C0 controls. */
 export const BLANK_NAMES = [
   "",
   "  ",
@@ -44,4 +44,10 @@ export const BLANK_NAMES = [
   "\u0001\u00a0",
   " \u001f ",
   "\t\u0000\n",
+  "\r\n",
+  "\u1680",
+  "\u2028",
+  "\u3000",
+  "\ufeff",
+  " \u00a0\u1680\u2028\u3000\ufeff\u0000\r\n",
 ];

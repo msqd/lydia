@@ -7,7 +7,8 @@ const SAFE_PROTOCOLS = new Set(["http:", "https:", "blob:"]);
  *
  * Only `http`, `https`, `blob` and relative URLs pass: a `javascript:` or `data:` URL in a link would run
  * or render attacker-chosen content. The check parses like a browser does, so `java\tscript:` is refused too.
- * A URL that is empty once its leading and trailing C0 controls and spaces are removed is refused: as an `href` it would link the current page.
+ * A blank URL, as `nonBlank` reads it, is refused: made of C0 controls and spaces alone, as an `href` it would link the
+ * current page.
  *
  * "Relative" includes protocol-relative URLs, which point to any host, not only to the same origin. The rule:
  * once the leading and trailing C0 controls and spaces and every tab and newline are removed, a URL whose
@@ -15,7 +16,7 @@ const SAFE_PROTOCOLS = new Set(["http:", "https:", "blob:"]);
  * pages. `//host/path`, `\\host/path`, `/\host/path`, `\/host/path` and `/<TAB>/host/path` all do.
  */
 export function safeUrl(url: string): string | undefined {
-  // The URL parser strips C0 controls and spaces around a URL. Raw data may carry a non-string URL: refused like an unsafe one.
+  // Raw data may carry a non-string URL: refused like an unsafe one.
   if (nonBlank(url) === undefined) return undefined;
   try {
     return SAFE_PROTOCOLS.has(new URL(url, "https://relative.invalid").protocol) ? url : undefined;

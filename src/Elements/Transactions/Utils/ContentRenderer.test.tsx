@@ -141,14 +141,17 @@ describe("ContentRenderer", () => {
       expect(screen.queryByText(/^Size:/)).not.toBeInTheDocument();
     });
 
-    it.each([null, "", "  "])("names the file after its media type when Content-Disposition is %j", (value) => {
-      const headers = [
-        { name: "Content-Disposition", value },
-        header("Content-Type", "application/pdf"),
-      ] as unknown as HttpHeader[];
-      customRender(<ContentRenderer content="[Binary data]" contentType="binary" headers={headers} />);
-      expect(screen.getByText("Filename: file.pdf")).toBeInTheDocument();
-    });
+    it.each([null, "", "  ", "\u00a0\u3000"])(
+      "names the file after its media type when Content-Disposition is %j",
+      (value) => {
+        const headers = [
+          { name: "Content-Disposition", value },
+          header("Content-Type", "application/pdf"),
+        ] as unknown as HttpHeader[];
+        customRender(<ContentRenderer content="[Binary data]" contentType="binary" headers={headers} />);
+        expect(screen.getByText("Filename: file.pdf")).toBeInTheDocument();
+      },
+    );
 
     it("decodes an extended filename", () => {
       customRender(
