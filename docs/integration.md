@@ -163,6 +163,151 @@ Tokens you will want:
 
 The full list is in `src/theme.css`.
 
+## 6. Give Lydia your data
+
+Lydia displays what you pass in, under its own field names. Your backend keeps its names: a function of yours maps
+them, and your type check verifies the result. All the types below come from `@msqd/lydia/Models`.
+
+### Which type
+
+| You have | Type | Where it goes |
+| --- | --- | --- |
+| A list of requests | `Transaction[]` | `transactions` of `TransactionsListPage`, `ExplorerPage` and `AlertsPage` |
+| One request with its headers and bodies | `DetailedTransaction` | `transaction` of `TransactionsDetailPage`, `selectedTransaction` of `ExplorerPage` |
+| Counts per time bucket | `OverviewTransaction[]` | `data` of `TransactionsChart`, `history.transactions.transactions` of `OverviewPage` |
+
+`request` and `response` of a `DetailedTransaction` are each an `HttpMessage`, whose `headers` are `HttpHeader[]`.
+
+### Map and check
+
+Here the API says `method`, `state`, `status_code` and `duration_ms`:
+
+```ts
+// toTransaction.ts
+import type { Conforms, Transaction } from "@msqd/lydia/Models";
+
+/** A transaction as your API sends it. */
+export interface ApiTransaction {
+  id: string;
+  url: string;
+  timestamp: string;
+  method: string;
+  state: "ok" | "error" | "running";
+  status_code: number | null;
+  duration_ms: number | null;
+}
+
+const statuses = { ok: "Successful", error: "Failed", running: "Pending" } as const satisfies Record<
+  ApiTransaction["state"],
+  Transaction["status"]
+>;
+
+export const toTransaction = ({ method, state, status_code, duration_ms, ...rest }: ApiTransaction) => ({
+  ...rest, // id, url and timestamp, which have the same name on both sides
+  httpRequestMethod: method,
+  status: statuses[state],
+  httpResponseStatusCode: status_code,
+  responseTime: duration_ms,
+});
+
+/** The fields of `Transaction` that your API has nothing for. */
+type Absent =
+  | "apiName"
+  | "cached"
+  | "cacheStatus"
+  | "client"
+  | "networkPeerAddress"
+  | "tags"
+  | "tpdex"
+  | "userAgentOriginal";
+
+export type Checked = Conforms<Transaction, ReturnType<typeof toTransaction>, Absent>;
+```
+
+- Destructure each field you rename and spread the rest: fields of your own stay, and Lydia ignores them.
+- Map your values too: `status` takes `"Successful"`, `"Pending"`, `"Failed"` or `"Abandoned"`. A state added to
+  `ApiTransaction` fails to compile on `statuses`. If your API types it as a plain `string`, declare
+  `statuses: Record<string, Transaction["status"]>`: an unknown value then reads as absent.
+- Convert to Lydia's units: `responseTime` and `ttfb` are in milliseconds, `tpdex` goes from 0 to 100.
+- Remove credentials from `url` and from headers before you pass them in (see [Redaction](#redaction)).
+- Leave the return type of the mapper to be inferred.
+
+The last line is the check. `Conforms<Base, Yours, Absent>` fails when a field of `Yours` has the wrong type, and when a
+field of `Base` is neither in `Yours` nor listed in `Absent`. When it compiles, `Checked` is your type. Export it: under
+`noUnusedLocals`, an alias that nothing reads fails with `TS6196`. Then pass `data.map(toTransaction)` to the page.
+
+### When it fails
+
+With `statusCode: status_code` in place of `httpResponseStatusCode: status_code`, the compiler reports this on the
+`Checked` line (your type, printed in full, is cut to `{ … }` here):
+
+```text
+error TS2344: Type '{ … }' does not satisfy the constraint 'Transaction & Record<"httpResponseStatusCode", unknown>'.
+  Property 'httpResponseStatusCode' is missing in type '{ … }' but required in type 'Record<"httpResponseStatusCode", unknown>'.
+```
+
+The message names the field Lydia expects, not the one of yours that holds its value: look for that value under another
+name in your mapper or in your API type. With several fields missing, it reads `is missing the following properties` and
+may end with a count, such as `and 7 more`.
+
+- Your API has the value: map it to the name in the message.
+- It has no such value: add the name to `Absent`. A required field (`id`, `url`, `httpRequestMethod`, `timestamp`,
+  and `request` of a detail) has to be given, listed or not.
+- The message says `Types of property 'responseTime' are incompatible`: convert the value in the mapper.
+
+A later Lydia release that adds an optional field fails this line until you give the field or list it.
+
+### What the check does not see
+
+The likeliest first:
+
+- **A declared return type.** A mapper annotated `: Transaction` or cast with `as Transaction`, or a type that
+  `extends Transaction`, has every field as far as the compiler knows: a missing optional one is never reported.
+  `satisfies Transaction` keeps the inferred type, so the check still works.
+- **A wrong value of the right type.** Seconds in `responseTime` are a number too.
+- **Fields of nested objects.** One line checks one type: a `DetailedTransaction` line does not look for a missing
+  optional field in `request` or `response`, though a wrong type there still fails. Give your message mapper its own
+  line, with `HttpMessage`. An `OverviewTransaction` needs one too.
+- **`any`.** A value typed `any` passes, whether it is one field or the whole type.
+- **An index signature.** With `[key: string]: unknown` on your type, a missing or misnamed optional field passes,
+  listed or not.
+- **A `.d.ts` file.** With `skipLibCheck`, a wrong line there reports nothing: keep the check in a `.ts` file.
+
+### Refused although your data is fine
+
+The check also refuses these:
+
+- A `readonly` array as `headers`, `baselineHeaders` or `body`.
+- `tags` or `body` typed with an `interface`: use a `type` alias.
+- A `body` typed `unknown`: cast it in the mapper, `body: api.body as HttpMessage["body"]`.
+- A field present in only some members of a union: it counts as missing.
+- Under `exactOptionalPropertyTypes`, `client?: string | undefined`, and any optional field typed that way: map
+  `undefined` to `null`.
+
+### Coming from 0.13
+
+Four fields of `Transaction`, and so of `DetailedTransaction`, have a new name. The old ones are no longer read.
+
+| Before | After |
+| --- | --- |
+| `method` | `httpRequestMethod` |
+| `statusCode` | `httpResponseStatusCode` |
+| `userAgent` | `userAgentOriginal` |
+| `remoteAddress` | `networkPeerAddress` |
+
+The compiler can miss an optional field left under its old name, when it comes from a spread for instance: the
+`Conforms` line reports it, unless you list the new name in `Absent`.
+
+These fields can now be absent, so code of yours that reads them has to handle it:
+
+- `status` and `client` of a transaction: `undefined` or `null`.
+- `response` of a `DetailedTransaction`: `undefined` or `null`.
+- Every optional field of `Transaction`, `DetailedTransaction`, `HttpMessage` and `OverviewTransaction`, and the `size`
+  of a content source, now also accepts `null`.
+- `failureRate` of a circuit breaker, on the System page: `undefined` or `null`.
+
+The other breaking changes are in the `### Breaking` section of [CHANGELOG.md](../CHANGELOG.md).
+
 ## Develop against a local Lydia
 
 To work on an application and Lydia together, keep the npm version in the application's `package.json` and

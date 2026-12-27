@@ -101,6 +101,8 @@ export type UnknownName = Conforms<Transaction, Minimal, Optional | "statsCode">
 // Listing a required field does not excuse it.
 // @ts-expect-error `id` is required, listed or not
 export type RequiredListed = Conforms<Transaction, Omit<Minimal, "id">, Optional | "id">;
+// @ts-expect-error `request` is required on a detail, listed or not
+export type RequestListed = Conforms<DetailedTransaction, Minimal, Optional | "request" | "response" | "ttfb">;
 // Listed and there, the entry changes nothing: the type of `Absent` is `keyof Base`.
 export type RequiredListedAndGiven = Conforms<Transaction, Minimal, Optional | "id">;
 
@@ -162,3 +164,62 @@ export type IndexSignatureOldName = Conforms<Transaction, Minimal & { statusCode
 export type IndexSignatureWithoutId = Conforms<Transaction, Omit<Minimal, "id"> & Open>;
 // @ts-expect-error `client` is a string
 export type IndexSignatureWrongType = Conforms<Transaction, Minimal & { client: number } & Open>;
+
+// Limit: with a declared type, every field of it counts as given.
+declare const misnamed: Minimal & { statusCode: number };
+export const annotated = (): Transaction => ({ ...misnamed });
+export const cast = () => ({ ...misnamed }) as Transaction;
+export interface Extended extends Transaction {
+  shard: number;
+}
+export type Annotated = Conforms<Transaction, ReturnType<typeof annotated>>;
+export type Cast = Conforms<Transaction, ReturnType<typeof cast>>;
+export type FromExtended = Conforms<Transaction, Extended>;
+// `satisfies` keeps the inferred type. The spread alone lets the old name through.
+export const satisfied = () => ({ ...misnamed }) satisfies Transaction;
+// @ts-expect-error the optional fields are neither there nor listed
+export type Satisfied = Conforms<Transaction, ReturnType<typeof satisfied>>;
+
+// Limit: a field typed `any` passes.
+export type AnyField = Conforms<Transaction, Minimal & { client: any }, Exclude<Optional, "client">>;
+
+// The type of a nested field is checked.
+// @ts-expect-error a header value is a string
+export type WrongInside = Conforms<DetailedTransaction, Minimal & { request: { headers: [{ value: 1 }] } }, Optional>;
+
+// A plain `string` of the backend is mapped through a `Record` of them.
+export const fromString = (state: string) => {
+  const statuses: Record<string, Transaction["status"]> = { ok: "Successful" };
+  return { ...misnamed, status: statuses[state] };
+};
+export type FromString = Conforms<Transaction, ReturnType<typeof fromString>, Exclude<Optional, "status">>;
+
+// Refused: `readonly` arrays.
+type NoBaseline = Exclude<Rest, "baselineHeaders">;
+type NoBody = Exclude<Rest, "body">;
+// @ts-expect-error `baselineHeaders` is a mutable array
+export type ReadonlyBaseline = Conforms<HttpMessage, Headers & { baselineHeaders: readonly HttpHeader[] }, NoBaseline>;
+// @ts-expect-error `body` takes a mutable array
+export type ReadonlyBody = Conforms<HttpMessage, Headers & { body: readonly unknown[] }, NoBody>;
+
+// Refused: `tags` or `body` typed with an interface, which a type alias is not.
+interface Env {
+  env: string;
+}
+type EnvAlias = { env: string };
+export type AliasTags = Conforms<Transaction, Minimal & { tags: EnvAlias }, Exclude<Optional, "tags">>;
+// @ts-expect-error an interface has no index signature
+export type InterfaceTags = Conforms<Transaction, Minimal & { tags: Env }, Exclude<Optional, "tags">>;
+export type AliasBody = Conforms<HttpMessage, Headers & { body: EnvAlias }, NoBody>;
+// @ts-expect-error an interface has no index signature
+export type InterfaceBody = Conforms<HttpMessage, Headers & { body: Env }, NoBody>;
+
+// Refused: an `unknown` body, until it is cast.
+// @ts-expect-error `unknown` is not a body
+export type UnknownBody = Conforms<HttpMessage, Headers & { body: unknown }, NoBody>;
+export type CastBody = Conforms<HttpMessage, Headers & { body: HttpMessage["body"] }, NoBody>;
+
+// Under `noUnusedLocals`, the alias has to be exported even when the type conforms.
+// @ts-expect-error declared but never used
+// biome-ignore lint/correctness/noUnusedVariables: the unread alias is the case
+type Unread = Conforms<Transaction, Minimal, Optional>;
