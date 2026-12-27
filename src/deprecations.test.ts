@@ -47,8 +47,9 @@ const host: ts.LanguageServiceHost = {
 /** One for every case: building one costs more than checking a probe with it. */
 const service = ts.createLanguageService(host);
 
-// The first check reads the whole program, which takes longer than a test's default timeout on a loaded machine.
+// Reading the library, here through its root barrel, can take longer than a test's default timeout on a loaded machine.
 beforeAll(() => {
+  probed = { source: 'import "@msqd/lydia";', version: probed.version + 1 };
   service.getSemanticDiagnostics(probe);
 }, 60_000);
 
