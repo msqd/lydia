@@ -163,6 +163,149 @@ Tokens you will want:
 
 The full list is in `src/theme.css`.
 
+## 6. Give Lydia your data
+
+Lydia reads your data under its own field names: a function of yours maps your backend's, and your type check
+verifies the result. All the types below come from `@msqd/lydia/Models`.
+
+### Which type
+
+| You have | Type | Where it goes |
+| --- | --- | --- |
+| A list of requests | `Transaction[]` | `transactions` of `TransactionsListPage`, `ExplorerPage` and `AlertsPage` |
+| One request with its headers and bodies | `DetailedTransaction` | `transaction` of `TransactionsDetailPage`, `selectedTransaction` of `ExplorerPage` |
+| Counts per time bucket | `OverviewTransaction[]` | `data` of `TransactionsChart`, `history.transactions.transactions` of `OverviewPage` |
+
+`request` and `response` of a `DetailedTransaction` are each an `HttpMessage`, whose `headers` are `HttpHeader[]`.
+
+### Map and check
+
+Here the API says `method`, `state`, `status_code` and `duration_ms`:
+
+```ts
+// toTransaction.ts
+import type { Conforms, Transaction } from "@msqd/lydia/Models";
+
+/** A transaction as your API sends it. */
+export interface ApiTransaction {
+  id: string;
+  url: string;
+  timestamp: string;
+  method: string;
+  state: "ok" | "error" | "running";
+  status_code: number | null;
+  duration_ms: number | null;
+}
+
+const statuses = { ok: "Successful", error: "Failed", running: "Pending" } as const satisfies Record<
+  ApiTransaction["state"],
+  Transaction["status"]
+>;
+
+export const toTransaction = ({ method, state, status_code, duration_ms, ...rest }: ApiTransaction) => ({
+  ...rest, // id, url and timestamp, which have the same name on both sides
+  httpRequestMethod: method,
+  status: statuses[state],
+  httpResponseStatusCode: status_code,
+  responseTime: duration_ms,
+});
+
+/** The fields of `Transaction` that your API has nothing for. */
+type Absent =
+  | "apiName"
+  | "cached"
+  | "cacheStatus"
+  | "client"
+  | "networkPeerAddress"
+  | "tags"
+  | "tpdex"
+  | "userAgentOriginal";
+
+export type Checked = Conforms<Transaction, ReturnType<typeof toTransaction>, Absent>;
+```
+
+- Destructure what you rename and spread the rest. Lydia ignores your own fields, unless one shares a Lydia name: your
+  API's `client` or `tags` is shown as Lydia's.
+- Map your values too: `status` takes `"Successful"`, `"Pending"`, `"Failed"` or `"Abandoned"`. A state added to
+  `ApiTransaction` fails on `statuses`. For a plain `string`, declare `statuses: Record<string, Transaction["status"]>`:
+  an unknown value then reads as absent.
+- Remove credentials from `url`, headers and bodies before you pass them in (see [Redaction](#redaction)).
+
+The last line is the check: it fails on a field of the wrong type, and on a field of `Transaction` that is neither in
+your type nor listed in `Absent`. When it compiles, `Checked` is your type. Export it: under `noUnusedLocals`, an unread
+alias fails (`TS6196`). Each type you map has its own line, `OverviewTransaction` included. Then pass
+`data.map(toTransaction)` to the page.
+
+### When it fails
+
+With `statusCode: status_code` in place of `httpResponseStatusCode: status_code`, the compiler reports this on the
+`Checked` line (your type, printed in full, is cut to `{ … }` here):
+
+```text
+error TS2344: Type '{ … }' does not satisfy the constraint 'Transaction & Record<"httpResponseStatusCode", unknown>'.
+  Property 'httpResponseStatusCode' is missing in type '{ … }' but required in type 'Record<"httpResponseStatusCode", unknown>'.
+```
+
+It names Lydia's field, not yours: look for the value under another name. With several fields missing, it reads
+`is missing the following properties` and may end with a count, such as `and 4 more`.
+
+- Your API has the value: map it to the name in the message.
+- It has no such value: add the name to `Absent`. A required field has to be given, listed or not: `id`, `url`,
+  `httpRequestMethod` and `timestamp`; `request` of a detail; `headers` of a message; `datetime`, `count`, `errors` and
+  `cached` of a bucket.
+- The message says `Types of property 'status' are incompatible`: convert the value in the mapper, or, if it is already
+  right, see [below](#refused-although-your-data-is-fine).
+
+An optional field added by a later release fails this line until you give or list it.
+
+### What the check does not see
+
+- **A declared return type.** Leave it inferred: with `: Transaction`, `as Transaction` or `extends Transaction`, a
+  missing optional field is never reported.
+- **A wrong unit.** `responseTime` and `ttfb` are in milliseconds, `tpdex` goes from 0 to 100: seconds are a number
+  too.
+- **Fields of nested objects.** A `DetailedTransaction` line reports a wrong type in `request` or `response`, not a
+  missing optional field: check your message mapper with `HttpMessage` too.
+- **`any`.** A field or a whole type of `any` passes.
+- **An index signature.** With `[key: string]: unknown` on your type, a missing or misnamed optional field passes,
+  listed or not.
+- **A `.d.ts` file.** With `skipLibCheck`, a wrong line there reports nothing: keep the check in a `.ts` file.
+
+### Refused although your data is fine
+
+- The likeliest: a literal widened to `string`, as in `status: ok ? "Successful" : "Failed"`, `status: "Successful"`
+  or a table without `as const` (`Type 'string' is not assignable to type …`). Write `as const` after the table or each
+  literal (`"Failed" as const`), or `({ … }) satisfies Transaction` around the returned object, with the type the
+  `Conforms` line checks in place of `Transaction`. `satisfies` does not reach a table declared elsewhere, and refuses a
+  field of your own written in that object (`TS2353`), not one from a spread.
+- A `readonly` array as `headers`, `baselineHeaders` or `body`.
+- `tags` or `body` typed with an `interface`: use a `type` alias.
+- A `body` typed `unknown`: cast it in the mapper, `body: api.body as HttpMessage["body"]`.
+- A field present in only some members of a union: it counts as missing.
+- Under `exactOptionalPropertyTypes`, `client?: string | undefined`, and any optional field typed that way: map
+  `undefined` to `null`.
+
+### Coming from 0.13
+
+Four fields of `Transaction`, and so of `DetailedTransaction`, have a new name. The old ones are no longer read.
+
+| Before | After |
+| --- | --- |
+| `method` | `httpRequestMethod` |
+| `statusCode` | `httpResponseStatusCode` |
+| `userAgent` | `userAgentOriginal` |
+| `remoteAddress` | `networkPeerAddress` |
+
+An optional field that a spread leaves under its old name is reported by the `Conforms` line only, and not if the new
+name is in `Absent`, the return type is declared or your type has an index signature.
+
+Code of yours has to handle `undefined` and `null` on `status` and `client` of a transaction, `response`
+of a detail and, on the System page, `failureRate` of a circuit breaker. Code that reads the other optional fields of
+`Transaction`, `DetailedTransaction`, `HttpMessage` and `OverviewTransaction`, or the `size` of a content source, has
+to handle `null` as well as `undefined`.
+
+The other breaking changes are in the `### Breaking` section of [CHANGELOG.md](../CHANGELOG.md).
+
 ## Develop against a local Lydia
 
 To work on an application and Lydia together, keep the npm version in the application's `package.json` and
@@ -348,7 +491,7 @@ Add the origin of your `source.url` images to `img-src` (`img-src 'self' data: h
 
 ### Redaction
 
-Lydia shows headers and copies `httpRequestMethod + url` as captured. `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values appear in clear in the headers display, and query-string tokens in the URL appear in the detail and in the clipboard. There is no redaction prop yet: mask these values in the data you pass in.
+Lydia shows headers and bodies and copies `httpRequestMethod + url` as captured. Credentials appear in clear: the `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values in the headers display, query-string tokens of the URL in the detail and the clipboard, and tokens in a `body`. There is no redaction prop yet: mask these values in the data you pass in.
 
 `baselineHeaders` holds the headers as received by the proxy. It can hold credentials that the proxy strips before forwarding, and they show in clear: mask them there too.
 
@@ -374,7 +517,9 @@ Report a vulnerability through [SECURITY.md](../SECURITY.md).
 | Type or runtime break after `pnpm up` | A release with breaking changes. | Read the `### Breaking` sections of [CHANGELOG.md](../CHANGELOG.md) between your version and the new one before upgrading. |
 | Image or PDF body preview stays blank, or Lato does not load, with a CSP violation in the console | The Content-Security-Policy blocks `data:` in `img-src`, `frame-src` or (`@msqd/lydia/styles` only) `font-src`. | Add `img-src data:` (and the origin of your `source.url` images, and `blob:` for `blob:` URLs), `frame-src data:` and, for `styles`, `font-src data:`, see [Security](#security). |
 | A test that renders a chart passes, but vitest exits 1 with `TypeError: Cannot set properties of null (setting 'dpr')` | jsdom has no canvas: zrender paints on the next frame, after the test, on a null context. | Add the `vitest.setup.ts` of [Vitest](#vitest) to `test.setupFiles`. |
-| Server-side rendering (`renderToString`) of a page with charts: no error, but the server output carries none of the theme's colours | Charts render on the server. Theme colours are CSS variables, read from the computed style of the document, which only the browser has. | Nothing to fix: the colours resolve on the client, so the chart takes the theme's colours there. Do not rely on them in server output. |
+| Server-side rendering (`renderToString`) of a page with charts: no error, but the server output carries none of the theme's colours | Charts render on the server, those of `HistorySection` with `eagerCharts` only. Theme colours are CSS variables, read from the computed style of the document, which only the browser has. | Nothing to fix: the colours resolve on the client, so the chart takes the theme's colours there. Do not rely on them in server output. |
+| A printed or captured `OverviewPage` or `HistorySection` has blank plots | A history chart mounts only once within one screen of the visible part: one that never did has no plot. | Set `eagerCharts` for a page that is printed or captured whole. |
+| In a container that scrolls by itself, a history chart of `OverviewPage` or `HistorySection` mounts only as it becomes visible | The one screen of margin needs `scrollMargin`, missing before Chrome and Edge 120, Firefox 141 and Safari 26: there it reaches the page's own scrolling only, not such a container, an iframe included. In an iframe of another origin, this margin can be smaller or missing, whatever the browser. | Nothing is left blank. Set `eagerCharts` to mount every chart at once. |
 | Changes in the linked clone do not show | `dist` is stale. | `pnpm build` in the clone, then restart the dev server. |
 
 ## Upgrading

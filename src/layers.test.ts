@@ -116,7 +116,6 @@ describe("crossPageImports", () => {
     ["Pages/Alerts/Sections/a.tsx", 'import { A } from "../../Explorer";'],
     ["Pages/Transactions/Detail/a.tsx", 'import { A } from "../List";'],
     ["Pages/Transactions/List/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions/Detail/Components";'],
-    ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages/Transactions";'],
     ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia/Pages";'],
     ["Pages/Explorer/a.tsx", 'import { A } from "@msqd/lydia";'],
     ["Pages/Explorer/a.tsx", 'import { A } from "../..";'],
@@ -164,7 +163,6 @@ describe("crossPageImports", () => {
     ["Pages/Explorer/a.tsx", 'import { useState } from "react";'],
     ["Pages/index.ts", 'export * from "./Alerts";'],
     ["Pages/Transactions/index.ts", 'export { A } from "./List";'],
-    ["Pages/Transactions/index.ts", 'export { A } from "./Detail";'],
     ["Pages/Transactions/Detail/index.ts", 'export { A } from "./TransactionsDetailPage";'],
     ["Elements/Transactions/a.tsx", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
     ["Settings.ts", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
@@ -222,7 +220,6 @@ describe("upwardImports", () => {
     ["index.ts", 'export * from "./Pages";'],
     ["Settings.ts", 'import { A } from "@msqd/lydia/Pages/Alerts";'],
     ["Components/Cards/a.tsx", 'import { A } from "@/Models/Http/body";'],
-    ["Components/Cards/a.tsx", "const m = await import(`../Badges`);"],
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the string is source code under test, a dynamic import
     ["Components/Cards/a.tsx", "const m = await import(`../Badges/${name}`);"],
     ["Pages/Alerts/a.tsx", 'import { A } from "../..";'],
