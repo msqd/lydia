@@ -1,6 +1,6 @@
 # 5. A command remakes the screenshots of a consumer's documentation
 
-Date: 2026-12-27. Status: proposed.
+Date: 2026-12-27. Status: accepted.
 
 Four decisions, one per question of [#388](https://github.com/msqd/lydia/issues/388):
 
@@ -8,7 +8,7 @@ Four decisions, one per question of [#388](https://github.com/msqd/lydia/issues/
    kind of machine, give identical files. There, a file that changes means that the interface changed.
 2. **Declaration.** The consumer lists its screens as plain data. Sign-in stays out of the list.
 3. **Where it runs.** A command, in the consumer's CI at release, inside Playwright's container image.
-4. **Where it ships.** A package of its own in this repository, with Playwright as a peer dependency.
+4. **Where it ships.** Inside `@msqd/lydia`, with Playwright as an optional peer dependency.
 
 ## Context
 
@@ -36,7 +36,8 @@ The steps, in this order:
 5. Pause the clock at a fixed time, 30 s after the start, and capture again the same way. This is the file kept.
 
 The clock cannot be paused at a time already passed: loading the page and steps 2 to 4 have those 30 s. A slower screen
-fails by name; its `pauseAfter` gives it more (ready after 32 s, a page fails at 30 and gives two equal files at 60).
+fails by name; its `pauseAfter`, in seconds, gives it more (ready after 32 s, a page fails at 30 and gives two equal
+files at 60). A height that never settles (`110vh`) needs `height`.
 
 What moves without them:
 
@@ -121,23 +122,23 @@ Beaten:
   consumer without Playwright tests would have to set up a test suite for a list.
 - **The CI runner without the image.** The consumer does not choose its fonts (not run).
 
-### 4. Where it ships: its own package
+### 4. Where it ships: inside `@msqd/lydia`
 
-`@msqd/lydia-screenshots` (name to confirm), in this repository, published by the same `v*` tag and at the same version
-as `@msqd/lydia`. `playwright` is a peer dependency: the consumer's version decides the browser and the image's tag.
+A `bin` of the package, with `playwright` as an optional peer dependency: the consumer's version decides the browser and
+the image's tag. Nothing more to install, and one package to publish, as today. Without Playwright, the command fails:
+`Playwright is not installed: add "playwright" to your devDependencies`.
 
-The cost: the release workflow of [ADR 3](0003-npm-distribution.md) publishes one package, and has to learn two. The
-lookup, the tarball check and the registry check of `publish.yml` change, and `pnpm-workspace.yaml` lists the package.
-The maintainer publishes the first version by hand, then sets npm's trusted publisher, as for 0.6.0.
+The price: Node code and a Playwright range in a browser library. For a consumer without captures, run with a stub:
+
+- **Install.** pnpm and npm add no Playwright and print no warning. The range stays wide: outside it, a Playwright used
+  for something else gets a warning from pnpm and a refusal from npm.
+- **Bundle.** Vite's output is the same, byte for byte, if Tailwind does not scan the command: it goes outside `dist`,
+  and Lydia's own stylesheet excludes it. In `dist`, its words became CSS rules.
 
 Beaten:
 
-- **Inside `@msqd/lydia`, Playwright as an optional peer.** The closest: nothing more to install, and nothing to change
-  in the publishing. But it puts Node code and a Playwright range in a browser library, for the few who take captures.
-- **Inside `@msqd/lydia`, Playwright as a plain peer.** pnpm installs a missing peer by itself: 19 MB for every
-  consumer, when Lydia is 1.8 MB.
-- **Playwright as a plain dependency of the new package.** A consumer that already has Playwright could get a second
-  version, with a second browser.
+- **A package of its own.** No Node code in the library, but one more to install, and two to publish.
+- **A plain peer.** pnpm and npm install it by themselves: 19 MB for every consumer, when Lydia is 1.8 MB.
 
 ## Consequences
 
@@ -151,7 +152,7 @@ What the consumer maintains:
 - the way the files come back to its repository: a commit or a pull request by that job.
 
 A new version of Playwright can change every file at once; between Chromium 159 and 161, none did. `ErrorFallback` is
-recognised by its text today: it needs a stable mark.
+recognised by its text today: it needs a stable mark. Against [ADR 3](0003-npm-distribution.md), the tarball gains a folder.
 
 Not tested: a server with a fixed clock, GitHub's runner, another processor (ARM), Firefox and WebKit, a page that
 scrolls inside a container, a sign-in through an external provider (the one tested is a form and a cookie), a scale
