@@ -274,10 +274,10 @@ An optional field added by a later release fails this line until you give or lis
 ### Refused although your data is fine
 
 - The likeliest: a literal widened to `string`, as in `status: ok ? "Successful" : "Failed"`, `status: "Successful"`
-  or a table without `as const` (`Type 'string' is not assignable to type …`). Type `as const` after the table or each
-  literal (`"Failed" as const`), or `({ … }) satisfies Transaction` around the returned object. `satisfies` does not
-  reach a table declared elsewhere, and refuses a field of your own written in that object (`TS2353`), not one from a
-  spread.
+  or a table without `as const` (`Type 'string' is not assignable to type …`). Write `as const` after the table or each
+  literal (`"Failed" as const`), or `({ … }) satisfies Transaction` around the returned object, with the type the
+  `Conforms` line checks in place of `Transaction`. `satisfies` does not reach a table declared elsewhere, and refuses a
+  field of your own written in that object (`TS2353`), not one from a spread.
 - A `readonly` array as `headers`, `baselineHeaders` or `body`.
 - `tags` or `body` typed with an `interface`: use a `type` alias.
 - A `body` typed `unknown`: cast it in the mapper, `body: api.body as HttpMessage["body"]`.
@@ -300,9 +300,9 @@ An optional field that a spread leaves under its old name is reported by the `Co
 name is in `Absent`, the return type is declared or your type has an index signature.
 
 Code of yours has to handle `undefined` and `null` on `status` and `client` of a transaction, `response`
-of a detail and, on the System page, `failureRate` of a circuit breaker. The other optional fields of `Transaction`,
-`DetailedTransaction`, `HttpMessage` and `OverviewTransaction`, and the `size` of a content source, now also accept
-`null`.
+of a detail and, on the System page, `failureRate` of a circuit breaker. Code that reads the other optional fields of
+`Transaction`, `DetailedTransaction`, `HttpMessage` and `OverviewTransaction`, or the `size` of a content source, has
+to handle `null` as well as `undefined`.
 
 The other breaking changes are in the `### Breaking` section of [CHANGELOG.md](../CHANGELOG.md).
 
@@ -491,7 +491,7 @@ Add the origin of your `source.url` images to `img-src` (`img-src 'self' data: h
 
 ### Redaction
 
-Lydia shows headers and bodies and copies `httpRequestMethod + url` as captured. `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values appear in clear in the headers display, and query-string tokens in the URL appear in the detail and in the clipboard, and a token in a `body` appears in clear too. There is no redaction prop yet: mask these values in the data you pass in.
+Lydia shows headers and bodies and copies `httpRequestMethod + url` as captured. Credentials appear in clear: the `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values in the headers display, query-string tokens of the URL in the detail and the clipboard, and tokens in a `body`. There is no redaction prop yet: mask these values in the data you pass in.
 
 `baselineHeaders` holds the headers as received by the proxy. It can hold credentials that the proxy strips before forwarding, and they show in clear: mask them there too.
 

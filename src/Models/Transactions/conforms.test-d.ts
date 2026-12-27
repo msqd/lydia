@@ -247,6 +247,14 @@ export const asConst = () => ({
 export const satisfiesObject = () => ({ ...misnamed, status: ok ? "Successful" : "Failed" }) satisfies Transaction;
 export type AsConst = Conforms<Transaction, ReturnType<typeof asConst>, Exclude<Optional, "status" | "cacheStatus">>;
 export type SatisfiesObject = Conforms<Transaction, ReturnType<typeof satisfiesObject>, NoStatus>;
+// On a detail mapper, `request` is written in the object: `satisfies` names the type that is checked.
+type DetailRest = Exclude<keyof DetailedTransaction, keyof typeof misnamed | "status" | "request">;
+export const satisfiesDetail = () =>
+  ({ ...misnamed, status: ok ? "Successful" : "Failed", request: { headers: [] } }) satisfies DetailedTransaction;
+export type SatisfiesDetail = Conforms<DetailedTransaction, ReturnType<typeof satisfiesDetail>, DetailRest>;
+export const satisfiesBase = () =>
+  // @ts-expect-error `request` is not a field of `Transaction`
+  ({ ...misnamed, status: ok ? "Successful" : "Failed", request: { headers: [] } }) satisfies Transaction;
 // `satisfies` does not reach a table declared elsewhere.
 // @ts-expect-error `status` is a `string`
 export const satisfiesTooLate = () => ({ ...misnamed, status: widenedTable.ok }) satisfies Transaction;

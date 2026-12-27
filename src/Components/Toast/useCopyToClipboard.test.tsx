@@ -65,6 +65,35 @@ describe("useCopyToClipboard", () => {
     }
   });
 
+  it("closes the copied message by itself", async () => {
+    vi.useFakeTimers();
+    try {
+      withClipboard(vi.fn().mockResolvedValue(undefined));
+      customRender(
+        <ToastProvider>
+          <Copier />
+        </ToastProvider>,
+      );
+
+      fireEvent.click(screen.getByText("copy"));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByText("abc copied")).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      // Let the closing toast finish its leave transition.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+
+      expect(screen.queryByText("abc copied")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   describe("callback identity", () => {
     const wrapper = ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider>;
     const messages = () => ({
