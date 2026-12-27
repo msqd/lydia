@@ -128,7 +128,7 @@ A `bin` of the package, with `playwright` as an optional peer dependency: the co
 the image's tag. Nothing more to install, and one package to publish, as today. Without Playwright, the command fails:
 `Playwright is not installed: add "playwright" to your devDependencies`.
 
-The price: Node code and a Playwright range in a browser library. For a consumer without captures, run with a stub:
+The price: Node code and a Playwright range in a browser library. Runs with a stub, for a consumer without captures:
 
 - **Install.** pnpm and npm add no Playwright and print no warning. The range stays wide: outside it, a Playwright used
   for something else gets a warning from pnpm and a refusal from npm.
@@ -152,7 +152,8 @@ What the consumer maintains:
 - the way the files come back to its repository: a commit or a pull request by that job.
 
 A new version of Playwright can change every file at once; between Chromium 159 and 161, none did. `ErrorFallback` is
-recognised by its text today: it needs a stable mark. Against [ADR 3](0003-npm-distribution.md), the tarball gains a folder.
+recognised by its text today: it needs a stable mark. The tarball gains the command's folder,
+where [ADR 3](0003-npm-distribution.md) says `dist` and nothing else.
 
 Not tested: a server with a fixed clock, GitHub's runner, another processor (ARM), Firefox and WebKit, a page that
 scrolls inside a container, a sign-in through an external provider (the one tested is a form and a cookie), a scale
