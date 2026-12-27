@@ -165,8 +165,8 @@ The full list is in `src/theme.css`.
 
 ## 6. Give Lydia your data
 
-Lydia displays what you pass in, under its own field names. Your backend keeps its names: a function of yours maps
-them, and your type check verifies the result. All the types below come from `@msqd/lydia/Models`.
+Lydia reads your data under its own field names: a function of yours maps your backend's, and your type check
+verifies the result. All the types below come from `@msqd/lydia/Models`.
 
 ### Which type
 
@@ -224,17 +224,17 @@ type Absent =
 export type Checked = Conforms<Transaction, ReturnType<typeof toTransaction>, Absent>;
 ```
 
-- Destructure each field you rename and spread the rest: fields of your own stay, and Lydia ignores them.
+- Destructure what you rename and spread the rest. Lydia ignores your own fields, unless one shares a Lydia name: your
+  API's `client` or `tags` is shown as Lydia's.
 - Map your values too: `status` takes `"Successful"`, `"Pending"`, `"Failed"` or `"Abandoned"`. A state added to
-  `ApiTransaction` fails to compile on `statuses`. If your API types it as a plain `string`, declare
-  `statuses: Record<string, Transaction["status"]>`: an unknown value then reads as absent.
-- Convert to Lydia's units: `responseTime` and `ttfb` are in milliseconds, `tpdex` goes from 0 to 100.
-- Remove credentials from `url` and from headers before you pass them in (see [Redaction](#redaction)).
-- Leave the return type of the mapper to be inferred.
+  `ApiTransaction` fails on `statuses`. For a plain `string`, declare `statuses: Record<string, Transaction["status"]>`:
+  an unknown value then reads as absent.
+- Remove credentials from `url`, headers and bodies before you pass them in (see [Redaction](#redaction)).
 
-The last line is the check. `Conforms<Base, Yours, Absent>` fails when a field of `Yours` has the wrong type, and when a
-field of `Base` is neither in `Yours` nor listed in `Absent`. When it compiles, `Checked` is your type. Export it: under
-`noUnusedLocals`, an alias that nothing reads fails with `TS6196`. Then pass `data.map(toTransaction)` to the page.
+The last line is the check: it fails on a field of the wrong type, and on a field of `Transaction` that is neither in
+your type nor listed in `Absent`. When it compiles, `Checked` is your type. Export it: under `noUnusedLocals`, an unread
+alias fails (`TS6196`). Each type you map has its own line, `OverviewTransaction` included. Then pass
+`data.map(toTransaction)` to the page.
 
 ### When it fails
 
@@ -246,37 +246,38 @@ error TS2344: Type '{ … }' does not satisfy the constraint 'Transaction & Reco
   Property 'httpResponseStatusCode' is missing in type '{ … }' but required in type 'Record<"httpResponseStatusCode", unknown>'.
 ```
 
-The message names the field Lydia expects, not the one of yours that holds its value: look for that value under another
-name in your mapper or in your API type. With several fields missing, it reads `is missing the following properties` and
-may end with a count, such as `and 7 more`.
+It names Lydia's field, not yours: look for the value under another name. With several fields missing, it reads
+`is missing the following properties` and may end with a count, such as `and 4 more`.
 
 - Your API has the value: map it to the name in the message.
-- It has no such value: add the name to `Absent`. A required field (`id`, `url`, `httpRequestMethod`, `timestamp`,
-  and `request` of a detail) has to be given, listed or not.
-- The message says `Types of property 'responseTime' are incompatible`: convert the value in the mapper.
+- It has no such value: add the name to `Absent`. A required field has to be given, listed or not: `id`, `url`,
+  `httpRequestMethod` and `timestamp`; `request` of a detail; `headers` of a message; `datetime`, `count`, `errors` and
+  `cached` of a bucket.
+- The message says `Types of property 'status' are incompatible`: convert the value in the mapper, or, if it is already
+  right, see [below](#refused-although-your-data-is-fine).
 
-A later Lydia release that adds an optional field fails this line until you give the field or list it.
+An optional field added by a later release fails this line until you give or list it.
 
 ### What the check does not see
 
-The likeliest first:
-
-- **A declared return type.** A mapper annotated `: Transaction` or cast with `as Transaction`, or a type that
-  `extends Transaction`, has every field as far as the compiler knows: a missing optional one is never reported.
-  `satisfies Transaction` keeps the inferred type, so the check still works.
-- **A wrong value of the right type.** Seconds in `responseTime` are a number too.
-- **Fields of nested objects.** One line checks one type: a `DetailedTransaction` line does not look for a missing
-  optional field in `request` or `response`, though a wrong type there still fails. Give your message mapper its own
-  line, with `HttpMessage`. An `OverviewTransaction` needs one too.
-- **`any`.** A value typed `any` passes, whether it is one field or the whole type.
+- **A declared return type.** Leave it inferred: with `: Transaction`, `as Transaction` or `extends Transaction`, a
+  missing optional field is never reported.
+- **A wrong unit.** `responseTime` and `ttfb` are in milliseconds, `tpdex` goes from 0 to 100: seconds are a number
+  too.
+- **Fields of nested objects.** A `DetailedTransaction` line reports a wrong type in `request` or `response`, not a
+  missing optional field: check your message mapper with `HttpMessage` too.
+- **`any`.** A field or a whole type of `any` passes.
 - **An index signature.** With `[key: string]: unknown` on your type, a missing or misnamed optional field passes,
   listed or not.
 - **A `.d.ts` file.** With `skipLibCheck`, a wrong line there reports nothing: keep the check in a `.ts` file.
 
 ### Refused although your data is fine
 
-The check also refuses these:
-
+- The likeliest: a literal widened to `string`, as in `status: ok ? "Successful" : "Failed"`, `status: "Successful"`
+  or a table without `as const` (`Type 'string' is not assignable to type …`). Type `as const` after the table or each
+  literal (`"Failed" as const`), or `({ … }) satisfies Transaction` around the returned object. `satisfies` does not
+  reach a table declared elsewhere, and refuses a field of your own written in that object (`TS2353`), not one from a
+  spread.
 - A `readonly` array as `headers`, `baselineHeaders` or `body`.
 - `tags` or `body` typed with an `interface`: use a `type` alias.
 - A `body` typed `unknown`: cast it in the mapper, `body: api.body as HttpMessage["body"]`.
@@ -295,16 +296,13 @@ Four fields of `Transaction`, and so of `DetailedTransaction`, have a new name. 
 | `userAgent` | `userAgentOriginal` |
 | `remoteAddress` | `networkPeerAddress` |
 
-The compiler can miss an optional field left under its old name, when it comes from a spread for instance: the
-`Conforms` line reports it, unless you list the new name in `Absent`.
+An optional field that a spread leaves under its old name is reported by the `Conforms` line only, and not if the new
+name is in `Absent`, the return type is declared or your type has an index signature.
 
-These fields can now be absent, so code of yours that reads them has to handle it:
-
-- `status` and `client` of a transaction: `undefined` or `null`.
-- `response` of a `DetailedTransaction`: `undefined` or `null`.
-- Every optional field of `Transaction`, `DetailedTransaction`, `HttpMessage` and `OverviewTransaction`, and the `size`
-  of a content source, now also accepts `null`.
-- `failureRate` of a circuit breaker, on the System page: `undefined` or `null`.
+Code of yours has to handle `undefined` and `null` on `status` and `client` of a transaction, `response`
+of a detail and, on the System page, `failureRate` of a circuit breaker. The other optional fields of `Transaction`,
+`DetailedTransaction`, `HttpMessage` and `OverviewTransaction`, and the `size` of a content source, now also accept
+`null`.
 
 The other breaking changes are in the `### Breaking` section of [CHANGELOG.md](../CHANGELOG.md).
 
@@ -493,7 +491,7 @@ Add the origin of your `source.url` images to `img-src` (`img-src 'self' data: h
 
 ### Redaction
 
-Lydia shows headers and copies `httpRequestMethod + url` as captured. `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values appear in clear in the headers display, and query-string tokens in the URL appear in the detail and in the clipboard. There is no redaction prop yet: mask these values in the data you pass in.
+Lydia shows headers and bodies and copies `httpRequestMethod + url` as captured. `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization` and `X-Api-Key` values appear in clear in the headers display, and query-string tokens in the URL appear in the detail and in the clipboard, and a token in a `body` appears in clear too. There is no redaction prop yet: mask these values in the data you pass in.
 
 `baselineHeaders` holds the headers as received by the proxy. It can hold credentials that the proxy strips before forwarding, and they show in clear: mask them there too.
 

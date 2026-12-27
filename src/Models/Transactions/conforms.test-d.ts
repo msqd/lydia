@@ -1,5 +1,6 @@
 import type { HttpHeader } from "@msqd/lydia/Models/Http/headers";
 import type { Conforms } from "./conforms";
+import type { OverviewTransaction } from "./Overview";
 import type { DetailedTransaction, HttpMessage, Transaction } from "./types";
 
 /**
@@ -218,6 +219,65 @@ export type InterfaceBody = Conforms<HttpMessage, Headers & { body: Env }, NoBod
 // @ts-expect-error `unknown` is not a body
 export type UnknownBody = Conforms<HttpMessage, Headers & { body: unknown }, NoBody>;
 export type CastBody = Conforms<HttpMessage, Headers & { body: HttpMessage["body"] }, NoBody>;
+
+// Refused: a literal that widened to `string` in an inferred return type, or in a table without `as const`.
+declare const ok: boolean;
+const widenedTable = { ok: "Successful" };
+export const widened = () => ({ ...misnamed, status: ok ? "Successful" : "Failed" });
+export const constant = () => ({ ...misnamed, status: "Successful" });
+export const widenedCache = () => ({ ...misnamed, cacheStatus: ok ? "hit" : "miss" });
+export const fromTable = () => ({ ...misnamed, status: widenedTable.ok });
+type NoStatus = Exclude<Optional, "status">;
+// @ts-expect-error `status` is a `string`
+export type Widened = Conforms<Transaction, ReturnType<typeof widened>, NoStatus>;
+// @ts-expect-error `status` is a `string`
+export type Constant = Conforms<Transaction, ReturnType<typeof constant>, NoStatus>;
+// @ts-expect-error `cacheStatus` is a `string`
+export type WidenedCache = Conforms<Transaction, ReturnType<typeof widenedCache>, Exclude<Optional, "cacheStatus">>;
+// @ts-expect-error `status` is a `string`
+export type FromTable = Conforms<Transaction, ReturnType<typeof fromTable>, NoStatus>;
+
+// `as const` on the table or on each literal keeps them, and so does `satisfies` around the object.
+const constTable = { ok: "Successful" } as const;
+export const asConst = () => ({
+  ...misnamed,
+  status: constTable.ok,
+  cacheStatus: ok ? ("hit" as const) : ("miss" as const),
+});
+export const satisfiesObject = () => ({ ...misnamed, status: ok ? "Successful" : "Failed" }) satisfies Transaction;
+export type AsConst = Conforms<Transaction, ReturnType<typeof asConst>, Exclude<Optional, "status" | "cacheStatus">>;
+export type SatisfiesObject = Conforms<Transaction, ReturnType<typeof satisfiesObject>, NoStatus>;
+// `satisfies` does not reach a table declared elsewhere.
+// @ts-expect-error `status` is a `string`
+export const satisfiesTooLate = () => ({ ...misnamed, status: widenedTable.ok }) satisfies Transaction;
+
+// `satisfies` refuses a field of your own written in the object, not one from a spread.
+// @ts-expect-error `shard` is not a field of `Transaction`
+export const ownWritten = () => ({ ...misnamed, shard: 1 }) satisfies Transaction;
+export const ownSpread = (own: { shard: number }) => ({ ...misnamed, ...own }) satisfies Transaction;
+
+// An old name left by a spread passes for a `Transaction`: only `Conforms` reports it.
+declare const old: Minimal & { userAgent: string };
+export const spreadOld = () => ({ ...old });
+export const listed: Transaction[] = [spreadOld()];
+type NoUserAgent = Exclude<Optional, "userAgentOriginal">;
+// @ts-expect-error `userAgentOriginal` is neither there nor listed
+export type OldName = Conforms<Transaction, ReturnType<typeof spreadOld>, NoUserAgent>;
+
+// The required fields of a message and of a bucket, listed or not.
+// @ts-expect-error `headers` is required
+export type HeadersListed = Conforms<HttpMessage, { body: string }, keyof HttpMessage>;
+type Bucket = { datetime: string; count: number; errors: number; cached: number };
+type BucketRest = keyof OverviewTransaction;
+export type FullBucket = Conforms<OverviewTransaction, Bucket, BucketRest>;
+// @ts-expect-error `datetime` is required
+export type NoDatetime = Conforms<OverviewTransaction, Omit<Bucket, "datetime">, BucketRest>;
+// @ts-expect-error `count` is required
+export type NoCount = Conforms<OverviewTransaction, Omit<Bucket, "count">, BucketRest>;
+// @ts-expect-error `errors` is required
+export type NoErrors = Conforms<OverviewTransaction, Omit<Bucket, "errors">, BucketRest>;
+// @ts-expect-error `cached` is required
+export type NoCached = Conforms<OverviewTransaction, Omit<Bucket, "cached">, BucketRest>;
 
 // Under `noUnusedLocals`, the alias has to be exported even when the type conforms.
 // @ts-expect-error declared but never used

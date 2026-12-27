@@ -37,7 +37,8 @@ describe("the consumer guide", { timeout: 30_000 }, () => {
 
     // `Absent` is left unused, which the compiler reports too.
     const missing = errors.find((error) => error.startsWith("error TS2344"));
-    expect(missing).toContain("is missing the following properties");
-    expect(missing).toMatch(/, and \d+ more\./);
+    const [, words, count] = guide.match(/it reads\s+`([^`]+)`\s+and\s+may end with a count, such as `([^`]+)`/) ?? [];
+    expect(missing).toContain(words);
+    expect(missing).toContain(count);
   });
 });
