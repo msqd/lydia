@@ -34,8 +34,9 @@ export interface HistorySectionProps {
    */
   utcDays?: boolean;
   /**
-   * Mounts every chart at once. Without it, a chart mounts when it comes within one screen of the visible part, and
-   * stays. Set it for a page that is printed or captured whole: a chart that never mounted prints blank.
+   * Mounts every chart at once. Without it, a chart mounts by the time it is visible, ahead of that where the
+   * browser allows, and stays. Set it for a page that is printed or captured whole: a chart that never mounted prints
+   * blank.
    */
   eagerCharts?: boolean;
 }

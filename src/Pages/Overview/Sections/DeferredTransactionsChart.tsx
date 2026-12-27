@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from "react";
  * One screen around the visible part, a percentage being one of the height. `scrollMargin` gives it to the window and
  * to each container that scrolls by itself; `rootMargin`, to the window only. Never both: the window would add them.
  */
-const nearMargin = (): IntersectionObserverInit =>
-  "scrollMargin" in IntersectionObserver.prototype ? { scrollMargin: "100% 0px" } : { rootMargin: "100% 0px" };
+const nearMargin = (Observer: typeof IntersectionObserver): IntersectionObserverInit =>
+  "scrollMargin" in Observer.prototype ? { scrollMargin: "100% 0px" } : { rootMargin: "100% 0px" };
 
 /**
  * A `TransactionsChart` that mounts when it comes near the visible part, or at once when `eager`, and stays. Until
@@ -21,13 +21,16 @@ export const DeferredTransactionsChart = ({ eager, ...chart }: TransactionsChart
   useEffect(() => {
     if (mounted) return;
     const place = placeRef.current;
-    if (eager || !place || typeof IntersectionObserver === "undefined") {
+    // The observer of the window the place is in, which a portal can make another than this one's (`window.open`):
+    // there, Firefox reports nothing to this window's observer, and WebKit stops reporting after the first delivery.
+    const Observer = place?.ownerDocument.defaultView?.IntersectionObserver;
+    if (eager || !place || !Observer) {
       setMounted(true);
       return;
     }
-    const observer = new IntersectionObserver((entries) => {
+    const observer = new Observer((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) setMounted(true);
-    }, nearMargin());
+    }, nearMargin(Observer));
     observer.observe(place);
     return () => observer.disconnect();
   }, [eager, mounted]);

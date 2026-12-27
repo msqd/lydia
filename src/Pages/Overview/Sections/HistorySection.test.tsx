@@ -2,6 +2,7 @@ import { sampleEndpointHealth } from "@msqd/lydia/Elements/Charts/TransactionsHi
 import { act, render, screen } from "@testing-library/react";
 import ReactEChartsCore from "echarts-for-react/lib/core.js";
 import { type ComponentProps, cloneElement, StrictMode } from "react";
+import { createPortal } from "react-dom";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HistorySection } from "./HistorySection";
@@ -297,6 +298,44 @@ describe("HistorySection, charts mounted when near the visible part", () => {
     unmount();
 
     expect(live()).toHaveLength(0);
+  });
+
+  /** Renders through a portal into the document of another window, as a `window.open` window receives one. */
+  const renderInAnotherWindow = (observer: typeof FakeObserver | undefined) => {
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    const view = frame.contentWindow as Window;
+    Object.defineProperty(view, "IntersectionObserver", { configurable: true, value: observer });
+    const { unmount } = render(createPortal(deferred(["a"]), frame.contentDocument?.body as HTMLElement));
+    const charts = () => frame.contentDocument?.querySelectorAll("[data-chart]").length;
+    return {
+      charts,
+      remove: () => {
+        unmount();
+        frame.remove();
+      },
+    };
+  };
+
+  it("observes with the `IntersectionObserver` of the window each chart is in, and reads its margin there", () => {
+    class OtherWindowObserver extends FakeObserver {
+      get scrollMargin() {
+        return "";
+      }
+    }
+
+    const { remove } = renderInAnotherWindow(OtherWindowObserver);
+
+    expect(live().map((observer) => observer.constructor)).toEqual([OtherWindowObserver, OtherWindowObserver]);
+    expect(live().map(({ options }) => options)).toEqual([{ scrollMargin: "100% 0px" }, { scrollMargin: "100% 0px" }]);
+    remove();
+  });
+
+  it("mounts every chart in a window without `IntersectionObserver`", () => {
+    const { charts, remove } = renderInAnotherWindow(undefined);
+
+    expect(charts()).toBe(2);
+    expect(FakeObserver.all).toHaveLength(0);
+    remove();
   });
 
   it.each([false, true])("hydrates a server render without error, eagerCharts %o", (eagerCharts) => {
