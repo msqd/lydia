@@ -14,7 +14,7 @@ to bottom and you get a styled component on screen. The decisions behind it are 
 | Node, `pnpm` | current LTS | Lydia is documented with `pnpm`. |
 | Tailwind CSS | `^4.1` | Only for option A. Tailwind 3 is not supported. The precompiled path needs no Tailwind. |
 | TypeScript | `moduleResolution: "bundler"` or `"nodenext"` | The `.d.ts` files import each other by relative `.js` specifiers, so both resolve them. |
-| A bundler | Vite 8 | Only the latest Vite major is supported. Examples use Vite and `@tailwindcss/vite` (4.2.2 or later: earlier releases do not accept Vite 8). Any bundler that handles CSS imports works. |
+| A bundler | Vite 8 | Only the latest Vite major is supported. The first releases that accept Vite 8 are `@tailwindcss/vite` 4.2.2, `@vitejs/plugin-react` 5.2.0, `vitest` 4.1.0 and `@storybook/react-vite` 10.2.19: take these or later. Examples use Vite and `@tailwindcss/vite`. Any bundler that handles CSS imports works. |
 
 ## 1. Install
 
@@ -177,6 +177,28 @@ verifies the result. All the types below come from `@msqd/lydia/Models`.
 | Counts per time bucket | `OverviewTransaction[]` | `data` of `TransactionsChart`, `history.transactions.transactions` of `OverviewPage` |
 
 `request` and `response` of a `DetailedTransaction` are each an `HttpMessage`, whose `headers` are `HttpHeader[]`.
+
+`TransactionsDetailPage`, and `ExplorerPage` with a `selectedTransaction`, need a `ToastProvider` above them: the
+button that copies the request reports through it. So do the `TransactionDetail` and `TransactionMetadata` Elements
+(`@msqd/lydia/Elements/Transactions`). Without it, rendering throws `useToast must be used within a ToastProvider`,
+and with no error boundary the page stays empty. Put it once, around your application:
+
+```tsx
+// src/main.tsx
+import { ToastProvider } from "@msqd/lydia/Components/Toast";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+// and your stylesheet import of step 2
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <ToastProvider>
+      <App />
+    </ToastProvider>
+  </StrictMode>,
+);
+```
 
 ### Map and check
 

@@ -137,6 +137,10 @@ facets={{
 }}
 ```
 
+A facet of options shows 15 of them at first. The "Show more" button under the list adds up to 15 at each click,
+beside a count of those shown. In a list of more than 15, the ticked options come first, all of them, and do not count
+among the 15.
+
 A facet you have no use for is left out with `visibleFacets`, named as in `filters`:
 
 ```tsx
@@ -171,10 +175,10 @@ server it narrows only that page, and the totals it reports are the totals of th
 worse than no filtering because it looks like it worked. Reach for it in stories, demos, and fixed
 lists such as the transactions attached to a single alert.
 
-It derives the facet vocabulary too, from the **full list you handed it**, so the sidebar offers
-exactly the endpoints, methods, statuses, cache statuses and tags that occur in your data, with
-honest counts. It never derives them from the filtered set: doing so would remove every unselected
-value the moment you select one, leaving no way to undo the selection.
+It derives the facet vocabulary too, from the **full list you handed it** or, when `selectedPath` is set, from the
+transactions at or below that node. The sidebar therefore offers exactly the endpoints, methods, statuses, cache
+statuses and tags that occur in them, with honest counts. It never derives them from what the facets and the search
+leave: doing so would remove every unselected value the moment you select one, leaving no way to undo the selection.
 
 An endpoint is the path of a `url`: scheme and host are kept and the query is dropped, so `/a?x=1`, `/a?x=2` and
 `/a` are one option, and an empty path is offered as `/`. A saved `endpoint` value is read the same way: one that
