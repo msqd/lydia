@@ -111,7 +111,7 @@ Beaten:
 - **A Playwright preset.** Its test runner compares captures with references. Here the capture is the product, and a
   consumer without Playwright tests would have to set up a test suite for a list.
 - **Lydia's CI.** It has neither the consumer's system nor its fixtures.
-- **The CI runner without the image.** Its fonts change with the runner.
+- **The CI runner without the image.** The consumer does not choose its fonts (not run).
 
 ### 4. Where it ships: its own package
 
@@ -137,7 +137,7 @@ same rule takes a new Playwright, and its image, a week late.
 
 ## Consequences
 
-- The consumer's fixtures have fixed dates. Without that, every file changes at every release.
+- The consumer's fixtures have fixed dates. Without that, every file that shows a date changes at every release.
 - A new version of Playwright can change every file at once. Between Chromium 159 and 161, none did.
 - A page whose height follows the window (`110vh`) fails: `its height grows with the window`.
 - `ErrorFallback` is recognised by its text today. It needs a stable mark.
