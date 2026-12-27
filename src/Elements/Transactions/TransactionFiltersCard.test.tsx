@@ -107,3 +107,21 @@ describe("TransactionFiltersCard facet choice", () => {
     expect(onResetFilters).toHaveBeenCalled();
   });
 });
+
+describe("TransactionFiltersCard, a long list of values", () => {
+  it("caps each facet at 15, the ticked values first", () => {
+    const endpoint = Array.from({ length: 40 }, (_, index) => ({ name: `service-${index + 1}` }));
+    render(
+      <TransactionFiltersCard
+        filters={{ endpoint: ["service-30"] } as Filters}
+        onFiltersChange={vi.fn()}
+        onResetFilters={vi.fn()}
+        facets={{ endpoint }}
+        visibleFacets={["endpoint"]}
+      />,
+    );
+    expect(screen.getAllByRole("checkbox")).toHaveLength(16);
+    expect(screen.getAllByRole("checkbox")[0]).toHaveAccessibleName("service-30");
+    expect(screen.getByRole("button", { name: "Show 15 more (24 remaining) in Endpoint" })).toBeInTheDocument();
+  });
+});

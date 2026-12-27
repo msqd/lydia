@@ -801,6 +801,49 @@ export const Filtered: Story = {
   },
 };
 
+const queriedTransactions: Transaction[] = [
+  "/api/search?q=user",
+  "/api/search?q=order",
+  "/api/search?q=invoice&page=2",
+  "/api/search",
+  "/api/reports?period=daily",
+  "/api/reports?period=weekly",
+  "/api/health",
+].map((url, index) => ({
+  id: `tx-query-${index}`,
+  url,
+  httpRequestMethod: "GET",
+  status: "Successful",
+  httpResponseStatusCode: 200,
+  timestamp: `2025-05-20T10:3${index}:00`,
+  responseTime: 40 + index * 25,
+  apiName: "catalog-api",
+}));
+
+const SavedQueryList = ({ transactions }: { transactions: Transaction[] }) => (
+  <TransactionsListPage
+    {...useClientSideTransactions(transactions, { initialFilters: { endpoint: ["/api/search?q=user"] } })}
+  />
+);
+
+export const EndpointsByPath: Story = {
+  args: { transactions: queriedTransactions },
+  render: (args) => <SavedQueryList transactions={args.transactions} />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByText("filters"));
+    await expect(await canvas.findByRole("checkbox", { name: /^\/api\/search 4$/ })).toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: /^\/api\/reports 2$/ })).not.toBeChecked();
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The endpoint facet goes by path: the queries of one path are one option. A saved filter that holds a query, here `/api/search?q=user`, ticks its path and matches all of it.",
+      },
+    },
+  },
+};
+
 export const EmptyBecauseFiltered: Story = {
   args: {
     transactions: [],

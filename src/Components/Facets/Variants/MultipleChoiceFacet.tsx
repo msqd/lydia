@@ -19,6 +19,7 @@ import {
   toggleOption,
   writeSelection,
 } from "./nestedValues";
+import { useCappedOptions } from "./useCappedOptions";
 
 export type { FacetOption } from "./nestedValues";
 
@@ -32,6 +33,12 @@ export interface MultipleChoiceFacetProps extends FacetBaseProps {
    * then `"-404"`). ADR 0002 has the full rules.
    */
   options?: FacetOption[];
+  /**
+   * How many options show before "Show N more", which adds as many at each click: 15 by default. Ticked options come
+   * first in a longer list, always show and are not counted. Missing, `null`, `NaN`, less than 1 or not a number
+   * reads as 15, a decimal is floored, and `Infinity` shows every option. Codes under a class are not counted.
+   */
+  maxOptions?: number | null;
   /** Fallback name to use when option name is "NULL" or similar */
   fallbackName?: string;
   /**
@@ -145,6 +152,7 @@ export function MultipleChoiceFacet({
   filters,
   onFiltersChange,
   options = [],
+  maxOptions,
   fallbackName,
   defaultOpen = true,
   countsCaption = DEFAULT_COUNTS_CAPTION,
@@ -202,6 +210,13 @@ export function MultipleChoiceFacet({
   const baseId = useId();
   const idOf = (...path: (number | string)[]) => [baseId, ...path].join("-");
   const caption = countsCaptionOf(options, countsCaption);
+  const { shown, listProps, control } = useCappedOptions({
+    names: options.map((option) => option.name),
+    isTicked: (index) => selection[index]?.kind !== "none",
+    selection: currentValues.join("\0"),
+    maxOptions,
+    title,
+  });
 
   const handleOnlyClick = (value: string, id: string) => {
     onFiltersChange(name, [value]);
@@ -283,9 +298,10 @@ export function MultipleChoiceFacet({
     </div>
   );
 
-  const renderOption = (option: FacetOption, index: number) => {
+  const renderOption = (index: number) => {
+    const option = options[index];
     const state = selection[index];
-    if (state === undefined) return null;
+    if (option === undefined || state === undefined) return null;
     const row = (extra: Partial<OptionRowProps> = {}) => (
       <OptionRow
         id={idOf(index)}
@@ -354,10 +370,11 @@ export function MultipleChoiceFacet({
        * undefined.
        */}
       {caption && <FacetCountsCaption id={idOf("caption")}>{caption}</FacetCountsCaption>}
-      <fieldset aria-describedby={caption ? idOf("caption") : undefined} className="min-w-0 space-y-2">
+      <fieldset {...listProps} aria-describedby={caption ? idOf("caption") : undefined} className="min-w-0 space-y-2">
         <legend className="sr-only">{title}</legend>
-        {options.map(renderOption)}
+        {shown.map(renderOption)}
       </fieldset>
+      {control}
     </Foldable>
   );
 }
