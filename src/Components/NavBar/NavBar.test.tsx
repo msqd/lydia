@@ -110,6 +110,7 @@ describe("NavBar", () => {
     ["null", null],
     ["empty", ""],
     ["blank", "  \t\n "],
+    ["made of Unicode spaces", "\u00a0\u3000"],
     ["a number", 42 as unknown as string],
   ])("shows the name alone when the email is %s", (_, email) => {
     render(<NavBar user={{ name: "Ada Lovelace", email }} />);

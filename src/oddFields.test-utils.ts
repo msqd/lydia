@@ -16,6 +16,8 @@ const NO_VALUE: [string, unknown][] = [
   ["null", null],
   ["an empty string", ""],
   ["a blank string", "  "],
+  ["a string of Unicode spaces", "\u00a0\u3000"],
+  ["a string of control characters", "\u0001"],
   ["a boolean", true],
   ...OBJECTS,
 ];

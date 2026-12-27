@@ -6,6 +6,11 @@ describe("downloadName", () => {
     expect(downloadName("report.pdf", "image/png")).toBe("report.pdf");
   });
 
+  it("reads a filename or a media type of Unicode spaces as absent", () => {
+    expect(downloadName("\u00a0\u3000", "image/png")).toBe("file.png");
+    expect(downloadName(undefined, "\u00a0\u3000")).toBe("file.bin");
+  });
+
   it.each([
     ["image/jpeg", "file.jpg"],
     ["image/png", "file.png"],

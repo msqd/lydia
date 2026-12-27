@@ -1,3 +1,4 @@
+import { BLANK_NAMES } from "@msqd/lydia/hostileInputs.test-utils";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FormEvent } from "react";
@@ -426,14 +427,17 @@ describe("CircuitBreakerStatus closed rendering", () => {
     /** The text of the grey badge, `?` included. */
     const greyBadge = () => screen.getByTestId("badge-default").textContent;
 
-    it.each(["on fire", "toString", "constructor", "__proto__", "Open"])("shows %j as received", (status) => {
-      render(<CircuitBreakerStatus circuitBreaker={breaker(status)} />);
+    it.each(["on fire", "toString", "constructor", "__proto__", "Open", " open\u00a0", "\u0085", "\u200b"])(
+      "shows %j as received",
+      (status) => {
+        render(<CircuitBreakerStatus circuitBreaker={breaker(status)} />);
 
-      expect(greyBadge()).toBe(`?${status}`);
-      expect(screen.getByText("Failure rate: 12.8%")).toBeInTheDocument();
-    });
+        expect(greyBadge()).toBe(`?${status}`);
+        expect(screen.getByText("Failure rate: 12.8%")).toBeInTheDocument();
+      },
+    );
 
-    it.each([undefined, null, "", "  ", 3, true, {}, ["open"]])("reads %j as Unknown", (status) => {
+    it.each([undefined, null, ...BLANK_NAMES, 3, true, {}, ["open"]])("reads %j as Unknown", (status) => {
       render(<CircuitBreakerStatus circuitBreaker={breaker(status)} />);
 
       expect(greyBadge()).toBe("?Unknown");
