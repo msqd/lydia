@@ -5,8 +5,9 @@
  * consumer gets: the declarations type-check, a lydia component renders, its classes and theme
  * land in the CSS, Tailwind is compiled once into it, the install holds a single React, Headless UI and ECharts,
  * every JS export imports under plain Node ESM (the build tree's own node_modules is not reachable from the
- * temporary directory), and the root entry and every chart render under vitest + jsdom and under Node ESM
- * (SSR), and the README examples compile against the declarations with `skipLibCheck` off, under `bundler` and `nodenext` resolution.
+ * temporary directory), and the root entry, every chart and the transaction list and detail pages render under
+ * vitest + jsdom and under Node ESM (SSR), and the README examples compile against the declarations with
+ * `skipLibCheck` off, under `bundler` and `nodenext` resolution.
  * The declarations import each other by relative `.js` specifiers that resolve inside dist.
  *
  * Run from the repository root: node test/consumer/check.mjs [tarball]. Given a tarball path, it checks that
@@ -218,7 +219,7 @@ try {
   run("pnpm", ["exec", "vite", "build"], app);
   run("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr.tsx", "--outDir", "dist-ssr"], app);
 
-  const { html, chartHtml } = await import(pathToFileURL(join(app, "dist-ssr", "ssr.js")).href);
+  const { html, chartHtml, pageRenders } = await import(pathToFileURL(join(app, "dist-ssr", "ssr.js")).href);
   assert.match(html, /Healthy/);
   assert.match(html, /bg-success-50/);
   for (const name of [
@@ -228,6 +229,17 @@ try {
     "SummaryPerformancesChart",
   ]) {
     assert.match(chartHtml[name], /<div/, `${name} renders under Node ESM`);
+  }
+  for (const name of ["TransactionsListPage", "TransactionsDetailPage"]) {
+    const { path, render } = pageRenders[name];
+    let markup;
+    try {
+      markup = render();
+    } catch (error) {
+      throw new Error(`${name} throws under renderToString`, { cause: error });
+    }
+    // Between two tags: an attribute holding the path, such as a `title`, is not the path drawn.
+    assert.ok(markup.includes(`>${path}<`), `${name} under renderToString lacks the path ${path}`);
   }
 
   const assets = join(app, "dist", "assets");

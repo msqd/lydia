@@ -3,9 +3,26 @@ import { type EndpointCount, endpointsOf, groupIds, isUnder } from "@msqd/lydia/
 import type { Transaction } from "@msqd/lydia/Models/Transactions/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type ComponentProps, StrictMode, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { growthRatio, LINEAR_GROWTH_LIMIT } from "@/linearTime.test-utils";
-import { buildApiTree, TransactionsExplorerSidebar } from "./TransactionsExplorerSidebar";
+import { buildApiTree, type Selection, TransactionsExplorerSidebar } from "./TransactionsExplorerSidebar";
+
+// Each row draws one node icon each time it renders, and nothing else draws these.
+const rowRender = vi.hoisted(() => vi.fn());
+vi.mock("@heroicons/react/24/outline", async (importOriginal) => {
+  const icons = await importOriginal<typeof import("@heroicons/react/24/outline")>();
+  const counted = (Icon: typeof icons.FolderIcon) => (props: ComponentProps<typeof icons.FolderIcon>) => {
+    rowRender();
+    return <Icon {...props} />;
+  };
+  return {
+    ...icons,
+    DocumentIcon: counted(icons.DocumentIcon),
+    FolderIcon: counted(icons.FolderIcon),
+    FolderOpenIcon: counted(icons.FolderOpenIcon),
+  };
+});
 
 const mockTransactions: [Transaction, ...Transaction[]] = [
   {
@@ -533,5 +550,272 @@ describe("grouped ids", () => {
     expect(node.children?.map((child) => [child.name, child.transactionCount])).toEqual([["users/{id}", 2]]);
     const folded = node.children![0]!;
     expect(transactions.filter((t) => isUnder(t, folded, { groupSegment: groupIds }))).toHaveLength(2);
+  });
+});
+
+describe("tree rows", () => {
+  const endpoint = (path: string, count = 1): EndpointCount => {
+    const [apiName = "", ...segments] = path.split("/");
+    return { apiName, segments, count };
+  };
+  // Rows with `a` and `a/x` open: a, x, one, two, y, b.
+  const shop = ["a/x/one", "a/x/two", "a/y/three", "b/z"].map((path) => endpoint(path));
+  const open = ["a", "a/x"];
+
+  const row = (name: string) => screen.getByText(name, { selector: "span" }).closest("button") as HTMLButtonElement;
+  const toggle = (name: string) => screen.getByRole("button", { name });
+  const rowNames = () => [...document.querySelectorAll("span.truncate")].map((span) => span.textContent);
+  const highlighted = () => [...document.querySelectorAll(".bg-info-50 span.truncate")].map((span) => span.textContent);
+  const rendersOf = (act: () => void) => {
+    rowRender.mockClear();
+    act();
+    return rowRender.mock.calls.length;
+  };
+
+  /** A parent that owns both states and passes new handlers on every render. */
+  function Controlled({ endpoints = shop }: { endpoints?: EndpointCount[] }) {
+    const [selected, setSelected] = useState<Selection | null>(null);
+    const [expanded, setExpanded] = useState(new Set(open));
+    return (
+      <TransactionsExplorerSidebar
+        endpoints={endpoints}
+        selected={selected}
+        expandedNodes={expanded}
+        onSelect={(selection) => setSelected(selection)}
+        onToggleExpand={(id) =>
+          setExpanded((previous) => {
+            const next = new Set(previous);
+            if (!next.delete(id)) next.add(id);
+            return next;
+          })
+        }
+      />
+    );
+  }
+
+  it("lists the rows top to bottom, each node before its own", () => {
+    render(<TransactionsExplorerSidebar endpoints={shop} expandedNodes={new Set(open)} />);
+
+    expect(rowNames()).toEqual(["a", "x", "one", "two", "y", "b"]);
+  });
+
+  it.each([
+    ["its own expansion", () => <TransactionsExplorerSidebar endpoints={shop} onSelect={() => {}} />],
+    ["a controlled one, with inline handlers", () => <Controlled />],
+  ])("renders only the toggled row and the rows it shows, with %s", (_label, sidebar) => {
+    render(sidebar());
+    for (const name of ["a", "x"]) {
+      if (toggle(name).getAttribute("aria-expanded") === "false") fireEvent.click(toggle(name));
+    }
+
+    // y shows its one child: two renders, none for a, x, one, two or b.
+    expect(rendersOf(() => fireEvent.click(toggle("y")))).toBe(2);
+    expect(rendersOf(() => fireEvent.click(toggle("y")))).toBe(1);
+    // x collapses: its collapsed sibling y and the others stay as they are.
+    expect(rendersOf(() => fireEvent.click(toggle("x")))).toBe(1);
+    expect(rowNames()).toEqual(["a", "x", "y", "b"]);
+  });
+
+  it("renders only the old and the new selected rows, with an inline onSelect", () => {
+    render(<Controlled />);
+
+    expect(rendersOf(() => fireEvent.click(row("one")))).toBe(1);
+    expect(highlighted()).toEqual(["one"]);
+    expect(rendersOf(() => fireEvent.click(row("two")))).toBe(2);
+    expect(highlighted()).toEqual(["two"]);
+  });
+
+  it("follows a selection the parent changes, refuses or answers late", () => {
+    const onSelect = vi.fn();
+    const sidebar = (selected: Selection | null) => (
+      <TransactionsExplorerSidebar
+        endpoints={shop}
+        expandedNodes={new Set(open)}
+        selected={selected}
+        onSelect={onSelect}
+      />
+    );
+    const { rerender } = render(sidebar(null));
+
+    // Refused, or not answered yet: nothing moves.
+    expect(rendersOf(() => fireEvent.click(row("one")))).toBe(0);
+    expect(highlighted()).toEqual([]);
+    // Answered late.
+    expect(rendersOf(() => rerender(sidebar({ type: "endpoint", apiName: "a", segments: ["x", "one"] })))).toBe(1);
+    expect(highlighted()).toEqual(["one"]);
+    // Changed by the parent alone.
+    expect(rendersOf(() => rerender(sidebar({ type: "endpoint", apiName: "b", segments: ["z"] })))).toBe(1);
+    expect(highlighted()).toEqual([]);
+    expect(rendersOf(() => rerender(sidebar(null)))).toBe(0);
+  });
+
+  it("calls the latest handlers from a row that did not render again", () => {
+    const calls: string[] = [];
+    const sidebar = (version: number) => (
+      <TransactionsExplorerSidebar
+        endpoints={shop}
+        onSelect={() => calls.push(`select ${version}`)}
+        onToggleExpand={() => calls.push(`toggle ${version}`)}
+      />
+    );
+    const { rerender } = render(sidebar(1));
+
+    expect(rendersOf(() => rerender(sidebar(2)))).toBe(0);
+    fireEvent.click(row("a"));
+
+    expect(calls).toEqual(["select 2", "toggle 2"]);
+  });
+
+  it("stops calling a handler the parent takes away", () => {
+    const onSelect = vi.fn();
+    const onToggleExpand = vi.fn();
+    const { rerender } = render(
+      <TransactionsExplorerSidebar endpoints={shop} onSelect={onSelect} onToggleExpand={onToggleExpand} />,
+    );
+
+    rerender(<TransactionsExplorerSidebar endpoints={shop} />);
+    fireEvent.click(row("a"));
+
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onToggleExpand).not.toHaveBeenCalled();
+    expect(rowNames()).toEqual(["a", "x", "y", "b"]);
+  });
+
+  it("hands expansion over to the caller when expandedNodes arrives after the first render", () => {
+    const { rerender } = render(<TransactionsExplorerSidebar endpoints={shop} />);
+
+    rerender(<TransactionsExplorerSidebar endpoints={shop} expandedNodes={new Set()} />);
+    fireEvent.click(toggle("a"));
+    rerender(<TransactionsExplorerSidebar endpoints={shop} />);
+
+    expect(rowNames()).toEqual(["a", "b"]);
+  });
+
+  it("shows a change the caller makes in place to its expandedNodes", () => {
+    const expanded = new Set<string>();
+    const { rerender } = render(<TransactionsExplorerSidebar endpoints={shop} expandedNodes={expanded} />);
+
+    expanded.add("b");
+    rerender(<TransactionsExplorerSidebar endpoints={shop} expandedNodes={expanded} />);
+
+    expect(rowNames()).toEqual(["a", "b", "z"]);
+  });
+
+  it("follows new transactions under rows already shown", () => {
+    const sidebar = (endpoints: EndpointCount[]) => (
+      <TransactionsExplorerSidebar endpoints={endpoints} expandedNodes={new Set(open)} />
+    );
+    const { rerender } = render(sidebar(shop));
+
+    rerender(sidebar([...shop, endpoint("a/x/one", 4), endpoint("a/x/new")]));
+    expect(row("one")).toHaveTextContent("5");
+    expect(row("x")).toHaveTextContent("7");
+    expect(rowNames()).toEqual(["a", "x", "one", "two", "new", "y", "b"]);
+
+    rerender(sidebar([endpoint("a/x")]));
+    expect(rowNames()).toEqual(["a", "x"]);
+    expect(screen.queryByRole("button", { name: "x" })).not.toBeInTheDocument();
+
+    rerender(sidebar(shop));
+    expect(rowNames()).toEqual(["a", "x", "one", "two", "y", "b"]);
+    expect(toggle("x")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("keeps a node selected and expanded through its disappearance", () => {
+    const selected: Selection = { type: "folder", apiName: "a", segments: ["x"] };
+    const sidebar = (endpoints: EndpointCount[]) => (
+      <TransactionsExplorerSidebar endpoints={endpoints} expandedNodes={new Set(open)} selected={selected} />
+    );
+    const { rerender } = render(sidebar(shop));
+
+    rerender(sidebar([endpoint("b/z")]));
+    expect(highlighted()).toEqual([]);
+    rerender(sidebar(shop));
+
+    expect(highlighted()).toEqual(["x"]);
+    expect(rowNames()).toEqual(["a", "x", "one", "two", "y", "b"]);
+  });
+
+  it("tells apart nodes of the same name under different parents", () => {
+    render(<Controlled endpoints={["a/x/same/1", "a/y/same/2", "b/x/same/3"].map((path) => endpoint(path))} />);
+    fireEvent.click(toggle("y"));
+    const same = () => screen.getAllByRole("button", { name: "same" });
+
+    fireEvent.click(same()[1] as HTMLElement);
+    expect(same().map((button) => button.getAttribute("aria-expanded"))).toEqual(["false", "true"]);
+    fireEvent.click(screen.getAllByText("same")[1] as HTMLElement);
+
+    expect(highlighted()).toEqual(["same"]);
+    expect(
+      document.querySelector(".bg-info-50")?.parentElement?.parentElement?.previousElementSibling,
+    ).toHaveTextContent("y");
+  });
+
+  it("selects and highlights the folded leaf past the depth cap", () => {
+    const deep = [{ apiName: "deep", segments: Array<string>(66).fill("a"), count: 1 }];
+    const ids = Array.from({ length: 65 }, (_, depth) => ["deep", ...Array<string>(depth).fill("a")].join("/"));
+    const onSelect = vi.fn();
+    const sidebar = (selected: Selection | null) => (
+      <TransactionsExplorerSidebar
+        endpoints={deep}
+        expandedNodes={new Set(ids)}
+        selected={selected}
+        onSelect={onSelect}
+      />
+    );
+    const { rerender } = render(sidebar(null));
+
+    fireEvent.click(row("a/a"));
+    const [selection] = onSelect.mock.calls[0] as [Selection];
+    expect(selection.segments).toHaveLength(66);
+    rerender(sidebar(selection));
+
+    expect(highlighted()).toEqual(["a/a"]);
+  });
+
+  it("keeps the focus on a row while rows open and close around it", async () => {
+    const user = userEvent.setup();
+    const expanded = (ids: string[]) => <TransactionsExplorerSidebar endpoints={shop} expandedNodes={new Set(ids)} />;
+    const { rerender } = render(expanded(["a"]));
+    const y = row("y");
+    y.focus();
+
+    for (const ids of [["a", "a/x"], ["a", "a/x", "a/y"], ["a", "a/y"], ["a"]]) {
+      rerender(expanded(ids));
+      expect(y).toHaveFocus();
+    }
+    await user.tab({ shift: true });
+    expect(toggle("y")).toHaveFocus();
+  });
+
+  it("keeps the focus on the toggle of a node as it opens and closes", async () => {
+    const user = userEvent.setup();
+    render(<Controlled />);
+    const y = toggle("y");
+    y.focus();
+
+    await user.keyboard("{Enter}");
+    expect(y).toHaveAttribute("aria-expanded", "true");
+    expect(y).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(y).toHaveAttribute("aria-expanded", "false");
+    expect(y).toHaveFocus();
+  });
+
+  it("selects, toggles and calls the latest handler under StrictMode", () => {
+    const calls: number[] = [];
+    const sidebar = (version: number) => (
+      <StrictMode>
+        <TransactionsExplorerSidebar endpoints={shop} onSelect={() => calls.push(version)} />
+      </StrictMode>
+    );
+    const { rerender } = render(sidebar(1));
+
+    fireEvent.click(row("a"));
+    rerender(sidebar(2));
+    fireEvent.click(row("x"));
+
+    expect(calls).toEqual([1, 2]);
+    expect(rowNames()).toEqual(["a", "x", "one", "two", "y", "b"]);
   });
 });
