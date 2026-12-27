@@ -34,7 +34,9 @@ describe("the consumer guide", () => {
 
     const errors = compile("guide-probe.ts", example.replace(absent, "ReturnType<typeof toTransaction>>"));
 
-    expect(errors[0]).toContain("is missing the following properties");
-    expect(errors[0]).toMatch(/, and \d+ more\./);
+    // `Absent` is left unused, which the compiler reports too.
+    const missing = errors.find((error) => error.startsWith("error TS2344"));
+    expect(missing).toContain("is missing the following properties");
+    expect(missing).toMatch(/, and \d+ more\./);
   });
 });
