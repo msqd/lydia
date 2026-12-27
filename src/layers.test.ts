@@ -195,6 +195,7 @@ describe("upwardImports", () => {
     ["Models/Http/a.ts", "const m = await import(`../../Pages/Alerts`);"],
     ["Elements/Http/a.tsx", "const m = await import(`@msqd/lydia/Pages/Alerts`);"],
     ["Elements/Http/a.tsx", "import { A } from `@/Pages/Alerts`;"],
+    ["Models/Http/a.ts", 'import { A } from "@/Models/../Pages/Alerts";'],
     ["Components/Cards/a.tsx", 'import { A } from "@msqd/lydia/./Pages/Explorer";'],
     ["Models/Http/a.ts", 'import { A } from "@/./Pages/Alerts";'],
     ["Models/Http/a.ts", 'import { A } from "@//Pages/Alerts";'],
