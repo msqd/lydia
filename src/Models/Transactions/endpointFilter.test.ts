@@ -68,6 +68,44 @@ describe("the endpoint of a transaction is its path", () => {
     expect(filterTransactions([transaction(url)], {})).toHaveLength(1);
   });
 
+  it.each(["https", "HTTPS"])("reads an %s URL without a path as its root, in the facet and the filter", (scheme) => {
+    const root = `${scheme}://h`;
+    const urls = [root, `${root}?x=1`, `${root}/`, `${root}/?y`];
+
+    expect(offeredFor([...urls, `${root}/a`])).toEqual([
+      [`${root}/`, 4],
+      [`${root}/a`, 1],
+    ]);
+    urls.forEach((saved) => {
+      expect(keptBy([saved], [...urls, `${root}/a`])).toEqual(urls);
+    });
+  });
+
+  it.each([
+    ["a port", "https://h:8080", "https://h:8080/"],
+    ["credentials", "https://user@h?x=1", "https://user@h/"],
+    ["another scheme", "ws://h", "ws://h/"],
+    ["a path and a query", "https://h/a?x", "https://h/a"],
+    ["a fragment", "https://h#f", "https://h#f"],
+    ["a fragment on a path", "/a#f", "/a#f"],
+    ["no host after the scheme", "https://", "https://"],
+    ["one slash after the scheme", "https:/h", "https:/h"],
+    ["a scheme alone", "foo:bar", "foo:bar"],
+    ["a host and a port without a scheme", "localhost:80", "localhost:80"],
+    ["no scheme, a host alone", "//h", "//h"],
+    ["two slashes", "//", "//"],
+    ["a space in the host", "https://not a url", "https://not a url"],
+    ["a backslash after the host", "https://h\\a", "https://h\\a"],
+    ["a URL inside a path", "/go/https://h", "/go/https://h"],
+  ])("reads %s: %j as %j", (_case, url, endpoint) => {
+    expect(offeredFor([url])).toEqual([[endpoint, 1]]);
+    expect(keptBy([url], [url])).toEqual([url]);
+  });
+
+  it.each(["a".repeat(100_000), `https://${"h".repeat(100_000)} `])("reads a very long string as written", (url) => {
+    expect(offeredFor([url])).toEqual([[url, 1]]);
+  });
+
   it("keeps nothing for a saved query on a path no transaction has", () => {
     expect(keptBy(["/nowhere?x=1"], queries)).toEqual([]);
   });
@@ -96,5 +134,33 @@ describe("tickedEndpoints", () => {
     expect(tickedEndpoints(["/a?x=1"], raw)).toEqual(["/a?x=1"]);
     expect(tickedEndpoints(["/b?y=1"], raw)).toEqual(["/b"]);
     expect(tickedEndpoints(["/a?x=3"], optionsFor("/a", "/a?x=1"))).toEqual(["/a"]);
+  });
+
+  it.each(["https://h", "https://h?x=1", "https://h/?y"])("ticks the root for a saved %s", (saved) => {
+    expect(tickedEndpoints([saved], optionsFor("https://h/", "https://h/a"))).toEqual(["https://h/"]);
+  });
+
+  it.each(["https://h/", "https://h?x=1", "https://h/?y"])("ticks an offered https://h for a saved %s", (saved) => {
+    expect(tickedEndpoints([saved], optionsFor("https://h"))).toEqual(["https://h"]);
+  });
+
+  it("keeps a saved value offered as written, when both forms of a root are offered", () => {
+    const both = optionsFor("https://h", "https://h/");
+
+    expect(tickedEndpoints(["https://h", "https://h/"], both)).toEqual(["https://h", "https://h/"]);
+    expect(tickedEndpoints(["https://h?x=1"], both)).toEqual(["https://h/"]);
+  });
+
+  it.each(["https://h/", "https://h"])("ticks once both forms of a root when %s alone is offered", (name) => {
+    expect(tickedEndpoints(["https://h", "https://h/"], optionsFor(name))).toEqual([name]);
+  });
+
+  it.each([
+    ["/a/", "/a"],
+    ["https://h/a/", "https://h/a"],
+    ["//h/", "//h"],
+    ["https://h\\", "https://h"],
+  ])("does not drop the last character of %j to tick %j", (saved, name) => {
+    expect(tickedEndpoints([saved], optionsFor(name))).toEqual([saved]);
   });
 });
