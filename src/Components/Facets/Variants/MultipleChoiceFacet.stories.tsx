@@ -398,3 +398,59 @@ export const EachControlReceivesItsOwnClick: Story = {
     await expect(tickedBy(hitAtCentre(count))).toBe(box.id);
   },
 };
+
+const endpointOptions: FilterMeta[] = Array.from({ length: 40 }, (_, index) => ({
+  name: `service-${index + 1}`,
+  count: 4200 - index * 100,
+}));
+
+function EndpointFacet(args: ComponentProps<typeof MultipleChoiceFacet>) {
+  const { filters, handleFilterChange } = useFacetState({ endpoint: ["service-26"] });
+  return (
+    <div className="w-64">
+      <MultipleChoiceFacet {...args} filters={filters} onFiltersChange={handleFilterChange} />
+    </div>
+  );
+}
+
+/**
+ * A facet with more than 15 options (`maxOptions`) draws the ticked ones first, then 15 others, and 15 more at each
+ * click on "Show 15 more".
+ */
+export const MoreOptionsThanTheCap: Story = {
+  args: { ...defaultArgs, name: "endpoint", title: "Endpoint", options: endpointOptions },
+  render: (args) => <EndpointFacet {...args} />,
+};
+
+/**
+ * The focus stays with a row that moves, and takes the place of a row that leaves. Measured in a browser, which blurs
+ * a node that is moved or removed, as jsdom does not.
+ */
+export const FocusStaysAsRowsMove: Story = {
+  ...MoreOptionsThanTheCap,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup();
+    const canvas = within(canvasElement);
+    const box = (name: string) => canvas.getByRole("checkbox", { name: new RegExp(`^${name}\\b`) });
+    const first = () => canvas.getAllByRole("checkbox")[0];
+
+    const show = canvas.getByRole("button", { name: "Show 15 more (24 remaining) in Endpoint" });
+    // The smallest pointer target WCAG 2.5.8 allows
+    await expect(show.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+
+    box("service-10").focus();
+    await user.keyboard(" ");
+    await expect(first()).toBe(box("service-10"));
+    await expect(document.activeElement).toBe(box("service-10"));
+
+    // service-26 is beyond the cap once unticked: its place goes to the next row
+    box("service-26").focus();
+    await user.keyboard(" ");
+    await expect(canvas.queryByRole("checkbox", { name: /^service-26\b/ })).toBeNull();
+    await expect(document.activeElement).toBe(box("service-1"));
+
+    await user.click(canvas.getByRole("button", { name: /^Show 15 more/ }));
+    await expect(document.activeElement).toBe(box("service-17"));
+  },
+};

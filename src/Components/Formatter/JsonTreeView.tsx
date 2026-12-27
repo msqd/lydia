@@ -1,7 +1,6 @@
-import { formatCount } from "@msqd/lydia/Models/Formatting";
 import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
-import { Button } from "../Buttons";
+import { ShowMore } from "../Utilities/ShowMore";
 
 export interface JsonTreeViewProps extends Omit<ComponentProps<"div">, "onChange"> {
   /**
@@ -201,8 +200,6 @@ function JsonNode({ data, name, path, plan, depth, onValueClick }: JsonNodeProps
     ));
 
   const isBatched = size !== null && size > BATCH_SIZE;
-  const remaining = (size ?? 0) - shown;
-  const nextBatch = formatCount(Math.min(BATCH_SIZE, remaining));
 
   // Don't show root node name
   const displayName = path === "$" ? "" : name;
@@ -259,24 +256,16 @@ function JsonNode({ data, name, path, plan, depth, onValueClick }: JsonNodeProps
         <>
           <div ref={childrenRef}>{renderChildren()}</div>
           {isBatched && (
-            <div className="ml-4 my-1 flex items-center gap-2 font-sans">
-              {remaining > 0 && (
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  aria-label={`Show ${nextBatch} more (${formatCount(remaining)} remaining)`}
-                  onClick={() => {
-                    setFocusIndex(shown);
-                    setShown(shown + BATCH_SIZE);
-                  }}
-                >
-                  Show {nextBatch} more
-                </Button>
-              )}
-              <span className="text-xs text-gray-500" aria-live="polite">
-                {formatCount(Math.min(shown, size))} of {formatCount(size)} shown
-              </span>
-            </div>
+            <ShowMore
+              className="ml-4 my-1"
+              shown={shown}
+              total={size}
+              batch={BATCH_SIZE}
+              onShowMore={() => {
+                setFocusIndex(shown);
+                setShown(shown + BATCH_SIZE);
+              }}
+            />
           )}
           <div className="ml-4">{nodeType === "object" ? "}" : "]"}</div>
         </>
